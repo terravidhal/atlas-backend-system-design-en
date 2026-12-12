@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **4**
-- Pending (`todo`): **280**
+- Translated (`done`): **11**
+- Pending (`todo`): **273**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -31,13 +31,13 @@ French source counterpart.
 | 14 | `atlas-core/docs/securite.md` | `atlas-core/docs/security.md` | todo |
 | 15 | `atlas-core/mesures/README.md` | `atlas-core/mesures/README.md` | todo |
 | 16 | `docs/STRUCTURE.md` | `docs/STRUCTURE.md` | done |
-| 17 | `niveau-0/01-fondations-nestjs.md` | `level-0/01-nestjs-foundations.md` | todo |
-| 18 | `niveau-0/02-observabilite-et-premiere-baseline.md` | `level-0/02-observability-and-first-baseline.md` | todo |
-| 19 | `niveau-0/03-mesurer-par-paliers.md` | `level-0/03-measuring-by-load-steps.md` | todo |
-| 20 | `niveau-0/04-auth-et-isolation.md` | `level-0/04-auth-and-isolation.md` | todo |
-| 21 | `niveau-0/05-contrat-ci-deploiement.md` | `level-0/05-contract-ci-deployment.md` | todo |
-| 22 | `niveau-0/06-mesure-conteneurisee.md` | `level-0/06-containerized-measurement.md` | todo |
-| 23 | `niveau-0/README.md` | `level-0/README.md` | todo |
+| 17 | `niveau-0/01-fondations-nestjs.md` | `level-0/01-nestjs-foundations.md` | done |
+| 18 | `niveau-0/02-observabilite-et-premiere-baseline.md` | `level-0/02-observability-and-first-baseline.md` | done |
+| 19 | `niveau-0/03-mesurer-par-paliers.md` | `level-0/03-measuring-by-load-steps.md` | done |
+| 20 | `niveau-0/04-auth-et-isolation.md` | `level-0/04-auth-and-isolation.md` | done |
+| 21 | `niveau-0/05-contrat-ci-deploiement.md` | `level-0/05-contract-ci-deployment.md` | done |
+| 22 | `niveau-0/06-mesure-conteneurisee.md` | `level-0/06-containerized-measurement.md` | done |
+| 23 | `niveau-0/README.md` | `level-0/README.md` | done |
 | 24 | `niveau-0/conception/C-1-etude-prealable.md` | `level-0/design/C-1-preliminary-study.md` | todo |
 | 25 | `niveau-0/conception/C-10-dossier-de-conception-complet.md` | `level-0/design/C-10-complete-design-dossier.md` | todo |
 | 26 | `niveau-0/conception/C-2-cahier-des-charges.md` | `level-0/design/C-2-specifications.md` | todo |

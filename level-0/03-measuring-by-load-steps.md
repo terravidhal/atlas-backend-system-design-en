@@ -1,137 +1,136 @@
-# 03 — Mesurer par paliers et chercher le genou
+# 03 — Measuring by load steps and finding the knee
 
-> **Semaine 4.** La baseline donnait un chiffre de départ honnête à 20 req/s.
-> Trois questions restaient ouvertes : *à quel débit le p95 casse-t-il ?*, *quel
-> est le goulot ?* et *pourquoi un p99 vingt fois plus grand que le p50 ?* Ce
-> chapitre rejoue la même lecture sous trois paliers et répond avec des
-> mesures. Aucune optimisation n'est ajoutée ici.
+> **Week 4.** The baseline gave an honest starting number at 20 req/s. Three
+> questions remained open: *at what throughput does the p95 break?*, *what is the
+> bottleneck?* and *why is the p99 twenty times larger than the p50?* This
+> chapter replays the same reading under three load steps and answers with
+> measurements. No optimization is added here.
 
-## 1. Ce que la semaine devait répondre
+## 1. What the week had to answer
 
-| Question | Réponse |
+| Question | Answer |
 |---|---|
-| À quel débit le p95 décolle-t-il (le « genou ») ? | **Pas de genou entre 40 et 160 req/s.** La fraction de requêtes lentes ne grandit pas avec le débit. |
-| Le goulot est-il le CPU de l'API, celui de PostgreSQL, ou le pool ? | À 160 req/s, l'API utilise **0,51 cœur**, PostgreSQL **0,24 cœur**, et le pool reste peu occupé. Le premier limitant mesuré est le **générateur de charge** sur la même machine. |
-| D'où vient la queue p99 ≈ 24 × p50 ? | C'est **surtout un artefact de mesure** : le client et l'API partagent la machine ; la latence vue par le client inclut les pauses du générateur. La queue réelle côté serveur existe mais reste faible et ne grossit pas avec la charge. |
+| At what throughput does the p95 take off (the "knee")? | **No knee between 40 and 160 req/s.** The fraction of slow requests does not grow with throughput. |
+| Is the bottleneck the API CPU, the PostgreSQL CPU, or the pool? | At 160 req/s, the API uses **0.51 core**, PostgreSQL **0.24 core**, and the pool stays lightly used. The first measured limiter is the **load generator** on the same machine. |
+| Where does the p99 ≈ 24 × p50 tail come from? | It is **mostly a measurement artifact**: the client and the API share the machine; the latency seen by the client includes the generator's pauses. The real server-side tail exists but stays small and does not grow with load. |
 
-## 2. La plus petite brique : un lanceur à paliers
+## 2. The smallest building block: a stepped runner
 
-`load/baseline-runner.mjs` ne tient qu'un plateau à 20 req/s. La plus petite
-brique est un **second lanceur**, qui fait une seule chose de plus : plusieurs
-paliers fixes, chacun mesuré séparément.
+`load/baseline-runner.mjs` only holds a single plateau at 20 req/s. The smallest
+building block is a **second runner**, which does one more thing: several fixed
+load steps, each measured separately.
 
-| Fichier | Problème qui le force | Ce qu'il ajoute |
+| File | Problem that forces it | What it adds |
 |---|---|---|
-| `load/knee-runner.mjs` | un seul plateau ne montre pas où le p95 casse | paliers `--rates=40,80,160`, chauffe, et un JSON par palier |
-| `load/knee.js` | la référence du programme est `k6` | le même scénario en `k6` (trois `constant-arrival-rate`) |
-| `compose.knee.yaml` | les limites réelles ne sont pas dans la baseline v0 | une pile isolée, ports `127.0.0.1:3001` et `55440`, mêmes limites |
-| `load/knee-container.sh` | rejouer les paliers dans le conteneur demande plusieurs commandes fragiles | un seul script : démarrer, semer, mesurer, nettoyer dans un `trap` |
+| `load/knee-runner.mjs` | a single plateau does not show where the p95 breaks | `--rates=40,80,160` load steps, warmup, and one JSON per load step |
+| `load/knee.js` | the program reference is `k6` | the same scenario in `k6` (three `constant-arrival-rate`) |
+| `compose.knee.yaml` | the real limits are not in baseline v0 | an isolated stack, ports `127.0.0.1:3001` and `55440`, same limits |
+| `load/knee-container.sh` | replaying the load steps in the container requires several fragile commands | a single script: start, seed, measure, clean up in a `trap` |
 
-Le lanceur Node mesure, pour chaque palier :
+The Node runner measures, for each load step:
 
-- la latence **côté client** (p50 / p95 / p99 / max) et le taux d'erreur ;
-- le **CPU de l'API** et sa mémoire, lus dans `/metrics` ;
-- le **CPU de PostgreSQL**, obtenu en sommant les processus du cluster ;
-- les **connexions PostgreSQL**, groupées par `application_name` ;
-- le **même histogramme de latence que l'API**, comparé avant/après chaque
-  palier. C'est ce qui permet de séparer « l'API a été lente » de « le client a
-  attendu ».
+- **client-side** latency (p50 / p95 / p99 / max) and the error rate;
+- the **API CPU** and its memory, read from `/metrics`;
+- the **PostgreSQL CPU**, obtained by summing the cluster processes;
+- the **PostgreSQL connections**, grouped by `application_name`;
+- **the same latency histogram as the API**, compared before/after each load
+  step. This is what separates "the API was slow" from "the client waited".
 
-## 3. Conditions exactes
+## 3. Exact conditions
 
-| Élément | Valeur |
+| Item | Value |
 |---|---|
-| Machine | 8 processeurs, environ 24 Gio, partagée avec d'autres services |
-| Système / Node | Linux, Node.js **24.22.1** |
-| Base | PostgreSQL **18.7** via `embedded-postgres` |
+| Machine | 8 processors, about 24 GiB, shared with other services |
+| System / Node | Linux, Node.js **24.22.1** |
+| Database | PostgreSQL **18.7** via `embedded-postgres` |
 | API | `node dist/main.js`, `NODE_ENV=production`, `127.0.0.1:3922` |
-| Données | **500 tâches**, puis `ANALYZE tasks` |
+| Data | **500 tasks**, then `ANALYZE tasks` |
 | Endpoint | `GET /tasks?page=1&limit=20` |
-| Profil | chauffe 8 s à 40 req/s, puis **40 / 80 / 160 req/s**, 20 s par palier |
-| Priorité / plafond | `nice 19`, `timeout 150 s` |
-| Limites cgroup | **non appliquées** pendant cette campagne ; le chapitre 06 rejoue la mesure dans le conteneur |
-| `k6` | **non installé** : les chiffres viennent du lanceur Node |
-| Générateur | sur la même machine que l'API et la base |
+| Profile | 8 s warmup at 40 req/s, then **40 / 80 / 160 req/s**, 20 s per load step |
+| Priority / ceiling | `nice 19`, `timeout 150 s` |
+| cgroup limits | **not applied** during this campaign; chapter 06 replays the measurement in the container |
+| `k6` | **not installed**: the numbers come from the Node runner |
+| Generator | on the same machine as the API and the database |
 
-Trois campagnes complètes ont été lancées le même jour pour voir la variance.
-Les chiffres de référence ci-dessous sont ceux de la troisième campagne.
+Three complete campaigns were launched on the same day to see the variance. The
+reference numbers below are those of the third campaign.
 
-## 4. Résultats de la campagne de référence
+## 4. Results of the reference campaign
 
-| Indicateur | 40 req/s | 80 req/s | 160 req/s |
+| Indicator | 40 req/s | 80 req/s | 160 req/s |
 |---|---:|---:|---:|
-| Requêtes émises / terminées | 800 / 800 | 1 601 / 1 601 | 3 202 / 3 202 |
-| Débit réalisé | 39,3 req/s | 79,7 req/s | 159,6 req/s |
-| Erreurs | 0 | 1 (réseau) | 0 |
-| p50 client | 14,8 ms | 14,6 ms | 19,9 ms |
-| p95 client | 219,1 ms | 396,3 ms | 353,5 ms |
-| p99 client | 349,0 ms | 902,3 ms | 546,5 ms |
-| CPU API | 0,30 cœur | 0,29 cœur | **0,51 cœur** |
-| CPU PostgreSQL | 0,18 cœur | 0,11 cœur | **0,24 cœur** |
-| CPU générateur | 0,13 cœur | 0,09 cœur | **0,21 cœur** |
-| Connexions API (max / moyenne) | 10 / 8,5 | 10 / 9,2 | 10 / 10,0 |
-| Requêtes SQL **actives** (max) | 1 | 2 | 1 |
-| `in_flight` vues par l'API (max) | 8 | 51 | 48 |
-| `in_flight` vues par le générateur (max) | 17 | 64 | **171** |
-| RSS max de l'API | 175 Mo | 190 Mo | 263 Mo |
+| Requests issued / completed | 800 / 800 | 1,601 / 1,601 | 3,202 / 3,202 |
+| Throughput achieved | 39.3 req/s | 79.7 req/s | 159.6 req/s |
+| Errors | 0 | 1 (network) | 0 |
+| Client p50 | 14.8 ms | 14.6 ms | 19.9 ms |
+| Client p95 | 219.1 ms | 396.3 ms | 353.5 ms |
+| Client p99 | 349.0 ms | 902.3 ms | 546.5 ms |
+| API CPU | 0.30 core | 0.29 core | **0.51 core** |
+| PostgreSQL CPU | 0.18 core | 0.11 core | **0.24 core** |
+| Generator CPU | 0.13 core | 0.09 core | **0.21 core** |
+| API connections (max / average) | 10 / 8.5 | 10 / 9.2 | 10 / 10.0 |
+| **Active** SQL queries (max) | 1 | 2 | 1 |
+| `in_flight` seen by the API (max) | 8 | 51 | 48 |
+| `in_flight` seen by the generator (max) | 17 | 64 | **171** |
+| API max RSS | 175 MB | 190 MB | 263 MB |
 
-Les « erreurs » sont uniquement des `ECONNRESET` côté client (une connexion
-`keep-alive` fermée pendant sa réutilisation), **jamais des `5xx`**.
+The "errors" are only client-side `ECONNRESET` (a `keep-alive` connection closed
+during reuse), **never `5xx`**.
 
-## 5. Latence client contre latence serveur
+## 5. Client latency versus server latency
 
-L'API expose son propre histogramme (seuils 5, 10, 25, 50, 100, 250, 500 ms,
-1 s…). En le comparant avant/après chaque palier, on obtient la latence
-réellement passée dans l'API. À 160 req/s :
+The API exposes its own histogram (thresholds 5, 10, 25, 50, 100, 250, 500 ms,
+1 s…). Comparing it before/after each load step gives the latency actually spent
+in the API. At 160 req/s:
 
-| Seuil | Côté client | Côté serveur |
+| Threshold | Client side | Server side |
 |---|---:|---:|
-| > 100 ms | 505 / 3 202 (15,8 %) | 114 / 3 202 (3,6 %) |
-| > 250 ms | 274 / 3 202 (8,6 %) | **15 / 3 202 (0,47 %)** |
-| > 500 ms | 54 / 3 202 (1,7 %) | **0** |
+| > 100 ms | 505 / 3,202 (15.8%) | 114 / 3,202 (3.6%) |
+| > 250 ms | 274 / 3,202 (8.6%) | **15 / 3,202 (0.47%)** |
+| > 500 ms | 54 / 3,202 (1.7%) | **0** |
 
-Le client voit **10 à 20 fois plus** de requêtes lentes que le serveur. La
-grande queue p99 vient donc du **générateur** et de l'ordonnancement de la
-machine partagée, pas de l'API. Côté serveur, le p95 reste sous 100 ms et le
-p99 entre 100 et 250 ms.
+The client sees **10 to 20 times more** slow requests than the server. The large
+p99 tail therefore comes from the **generator** and the scheduling of the shared
+machine, not from the API. Server-side, the p95 stays under 100 ms and the p99
+between 100 and 250 ms.
 
-## 6. Où est le genou ?
+## 6. Where is the knee?
 
-**Entre 40 et 160 req/s, il n'y a pas de genou sur l'API.** Trois preuves :
+**Between 40 and 160 req/s, there is no knee on the API.** Three proofs:
 
-1. le p95 **côté serveur** ne décolle pas, et la fraction au-delà de 250 ms ne
-   grandit pas avec le débit ;
-2. le CPU de l'API reste autour de **0,5 cœur** à 160 req/s, avec une marge
-   d'environ ×2 avant 1 cœur ;
-3. le pool PostgreSQL n'utilise qu'environ **un tiers** de ses 10 connexions.
+1. the **server-side** p95 does not take off, and the fraction beyond 250 ms does
+   not grow with throughput;
+2. the API CPU stays around **0.5 core** at 160 req/s, with a margin of about
+   ×2 before 1 core;
+3. the PostgreSQL pool uses only about **one third** of its 10 connections.
 
-Si l'on prolonge linéairement le coût mesuré (environ **3,2 ms de CPU par
-requête**), le premier vrai plafond serait le **thread Node unique** de l'API,
-vers **310 req/s avant 1 cœur**. C'est une hypothèse, pas une mesure.
+If we linearly extrapolate the measured cost (about **3.2 ms of CPU per
+request**), the first real ceiling would be the API's **single Node thread**,
+around **310 req/s before 1 core**. That is a hypothesis, not a measurement.
 
-À 160 req/s, le goulot réel est **le générateur de charge** : il accumule
-jusqu'à 171 requêtes en vol, contre 48 vues par l'API. Pour trouver le genou de
-l'API, il faut des paliers plus hauts et, surtout, un générateur **hors** de la
-machine limitée.
+At 160 req/s, the real bottleneck is **the load generator**: it accumulates up
+to 171 requests in flight, against 48 seen by the API. To find the API's knee,
+you need higher load steps and, above all, a generator **outside** the limited
+machine.
 
-## 7. Pourquoi on n'ajoute rien
+## 7. Why we add nothing
 
-Aucune de ces briques n'est justifiée par les chiffres ci-dessus :
+None of these building blocks is justified by the numbers above:
 
-- **pas de cache** : le CPU de l'API est à 0,5 cœur et la base à 0,24 ; il n'y
-  a pas de lecture répétée coûteuse à absorber ;
-- **pas de réplica** : une seule base suffit très largement à 160 req/s ;
-- **pas d'augmentation du pool** : 10 connexions ne sont utilisées qu'à environ
-  36 %, et 1 à 2 requêtes SQL sont actives à la fois ;
-- **pas de file de messages** : il n'y a pas d'écriture lente dans le scénario.
+- **no cache**: the API CPU is at 0.5 core and the database at 0.24; there is no
+  costly repeated read to absorb;
+- **no replica**: a single database is more than enough at 160 req/s;
+- **no pool increase**: 10 connections are used only about 36%, and 1 to 2 SQL
+  queries are active at a time;
+- **no message queue**: there is no slow write in the scenario.
 
-La seule petite brique suivante est encore de la **mesure** : durée SQL,
-attente de connexion dans le pool, latence de la boucle d'événements, et
-paliers plus hauts avec un générateur séparé.
+The only next small building block is still **measurement**: SQL duration,
+connection wait in the pool, event-loop latency, and higher load steps with a
+separate generator.
 
-## 8. Commandes
+## 8. Commands
 
-Refaire la mesure sur l'hôte (sans Docker, ce qui a produit les chiffres) :
+Redo the measurement on the host (without Docker, which produced the numbers):
 
 ```bash
 cd atlas-core
@@ -141,7 +140,7 @@ timeout --signal=INT --kill-after=30s 150s \
   node load/knee-runner.mjs --rates=40,80,160 --duration=20 --warmup=8
 ```
 
-Refaire la mesure dans le conteneur limité :
+Redo the measurement in the limited container:
 
 ```bash
 cd atlas-core
@@ -149,22 +148,21 @@ npm run build
 sudo sh load/knee-container.sh
 ```
 
-Le script utilise ses propres ports et son propre projet Compose, et nettoie
-tout à la fin. Le chapitre 06 donne les chiffres obtenus en conteneur.
+The script uses its own ports and its own Compose project, and cleans everything
+up at the end. Chapter 06 gives the numbers obtained in the container.
 
-## 9. Exercices
+## 9. Exercises
 
-1. À 160 req/s, le client voit p99 ≈ 546 ms mais le serveur ne voit que 0,47 %
-   de requêtes au-delà de 250 ms. Explique l'écart et dis quelle mesure sépare
-   « l'API a été lente » de « le client a attendu ».
-2. Pourquoi le CPU de l'API à 0,51 cœur exclut-il une saturation CPU, sans
-   pour autant prouver que l'API tiendra 1 000 req/s ?
-3. Le pool ouvre 10 connexions mais n'en utilise qu'environ un tiers. Pourquoi
-   ne pas le réduire ou l'augmenter tout de suite ?
-4. Quelle expérience ferait apparaître le genou de l'API ?
+1. At 160 req/s, the client sees p99 ≈ 546 ms but the server sees only 0.47% of
+   requests beyond 250 ms. Explain the gap and say which measurement separates
+   "the API was slow" from "the client waited".
+2. Why does the API CPU at 0.51 core rule out CPU saturation, without proving
+   that the API will hold 1,000 req/s?
+3. The pool opens 10 connections but uses only about one third of them. Why not
+   reduce or increase it right away?
+4. Which experiment would reveal the API's knee?
 
-## 10. La suite
+## 10. What's next
 
-L'API répond vite, mais elle est publique : n'importe qui peut lire les tâches
-de tout le monde. Le chapitre 04 ajoute les comptes, les sessions et les
-workspaces, et mesure ce qu'ils coûtent.
+The API responds quickly, but it is public: anyone can read everyone's tasks.
+Chapter 04 adds accounts, sessions and workspaces, and measures what they cost.

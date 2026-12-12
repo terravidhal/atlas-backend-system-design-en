@@ -1,48 +1,47 @@
-# 04 — Authentification, sessions et isolation multi-tenant
+# 04 — Authentication, sessions and multi-tenant isolation
 
-> **Semaine 5.** Les chapitres précédents ont construit et mesuré une API sans
-> comptes. Elle répond vite, mais **n'importe qui** peut lire les tâches de tout
-> le monde. Ce chapitre ajoute des **comptes**, des **sessions** et des
-> **workspaces** avec un contrôle d'accès par ressource, puis mesure le coût.
-> Pas de cache, pas de file, pas de microservice.
+> **Week 5.** The previous chapters built and measured an API without accounts.
+> It responds quickly, but **anyone** can read everyone's tasks. This chapter
+> adds **accounts**, **sessions** and **workspaces** with per-resource access
+> control, then measures the cost. No cache, no queue, no microservice.
 
-## 1. Ce que la semaine devait répondre
+## 1. What the week had to answer
 
-| Question | Réponse |
+| Question | Answer |
 |---|---|
-| Comment stocker un mot de passe sans pouvoir le lire ? | Argon2id natif, sel aléatoire, paramètres dans une chaîne PHC, coût mesuré. |
-| Comment garder une session sans jeton éternel ? | Jeton d'accès **15 minutes** + refresh **opaque** de 30 jours, **rotation** atomique et détection de réutilisation. |
-| Comment empêcher un utilisateur de lire les données d'un autre ? | Workspaces + adhésions + deux gardes + filtre `workspace_id` en SQL. |
-| Quels refus prouver ? | `401` sans jeton, `404` pour un non-membre, `403` pour un membre sans le rôle. |
-| Combien coûtent le hachage et le login ? | Hash Argon2id p50 **35–41 ms** ; login p50 **60–64 ms**. |
+| How do you store a password without being able to read it? | Native Argon2id, random salt, parameters in a PHC string, measured cost. |
+| How do you keep a session without an eternal token? | A **15-minute** access token + a 30-day **opaque** refresh, atomic **rotation** and reuse detection. |
+| How do you prevent a user from reading another's data? | Workspaces + memberships + two guards + `workspace_id` filter in SQL. |
+| Which denials to prove? | `401` without a token, `404` for a non-member, `403` for a member without the role. |
+| How much do hashing and login cost? | Argon2id hash p50 **35–41 ms**; login p50 **60–64 ms**. |
 
-## 2. Les briques, une par une
+## 2. The building blocks, one by one
 
-| Brique | Problème qui la force | Plus petite solution |
+| Building block | Problem that forces it | Smallest solution |
 |---|---|---|
-| Table `users` + domaine `User` | un mot de passe en clair ou réversible est un incident | compte avec e-mail normalisé, hachage opaque, contrainte `UNIQUE` |
-| Hachage **Argon2id** | un hash rapide (SHA-256) se casse hors ligne | `node:crypto` Argon2id, PHC, coût OWASP, sel aléatoire |
-| `JwtAuthGuard` | sans garde, toute route est publique | vérifie `Authorization: Bearer`, signature, type, expiration, et recharge l'utilisateur |
-| Jeton d'accès HS256 court | un jeton de longue durée volé reste valide trop longtemps | 15 minutes, aucun secret dedans, vérification stricte |
-| Refresh opaque + rotation | un refresh volé doit être détectable | 256 bits aléatoires, SHA-256 en base, famille, rotation atomique, révocation de famille |
-| Workspaces + adhésions | les tâches ne doivent pas être globales | `workspaces` + `workspace_members` (`owner` / `member`) |
-| `WorkspaceAccessGuard` | un identifiant dans l'URL peut être deviné (IDOR) | lit `:workspaceId`, vérifie l'adhésion ; non-membre → `404`, mauvais rôle → `403` |
-| Tâches imbriquées + filtre SQL | un garde oublié ne doit pas exposer les données | routes `/workspaces/:workspaceId/tasks`, toutes les requêtes filtrent par workspace |
-| Script de mesure | une affirmation de coût sans chiffre est une croyance | mesure hash, verify, inscription, login séquentiel/concurrent et refresh |
+| `users` table + `User` domain | a plaintext or reversible password is an incident | account with normalized email, opaque hash, `UNIQUE` constraint |
+| **Argon2id** hashing | a fast hash (SHA-256) is broken offline | `node:crypto` Argon2id, PHC, OWASP cost, random salt |
+| `JwtAuthGuard` | without a guard, every route is public | checks `Authorization: Bearer`, signature, type, expiration, and reloads the user |
+| Short HS256 access token | a stolen long-lived token stays valid too long | 15 minutes, no secret inside, strict verification |
+| Opaque refresh + rotation | a stolen refresh must be detectable | 256 random bits, SHA-256 in the database, family, atomic rotation, family revocation |
+| Workspaces + memberships | tasks must not be global | `workspaces` + `workspace_members` (`owner` / `member`) |
+| `WorkspaceAccessGuard` | an identifier in the URL can be guessed (IDOR) | reads `:workspaceId`, checks membership; non-member → `404`, wrong role → `403` |
+| Nested tasks + SQL filter | a forgotten guard must not expose data | `/workspaces/:workspaceId/tasks` routes, all queries filter by workspace |
+| Measurement script | a cost claim without a number is a belief | measures hash, verify, registration, sequential/concurrent login and refresh |
 
-Ce qui **n'est pas** ajouté : cache, file, MFA, vérification d'e-mail, TLS,
-limitation de débit. Chacun viendra seulement avec une mesure ou un besoin
-clair (voir `../atlas-core/docs/security.md`).
+What is **not** added: cache, queue, MFA, email verification, TLS, rate
+limiting. Each will come only with a measurement or a clear need (see
+`../atlas-core/docs/security.md`).
 
-## 3. Modèle de données
+## 3. Data model
 
 ```mermaid
 erDiagram
-    USERS ||--o{ REFRESH_TOKENS : "possède"
-    USERS ||--o{ WORKSPACES : "possède en tant que owner"
-    USERS ||--o{ WORKSPACE_MEMBERS : "adhère"
-    WORKSPACES ||--o{ WORKSPACE_MEMBERS : "contient"
-    WORKSPACES ||--o{ TASKS : "contient"
+    USERS ||--o{ REFRESH_TOKENS : "owns"
+    USERS ||--o{ WORKSPACES : "owns as owner"
+    USERS ||--o{ WORKSPACE_MEMBERS : "joins"
+    WORKSPACES ||--o{ WORKSPACE_MEMBERS : "contains"
+    WORKSPACES ||--o{ TASKS : "contains"
 
     USERS {
         uuid id PK
@@ -89,35 +88,33 @@ erDiagram
     }
 ```
 
-Deux points à noter :
+Two points to note:
 
-- `tasks.workspace_id` est **nullable** dans la migration : la table existe
-  depuis la semaine 1 et pouvait déjà contenir des lignes. Toute tâche créée
-  depuis la semaine 5 passe par une route de workspace et **remplit** la
-  colonne. Une ligne legacy sans workspace n'est jamais renvoyée, puisque toutes
-  les lectures filtrent par `workspace_id`.
-- `refresh_tokens` ne stocke **jamais** le jeton en clair, seulement son
-  SHA-256. La famille (`family_id`) permet de révoquer toutes les rotations
-  d'une même connexion.
+- `tasks.workspace_id` is **nullable** in the migration: the table has existed
+  since week 1 and could already contain rows. Any task created since week 5
+  goes through a workspace route and **fills** the column. A legacy row without
+  a workspace is never returned, since all reads filter by `workspace_id`.
+- `refresh_tokens` **never** stores the token in plaintext, only its SHA-256.
+  The family (`family_id`) allows revoking all rotations of the same session.
 
-La migration est `migrations/1765000000001-CreateAuthAndWorkspaces.ts`
-(`up` / `down`, index sur `workspace_id, created_at DESC, id DESC`).
+The migration is `migrations/1765000000001-CreateAuthAndWorkspaces.ts` (`up` /
+`down`, index on `workspace_id, created_at DESC, id DESC`).
 
-## 4. Contrat HTTP
+## 4. HTTP contract
 
-Toutes les erreurs gardent le format RFC 9457 déjà en place.
+All errors keep the RFC 9457 format already in place.
 
-### 4.1 Authentification
+### 4.1 Authentication
 
-| Méthode | Route | Succès | Erreurs |
+| Method | Route | Success | Errors |
 |---|---|---|---|
-| `POST` | `/auth/register` | `201` utilisateur sans hash | `400` entrée invalide, `409` e-mail déjà utilisé |
-| `POST` | `/auth/login` | `200` paire de jetons | `401` identifiants invalides |
-| `POST` | `/auth/refresh` | `200` nouvelle paire | `401` jeton invalide, expiré ou déjà utilisé |
+| `POST` | `/auth/register` | `201` user without hash | `400` invalid input, `409` email already used |
+| `POST` | `/auth/login` | `200` token pair | `401` invalid credentials |
+| `POST` | `/auth/refresh` | `200` new pair | `401` invalid, expired or already used token |
 | `POST` | `/auth/logout` | `204` | — |
-| `GET` | `/auth/me` | `200` utilisateur courant | `401` |
+| `GET` | `/auth/me` | `200` current user | `401` |
 
-Réponse de login / refresh :
+Login / refresh response:
 
 ```json
 {
@@ -129,149 +126,147 @@ Réponse de login / refresh :
 }
 ```
 
-### 4.2 Workspaces et tâches
+### 4.2 Workspaces and tasks
 
-| Méthode | Route | Rôle requis | Succès |
+| Method | Route | Required role | Success |
 |---|---|---|---|
-| `POST` | `/workspaces` | authentifié | `201` |
-| `GET` | `/workspaces` | authentifié | `200` (seulement les siens) |
-| `GET` | `/workspaces/:workspaceId` | membre | `200` |
+| `POST` | `/workspaces` | authenticated | `201` |
+| `GET` | `/workspaces` | authenticated | `200` (only your own) |
+| `GET` | `/workspaces/:workspaceId` | member | `200` |
 | `PATCH` | `/workspaces/:workspaceId` | **owner** | `200` |
 | `DELETE` | `/workspaces/:workspaceId` | **owner** | `204` |
-| `GET` | `/workspaces/:workspaceId/members` | membre | `200` |
+| `GET` | `/workspaces/:workspaceId/members` | member | `200` |
 | `POST` | `/workspaces/:workspaceId/members` | **owner** | `201` |
-| `POST` | `/workspaces/:workspaceId/tasks` | membre | `201` |
-| `GET` | `/workspaces/:workspaceId/tasks` | membre | `200` |
-| `GET` | `/workspaces/:workspaceId/tasks/:id` | membre | `200` |
-| `PATCH` | `/workspaces/:workspaceId/tasks/:id` | membre | `200` |
-| `DELETE` | `/workspaces/:workspaceId/tasks/:id` | membre | `204` |
+| `POST` | `/workspaces/:workspaceId/tasks` | member | `201` |
+| `GET` | `/workspaces/:workspaceId/tasks` | member | `200` |
+| `GET` | `/workspaces/:workspaceId/tasks/:id` | member | `200` |
+| `PATCH` | `/workspaces/:workspaceId/tasks/:id` | member | `200` |
+| `DELETE` | `/workspaces/:workspaceId/tasks/:id` | member | `204` |
 
-### 4.3 Sémantique des refus
+### 4.3 Denial semantics
 
-- **`401`** : pas de jeton, jeton malformé, expiré, signé avec un autre secret,
-  ou compte supprimé.
-- **`404`** : workspace inexistant **ou** utilisateur non membre. On ne révèle
-  pas l'existence d'un workspace à un inconnu.
-- **`403`** : l'utilisateur est bien membre, mais son rôle (`member`) ne permet
-  pas l'action (renommer, supprimer, ajouter un membre).
-- **`404`** aussi pour une tâche demandée à travers un autre workspace : la
-  ressource n'existe pas *dans ce workspace*.
+- **`401`**: no token, malformed token, expired, signed with another secret, or
+  deleted account.
+- **`404`**: workspace does not exist **or** user is not a member. We do not
+  reveal the existence of a workspace to an outsider.
+- **`403`**: the user is a member, but their role (`member`) does not allow the
+  action (rename, delete, add a member).
+- **`404`** also for a task requested through another workspace: the resource
+  does not exist *in this workspace*.
 
-> **Changement d'API assumé.** L'ancien `/tasks` global, non authentifié, a été
-> supprimé. Il ne peut pas coexister avec l'isolation. Les scripts de mesure des
-> chapitres 02 et 03 ciblent donc l'API **avant** ce changement. La mesure de
-> l'authentification a son propre script (`load/auth-measure.mjs`).
+> **Deliberate API change.** The old global, unauthenticated `/tasks` has been
+> removed. It cannot coexist with isolation. The measurement scripts of chapters
+> 02 and 03 therefore target the API **before** this change. The authentication
+> measurement has its own script (`load/auth-measure.mjs`).
 
-## 5. Décisions de sécurité
+## 5. Security decisions
 
-### 5.1 Argon2id, pas bcrypt ni SHA
+### 5.1 Argon2id, not bcrypt or SHA
 
-- Argon2id est recommandé par l'OWASP pour les mots de passe : coût mémoire et
-  CPU, résistant aux attaques GPU.
-- Paramètres par défaut : `m = 19456 KiB`, `t = 2`, `p = 1` (le minimum OWASP),
-  configurables par variables d'environnement pour mesurer.
-- Le module natif `node:crypto` évite un addon npm compilé. Node 24.7+ est donc
-  requis ; `package.json` et la CI sont ajustés en conséquence.
-- Le sel fait 16 octets, le hash 32 octets. La chaîne PHC permet de vérifier un
-  ancien hash même si le coût change plus tard.
+- Argon2id is recommended by OWASP for passwords: memory and CPU cost, resistant
+  to GPU attacks.
+- Default parameters: `m = 19456 KiB`, `t = 2`, `p = 1` (the OWASP minimum),
+  configurable through environment variables for measurement.
+- The native `node:crypto` module avoids a compiled npm addon. Node 24.7+ is
+  therefore required; `package.json` and CI are adjusted accordingly.
+- The salt is 16 bytes, the hash 32 bytes. The PHC string allows verifying an
+  old hash even if the cost changes later.
 
-### 5.2 JWT HS256 court
+### 5.2 Short HS256 JWT
 
-- Le jeton d'accès est un JWT signé, pas chiffré : il ne contient que `sub`,
+- The access token is a signed JWT, not encrypted: it contains only `sub`,
   `email`, `type`, `iat`, `exp`, `jti`.
-- La vérification refuse un algorithme différent, un type différent, une
-  signature fausse ou une expiration dépassée.
-- 15 minutes : assez court pour limiter l'impact d'un vol, assez long pour ne
-  pas rafraîchir à chaque requête.
+- Verification rejects a different algorithm, a different type, a false
+  signature or an expired timestamp.
+- 15 minutes: short enough to limit the impact of a theft, long enough not to
+  refresh on every request.
 
-### 5.3 Refresh opaque, rotation et réutilisation
+### 5.3 Opaque refresh, rotation and reuse
 
-- Le refresh n'est **pas** un JWT : c'est 32 octets aléatoires. Seul son
-  SHA-256 est en base.
-- Chaque refresh crée un nouveau jeton dans la même `family_id` et révoque
-  l'ancien dans une transaction.
-- Si un jeton déjà révoqué est présenté, toute la famille meurt. C'est la
-  réponse standard à un vol de refresh token.
+- The refresh is **not** a JWT: it is 32 random bytes. Only its SHA-256 is in the
+  database.
+- Each refresh creates a new token in the same `family_id` and revokes the old
+  one in a transaction.
+- If an already revoked token is presented, the whole family dies. This is the
+  standard response to a stolen refresh token.
 
-### 5.4 Pourquoi `404` et pas `403` pour un non-membre
+### 5.4 Why `404` and not `403` for a non-member
 
-Un `403` confirmerait l'existence du workspace. Un `404` ne dit rien. En
-revanche, un membre qui tente une action de propriétaire reçoit un `403` : il
-sait déjà que le workspace existe, et le message est utile.
+A `403` would confirm the workspace's existence. A `404` says nothing. However,
+a member who attempts an owner action receives a `403`: they already know the
+workspace exists, and the message is useful.
 
-### 5.5 Défense en profondeur
+### 5.5 Defense in depth
 
-Le garde vérifie l'accès, puis le dépôt SQL filtre **aussi** par
-`workspace_id` sur `findById`, `update` et `delete`. Une erreur de garde ne
-suffit donc pas à exposer une tâche d'un autre workspace.
+The guard checks access, then the SQL repository **also** filters by
+`workspace_id` on `findById`, `update` and `delete`. A guard error is therefore
+not enough to expose a task from another workspace.
 
-## 6. Tests : ce qui est prouvé
+## 6. Tests: what is proven
 
-| Suite | Fichiers | Tests | Ce qu'elle prouve |
+| Suite | Files | Tests | What it proves |
 |---|---:|---:|---|
-| Unitaire | 14 | **83** | Argon2id, JWT, refresh, domaine utilisateur/workspace, service tâches |
-| Intégration | 1 | **8** | Vraies migrations, contraintes SQL, filtre workspace |
-| Bout en bout | 5 | **33** | Vraies routes, gardes, isolation, rotation, déconnexion |
+| Unit | 14 | **83** | Argon2id, JWT, refresh, user/workspace domain, task service |
+| Integration | 1 | **8** | Real migrations, SQL constraints, workspace filter |
+| End-to-end | 5 | **33** | Real routes, guards, isolation, rotation, logout |
 | **Total** | **20** | **124** | |
 
-Le test d'isolation couvre exactement le cas demandé : **deux utilisateurs,
-deux workspaces**.
+The isolation test covers exactly the requested case: **two users, two
+workspaces**.
 
-| Scénario | Attendu | Vérifié |
+| Scenario | Expected | Verified |
 |---|---|---|
-| Alice lit le workspace de Bob | `404` | oui |
-| Alice liste les tâches du workspace de Bob | `404` | oui |
-| Alice lit une tâche de Bob via le workspace de Bob | `404` | oui |
-| Bob lit une tâche d'Alice via son propre workspace | `404` | oui |
-| Alice supprime le workspace de Bob | `404` | oui |
-| Bob ajoute Alice comme `member`, puis Alice renomme/supprime | `403` | oui |
-| Alice (membre) lit les tâches partagées | `200` | oui |
-| Sans jeton | `401` | oui |
+| Alice reads Bob's workspace | `404` | yes |
+| Alice lists the tasks of Bob's workspace | `404` | yes |
+| Alice reads a Bob task through Bob's workspace | `404` | yes |
+| Bob reads an Alice task through his own workspace | `404` | yes |
+| Alice deletes Bob's workspace | `404` | yes |
+| Bob adds Alice as `member`, then Alice renames/deletes | `403` | yes |
+| Alice (member) reads shared tasks | `200` | yes |
+| Without a token | `401` | yes |
 
-Les tests d'authentification vérifient aussi : le hash n'est jamais renvoyé,
-un e-mail dupliqué donne `409`, un mot de passe trop court `400`, un mauvais
-mot de passe et un e-mail inconnu `401`, l'ancien refresh est refusé après
-rotation, la déconnexion invalide le refresh, et `/auth/me` exige un jeton.
+The authentication tests also check: the hash is never returned, a duplicate
+email gives `409`, a too-short password `400`, a wrong password and an unknown
+email `401`, the old refresh is rejected after rotation, logout invalidates the
+refresh, and `/auth/me` requires a token.
 
-## 7. Mesure du coût
+## 7. Cost measurement
 
-Conditions : 8 processeurs, environ 24 Gio, Node.js 24.22.1, PostgreSQL 18.7,
-Argon2id `m = 19456 KiB`, `t = 2`, `p = 1`, machine partagée, générateur sur la
-même machine.
+Conditions: 8 processors, about 24 GiB, Node.js 24.22.1, PostgreSQL 18.7,
+Argon2id `m = 19456 KiB`, `t = 2`, `p = 1`, shared machine, generator on the same
+machine.
 
-| Indicateur | Campagne A | Campagne B |
+| Indicator | Campaign A | Campaign B |
 |---|---:|---:|
-| Hash Argon2id p50 | **40,80 ms** | **35,38 ms** |
-| Hash p95 | 73,86 ms | 53,05 ms |
-| Verify p50 | **41,37 ms** | **31,35 ms** |
-| Inscription | 96,53 ms | 97,89 ms |
-| Login séquentiel p50 | **64,28 ms** | **59,71 ms** |
-| Login concurrent 8 (débit) | **67,30 req/s** | **68,43 req/s** |
-| Refresh p50 | **31,07 ms** | **15,43 ms** |
-| Erreurs | **0** | **0** |
-| CPU de l'API | 0,77 cœur | 0,82 cœur |
-| RSS max | 263,6 Mo | 255,1 Mo |
+| Argon2id hash p50 | **40.80 ms** | **35.38 ms** |
+| Hash p95 | 73.86 ms | 53.05 ms |
+| Verify p50 | **41.37 ms** | **31.35 ms** |
+| Registration | 96.53 ms | 97.89 ms |
+| Sequential login p50 | **64.28 ms** | **59.71 ms** |
+| Concurrent login 8 (throughput) | **67.30 req/s** | **68.43 req/s** |
+| Refresh p50 | **31.07 ms** | **15.43 ms** |
+| Errors | **0** | **0** |
+| API CPU | 0.77 core | 0.82 core |
+| Max RSS | 263.6 MB | 255.1 MB |
 
-**Lecture.**
+**Reading.**
 
-1. **Le hachage domine le login.** Login p50 ≈ 60 ms ≈ hash p50 (35–41 ms) +
-   vérification SQL + HTTP + signature JWT. Le coût vient d'Argon2id, pas de la
-   base ni de Nest.
-2. **C'est un coût voulu.** Un hash de 35–41 ms rend une attaque par dictionnaire
-   hors ligne beaucoup plus chère. À un rythme de connexions normal, ce n'est
-   pas un goulot.
-3. **La queue est de la variance.** Le login séquentiel a un p95 de 247–421 ms
-   alors que le hash p95 est de 53–74 ms. La machine est partagée.
-4. **Le login concurrent plafonne vers 67–68 req/s avec 8 en parallèle.**
-   Argon2id tourne sur le pool de threads libuv (4 threads par défaut) : au-delà,
-   les hachages font la queue. Si le login devient un pic, le premier levier
-   sera la **limitation de débit** et le dimensionnement du pool, **pas** un
-   cache.
-5. **La mémoire suit le coût.** Argon2id réserve environ 19 Mio par hash.
+1. **Hashing dominates login.** Login p50 ≈ 60 ms ≈ hash p50 (35–41 ms) + SQL
+   verification + HTTP + JWT signing. The cost comes from Argon2id, not from the
+   database or Nest.
+2. **It is a wanted cost.** A 35–41 ms hash makes an offline dictionary attack
+   much more expensive. At a normal login rate, it is not a bottleneck.
+3. **The tail is variance.** Sequential login has a p95 of 247–421 ms while the
+   hash p95 is 53–74 ms. The machine is shared.
+4. **Concurrent login plateaus around 67–68 req/s with 8 in parallel.** Argon2id
+   runs on the libuv thread pool (4 threads by default): beyond that, hashes
+   queue up. If login becomes a spike, the first lever will be **rate limiting**
+   and pool sizing, **not** a cache.
+5. **Memory follows the cost.** Argon2id reserves about 19 MiB per hash.
 
-## 8. Commandes
+## 8. Commands
 
-Vérifier le code et les tests (124 au total) :
+Verify the code and tests (124 in total):
 
 ```bash
 cd atlas-core
@@ -284,7 +279,7 @@ npm run test:e2e
 npm test
 ```
 
-Mesurer le coût du hachage et du login :
+Measure the cost of hashing and login:
 
 ```bash
 npm run build
@@ -292,13 +287,12 @@ timeout --signal=INT --kill-after=30s 150s \
   node load/auth-measure.mjs
 ```
 
-Le script démarre une base jetable, applique les migrations, démarre l'API
-compilée, mesure le hash, l'inscription, 30 logins séquentiels, 32 logins avec
-8 en parallèle et 10 rotations de refresh, écrit un JSON local, puis arrête et
-supprime tout.
+The script starts a disposable database, applies the migrations, starts the
+compiled API, measures the hash, registration, 30 sequential logins, 32 logins
+with 8 in parallel and 10 refresh rotations, writes a local JSON, then stops and
+removes everything.
 
-Essayer l'API à la main (les valeurs viennent de ton `.env`, jamais d'un
-fichier publié) :
+Try the API by hand (the values come from your `.env`, never a published file):
 
 ```bash
 export EMAIL="$(whoami)@example.test"
@@ -313,32 +307,31 @@ curl -s -X POST http://127.0.0.1:3000/auth/login \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}"
 ```
 
-## 9. Ce qu'on ne fait pas encore
+## 9. What we do not do yet
 
-- **pas de cache** : le login n'est pas une lecture répétée, et le coût vient du
-  hachage ;
-- **pas de file** : aucune écriture lente n'a été mesurée ;
-- **pas de limitation de débit** : c'est la première brique manquante, mais elle
-  demande sa propre mesure et ses propres tests ;
-- **pas de révocation immédiate des jetons d'accès** : le TTL de 15 minutes est
-  le compromis assumé ;
-- **pas de MFA, vérification d'e-mail, réinitialisation de mot de passe** ;
-- **pas de TLS** dans l'application : à terminer par un proxy en déploiement ;
-- **pas de nettoyage planifié** des refresh tokens expirés.
+- **no cache**: login is not a repeated read, and the cost comes from hashing;
+- **no queue**: no slow write has been measured;
+- **no rate limiting**: it is the first missing building block, but it needs its
+  own measurement and its own tests;
+- **no immediate revocation of access tokens**: the 15-minute TTL is the accepted
+  trade-off;
+- **no MFA, email verification, password reset**;
+- **no TLS** in the application: to be terminated by a proxy in deployment;
+- **no scheduled cleanup** of expired refresh tokens.
 
-## 10. Exercices
+## 10. Exercises
 
-1. Pourquoi le login médian coûte-t-il environ 60 ms alors que la requête SQL
-   de lecture d'un utilisateur coûte moins de 2 ms ?
-2. Pourquoi un cache n'est-il pas la bonne réponse au coût du login ? Quelle
-   mesure ferait changer d'avis ?
-3. Un utilisateur non membre reçoit `404`, pas `403`. Explique le compromis.
-4. Quels deux mécanismes empêchent un garde oublié d'exposer les tâches d'un
-   autre workspace ?
-5. Que se passe-t-il si un refresh token déjà utilisé est présenté ?
+1. Why does the median login cost about 60 ms while the SQL query to read a user
+   costs less than 2 ms?
+2. Why is a cache not the right answer to the login cost? Which measurement
+   would change your mind?
+3. A non-member user receives `404`, not `403`. Explain the trade-off.
+4. Which two mechanisms prevent a forgotten guard from exposing the tasks of
+   another workspace?
+5. What happens if an already used refresh token is presented?
 
-## 11. La suite
+## 11. What's next
 
-L'API est sûre, mais elle n'a pas de contrat explicite pour ses clients, et le
-déploiement n'a pas été rejoué. Le chapitre 05 ajoute OpenAPI, la CI et un
-déploiement vérifié de bout en bout.
+The API is safe, but it has no explicit contract for its clients, and the
+deployment has not been replayed. Chapter 05 adds OpenAPI, CI and a verified
+end-to-end deployment.

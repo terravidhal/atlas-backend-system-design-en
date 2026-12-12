@@ -1,124 +1,123 @@
-# 06 — La mesure conteneurisée : le trou refermé
+# 06 — Containerized measurement: closing the gap
 
-> **Complément.** La première publication du niveau 0 ne contenait pas la
-> mesure conteneurisée : le build, le déploiement et la mesure dans les limites
-> réelles (`cpus: 2`, `mem_limit: 2g`) étaient écrits mais pas encore exécutés.
-> Ce chapitre raconte la mesure qui a refermé ce trou, faite ensuite pendant
-> l'étape 0 du niveau 1. Les chiffres sont des résumés datés ; les journaux
-> bruts ne sont pas publiés.
+> **Addendum.** The first publication of level 0 did not include the
+> containerized measurement: the build, the deployment and the measurement
+> within the real limits (`cpus: 2`, `mem_limit: 2g`) were written but not yet
+> executed. This chapter recounts the measurement that closed this gap, done
+> later during step 0 of level 1. The numbers are dated summaries; raw logs are
+> not published.
 
-## 1. Pourquoi cette mesure manquait
+## 1. Why this measurement was missing
 
-Le chapitre 05 montre un genou entre 40 et 80 req/s sur l'hôte, sans limites
-cgroup. Pour dire que ce genou est bien celui du conteneur limité, il faut
-rejouer la même charge **dans** la pile conteneurisée :
+Chapter 05 shows a knee between 40 and 80 req/s on the host, without cgroup
+limits. To say that this knee is indeed that of the limited container, we must
+replay the same load **inside** the containerized stack:
 
-- API et PostgreSQL dans deux conteneurs ;
-- `cpus: 2`, `mem_limit: 2g`, `pids_limit: 512` ;
-- tout sur `127.0.0.1` ;
-- générateur de charge sur l'hôte.
+- API and PostgreSQL in two containers;
+- `cpus: 2`, `mem_limit: 2g`, `pids_limit: 512`;
+- everything on `127.0.0.1`;
+- load generator on the host.
 
-Tant que cette mesure n'était pas faite, la porte du niveau 0 restait prouvée
-sur l'hôte mais pas dans les limites annoncées.
+As long as this measurement was not done, the level 0 gate remained proven on
+the host but not within the announced limits.
 
-## 2. Le protocole
+## 2. The protocol
 
-| Élément | Valeur |
+| Item | Value |
 |---|---|
-| Date | **9 décembre 2026, 09:58 UTC** |
-| Machine | 8 processeurs, environ 24 Gio, partagée |
+| Date | **December 9, 2026, 09:58 UTC** |
+| Machine | 8 processors, about 24 GiB, shared |
 | Node | 24.22.1 |
-| Base | PostgreSQL 18.7 en conteneur |
-| API | conteneur limité à `cpus: 2`, `mem_limit: 2g`, `pids_limit: 512` |
-| Données | 500 tâches |
+| Database | PostgreSQL 18.7 in a container |
+| API | container limited to `cpus: 2`, `mem_limit: 2g`, `pids_limit: 512` |
+| Data | 500 tasks |
 | Route | `GET /workspaces/:workspaceId/tasks?page=1&limit=20` |
-| Charge | 40 / 80 / 160 req/s, 20 s par palier, après chauffe |
-| Générateur | `k6` sur l'hôte |
+| Load | 40 / 80 / 160 req/s, 20 s per load step, after warmup |
+| Generator | `k6` on the host |
 
-## 3. Résultats dans le conteneur limité
+## 3. Results in the limited container
 
-| Palier | Requêtes | p50 | p95 | p99 | CPU API | Connexions max | Actives max |
+| Load step | Requests | p50 | p95 | p99 | API CPU | Max connections | Max active |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 40 req/s | 800 | 8,10 ms | 18,98 ms | 36,94 ms | 0,241 cœur | 3 | 1 |
-| 80 req/s | 1 601 | 10,65 ms | 96,54 ms | 173,09 ms | 0,439 cœur | 10 | 1 |
-| 160 req/s | 3 204 | 11,45 ms | 67,83 ms | 139,77 ms | 0,542 cœur | 10 | 1 |
+| 40 req/s | 800 | 8.10 ms | 18.98 ms | 36.94 ms | 0.241 core | 3 | 1 |
+| 80 req/s | 1,601 | 10.65 ms | 96.54 ms | 173.09 ms | 0.439 core | 10 | 1 |
+| 160 req/s | 3,204 | 11.45 ms | 67.83 ms | 139.77 ms | 0.542 core | 10 | 1 |
 
-**Lecture.**
+**Reading.**
 
-- `200` partout, **0 erreur** : la mesure conteneurisée est réparée et valide.
-- Le CPU de l'API monte à **0,542 cœur sur 2**, loin du plafond.
-- Le pool ouvre jusqu'à 10 connexions mais n'a qu'**une requête SQL active** à
-  la fois.
-- Le p95 à 80 req/s (96,5 ms) est plus haut qu'à 160 req/s (67,8 ms) : c'est de
-  la variance de machine partagée, pas une courbe monotone.
-- L'histogramme serveur ne montre **aucune requête au-delà de 250 ms**.
+- `200` everywhere, **0 errors**: the containerized measurement is fixed and
+  valid.
+- The API CPU rises to **0.542 core out of 2**, far from the ceiling.
+- The pool opens up to 10 connections but has only **one active SQL query** at a
+  time.
+- The p95 at 80 req/s (96.5 ms) is higher than at 160 req/s (67.8 ms): this is
+  shared-machine variance, not a monotonic curve.
+- The server histogram shows **no request beyond 250 ms**.
 
-Cette campagne porte sur **500 tâches**. Elle prouve que la mesure conteneur
-fonctionne ; elle ne prouve pas encore le comportement sur un vrai jeu de
-données.
+This campaign covers **500 tasks**. It proves that the containerized measurement
+works; it does not yet prove the behavior on a real dataset.
 
-## 4. Ce que la suite a confirmé
+## 4. What the follow-up confirmed
 
-La même étape 0 du niveau 1 a ensuite chargé un vrai jeu de données :
-**10 000 utilisateurs, 2 000 workspaces, 5 919 adhésions et 100 000 tâches**,
-avec un mélange 70 % lecture / 20 % écriture / 10 % login.
+The same step 0 of level 1 then loaded a real dataset: **10,000 users, 2,000
+workspaces, 5,919 memberships and 100,000 tasks**, with a 70% read / 20% write /
+10% login mix.
 
-| Campagne | Charge | Résultat principal |
+| Campaign | Load | Main result |
 |---|---|---|
-| Étape 0 | 10 → 150 utilisateurs virtuels, 90 s | 7 416 requêtes, **0 erreur**, p50 7,08 ms, p90 34,36 ms, p95 40,53 ms, max 190,24 ms, débit moyen 75,8 req/s |
-| Genou 150 VU | plateau à 150 VU | p95 42,2 ms, p99 82,7 ms, CPU API 1,125 cœur sur 2, pool à 7 actives, 0 en attente |
-| Genou 300 VU | plateau à 300 VU | p95 40,62 ms, p99 120,67 ms, pool 10/10 actives avec jusqu'à 33 en attente, CPU API 1,695 cœur sur 2 |
-| 500 VU, pool 10 | plateau à 500 VU | débit ≈ 467 req/s, p95 291 ms, p99 501 ms, jusqu'à 298 clients en attente sur le pool |
-| 500 VU, pool 20 | même charge, pool 20 | débit ≈ 492 req/s, p95 47 ms, p99 261 ms, file du pool réduite |
+| Step 0 | 10 → 150 virtual users, 90 s | 7,416 requests, **0 errors**, p50 7.08 ms, p90 34.36 ms, p95 40.53 ms, max 190.24 ms, average throughput 75.8 req/s |
+| Knee 150 VU | plateau at 150 VU | p95 42.2 ms, p99 82.7 ms, API CPU 1.125 core out of 2, pool at 7 active, 0 waiting |
+| Knee 300 VU | plateau at 300 VU | p95 40.62 ms, p99 120.67 ms, pool 10/10 active with up to 33 waiting, API CPU 1.695 core out of 2 |
+| 500 VU, pool 10 | plateau at 500 VU | throughput ≈ 467 req/s, p95 291 ms, p99 501 ms, up to 298 clients waiting on the pool |
+| 500 VU, pool 20 | same load, pool 20 | throughput ≈ 492 req/s, p95 47 ms, p99 261 ms, reduced pool queue |
 
-La comparaison « pool 20 » est une expérience de mesure du niveau 1 : elle
-changeait uniquement la taille du pool pour la campagne. Le code du niveau 0
-publié ici garde le réglage par défaut.
+The "pool 20" comparison is a level 1 measurement experiment: it changed only
+the pool size for the campaign. The level 0 code published here keeps the
+default setting.
 
-**Ce que cela dit.**
+**What this says.**
 
-- à 150 VU, rien n'est saturé : l'API reste à 56 % de son cgroup, le pool a
-  des places libres ;
-- à 300 VU, le **pool PostgreSQL** est le premier plafond saturé : 10/10
-  connexions actives et jusqu'à 33 clients en attente ;
-- à 500 VU, la file du pool porte le p95 ; passer de 10 à 20 connexions fait
-  tomber le p95 de 291 à 47 ms, sans saturer le CPU ;
-- sur les secondes de plateau couvertes par un log d'accès complet, le p95
-  côté serveur reste autour de **74 ms** et le p99 est porté par une rafale de
-  une à deux secondes à l'entrée du plateau, faite de lectures et d'écritures
-  qui attendent le pool, pas de logins.
+- at 150 VU, nothing is saturated: the API stays at 56% of its cgroup, the pool
+  has free slots;
+- at 300 VU, the **PostgreSQL pool** is the first saturated ceiling: 10/10 active
+  connections and up to 33 clients waiting;
+- at 500 VU, the pool queue carries the p95; going from 10 to 20 connections
+  drops the p95 from 291 to 47 ms, without saturating the CPU;
+- on the plateau seconds covered by a full access log, the server-side p95 stays
+  around **74 ms** and the p99 is carried by a one-to-two-second burst at the
+  plateau entry, made of reads and writes waiting on the pool, not logins.
 
-**La variance.** Deux runs de même configuration donnent des percentiles
-différents : p95 47 puis 84 ms, p99 261 puis 138 ms. Le **débit** (environ
-488–492 req/s au plateau) et la **taille de la file** sont, eux, stables. La
-leçon de méthode : on décide sur la ressource saturée et le débit, pas sur un
-percentile isolé.
+**Variance.** Two runs of the same configuration give different percentiles: p95
+47 then 84 ms, p99 261 then 138 ms. The **throughput** (about 488–492 req/s at
+the plateau) and the **queue size** are, however, stable. The method lesson: you
+decide on the saturated resource and the throughput, not on an isolated
+percentile.
 
-## 5. Ce que ce complément change pour le niveau 0
+## 5. What this addendum changes for level 0
 
-- La porte du niveau 0 est désormais prouvée **dans les limites réelles** :
-  build, démarrage, migrations, healthcheck, parcours authentifié, rollback,
-  auth et paliers 40/80/160.
-- Le goulot du niveau 0 reste celui du chapitre 05 : **le coût d'autorisation
-  par appel et le pool de connexions**. La mesure conteneurisée le confirme et
-  montre que la taille du pool devient décisive quand la charge monte.
-- La suite — instrumentation SQL, réduction du coût d'autorisation, puis load
-  balancer — appartient au **niveau 1**, qui est en cours. Rien de tout cela
-  n'est présenté ici comme publié.
+- The level 0 gate is now proven **within the real limits**: build, startup,
+  migrations, healthcheck, authenticated journey, rollback, auth and 40/80/160
+  load steps.
+- The level 0 bottleneck remains that of chapter 05: **the authorization cost per
+  call and the connection pool**. The containerized measurement confirms it and
+  shows that the pool size becomes decisive when the load rises.
+- The follow-up — SQL instrumentation, reducing the authorization cost, then load
+  balancer — belongs to **level 1**, which is in progress. None of this is
+  presented here as published.
 
-## 6. Ce que ce complément ne prouve pas
+## 6. What this addendum does not prove
 
-- Le générateur partage la machine : la latence client inclut ses pauses.
-- Les percentiles varient d'un run à l'autre ; ce sont les débits et les files
-  qui servent de décision.
-- Un seul type de route en lecture pendant les paliers de capacité.
-- La cause profonde de la file (durée SQL, verrous, I/O, boucle d'événements)
-  reste à instrumenter au niveau 1.
+- The generator shares the machine: the client latency includes its pauses.
+- The percentiles vary from one run to another; it is the throughputs and queues
+  that serve as decision.
+- A single type of read route during the capacity load steps.
+- The root cause of the queue (SQL duration, locks, I/O, event loop) remains to
+  be instrumented in level 1.
 
-## 7. Commandes
+## 7. Commands
 
-Rejouer les paliers dans le conteneur limité, avec un `.env` créé depuis
-`.env.example` :
+Replay the load steps in the limited container, with a `.env` created from
+`.env.example`:
 
 ```bash
 cd atlas-core
@@ -126,22 +125,22 @@ npm run build
 sudo sh load/knee-container.sh
 ```
 
-Le script démarre la pile, attend la santé, sème les données, mesure, puis
-supprime conteneurs et volume dans un `trap`.
+The script starts the stack, waits for health, seeds the data, measures, then
+removes containers and volume in a `trap`.
 
-## 8. Exercices
+## 8. Exercises
 
-1. Pourquoi une mesure sur l'hôte sans cgroup ne suffit-elle pas à prouver le
-   comportement d'un conteneur limité à 2 cœurs ?
-2. À 500 VU, le pool à 10 connexions porte le p95. Pourquoi ne pas simplement
-   mettre le pool à 100 ?
-3. Deux runs identiques donnent p95 47 et 84 ms. Sur quels indicateurs
-   décides-tu, et pourquoi ?
-4. Quelle mesure du niveau 1 permettrait de savoir si la file du pool vient de
-   la durée SQL, des verrous ou de la boucle d'événements ?
+1. Why is a measurement on the host without cgroup not enough to prove the
+   behavior of a container limited to 2 cores?
+2. At 500 VU, the 10-connection pool carries the p95. Why not simply set the pool
+   to 100?
+3. Two identical runs give p95 47 and 84 ms. Which indicators do you decide on,
+   and why?
+4. Which level 1 measurement would tell whether the pool queue comes from SQL
+   duration, locks or the event loop?
 
-## 9. La suite
+## 9. What's next
 
-Le niveau 0 est terminé. Le niveau 1 reprend la même application et la fait
-grandir : instrumentation SQL et pool, réduction du coût d'autorisation, puis
-load balancer et service sans état. Chaque étape repart d'une mesure.
+Level 0 is finished. Level 1 takes the same application and makes it grow: SQL
+and pool instrumentation, reducing the authorization cost, then load balancer and
+stateless service. Each step starts from a measurement.

@@ -1,29 +1,29 @@
-# 02 — Observabilité et première baseline
+# 02 — Observability and first baseline
 
-> **Semaine 3.** Cette semaine n'ajoute aucune règle métier. Elle répond à une
-> seule question : *que vaut l'API, et comment le prouver sans deviner ?* On
-> conteneurise, on expose des métriques et des traces, on écrit un scénario de
-> charge reproductible, puis on mesure une première fois.
+> **Week 3.** This week adds no business rule. It answers a single question:
+> *what is the API worth, and how do you prove it without guessing?* We
+> containerize, expose metrics and traces, write a reproducible load scenario,
+> then measure once.
 
-## 1. Les briques de la semaine
+## 1. The week's building blocks
 
-| Brique | Problème qui la force | Plus petite solution |
+| Building block | Problem that forces it | Smallest solution |
 |---|---|---|
-| `Dockerfile` multi-étapes | un déploiement doit être reproductible et ne pas embarquer TypeScript, le CLI Nest ni les dépendances de test | une étape `build` qui compile, une étape `production` qui ne contient que Node et les dépendances de production, avec un utilisateur non privilégié |
-| `compose.yaml` local | lancer l'API et PostgreSQL à la main est source d'erreurs | un compose `api + postgres`, ports sur `127.0.0.1`, `cpus: 2`, `mem_limit: 2g`, `restart: "no"`, conteneur API en lecture seule |
-| Métriques `/metrics` | on ne peut pas nommer un goulot sans débit, latence, erreurs, CPU et mémoire | registre en mémoire au format texte Prometheus, sans collecteur ni dépendance cliente |
-| Traces `traceparent` | une ligne de log seule ne relie pas une requête à son span ni à un appelant | middleware W3C : joindre ou créer une trace, écrire un span JSON, renvoyer `traceparent` |
-| `load/baseline.js` | sans scénario fixe, deux mesures ne sont pas comparables | scénario `k6` court (moins de 2 min), liste blanche d'hôtes, mêmes paliers à chaque fois |
-| `load/baseline-runner.mjs` | `k6` n'est pas toujours installé | le même scénario en Node, qui lit en plus le CPU et la mémoire via `/metrics` |
-| Fiche de baseline | une architecture sans chiffre de départ ne peut pas prouver qu'elle s'améliore | une fiche datée : p50/p95/p99, débit, erreurs, CPU, mémoire, machine, commande exacte |
+| Multi-stage `Dockerfile` | a deployment must be reproducible and must not ship TypeScript, the Nest CLI or test dependencies | a `build` stage that compiles, a `production` stage containing only Node and production dependencies, with a non-privileged user |
+| Local `compose.yaml` | starting the API and PostgreSQL by hand is error-prone | an `api + postgres` compose, ports on `127.0.0.1`, `cpus: 2`, `mem_limit: 2g`, `restart: "no"`, API container read-only |
+| `/metrics` metrics | you cannot name a bottleneck without throughput, latency, errors, CPU and memory | in-memory registry in Prometheus text format, without a collector or client dependency |
+| `traceparent` traces | a single log line does not link a request to its span or to a caller | W3C middleware: join or create a trace, write a JSON span, return `traceparent` |
+| `load/baseline.js` | without a fixed scenario, two measurements are not comparable | a short `k6` scenario (under 2 min), host allowlist, the same load steps every time |
+| `load/baseline-runner.mjs` | `k6` is not always installed | the same scenario in Node, which additionally reads CPU and memory via `/metrics` |
+| Baseline sheet | an architecture without a starting number cannot prove it improves | a dated sheet: p50/p95/p99, throughput, errors, CPU, memory, machine, exact command |
 
-Ce qui **n'est pas** ajouté, volontairement : cache, réplicas, file de messages,
-export OpenTelemetry complet, tableaux de bord. La baseline ne montre pas encore
-de goulot qui les justifierait.
+What is **not** added, deliberately: cache, replicas, message queue, full
+OpenTelemetry export, dashboards. The baseline does not yet show a bottleneck
+that would justify them.
 
-## 2. Les commandes
+## 2. The commands
 
-Construire l'image et lancer la démo locale (machine où Docker est autorisé) :
+Build the image and run the local demo (machine where Docker is allowed):
 
 ```bash
 cd atlas-core
@@ -34,7 +34,7 @@ curl -s http://127.0.0.1:3000/metrics
 docker compose -p atlas-core down -v
 ```
 
-Mesurer la baseline sans Docker ni `k6` :
+Measure the baseline without Docker or `k6`:
 
 ```bash
 npm run build
@@ -42,116 +42,112 @@ timeout --signal=INT --kill-after=30s 150s \
   nice -n 19 node load/baseline-runner.mjs
 ```
 
-Avec `k6`, même scénario :
+With `k6`, same scenario:
 
 ```bash
 timeout --signal=INT --kill-after=30s 120s \
   nice -n 19 k6 run load/baseline.js
 ```
 
-## 3. Ce qui a été exécuté
+## 3. What was executed
 
-| Vérification | Résultat |
+| Check | Result |
 |---|---|
 | `npm run lint` | OK |
 | `npm run typecheck` | OK |
-| `npm run test:unit` | 9 fichiers / 54 tests |
-| `npm run test:integration` | 1 fichier / 7 tests, vraie base PostgreSQL |
-| `npm run test:e2e` | 3 fichiers / 16 tests, vraie base PostgreSQL |
+| `npm run test:unit` | 9 files / 54 tests |
+| `npm run test:integration` | 1 file / 7 tests, real PostgreSQL database |
+| `npm run test:e2e` | 3 files / 16 tests, real PostgreSQL database |
 | `npm run build` | OK |
-| `node load/baseline-runner.mjs` | 949 requêtes, 0 erreur, 60 s |
+| `node load/baseline-runner.mjs` | 949 requests, 0 errors, 60 s |
 
-Non exécuté à ce moment, et signalé comme tel :
+Not executed at that time, and reported as such:
 
-- `docker build` / `docker compose up` : le `Dockerfile` et le compose sont
-  fournis, mais leur exécution reste à prouver sur une machine où Docker est
-  autorisé. Le chapitre 06 rejoue cette mesure ;
-- `k6` : binaire absent. La baseline a été mesurée avec le lanceur Node, qui
-  suit le même scénario et lit `/metrics`.
+- `docker build` / `docker compose up`: the `Dockerfile` and the compose are
+  provided, but their execution remains to be proven on a machine where Docker
+  is allowed. Chapter 06 replays this measurement;
+- `k6`: binary absent. The baseline was measured with the Node runner, which
+  follows the same scenario and reads `/metrics`.
 
-## 4. La baseline v0
+## 4. The baseline v0
 
-Scénario : `GET /tasks?page=1&limit=20`, 500 tâches, montée de 5 à 20 req/s en
-20 s, plateau à 20 req/s pendant 30 s, descente en 10 s, soit 60 s au total.
-Machine : 8 processeurs, environ 24 Gio, Node.js 24.22.1, PostgreSQL 18.7 via
-`embedded-postgres`, générateur sur la même machine, `nice 19`.
+Scenario: `GET /tasks?page=1&limit=20`, 500 tasks, ramp from 5 to 20 req/s over
+20 s, plateau at 20 req/s for 30 s, cooldown over 10 s, i.e. 60 s in total.
+Machine: 8 processors, about 24 GiB, Node.js 24.22.1, PostgreSQL 18.7 via
+`embedded-postgres`, generator on the same machine, `nice 19`.
 
-| Indicateur | 1re exécution | 2e exécution |
+| Indicator | 1st run | 2nd run |
 |---|---:|---:|
-| Requêtes terminées | 949 | 949 |
-| Débit moyen | 15,81 req/s | 15,81 req/s |
-| p50 | 11,70 ms | 9,34 ms |
-| p95 | 88,52 ms | 79,44 ms |
-| p99 | 253,38 ms | 225,54 ms |
-| Max | 483,62 ms | 337,38 ms |
-| Taux d'erreur | 0 % | 0 % |
-| CPU de l'API | 14,7 % d'un cœur | 12,9 % d'un cœur |
-| RSS max | 168,0 MiB | 168,6 MiB |
-| Tas Node max | 63,9 MiB | 62,7 MiB |
+| Requests completed | 949 | 949 |
+| Average throughput | 15.81 req/s | 15.81 req/s |
+| p50 | 11.70 ms | 9.34 ms |
+| p95 | 88.52 ms | 79.44 ms |
+| p99 | 253.38 ms | 225.54 ms |
+| Max | 483.62 ms | 337.38 ms |
+| Error rate | 0% | 0% |
+| API CPU | 14.7% of one core | 12.9% of one core |
+| Max RSS | 168.0 MiB | 168.6 MiB |
+| Max Node heap | 63.9 MiB | 62.7 MiB |
 
-**Reproductibilité.** Le nombre de requêtes est identique parce que le scénario
-est déterministe. Le débit ne bouge pas. Les latences varient de −1 % à −11 % :
-c'est la variance normale d'une machine partagée, pas un changement de
-comportement. La ligne de base est donc reproductible.
+**Reproducibility.** The number of requests is identical because the scenario is
+deterministic. Throughput does not move. Latencies vary from −1% to −11%: this
+is the normal variance of a shared machine, not a behavior change. The baseline
+is therefore reproducible.
 
-## 5. Lecture des chiffres
+## 5. Reading the numbers
 
-### Ce qui est solide
+### What is solid
 
-- **Aucune erreur** à 20 req/s de pointe : la chaîne HTTP → domaine → SQL →
-  HTTP est correcte sous cette charge.
-- **p50 à 11,7 ms** : la requête médiane est rapide.
-- **CPU à 14,7 % d'un cœur** : à ce niveau de charge, l'application n'est
-  **pas** limitée par le CPU.
-- **Mémoire stable** : RSS 168 MiB et tas 64 MiB après 60 s.
+- **No errors** at a peak of 20 req/s: the chain HTTP → domain → SQL → HTTP is
+  correct under this load.
+- **p50 at 11.7 ms**: the median request is fast.
+- **CPU at 14.7% of one core**: at this load level, the application is **not**
+  CPU-bound.
+- **Stable memory**: RSS 168 MiB and heap 64 MiB after 60 s.
 
-### Ce qui pose question
+### What raises questions
 
-Le p99 (253 ms) vaut environ **21 fois** le p50 (11,7 ms). Cette queue est le
-premier vrai signal. Hypothèses à vérifier par la mesure, dans cet ordre :
+The p99 (253 ms) is about **21 times** the p50 (11.7 ms). This tail is the first
+real signal. Hypotheses to check by measurement, in this order:
 
-1. **Deux requêtes SQL par liste.** `findAndCount` exécute un `COUNT(*)` puis
-   un `SELECT` : deux allers-retours vers PostgreSQL par requête.
-2. **Pool de connexions.** Sous rafale, une requête peut attendre une connexion
-   libre. Il faut mesurer l'attente et le nombre de connexions, pas changer la
-   taille au hasard.
-3. **Bruit de la machine partagée et du générateur.** Le client tourne sur la
-   même machine ; un pic du générateur peut créer une latence que l'API n'a pas
-   causée.
-4. **GC et boucle d'événements.** Un p99 élevé avec un CPU faible peut venir
-   d'une pause ou d'un blocage court.
+1. **Two SQL queries per list.** `findAndCount` runs a `COUNT(*)` then a
+   `SELECT`: two round trips to PostgreSQL per request.
+2. **Connection pool.** Under a burst, a request may wait for a free connection.
+   You must measure the wait and the number of connections, not change the size
+   at random.
+3. **Shared-machine and generator noise.** The client runs on the same machine;
+   a spike in the generator can create latency the API did not cause.
+4. **GC and event loop.** A high p99 with low CPU can come from a pause or a
+   short stall.
 
-### Ce que cette baseline ne prouve pas
+### What this baseline does not prove
 
-- ce n'est **pas** la capacité maximale de l'API : un seul plateau à 20 req/s ;
-- les limites `cpus: 2` / `mem_limit: 2g` n'étaient **pas** appliquées ;
-- un seul endpoint, en lecture seule, sur 500 lignes ;
-- pas de TLS, pas de latence réseau réelle, pas d'écritures concurrentes ;
-- une seule exécution ne donne pas la variance : c'est pourquoi elle a été
-  rejouée.
+- it is **not** the maximum capacity of the API: a single plateau at 20 req/s;
+- the `cpus: 2` / `mem_limit: 2g` limits were **not** applied;
+- a single endpoint, read-only, over 500 rows;
+- no TLS, no real network latency, no concurrent writes;
+- a single run does not give the variance: that is why it was replayed.
 
-## 6. Sécurité sur une machine de labo partagée
+## 6. Security on a shared lab machine
 
-- ports sur `127.0.0.1` uniquement ;
-- `cpus: 2`, `mem_limit: 2g`, `memswap_limit: 2g`, `pids_limit` sur chaque
-  service, `restart: "no"` ;
-- charge courte (moins de 2 min), sous `nice`, avec `timeout` ;
-- base de test en `tmpfs`, supprimée avec le conteneur ;
-- aucun secret dans le dépôt : seul `.env.example` est versionné.
+- ports on `127.0.0.1` only;
+- `cpus: 2`, `mem_limit: 2g`, `memswap_limit: 2g`, `pids_limit` on each service,
+  `restart: "no"`;
+- short load (under 2 min), under `nice`, with `timeout`;
+- test database on `tmpfs`, removed with the container;
+- no secret in the repository: only `.env.example` is versioned.
 
-## 7. Exercices
+## 7. Exercises
 
-1. Pourquoi obtient-on 949 requêtes dans les deux exécutions alors que les
-   latences changent ?
-2. p50 ≈ 9 ms mais p99 ≈ 226 ms. Cite deux causes possibles et, pour chacune,
-   la mesure qui permettrait de la confirmer ou de l'écarter.
-3. Pourquoi ne pas ajouter Redis maintenant ? Quelle mesure manque avant de
-   décider ?
-4. Le CPU de l'API est à environ 13 % d'un cœur. Qu'est-ce que ce chiffre
-   exclut, et qu'est-ce qu'il ne prouve pas ?
+1. Why do we get 949 requests in both runs while the latencies change?
+2. p50 ≈ 9 ms but p99 ≈ 226 ms. Name two possible causes and, for each, the
+   measurement that would confirm or rule it out.
+3. Why not add Redis now? Which measurement is missing before deciding?
+4. The API CPU is about 13% of one core. What does this number rule out, and
+   what does it not prove?
 
-## 8. La suite
+## 8. What's next
 
-Un seul plateau à 20 req/s ne montre pas où le p95 casse. Le chapitre 03 monte
-par paliers 40 / 80 / 160 req/s et sépare la latence vue par le client de la
-latence vue par le serveur.
+A single plateau at 20 req/s does not show where the p95 breaks. Chapter 03 steps
+up through 40 / 80 / 160 req/s and separates the latency seen by the client from
+the latency seen by the server.

@@ -1,90 +1,90 @@
-# Niveau 0 — Fondations NestJS et mesure
+# Level 0 — NestJS foundations and measurement
 
-> **Objectif** : construire une API propre, la tester, la conteneuriser, la
-> déployer et **mesurer**. À la fin, tu sais dire « à X requêtes par seconde, le
-> goulot est Y, avec p95 = Z » — avec des chiffres, pas une impression.
+> **Goal**: build a clean API, test it, containerize it, deploy it, and
+> **measure** it. At the end, you can say "at X requests per second, the
+> bottleneck is Y, with p95 = Z" — with numbers, not an impression.
 
-Le niveau 0 n'est pas un cours exhaustif de NestJS. C'est le socle minimum pour
-que les niveaux suivants ne soient pas des exercices de framework.
+Level 0 is not an exhaustive NestJS course. It is the minimum foundation so that
+the following levels are not framework exercises.
 
-## La porte de sortie
+## The exit gate
 
-Le niveau 0 est franchi quand tu peux montrer :
+You pass level 0 when you can show:
 
-- une API NestJS modulaire qui démarre avec une configuration validée ;
-- PostgreSQL, un schéma versionné par migrations `up` / `down` ;
-- une authentification et une isolation multi-tenant prouvées par des tests ;
-- des tests unitaires, d'intégration, de bout en bout et de contrat ;
-- des logs JSON, des métriques Prometheus et des traces de corrélation ;
-- une image Docker multi-étapes et un déploiement compose avec retour arrière ;
-- un test de charge reproductible et un **goulot nommé avec des chiffres**.
+- a modular NestJS API that starts with a validated configuration;
+- PostgreSQL, a schema versioned by `up` / `down` migrations;
+- authentication and multi-tenant isolation proven by tests;
+- unit, integration, end-to-end and contract tests;
+- JSON logs, Prometheus metrics and correlation traces;
+- a multi-stage Docker image and a compose deployment with rollback;
+- a reproducible load test and a **named bottleneck with numbers**.
 
-## Ce que tu vas apprendre
+## What you will learn
 
-| Chapitre | Contenu |
+| Chapter | Content |
 |---|---|
-| [01 — Fondations](01-nestjs-foundations.md) | Modules NestJS, configuration validée, DTO, erreurs RFC 9457, logs JSON, sondes, PostgreSQL, migrations, domaine `tasks`, tests |
-| [02 — Observabilité et première baseline](02-observability-and-first-baseline.md) | Métriques `/metrics`, traces `traceparent`, premier scénario de charge, reproductibilité |
-| [03 — Mesurer par paliers](03-measuring-by-load-steps.md) | Palier 40/80/160 req/s, latence client contre latence serveur, recherche du genou |
-| [04 — Authentification et isolation](04-auth-and-isolation.md) | Argon2id, JWT court, refresh opaque avec rotation, workspaces, gardes, refus `401`/`403`/`404` |
-| [05 — Contrat, CI et déploiement](05-contract-ci-deployment.md) | OpenAPI 3.1, tests de contrat, CI, déploiement compose, rollback, mesure finale |
-| [06 — Mesure conteneurisée](06-containerized-measurement.md) | La mesure dans les limites réelles (`cpus: 2`, `mem_limit: 2g`) et ce qu'elle a confirmé |
+| [01 — Foundations](01-nestjs-foundations.md) | NestJS modules, validated configuration, DTOs, RFC 9457 errors, JSON logs, health probes, PostgreSQL, migrations, `tasks` domain, tests |
+| [02 — Observability and first baseline](02-observability-and-first-baseline.md) | `/metrics` metrics, `traceparent` traces, first load scenario, reproducibility |
+| [03 — Measuring by load steps](03-measuring-by-load-steps.md) | 40/80/160 req/s load steps, client latency versus server latency, finding the knee |
+| [04 — Authentication and isolation](04-auth-and-isolation.md) | Argon2id, short JWT, opaque refresh with rotation, workspaces, guards, `401`/`403`/`404` denials |
+| [05 — Contract, CI and deployment](05-contract-ci-deployment.md) | OpenAPI 3.1, contract tests, CI, compose deployment, rollback, final measurement |
+| [06 — Containerized measurement](06-containerized-measurement.md) | Measurement within real limits (`cpus: 2`, `mem_limit: 2g`) and what it confirmed |
 
-Deux dossiers accompagnent ces chapitres :
+Two folders accompany these chapters:
 
-- [design/](design/README.md) — la méthode de conception en dix fiches
-  (C-1 à C-10) et leurs modèles à remplir : étude préalable, cahier des charges,
-  modèle relationnel, UML/C4, DDD, choix de base, sécurité, hébergement, tests
-  et dossier complet ;
-- [nestjs-foundations/](nestjs-foundations/README.md) — le cours NestJS progressif
-  (`nestjs-de-zero`), les dix exercices de system design et le projet de
-  synthèse `projet-01`.
+- [design/](design/README.md) — the design method in ten sheets (C-1 to C-10) and
+  their fill-in templates: preliminary study, specifications, relational model,
+  UML/C4, DDD, database choice, security, hosting, tests and the complete
+  dossier;
+- [nestjs-foundations/](nestjs-foundations/README.md) — the progressive NestJS
+  course (`nestjs-de-zero`), the ten system design exercises and the capstone
+  project `projet-01`.
 
-## Les résultats en bref
+## The results in brief
 
-Toutes les campagnes ci-dessous ont été faites sur une **machine de labo
-partagée** (8 processeurs, environ 24 Gio de RAM), le **8 décembre 2026** avec
-Node.js 24.22.1 et PostgreSQL 18.7, sauf mention contraire. Le générateur de
-charge tournait sur la même machine. Les journaux bruts ne sont pas publiés ;
-les chapitres donnent les commandes pour refaire chaque campagne.
+All the campaigns below were run on a **shared lab machine** (8 processors,
+about 24 GiB of RAM), on **December 8, 2026** with Node.js 24.22.1 and
+PostgreSQL 18.7, unless otherwise noted. The load generator ran on the same
+machine. Raw logs are not published; the chapters give the commands to redo each
+campaign.
 
-| Campagne | Charge | Résultat principal |
+| Campaign | Load | Main result |
 |---|---|---|
-| Baseline v0 | 500 tâches, plateau 20 req/s sur 60 s | 949 requêtes, 0 erreur, débit 15,81 req/s, p50 11,7 ms, p95 88,5 ms, p99 253 ms, CPU API 14,7 % d'un cœur |
-| Genou (hôte) | 40 / 80 / 160 req/s, 20 s par palier | Pas de genou entre 40 et 160 req/s ; à 160 req/s, CPU API 0,51 cœur, CPU base 0,24, pool à 10 connexions peu occupé |
-| Coût de l'auth | hash et login | Hash Argon2id p50 35–41 ms, login p50 60–64 ms, 0 erreur |
-| Genou final (authentifié) | 40 / 80 / 160 req/s | Genou entre 40 et 80 req/s ; à 160 req/s, 10–11 % des requêtes serveur au-delà de 500 ms |
-| Genou conteneurisé | 40 / 80 / 160 req/s, 500 tâches | 200 partout, 0 erreur ; p50 8,1 / 10,7 / 11,5 ms ; CPU API 0,24 / 0,44 / 0,54 cœur |
+| Baseline v0 | 500 tasks, 20 req/s plateau for 60 s | 949 requests, 0 errors, throughput 15.81 req/s, p50 11.7 ms, p95 88.5 ms, p99 253 ms, API CPU 14.7% of one core |
+| Knee (host) | 40 / 80 / 160 req/s, 20 s per load step | No knee between 40 and 160 req/s; at 160 req/s, API CPU 0.51 core, DB CPU 0.24, pool at 10 connections lightly used |
+| Cost of auth | hash and login | Argon2id hash p50 35–41 ms, login p50 60–64 ms, 0 errors |
+| Final knee (authenticated) | 40 / 80 / 160 req/s | Knee between 40 and 80 req/s; at 160 req/s, 10–11% of server requests beyond 500 ms |
+| Containerized knee | 40 / 80 / 160 req/s, 500 tasks | 200 everywhere, 0 errors; p50 8.1 / 10.7 / 11.5 ms; API CPU 0.24 / 0.44 / 0.54 core |
 
-La première publication du N0 ne contenait pas la mesure conteneurisée ; elle a
-été refaite ensuite, pendant l'étape 0 du niveau 1, avec les limites réelles. Le
-chapitre 06 raconte ce complément et ce que la suite a confirmé à 150, 300 et
-500 utilisateurs virtuels.
+The first publication of N0 did not include the containerized measurement; it
+was redone later, during step 0 of level 1, with the real limits. Chapter 06
+recounts this addition and what the follow-up confirmed at 150, 300 and 500
+virtual users.
 
-## Comment lire ce niveau
+## How to read this level
 
-Tu peux lire les chapitres dans l'ordre, puis choisir ta porte d'entrée :
+You can read the chapters in order, then choose your entry point:
 
-- tu débutes avec NestJS : commence par
-  [nestjs-foundations/nestjs-de-zero/](nestjs-foundations/nestjs-de-zero/README.md) ;
-- tu veux d'abord apprendre à concevoir avant de coder : commence par
-  [design/](design/README.md) ;
-- tu veux mesurer tout de suite : lis les chapitres 01 à 06 et lance
+- you are starting with NestJS: begin with
+  [nestjs-foundations/nestjs-de-zero/](nestjs-foundations/nestjs-de-zero/README.md);
+- you want to learn design before coding: begin with
+  [design/](design/README.md);
+- you want to measure right away: read chapters 01 to 06 and run
   [atlas-core](../atlas-core/README.md).
 
-Chaque chapitre suit la même boucle :
+Each chapter follows the same loop:
 
-1. le **problème** observé ou anticipé ;
-2. la **plus petite brique** qui le règle ;
-3. la **preuve** : un test, une mesure, une commande exacte ;
-4. ce qu'on ne fait **pas encore**, et pourquoi.
+1. the **problem** observed or anticipated;
+2. the **smallest building block** that fixes it;
+3. the **proof**: a test, a measurement, an exact command;
+4. what we do **not** do yet, and why.
 
-Les exercices sont dans le chapitre, à la fin. Réponds avec des chiffres.
+The exercises are in the chapter, at the end. Answer with numbers.
 
-## Lancer le code
+## Run the code
 
-Le code complet est dans [../atlas-core/](../atlas-core/README.md). Le plus
-court chemin :
+The full code is in [../atlas-core/](../atlas-core/README.md). The shortest
+path:
 
 ```bash
 cd atlas-core
@@ -95,19 +95,18 @@ npm run migration:run
 npm run start:dev
 ```
 
-Puis, dans un autre terminal :
+Then, in another terminal:
 
 ```bash
 curl -s http://127.0.0.1:3000/health/ready
 npm test
 ```
 
-Les identifiants de `.env.example` sont des valeurs de test locales. Ne
-publie jamais de secret réel.
+The credentials in `.env.example` are local test values. Never publish a real
+secret.
 
-## Ce qui n'est pas dans le niveau 0
+## What is not in level 0
 
-Cache, réplica de lecture, file de messages, recherche, sharding et
-microservices n'apparaissent pas ici. Aucune mesure du niveau 0 ne les
-justifie. Ils viendront au niveau 1, chacun après une mesure qui montre le
-goulot qu'il règle.
+Cache, read replica, message queue, search, sharding and microservices do not
+appear here. No measurement in level 0 justifies them. They will come in level
+1, each after a measurement that shows the bottleneck it fixes.
