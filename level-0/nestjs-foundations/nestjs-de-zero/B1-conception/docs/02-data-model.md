@@ -1,26 +1,25 @@
-# Modèle de données — Prêt de matériel entre voisins
+# Data model — Equipment lending between neighbours
 
-> **Statut** : proposition, à valider par toi.
-> **Date** : 4 décembre 2026.
-> **Périmètre** : les trois entités du cœur métier — utilisateur, matériel,
-> emprunt. Les photos, signalements et journaux d'audit viendront plus tard,
-> quand leur besoin sera précisé.
+> **Status**: proposal, to be validated by you.
+> **Date**: 4 December 2026.
+> **Scope**: the three entities of the core business — user, equipment, loan.
+> Photos, reports and audit logs will come later, once their need is clarified.
 
-## 1. Entités
+## 1. Entities
 
-| Entité | Rôle | Invariants |
+| Entity | Role | Invariants |
 |---|---|---|
-| `utilisateur` | compte qui publie et emprunte | email unique, mot de passe haché, rôle et statut valides |
-| `materiel` | objet publié par un utilisateur | un seul propriétaire, nom non vide, état dans une liste fermée |
-| `emprunt` | réservation d'un matériel sur une période | dates cohérentes, pas de chevauchement actif, transitions d'état valides |
+| `utilisateur` | account that publishes and borrows | unique email, hashed password, valid role and status |
+| `materiel` | item published by a user | single owner, non-empty name, state in a closed list |
+| `emprunt` | reservation of equipment over a period | consistent dates, no active overlap, valid state transitions |
 
-## 2. Diagramme ER
+## 2. ER diagram
 
 ```mermaid
 erDiagram
-    UTILISATEUR ||--o{ MATERIEL : "possede"
-    UTILISATEUR ||--o{ EMPRUNT : "emprunte"
-    MATERIEL ||--o{ EMPRUNT : "concerne"
+    UTILISATEUR ||--o{ MATERIEL : "owns"
+    UTILISATEUR ||--o{ EMPRUNT : "borrows"
+    MATERIEL ||--o{ EMPRUNT : "concerns"
 
     UTILISATEUR {
         bigint id PK
@@ -54,55 +53,54 @@ erDiagram
     }
 ```
 
-Chaque relation du diagramme correspond à une clé étrangère réelle :
-`materiel.proprietaire_id`, `emprunt.materiel_id` et `emprunt.emprunteur_id`.
+Each relation in the diagram corresponds to a real foreign key:
+`materiel.proprietaire_id`, `emprunt.materiel_id` and `emprunt.emprunteur_id`.
 
-## 3. Dictionnaire de données (extrait)
+## 3. Data dictionary (extract)
 
-| Donnée | Sens | Type | Obligatoire | Contrainte | Exemple |
+| Data | Meaning | Type | Required | Constraint | Example |
 |---|---|---|---|---|---|
-| `utilisateur.email` | identifiant de connexion | texte | oui | unique, format email, 254 max | `voisin@exemple.test` |
-| `utilisateur.nom` | nom affiché | texte | oui | non vide, 120 max | `Camille` |
-| `utilisateur.mot_de_passe_hash` | empreinte du mot de passe | texte | oui | jamais en clair | `$argon2id$...` |
-| `utilisateur.role` | droits du compte | texte | oui | `membre`, `moderateur`, `admin` | `membre` |
-| `utilisateur.statut` | état du compte | texte | oui | `actif`, `suspendu` | `actif` |
-| `materiel.nom` | nom du matériel | texte | oui | non vide, 120 max | `Perceuse` |
-| `materiel.etat` | état déclaré | texte | oui | `neuf`, `bon`, `use` | `bon` |
-| `materiel.description` | détail facultatif | texte | non | 2000 max | `Avec sa boîte.` |
-| `materiel.masque_le` | date de masquage | horodatage | non | `NULL` si visible | `2026-12-04T10:00:00Z` |
-| `emprunt.debut_le` | début du prêt | date | oui | avant le retour prévu | `2026-01-10` |
-| `emprunt.retour_prevu_le` | retour prévu | date | oui | après le début | `2026-01-17` |
-| `emprunt.retourne_le` | retour réel | date | non | rempli à la clôture | `2026-01-16` |
-| `emprunt.statut` | état du prêt | texte | oui | liste fermée | `en_attente` |
+| `utilisateur.email` | login identifier | text | yes | unique, email format, 254 max | `voisin@exemple.test` |
+| `utilisateur.nom` | display name | text | yes | non-empty, 120 max | `Camille` |
+| `utilisateur.mot_de_passe_hash` | password fingerprint | text | yes | never in clear | `$argon2id$...` |
+| `utilisateur.role` | permissions of the account | text | yes | `membre`, `moderateur`, `admin` | `membre` |
+| `utilisateur.statut` | state of the account | text | yes | `actif`, `suspendu` | `actif` |
+| `materiel.nom` | name of the equipment | text | yes | non-empty, 120 max | `Perceuse` |
+| `materiel.etat` | declared state | text | yes | `neuf`, `bon`, `use` | `bon` |
+| `materiel.description` | optional detail | text | no | 2000 max | `With its box.` |
+| `materiel.masque_le` | masking date | timestamp | no | `NULL` if visible | `2026-12-04T10:00:00Z` |
+| `emprunt.debut_le` | start of the loan | date | yes | before the planned return | `2026-01-10` |
+| `emprunt.retour_prevu_le` | planned return | date | yes | after the start | `2026-01-17` |
+| `emprunt.retourne_le` | actual return | date | no | filled in at closing | `2026-01-16` |
+| `emprunt.statut` | state of the loan | text | yes | closed list | `en_attente` |
 
-## 4. Contraintes
+## 4. Constraints
 
-| Table | Contrainte | Raison | Règle |
+| Table | Constraint | Reason | Rule |
 |---|---|---|---|
-| `utilisateur` | `email UNIQUE` | un compte par email | RG-10 |
-| `utilisateur` | `CHECK (role IN (...))` | éviter un rôle inconnu | RG-10 |
-| `utilisateur` | `CHECK (statut IN (...))` | éviter un statut inconnu | RG-06 |
-| `materiel` | `proprietaire_id NOT NULL REFERENCES utilisateur` | un propriétaire obligatoire | RG-01 |
-| `materiel` | `CHECK (length(trim(nom)) > 0)` | nom non vide | — |
-| `materiel` | `CHECK (etat IN (...))` | état dans la liste | — |
-| `emprunt` | `CHECK (retour_prevu_le > debut_le)` | dates cohérentes | RG-04 |
-| `emprunt` | `CHECK (statut IN (...))` | statut dans la liste | RG-05 |
-| `emprunt` | `EXCLUDE USING gist (...)` | pas de chevauchement actif | RG-03 |
+| `utilisateur` | `email UNIQUE` | one account per email | RG-10 |
+| `utilisateur` | `CHECK (role IN (...))` | avoid an unknown role | RG-10 |
+| `utilisateur` | `CHECK (statut IN (...))` | avoid an unknown status | RG-06 |
+| `materiel` | `proprietaire_id NOT NULL REFERENCES utilisateur` | a mandatory owner | RG-01 |
+| `materiel` | `CHECK (length(trim(nom)) > 0)` | non-empty name | — |
+| `materiel` | `CHECK (etat IN (...))` | state in the list | — |
+| `emprunt` | `CHECK (retour_prevu_le > debut_le)` | consistent dates | RG-04 |
+| `emprunt` | `CHECK (statut IN (...))` | status in the list | RG-05 |
+| `emprunt` | `EXCLUDE USING gist (...)` | no active overlap | RG-03 |
 
-### Pourquoi une contrainte d'exclusion
+### Why an exclusion constraint
 
-Un `UNIQUE` simple sur `materiel_id` interdirait **tous** les emprunts d'un même
-matériel, même passés. La contrainte d'exclusion dit : « pour le même matériel,
-deux périodes actives ne peuvent pas se chevaucher ». Elle a besoin de
-l'extension `btree_gist`, qui permet de combiner l'égalité sur `materiel_id` et
-le chevauchement sur une plage de dates.
+A simple `UNIQUE` on `materiel_id` would forbid **all** loans of the same
+equipment, even past ones. The exclusion constraint says: « for the same
+equipment, two active periods cannot overlap ». It needs the `btree_gist`
+extension, which allows combining equality on `materiel_id` and overlap on a
+date range.
 
-Une demande au statut `en_attente` compte comme active : elle réserve les dates
-le temps que le prêteur réponde. C'est un choix de conception, proposé à
-validation. La question Q-05 (durée de vie d'une demande) doit être tranchée
-avant la mise en service.
+A request with the status `en_attente` counts as active: it reserves the dates
+while the lender responds. This is a design choice, proposed for validation.
+Question Q-05 (lifetime of a request) must be settled before going live.
 
-## 5. Aperçu PostgreSQL
+## 5. PostgreSQL overview
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -145,7 +143,7 @@ CREATE TABLE emprunt (
     CHECK (retour_prevu_le > debut_le)
 );
 
--- Deux emprunts actifs ne peuvent pas se chevaucher sur un même matériel.
+-- Two active loans cannot overlap on the same equipment.
 ALTER TABLE emprunt
     ADD CONSTRAINT pas_de_chevauchement
     EXCLUDE USING gist (
@@ -155,51 +153,51 @@ ALTER TABLE emprunt
     WHERE (statut IN ('en_attente', 'accepte', 'en_cours'));
 ```
 
-Le SQL ci-dessus est un **aperçu de conception**, pas encore une migration. Les
-migrations versionnées arrivent au chapitre B2.
+The SQL above is a **design overview**, not yet a migration. Versioned
+migrations arrive in chapter B2.
 
-## 6. Index
+## 6. Indexes
 
-| Table | Colonnes | Type | Requête visée |
+| Table | Columns | Type | Targeted query |
 |---|---|---|---|
-| `utilisateur` | `email` | B-tree unique | connexion, unicité |
-| `materiel` | `proprietaire_id` | B-tree | « mes matériels » |
-| `materiel` | `cree_le` | B-tree | catalogue trié par date |
-| `materiel` | `(masque_le)` partiel `WHERE masque_le IS NULL` | B-tree | catalogue public |
-| `emprunt` | `emprunteur_id` | B-tree | « mes emprunts » |
-| `emprunt` | `materiel_id` | B-tree | disponibilité d'un matériel |
+| `utilisateur` | `email` | unique B-tree | login, uniqueness |
+| `materiel` | `proprietaire_id` | B-tree | « my equipment » |
+| `materiel` | `cree_le` | B-tree | catalog sorted by date |
+| `materiel` | `(masque_le)` partial `WHERE masque_le IS NULL` | B-tree | public catalog |
+| `emprunt` | `emprunteur_id` | B-tree | « my loans » |
+| `emprunt` | `materiel_id` | B-tree | availability of an equipment item |
 
-L'index d'exclusion de la section 5 sert déjà les recherches de chevauchement
-par matériel. On ne crée pas d'index supplémentaire sans une requête mesurée qui
-le justifie.
+The exclusion index in section 5 already serves the overlap searches by
+equipment. We do not create an additional index without a measured query that
+justifies it.
 
-## 7. Migrations prévues
+## 7. Planned migrations
 
-| Numéro | Description | Réversible ? |
+| Number | Description | Reversible? |
 |---|---|---|
-| 0001 | créer `utilisateur`, `materiel`, `emprunt` avec clés, `CHECK` et `UNIQUE` | oui |
-| 0002 | ajouter `btree_gist`, la contrainte d'exclusion et les index | oui |
-| 0003 | ajouter les tables photo, signalement et journal d'audit (plus tard) | oui |
+| 0001 | create `utilisateur`, `materiel`, `emprunt` with keys, `CHECK` and `UNIQUE` | yes |
+| 0002 | add `btree_gist`, the exclusion constraint and the indexes | yes |
+| 0003 | add the photo, report and audit log tables (later) | yes |
 
-## 8. Suppression et historique
+## 8. Deletion and history
 
-- **Compte** : suppression réelle interdite tant qu'un emprunt existe. Une
-  anonymisation est envisagée ; la durée exacte reste la question Q-01.
-- **Matériel** : suppression logique par `masque_le` quand il a un historique.
-  Une suppression réelle n'est possible que sans emprunt.
-- **Emprunt** : jamais supprimé, car il prouve le prêt. Durée de conservation à
-  décider (Q-01).
-- **Journal d'audit** : ajout seul, durée à décider (Q-02).
+- **Account**: real deletion forbidden as long as a loan exists. Anonymisation
+  is considered; the exact duration remains question Q-01.
+- **Equipment**: logical deletion via `masque_le` when it has a history. Real
+  deletion is only possible without a loan.
+- **Loan**: never deleted, because it proves the loan. Retention duration to be
+  decided (Q-01).
+- **Audit log**: append only, duration to be decided (Q-02).
 
 ## 9. Sources
 
-- PostgreSQL — Constraints :
+- PostgreSQL — Constraints:
   <https://www.postgresql.org/docs/current/ddl-constraints.html>.
-- PostgreSQL — `btree_gist` :
+- PostgreSQL — `btree_gist`:
   <https://www.postgresql.org/docs/current/btree-gist.html>.
-- PostgreSQL — Range types :
+- PostgreSQL — Range types:
   <https://www.postgresql.org/docs/current/rangetypes.html>.
-- ISO 8601-1:2019 — dates et heures :
+- ISO 8601-1:2019 — dates and times:
   <https://www.iso.org/standard/70907.html>.
-- RFC 3339 — horodatages :
+- RFC 3339 — timestamps:
   <https://www.rfc-editor.org/rfc/rfc3339.html>.

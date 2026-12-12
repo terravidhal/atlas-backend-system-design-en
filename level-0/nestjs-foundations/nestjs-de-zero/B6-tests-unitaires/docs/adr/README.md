@@ -1,20 +1,20 @@
-# Index des décisions — chapitre B5
+# Decision index — chapter B5
 
-> Une décision acceptée est datée et attribuée à son décideur. Une décision
-> remplacée n'est jamais supprimée : on écrit un nouvel ADR qui la référence.
-> Les décisions de B5 restent proposées, à valider par toi.
+> An accepted decision is dated and attributed to its decider. A superseded
+> decision is never deleted: a new ADR is written that references it.
+> The decisions of B5 remain proposals, to be validated by you.
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| [ADR-0001](0001-orm.md) | TypeORM pour le projet B | accepté (validé pour ce parcours) |
-| [ADR-0002](0002-server-sessions.md) | Session serveur plutôt que JWT pour B5 | proposé, à valider par toi |
+| [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this track) |
+| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B5 | proposed, to be validated by you |
 
-B5 réutilise ADR-0001 : il ajoute deux tables, deux dépôts et une garde sans
-changer l'ORM ni la façon de migrer. ADR-0002 explique le choix de la session
-serveur, ses risques et ce qui serait différent avec un jeton JWT.
+B5 reuses ADR-0001: it adds two tables, two repositories and a guard without
+changing the ORM or the way of migrating. ADR-0002 explains the choice of the
+server-side session, its risks and what would be different with a JWT token.
 
-## Références
+## References
 
-- Michael Nygard — *Documenting Architecture Decisions* :
+- Michael Nygard — *Documenting Architecture Decisions*:
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
-- ADR officiel du socle : [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).
+- Official ADR of the baseline: [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).

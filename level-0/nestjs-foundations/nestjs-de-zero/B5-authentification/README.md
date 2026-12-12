@@ -1,87 +1,86 @@
-# Chapitre B5 — Authentification de zéro
+# Chapter B5 — Authentication from scratch
 
-Ce dossier est un projet NestJS complet et autonome. Il part du code final du
-chapitre B4 : comptes utilisateurs, validation, hachage Argon2id, enveloppe de
-réponse, erreurs RFC 9457 et pagination. B5 ajoute la connexion par mot de
-passe, une session serveur dans un cookie `HttpOnly`, une garde sur les routes
-protégées, la déconnexion et la limitation des essais.
+This folder is a complete, self-contained NestJS project. It picks up the final
+code of chapter B4: user accounts, validation, Argon2id hashing, response
+envelope, RFC 9457 errors and pagination. B5 adds password login, a server-side
+session in an `HttpOnly` cookie, a guard on protected routes, logout and attempt
+limiting.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md). Le choix de la session
-serveur est expliqué dans
+The step-by-step guide, the file explanations, the common errors and the
+corrected exercise are in [`GUIDE.md`](GUIDE.md). The choice of the server-side
+session is explained in
 [`docs/adr/0002-server-sessions.md`](docs/adr/0002-server-sessions.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+At the end of this chapter:
 
-- on se connecte avec un email et un mot de passe vérifié par Argon2id ;
-- le serveur ouvre une session et remet un jeton dans un cookie `HttpOnly`,
-  `SameSite=Lax` et `Secure` en production ;
-- la base ne stocke que l'empreinte SHA-256 du jeton ;
-- une garde NestJS protège `GET /sessions/moi` et `DELETE /sessions` ;
-- la déconnexion supprime la session côté serveur ;
-- cinq échecs de connexion en quinze minutes donnent une réponse `429` ;
-- un email inconnu, un mot de passe faux et un compte suspendu renvoient le
-  même message générique ;
-- les tests unitaires et e2e passent, dont un parcours complet contre un vrai
-  PostgreSQL.
+- you log in with an email and a password verified by Argon2id;
+- the server opens a session and returns a token in an `HttpOnly`,
+  `SameSite=Lax` cookie that is `Secure` in production;
+- the database stores only the SHA-256 fingerprint of the token;
+- a NestJS guard protects `GET /sessions/moi` and `DELETE /sessions`;
+- logout deletes the session on the server;
+- five login failures in fifteen minutes give a `429` response;
+- an unknown email, a wrong password and a suspended account return the same
+  generic message;
+- the unit and e2e tests pass, including a full flow against a real PostgreSQL.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi le chapitre **B4**.
-- Docker **ou** `embedded-postgres` pour la base locale.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, shipped with Node.js.
+- Have followed chapter **B4**.
+- Docker **or** `embedded-postgres` for the local database.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer et configurer
+### 1. Install and configure
 
 ```bash
 npm ci
 cp .env.example .env
 ```
 
-### 2. Démarrer PostgreSQL
+### 2. Start PostgreSQL
 
-Option A, si Docker est accessible :
+Option A, if Docker is accessible:
 
 ```bash
 docker compose up -d
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-Les deux options utilisent le port 5432. Ne les lance pas en même temps.
+Both options use port 5432. Do not run them at the same time.
 
-### 3. Créer le schéma et les données
+### 3. Create the schema and the data
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 npm run migration:run
 npm run seed
 ```
 
-### 4. Lancer l'API
+### 4. Start the API
 
 ```bash
 npm run start:dev
 ```
 
-Crée un compte :
+Create an account:
 
 ```bash
 curl -s -X POST http://localhost:3000/utilisateurs \
@@ -93,7 +92,7 @@ curl -s -X POST http://localhost:3000/utilisateurs \
   }'
 ```
 
-Connecte-toi. Le cookie de session est écrit dans `cookies.txt` :
+Log in. The session cookie is written to `cookies.txt`:
 
 ```bash
 curl -s -c cookies.txt -X POST http://localhost:3000/sessions \
@@ -104,7 +103,7 @@ curl -s -c cookies.txt -X POST http://localhost:3000/sessions \
   }'
 ```
 
-Réponse attendue (`201`) :
+Expected response (`201`):
 
 ```json
 {
@@ -120,22 +119,22 @@ Réponse attendue (`201`) :
 }
 ```
 
-Lis la session courante avec le cookie :
+Read the current session with the cookie:
 
 ```bash
 curl -s -b cookies.txt http://localhost:3000/sessions/moi
 ```
 
-Déconnecte-toi :
+Log out:
 
 ```bash
 curl -s -b cookies.txt -X DELETE http://localhost:3000/sessions -i
 ```
 
-Réponse attendue : `204 No Content`. Le même cookie ne fonctionne plus.
+Expected response: `204 No Content`. The same cookie no longer works.
 
-Tu peux aussi utiliser les comptes du seed. Leur mot de passe de démonstration
-est `demonstration-locale-2026` :
+You can also use the accounts from the seed. Their demonstration password is
+`demonstration-locale-2026`:
 
 ```bash
 curl -s -c cookies.txt -X POST http://localhost:3000/sessions \
@@ -143,118 +142,118 @@ curl -s -c cookies.txt -X POST http://localhost:3000/sessions \
   -d '{"email":"camille@exemple.test","mot_de_passe":"demonstration-locale-2026"}'
 ```
 
-Ce mot de passe n'est pas un secret réel : il ne sert qu'à une base locale. Ne
-commit jamais `cookies.txt` ni un fichier `.env`.
+This password is not a real secret: it is only used for a local database. Never
+commit `cookies.txt` or a `.env` file.
 
 ## Routes
 
-| Méthode | Route | Réponse | Rôle |
+| Method | Route | Response | Purpose |
 |---|---|---|---|
-| `GET` | `/sante` | enveloppe `{statut:"ok"}` | vérifier que l'API répond |
-| `POST` | `/utilisateurs` | un compte ou `400`/`409` | créer un compte |
-| `GET` | `/utilisateurs/{id}` | un compte ou `400`/`404` | lire un compte |
-| `POST` | `/sessions` | une session ou `400`/`401`/`429` | se connecter |
-| `GET` | `/sessions/moi` | la session courante ou `401` | route protégée |
-| `DELETE` | `/sessions` | `204` ou `401` | se déconnecter |
-| `GET` | `/materiels?page=&taille=` | page de matériels ou `400` | lire le catalogue |
-| `GET` | `/materiels/{id}` | un matériel ou `400`/`404` | lire une fiche |
+| `GET` | `/sante` | envelope `{statut:"ok"}` | check that the API responds |
+| `POST` | `/utilisateurs` | an account or `400`/`409` | create an account |
+| `GET` | `/utilisateurs/{id}` | an account or `400`/`404` | read an account |
+| `POST` | `/sessions` | a session or `400`/`401`/`429` | log in |
+| `GET` | `/sessions/moi` | the current session or `401` | protected route |
+| `DELETE` | `/sessions` | `204` or `401` | log out |
+| `GET` | `/materiels?page=&taille=` | page of equipment or `400` | read the catalog |
+| `GET` | `/materiels/{id}` | an item or `400`/`404` | read a record |
 
-Les autres routes du contrat (`openapi.yaml`) seront implémentées aux chapitres
-suivants. Les droits par rôle arrivent en B10.
+The other routes of the contract (`openapi.yaml`) will be implemented in the
+following chapters. Permissions by role arrive in B10.
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run start:dev` | démarre Nest avec rechargement |
-| `npm run build` | compile dans `dist/` |
-| `npm run lint` | analyse le code |
-| `npm test` | tests unitaires puis e2e |
-| `npm run test:unit` | tests unitaires seulement |
-| `npm run test:e2e` | tests e2e avec un PostgreSQL jetable |
-| `npm run typecheck` | vérifie les types |
-| `npm run migration:show` | affiche l'état des migrations |
-| `npm run migration:run` | applique les migrations |
-| `npm run migration:revert` | annule la dernière migration |
-| `npm run migration:create` | crée un fichier de migration vide |
-| `npm run seed` | insère les données de démonstration |
-| `npm run db:start` | démarre `embedded-postgres` |
-| `npm run db:stop` | arrête la base démarrée par `db:start` |
+| `npm run start:dev` | starts Nest with reload |
+| `npm run build` | compiles into `dist/` |
+| `npm run lint` | analyzes the code |
+| `npm test` | unit tests then e2e |
+| `npm run test:unit` | unit tests only |
+| `npm run test:e2e` | e2e tests with a disposable PostgreSQL |
+| `npm run typecheck` | checks the types |
+| `npm run migration:show` | shows the state of the migrations |
+| `npm run migration:run` | applies the migrations |
+| `npm run migration:revert` | reverts the last migration |
+| `npm run migration:create` | creates an empty migration file |
+| `npm run seed` | inserts the demonstration data |
+| `npm run db:start` | starts `embedded-postgres` |
+| `npm run db:stop` | stops the database started by `db:start` |
 
 ## Structure
 
 ```text
 B5-authentification/
   src/
-    main.ts                             démarre Nest et branche la configuration
-    app.module.ts                       module racine
+    main.ts                             starts Nest and wires the configuration
+    app.module.ts                       root module
     config/
-      application.ts                    pipes, intercepteurs et filtre communs
-      database.config.ts                lit DATABASE_URL et liste les entités
-      data-source.ts                    DataSource pour la CLI et le seed
-      validation.ts                     pipe de validation commun
+      application.ts                    common pipes, interceptors and filter
+      database.config.ts                reads DATABASE_URL and lists the entities
+      data-source.ts                    DataSource for the CLI and the seed
+      validation.ts                     common validation pipe
     common/
-      serialisation/utilisateur-reponse.ts  @Exclude / @Expose, jamais de hash
-      interception/                     enveloppe et temps de réponse
-      filtres/filtre-exceptions-http.ts format RFC 9457 unique
+      serialisation/utilisateur-reponse.ts  @Exclude / @Expose, never a hash
+      interception/                     envelope and response time
+      filtres/filtre-exceptions-http.ts single RFC 9457 format
     base-de-donnees/
-      base-de-donnees.module.ts         branche TypeORM dans Nest
+      base-de-donnees.module.ts         wires TypeORM into Nest
       entites/
-        utilisateur.entity.ts           table utilisateur
-        materiel.entity.ts              table materiel
-        emprunt.entity.ts               table emprunt
-        session-utilisateur.entity.ts   sessions serveur
-        tentative-connexion.entity.ts   comptage des échecs
+        utilisateur.entity.ts           utilisateur table
+        materiel.entity.ts              materiel table
+        emprunt.entity.ts               emprunt table
+        session-utilisateur.entity.ts   server-side sessions
+        tentative-connexion.entity.ts   failure counting
     utilisateurs/
-      utilisateurs.controller.ts        POST et GET /utilisateurs/:id
-      utilisateurs.service.ts           création, unicité, lecture interne
-      dto/creer-utilisateur.dto.ts      corps attendu et validation
-      domain/                           contrats du dépôt et du hachage
-      infrastructure/                   adaptateurs TypeORM et Argon2id
+      utilisateurs.controller.ts        POST and GET /utilisateurs/:id
+      utilisateurs.service.ts           creation, uniqueness, internal read
+      dto/creer-utilisateur.dto.ts      expected body and validation
+      domain/                           repository and hashing contracts
+      infrastructure/                   TypeORM and Argon2id adapters
     auth/
       auth.controller.ts                POST /sessions, GET /sessions/moi,
                                         DELETE /sessions
-      auth.service.ts                   connexion, déconnexion, validation
-      garde-session.ts                  garde NestJS des routes protégées
-      dto/connexion.dto.ts              corps attendu à la connexion
-      domain/                           contrats session et tentatives
+      auth.service.ts                   login, logout, validation
+      garde-session.ts                  NestJS guard for protected routes
+      dto/connexion.dto.ts              expected body at login
+      domain/                           session and attempt contracts
       infrastructure/
-        depot-session.typeorm.ts        stockage des sessions
-        depot-tentative-connexion.typeorm.ts  comptage des échecs
-        generateur-jeton.ts             jeton 256 bits et empreintes SHA-256
-        cookies.ts                      lecture et attributs du cookie
-    catalogue/                          GET /materiels et /materiels/:id
+        depot-session.typeorm.ts        session storage
+        depot-tentative-connexion.typeorm.ts  failure counting
+        generateur-jeton.ts             256-bit token and SHA-256 fingerprints
+        cookies.ts                      cookie reading and attributes
+    catalogue/                          GET /materiels and /materiels/:id
     sante/                              GET /sante
-    seed/                               données de démonstration
+    seed/                               demonstration data
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
     1764850200000-AjouterEmailNormaliseUtilisateur.ts
     1764850300000-AjouterSessionsEtTentatives.ts
   test/
-    base-de-donnees.e2e-spec.ts         e2e B2 et pagination B4
-    utilisateurs.e2e-spec.ts            e2e B3 et sérialisation B4
-    auth.e2e-spec.ts                    e2e du parcours d'authentification
-    support/base-de-test.ts             démarre la base jetable
+    base-de-donnees.e2e-spec.ts         B2 e2e and B4 pagination
+    utilisateurs.e2e-spec.ts            B3 e2e and B4 serialization
+    auth.e2e-spec.ts                    e2e of the authentication flow
+    support/base-de-test.ts             starts the disposable database
   docs/
-    06-authentication.md              explications détaillées
-    adr/0002-server-sessions.md        choix de la session serveur
-  scripts/postgres-embedded.mjs         option B sans Docker
-  docker-compose.yml                    option A avec Docker
-  .env.example                          noms des variables, aucune valeur secrète
-  openapi.yaml                          contrat d'API du projet B
+    06-authentication.md              detailed explanations
+    adr/0002-server-sessions.md        choice of the server-side session
+  scripts/postgres-embedded.mjs         option B without Docker
+  docker-compose.yml                    option A with Docker
+  .env.example                          variable names, no secret value
+  openapi.yaml                          API contract of project B
 ```
 
 ## Versions
 
-Les versions sont figées et vérifiées le 5 décembre 2026 auprès du registre npm
-(les mêmes données que `npm view`). B5 n'ajoute aucune dépendance : il réutilise
-NestJS 12, TypeORM 1.1.4, `argon2` 0.45.2 et `node:crypto`.
+The versions are pinned and verified on 5 December 2026 against the npm registry
+(the same data as `npm view`). B5 adds no new dependency: it reuses NestJS 12,
+TypeORM 1.1.4, `argon2` 0.45.2 and `node:crypto`.
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `typeorm` | `1.1.4` |
 | `@nestjs/typeorm` | `12.0.3` |
@@ -265,11 +264,11 @@ NestJS 12, TypeORM 1.1.4, `argon2` 0.45.2 et `node:crypto`.
 | `tsx` | `4.23.15` |
 | Vitest | `5.1.2` |
 | PostgreSQL | `18.7` |
-| `embedded-postgres` (option locale) | `18.7.0-beta.19` |
+| `embedded-postgres` (local option) | `18.7.0-beta.19` |
 
-La liste complète est dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
+The full list is in [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
 
-## Vérification
+## Verification
 
 ```bash
 npm ci
@@ -279,65 +278,63 @@ npm run build
 npm run typecheck
 ```
 
-Résultats mesurés sur la machine de rédaction (Node 24.22.1) :
+Results measured on the writing machine (Node 24.22.1):
 
 ```text
-Tests unitaires : 15 fichiers, 69 tests passés
-Tests e2e       : 3 fichiers, 28 tests passés (PostgreSQL réel)
-Lint            : OK
-Build           : OK
-Typecheck       : OK
+Unit tests : 15 files, 69 tests passed
+e2e tests  : 3 files, 28 tests passed (real PostgreSQL)
+Lint       : OK
+Build      : OK
+Typecheck  : OK
 ```
 
-Les tests e2e couvrent le parcours complet (inscription, connexion, session,
-déconnexion), les messages génériques, le compte suspendu, la session expirée
-et la limitation des essais.
+The e2e tests cover the full flow (sign-up, login, session, logout), the generic
+messages, the suspended account, the expired session and attempt limiting.
 
-## Décisions
+## Decisions
 
-- Session serveur plutôt que JWT : révocation immédiate et déconnexion réelle.
-- Jeton opaque de 256 bits ; la base ne garde que son empreinte SHA-256.
-- Cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production.
-- Durée de session de huit heures.
-- Cinq échecs par email et par fenêtre de quinze minutes, puis `429`.
-- Messages de connexion génériques, avec vérification factice pour l'email
-  inconnu.
-- Aucune nouvelle dépendance : `node:crypto` suffit pour le jeton.
+- Server-side session rather than JWT: immediate revocation and real logout.
+- Opaque 256-bit token; the database keeps only its SHA-256 fingerprint.
+- `HttpOnly`, `SameSite=Lax` cookie, `Secure` in production.
+- Eight-hour session lifetime.
+- Five failures per email and per fifteen-minute window, then `429`.
+- Generic login messages, with a dummy verification for the unknown email.
+- No new dependency: `node:crypto` is enough for the token.
 
-Toutes ces décisions sont proposées, à valider par toi.
+All these decisions are proposals, for you to validate.
 
-## Limitations connues
+## Known limitations
 
-- pas de réinitialisation de mot de passe ;
-- pas de vérification d'email ;
-- pas de MFA ;
-- pas de jeton CSRF pour les formulaires inter-sites ;
-- pas de limite par adresse IP ;
-- pas de nettoyage planifié des sessions expirées ;
-- les droits par rôle arrivent en B10.
+- no password reset;
+- no email verification;
+- no MFA;
+- no CSRF token for cross-site forms;
+- no limit per IP address;
+- no scheduled cleanup of expired sessions;
+- permissions by role arrive in B10.
 
 ## Sources
 
-- NestJS — Guards : <https://docs.nestjs.com/guards>
-- NestJS — Cookies : <https://docs.nestjs.com/techniques/cookies>
-- NestJS — Authentication : <https://docs.nestjs.com/security/authentication>
-- OWASP — Session Management Cheat Sheet :
+- NestJS — Guards: <https://docs.nestjs.com/guards>
+- NestJS — Cookies: <https://docs.nestjs.com/techniques/cookies>
+- NestJS — Authentication: <https://docs.nestjs.com/security/authentication>
+- OWASP — Session Management Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html>
-- OWASP — Authentication Cheat Sheet :
+- OWASP — Authentication Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
-- OWASP — Cross-Site Request Forgery Prevention Cheat Sheet :
+- OWASP — Cross-Site Request Forgery Prevention Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- NIST SP 800-63B-4 :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- NIST SP 800-63B-4:
   <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>
-- MDN — `Set-Cookie` :
+- MDN — `Set-Cookie`:
   <https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie>
-- Node.js — `crypto` : <https://nodejs.org/api/crypto.html>
-- RFC 9457 — Problem Details for HTTP APIs :
+- Node.js — `crypto`: <https://nodejs.org/api/crypto.html>
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

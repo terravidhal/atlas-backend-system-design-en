@@ -1,26 +1,26 @@
-# PostgreSQL en local — deux options
+# Local PostgreSQL — two options
 
-> **Statut** : proposition, à valider par toi.
-> **Date** : 4 décembre 2026.
-> **Quand l'utiliser** : à partir du chapitre B2, quand le projet aura besoin
-> d'une vraie base. Le squelette B1 n'ouvre aucune connexion PostgreSQL.
+> **Status**: proposal, to be validated by you.
+> **Date**: 4 December 2026.
+> **When to use it**: from chapter B2, when the project needs a real database.
+> The B1 skeleton opens no PostgreSQL connection.
 
-## 1. La règle
+## 1. The rule
 
-- **Si Docker est accessible**, utilise **Docker Compose** : la version de
-  PostgreSQL est la même que celle de la CI, et l'installation est reproductible.
-- **Si Docker n'est pas accessible**, utilise le paquet npm
-  **`embedded-postgres`** : il télécharge un PostgreSQL local et le démarre
-  depuis Node.js, sans conteneur.
+- **If Docker is reachable**, use **Docker Compose**: the PostgreSQL version is
+  the same as in CI, and the installation is reproducible.
+- **If Docker is not reachable**, use the npm package
+  **`embedded-postgres`**: it downloads a local PostgreSQL and starts it from
+  Node.js, without a container.
 
-Les deux options écoutent sur le port `5432`. Ne les lance pas en même temps.
+Both options listen on port `5432`. Do not start them at the same time.
 
-Sur la machine de rédaction, le socket Docker est présent ; l'option A a donc
-été retenue comme chemin principal. Cela peut varier d'une machine à l'autre.
+On the writing machine, the Docker socket is present; option A was therefore
+retained as the main path. This may vary from one machine to another.
 
 ## 2. Option A — Docker Compose
 
-### Vérifier Docker
+### Check Docker
 
 ```bash
 docker --version
@@ -28,84 +28,83 @@ docker compose version
 docker info
 ```
 
-Si `docker info` échoue avec `permission denied` ou `Cannot connect to the
-Docker daemon`, passe à l'option B.
+If `docker info` fails with `permission denied` or `Cannot connect to the
+Docker daemon`, switch to option B.
 
-### Démarrer la base
+### Start the database
 
-Depuis le dossier du chapitre :
+From the chapter folder:
 
 ```bash
 docker compose up -d
 docker compose ps
 ```
 
-La base est prête quand le service est `healthy`. Vérifie les journaux :
+The database is ready when the service is `healthy`. Check the logs:
 
 ```bash
 docker compose logs -f postgres
 ```
 
-### Se connecter
+### Connect
 
 ```bash
 psql "postgres://prets:<mot-de-passe>@localhost:5432/prets"
 ```
 
-Le mot de passe `POSTGRES_PASSWORD` est une valeur de développement, pas un secret
-réel. Pour une autre valeur, copie `.env.example` vers `.env` et change
-`POSTGRES_PASSWORD`. Le fichier `.env` est ignoré par Git.
+The `POSTGRES_PASSWORD` password is a development value, not a real secret. For
+another value, copy `.env.example` to `.env` and change `POSTGRES_PASSWORD`. The
+`.env` file is ignored by Git.
 
-### Arrêter
+### Stop
 
 ```bash
 docker compose down
 ```
 
-Pour supprimer aussi les données locales :
+To also delete the local data:
 
 ```bash
 docker compose down -v
 ```
 
-`-v` supprime le volume : les données sont perdues. À n'utiliser que pour
-repartir de zéro.
+`-v` deletes the volume: the data is lost. Use it only to start from scratch.
 
 ## 3. Option B — `embedded-postgres`
 
-### Version vérifiée
+### Verified version
 
-Au 4 décembre 2026, la version qui correspond à PostgreSQL 18.7 est :
+As of 4 December 2026, the version that matches PostgreSQL 18.7 is:
 
 ```text
 embedded-postgres@18.7.0-beta.19
 ```
 
-Le suffixe `beta` vient de la convention de ce paquet, qui suit les versions de
-PostgreSQL. Ce n'est pas une version instable de PostgreSQL lui-même : c'est le
-numéro de publication npm du binaire 18.7. La règle « pas de beta dans le socle »
-s'applique aux dépendances de l'application ; ici, il s'agit d'un outil local
-optionnel, installé seulement si Docker est absent.
+The `beta` suffix comes from this package's convention, which follows the
+PostgreSQL versions. It is not an unstable version of PostgreSQL itself: it is
+the npm release number of the 18.7 binary. The rule « no beta in the base »
+applies to the application dependencies; here, it is an optional local tool,
+installed only if Docker is absent.
 
-### Installer
+### Install
 
 ```bash
 npm install --save-dev embedded-postgres@18.7.0-beta.19
 ```
 
-Le paquet a besoin de scripts post-installation pour créer des liens symboliques.
-Si ton gestionnaire de paquets les bloque, consulte le README officiel :
+The package needs post-installation scripts to create symbolic links. If your
+package manager blocks them, see the official README:
 <https://github.com/leinelissen/embedded-postgres#readme>.
 
-### Démarrer avec un script
+### Start with a script
 
-Crée `scripts/postgres-embedded.mjs` (ce fichier n'est pas nécessaire dans le
-squelette B1) :
+Create `scripts/postgres-embedded.mjs` (this file is not needed in the B1
+skeleton):
 
 ```js
 import EmbeddedPostgres from 'embedded-postgres';
 
-// Base locale de développement, stockée dans .pgdata/ (ignoré par Git).
+// Local development database, stored in .pgdata/ (ignored by Git).
 const pg = new EmbeddedPostgres({
   databaseDir: './.pgdata',
   user: 'prets',
@@ -122,31 +121,31 @@ await pg.createDatabase('prets');
 console.log('PostgreSQL local démarré sur le port 5432.');
 ```
 
-Lance-le :
+Run it:
 
 ```bash
 node scripts/postgres-embedded.mjs
 ```
 
-Garde le processus actif pendant que tu travailles. Pour l'arrêter, utilise
-`Ctrl+C` ou appelle `pg.stop()` dans un script d'arrêt.
+Keep the process running while you work. To stop it, use `Ctrl+C` or call
+`pg.stop()` in a shutdown script.
 
-### Données et nettoyage
+### Data and cleanup
 
-- Les données sont dans `./.pgdata/`, ignoré par Git.
-- Pour repartir de zéro, arrête le processus puis supprime `.pgdata/`.
-- Ne commit jamais `.pgdata/` : ce sont des données locales, pas du code.
+- The data is in `./.pgdata/`, ignored by Git.
+- To start from scratch, stop the process then delete `.pgdata/`.
+- Never commit `.pgdata/`: it is local data, not code.
 
-### Se connecter
+### Connect
 
 ```bash
 psql "postgres://prets:<mot-de-passe>@localhost:5432/prets"
 ```
 
-## 4. Variables d'environnement
+## 4. Environment variables
 
-Le chapitre B2 lira une URL de connexion, jamais un mot de passe en dur dans le
-code. Exemple de fichier `.env.example` :
+Chapter B2 will read a connection URL, never a password hard-coded in the code.
+Example of an `.env.example` file:
 
 ```dotenv
 POSTGRES_DB=prets
@@ -156,27 +155,27 @@ DATABASE_URL=postgres://prets:<mot-de-passe>@localhost:5432/prets
 PORT=3000
 ```
 
-Le fichier `.env` réel reste ignoré par Git. En production, les secrets viennent
-d'un coffre ou de variables fournies par la plateforme, pas du dépôt.
+The real `.env` file stays ignored by Git. In production, secrets come from a
+vault or from variables provided by the platform, not from the repository.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `Cannot connect to the Docker daemon` | Docker n'est pas démarré ou l'utilisateur n'a pas les droits | démarrer Docker, ou passer à `embedded-postgres` |
-| `bind: address already in use` sur `5432` | un autre PostgreSQL écoute déjà | arrêter l'autre service ou changer le port |
-| `password authentication failed` | mot de passe différent de `.env` | vérifier `POSTGRES_PASSWORD` et `DATABASE_URL` |
-| `database "prets" does not exist` | la base n'a pas été créée | `createDatabase('prets')` ou `createdb` |
-| `embedded-postgres` échoue au démarrage | liens symboliques manquants | activer `autoRehydrateSymlinks: true` ou suivre le README |
+| `Cannot connect to the Docker daemon` | Docker is not started or the user lacks permissions | start Docker, or switch to `embedded-postgres` |
+| `bind: address already in use` on `5432` | another PostgreSQL is already listening | stop the other service or change the port |
+| `password authentication failed` | password differs from `.env` | check `POSTGRES_PASSWORD` and `DATABASE_URL` |
+| `database "prets" does not exist` | the database was not created | `createDatabase('prets')` or `createdb` |
+| `embedded-postgres` fails at startup | missing symbolic links | enable `autoRehydrateSymlinks: true` or follow the README |
 
 ## 6. Sources
 
-- Docker — Documentation : <https://docs.docker.com/>.
-- Docker Compose — Documentation : <https://docs.docker.com/compose/>.
-- Image PostgreSQL officielle : <https://hub.docker.com/_/postgres>.
-- `embedded-postgres` — dépôt et README :
+- Docker — Documentation: <https://docs.docker.com/>.
+- Docker Compose — Documentation: <https://docs.docker.com/compose/>.
+- Official PostgreSQL image: <https://hub.docker.com/_/postgres>.
+- `embedded-postgres` — repository and README:
   <https://github.com/leinelissen/embedded-postgres>.
-- `embedded-postgres` — page npm :
+- `embedded-postgres` — npm page:
   <https://www.npmjs.com/package/embedded-postgres>.
-- PostgreSQL — versions supportées :
+- PostgreSQL — supported versions:
   <https://www.postgresql.org/support/versioning/>.

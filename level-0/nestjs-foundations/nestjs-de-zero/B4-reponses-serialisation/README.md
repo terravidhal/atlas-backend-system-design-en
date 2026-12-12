@@ -1,82 +1,79 @@
-# Chapitre B4 — Réponses, sérialisation et erreurs
+# Chapter B4 — Responses, serialization and errors
 
-Ce dossier est un projet NestJS complet et autonome. Il part du code final du
-chapitre B3 : comptes utilisateurs, validation, email unique et hachage
-Argon2id. B4 ajoute une forme de réponse unique, la mise en forme des objets,
-un filtre d'exceptions au format RFC 9457, le temps de réponse et la pagination
-du catalogue.
+This folder is a complete, self-contained NestJS project. It starts from the
+final code of chapter B3: user accounts, validation, unique email and Argon2id
+hashing. B4 adds a single response shape, object shaping, an exception filter in
+RFC 9457 format, response time and catalog pagination.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md).
+The step-by-step guide, the file explanations, the common errors and the worked
+exercise are in [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+By the end of this chapter:
 
-- toutes les réponses réussies sont dans une enveloppe `{ donnees, meta }` ;
-- le hash du mot de passe ne sort jamais, même quand l'objet le contient ;
-- toutes les erreurs ont le format `application/problem+json` de la RFC 9457 ;
-- `GET /materiels` accepte `page` et `taille` et renvoie une pagination claire ;
-- chaque réponse indique son temps de traitement dans l'en-tête
-  `X-Reponse-Temps` ;
-- les tests unitaires et e2e passent, dont des tests e2e contre un vrai
-  PostgreSQL.
+- all successful responses are in a `{ donnees, meta }` envelope;
+- the password hash never leaves, even when the object contains it;
+- all errors use the `application/problem+json` format from RFC 9457;
+- `GET /materiels` accepts `page` and `taille` and returns clear pagination;
+- each response reports its processing time in the `X-Reponse-Temps` header;
+- the unit and e2e tests pass, including e2e tests against a real PostgreSQL.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi le chapitre **B3**.
-- Docker **ou** `embedded-postgres` pour la base locale.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, provided with Node.js.
+- Having followed chapter **B3**.
+- Docker **or** `embedded-postgres` for the local database.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer et configurer
+### 1. Install and configure
 
 ```bash
 npm ci
 cp .env.example .env
 ```
 
-### 2. Démarrer PostgreSQL
+### 2. Start PostgreSQL
 
-Option A, si Docker est accessible :
+Option A, if Docker is accessible:
 
 ```bash
 docker compose up -d
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-Les deux options utilisent le port 5432. Ne les lance pas en même temps.
+Both options use port 5432. Do not start them at the same time.
 
-### 3. Créer le schéma et les données
+### 3. Create the schema and the data
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 npm run migration:run
 npm run seed
 ```
 
-### 4. Lancer l'API
+### 4. Start the API
 
 ```bash
 npm run start:dev
 ```
 
-Puis crée un compte :
+Then create an account:
 
 ```bash
 curl -s -X POST http://localhost:3000/utilisateurs \
@@ -88,7 +85,7 @@ curl -s -X POST http://localhost:3000/utilisateurs \
   }'
 ```
 
-Réponse attendue (`201`), sans `mot_de_passe` ni `mot_de_passe_hash` :
+Expected response (`201`), without `mot_de_passe` or `mot_de_passe_hash`:
 
 ```json
 {
@@ -108,20 +105,20 @@ Réponse attendue (`201`), sans `mot_de_passe` ni `mot_de_passe_hash` :
 }
 ```
 
-Lit la fiche du compte. Le serveur a chargé le hash pour la lecture interne,
-mais la sérialisation le retire :
+Read the account sheet. The server loaded the hash for internal reading, but
+serialization removes it:
 
 ```bash
 curl -s http://localhost:3000/utilisateurs/4
 ```
 
-Liste paginée du catalogue :
+Paginated catalog list:
 
 ```bash
 curl -s 'http://localhost:3000/materiels?page=1&taille=2'
 ```
 
-Une erreur de validation, au format unique :
+A validation error, in the single format:
 
 ```bash
 curl -s -X POST http://localhost:3000/utilisateurs \
@@ -142,35 +139,35 @@ curl -s -X POST http://localhost:3000/utilisateurs \
 
 ## Routes
 
-| Méthode | Route | Réponse | Rôle |
+| Method | Route | Response | Role |
 |---|---|---|---|
-| `GET` | `/sante` | enveloppe `{statut:"ok"}` | vérifier que l'API répond |
-| `POST` | `/utilisateurs` | un compte ou `400`/`409` | créer un compte |
-| `GET` | `/utilisateurs/{id}` | un compte ou `400`/`404` | lire un compte |
-| `GET` | `/materiels?page=&taille=` | page de matériels ou `400` | lire le catalogue |
-| `GET` | `/materiels/{id}` | un matériel ou `400`/`404` | lire une fiche |
+| `GET` | `/sante` | envelope `{statut:"ok"}` | check that the API responds |
+| `POST` | `/utilisateurs` | an account or `400`/`409` | create an account |
+| `GET` | `/utilisateurs/{id}` | an account or `400`/`404` | read an account |
+| `GET` | `/materiels?page=&taille=` | a page of equipment or `400` | read the catalog |
+| `GET` | `/materiels/{id}` | an item of equipment or `400`/`404` | read a sheet |
 
-Les autres routes du contrat (`openapi.yaml`) seront implémentées aux chapitres
-suivants. L'authentification arrive en B5.
+The other routes of the contract (`openapi.yaml`) will be implemented in the
+following chapters. Authentication arrives in B5.
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run start:dev` | démarre Nest avec rechargement |
-| `npm run build` | compile dans `dist/` |
-| `npm run lint` | analyse le code |
-| `npm test` | tests unitaires puis e2e |
-| `npm run test:unit` | tests unitaires seulement |
-| `npm run test:e2e` | tests e2e avec un PostgreSQL jetable |
-| `npm run typecheck` | vérifie les types |
-| `npm run migration:show` | affiche l'état des migrations |
-| `npm run migration:run` | applique les migrations |
-| `npm run migration:revert` | annule la dernière migration |
-| `npm run migration:create` | crée un fichier de migration vide |
-| `npm run seed` | insère les données de démonstration |
-| `npm run db:start` | démarre `embedded-postgres` |
-| `npm run db:stop` | arrête la base démarrée par `db:start` |
+| `npm run start:dev` | starts Nest with reload |
+| `npm run build` | compiles into `dist/` |
+| `npm run lint` | analyzes the code |
+| `npm test` | unit tests then e2e |
+| `npm run test:unit` | unit tests only |
+| `npm run test:e2e` | e2e tests with a disposable PostgreSQL |
+| `npm run typecheck` | checks the types |
+| `npm run migration:show` | shows the migration status |
+| `npm run migration:run` | applies the migrations |
+| `npm run migration:revert` | reverts the last migration |
+| `npm run migration:create` | creates an empty migration file |
+| `npm run seed` | inserts the seed data |
+| `npm run db:start` | starts `embedded-postgres` |
+| `npm run db:stop` | stops the database started by `db:start` |
 
 ## Structure
 
@@ -228,14 +225,14 @@ B4-reponses-serialisation/
 
 ## Versions
 
-Les versions sont figées et vérifiées le 5 décembre 2026 auprès du registre npm
-(les mêmes données que `npm view`). B4 n'ajoute aucune dépendance : il réutilise
-`class-transformer` et `class-validator` déjà présents en B3.
+The versions are pinned and verified on December 5, 2026 against the npm registry
+(the same data as `npm view`). B4 adds no dependency: it reuses
+`class-transformer` and `class-validator` already present in B3.
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Node.js recommended | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `typeorm` | `1.1.4` |
 | `@nestjs/typeorm` | `12.0.3` |
@@ -246,11 +243,11 @@ Les versions sont figées et vérifiées le 5 décembre 2026 auprès du registre
 | `tsx` | `4.23.15` |
 | Vitest | `5.1.2` |
 | PostgreSQL | `18.7` |
-| `embedded-postgres` (option locale) | `18.7.0-beta.19` |
+| `embedded-postgres` (local option) | `18.7.0-beta.19` |
 
-La liste complète est dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
+The complete list is in [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
 
-## Vérification
+## Verification
 
 ```bash
 npm ci
@@ -260,7 +257,7 @@ npm run build
 npm run typecheck
 ```
 
-Résultats mesurés sur la machine de rédaction (Node 24.22.1) :
+Results measured on the writing machine (Node 24.22.1):
 
 ```text
 Tests unitaires : 10 fichiers, 38 tests passés
@@ -270,38 +267,37 @@ Build           : OK
 Typecheck       : OK
 ```
 
-Les tests e2e couvrent la pagination, la validation de `page` et `taille`, le
-format RFC 9457, l'en-tête de temps de réponse et l'absence du hash dans toutes
-les réponses.
+The e2e tests cover pagination, validation of `page` and `taille`, the RFC 9457
+format, the response-time header and the absence of the hash in all responses.
 
-## Décisions
+## Decisions
 
-- Toutes les réponses réussies passent par `EnveloppeReponseInterceptor`.
-- `ClassSerializerInterceptor` et `@Exclude`/`@Expose` forment la dernière
-  barrière contre les champs sensibles.
-- Les erreurs passent par `FiltreExceptionsHttp` et respectent la RFC 9457.
-- La pagination utilise `page` et `taille`, avec un maximum de 50 éléments.
-- Aucune migration n'est ajoutée : B4 ne change pas le schéma.
+- All successful responses go through `EnveloppeReponseInterceptor`.
+- `ClassSerializerInterceptor` and `@Exclude`/`@Expose` form the last barrier
+  against sensitive fields.
+- Errors go through `FiltreExceptionsHttp` and comply with RFC 9457.
+- Pagination uses `page` and `taille`, with a maximum of 50 items.
+- No migration is added: B4 does not change the schema.
 
 ## Sources
 
-- NestJS — Interceptors : <https://docs.nestjs.com/interceptors>
-- NestJS — Exception filters : <https://docs.nestjs.com/exception-filters>
-- NestJS — Serialization : <https://docs.nestjs.com/techniques/serialization>
-- NestJS — Validation : <https://docs.nestjs.com/techniques/validation>
-- class-transformer : <https://github.com/typestack/class-transformer>
-- class-validator : <https://github.com/typestack/class-validator>
-- RFC 9457 — Problem Details for HTTP APIs :
+- NestJS — Interceptors: <https://docs.nestjs.com/interceptors>
+- NestJS — Exception filters: <https://docs.nestjs.com/exception-filters>
+- NestJS — Serialization: <https://docs.nestjs.com/techniques/serialization>
+- NestJS — Validation: <https://docs.nestjs.com/techniques/validation>
+- class-transformer: <https://github.com/typestack/class-transformer>
+- class-validator: <https://github.com/typestack/class-validator>
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- RFC 9110 — HTTP Semantics : <https://www.rfc-editor.org/rfc/rfc9110.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- OWASP API Security Top 10 — Broken Object Property Level Authorization :
+- RFC 9110 — HTTP Semantics: <https://www.rfc-editor.org/rfc/rfc9110.html>
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- OWASP API Security Top 10 — Broken Object Property Level Authorization:
   <https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/>
-- OWASP — Error Handling Cheat Sheet :
+- OWASP — Error Handling Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

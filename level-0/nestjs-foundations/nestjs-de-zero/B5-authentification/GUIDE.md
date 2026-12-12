@@ -1,200 +1,199 @@
-# B5 — Authentification de zéro
+# B5 — Authentication from scratch
 
-> **Durée** : 5 à 7 h · **Prérequis** : B4 terminé ·
-> **Livrable** : une API où l'on se connecte avec un mot de passe, où une
-> session serveur protège des routes, où l'on se déconnecte et où les essais de
-> connexion sont limités.
+> **Duration**: 5 to 7 h · **Prerequisites**: B4 completed ·
+> **Deliverable**: an API where you log in with a password, where a server-side
+> session protects routes, where you log out, and where login attempts are
+> limited.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre authentification et autorisation ;
-- [ ] vérifier un mot de passe Argon2id sans le stocker en clair ;
-- [ ] choisir entre session serveur et jeton JWT, et expliquer les risques ;
-- [ ] créer un jeton aléatoire et n'en stocker que l'empreinte SHA-256 ;
-- [ ] poser un cookie `HttpOnly`, `SameSite=Lax` et `Secure` en production ;
-- [ ] écrire une garde NestJS qui protège une route ;
-- [ ] fermer une session à la déconnexion ;
-- [ ] limiter les essais de connexion avec une réponse `429` ;
-- [ ] renvoyer un message qui ne dit pas si l'email existe ;
-- [ ] tester le parcours complet en e2e contre un vrai PostgreSQL.
+- [ ] explain the difference between authentication and authorization;
+- [ ] verify an Argon2id password without storing it in plain text;
+- [ ] choose between a server-side session and a JWT token, and explain the risks;
+- [ ] create a random token and store only its SHA-256 fingerprint;
+- [ ] set an `HttpOnly`, `SameSite=Lax` cookie that is `Secure` in production;
+- [ ] write a NestJS guard that protects a route;
+- [ ] close a session at logout;
+- [ ] limit login attempts with a `429` response;
+- [ ] return a message that does not say whether the email exists;
+- [ ] test the full flow end to end against a real PostgreSQL.
 
-**Pourquoi ce chapitre existe.** B3 sait créer un compte et B4 sait mettre en
-forme les réponses. Mais n'importe qui peut lire `GET /utilisateurs/:id`, et
-personne ne peut prouver son identité. Sans authentification, une API ne peut
-pas savoir qui demande quoi. B5 ajoute la brique de base : une connexion par
-mot de passe, une session côté serveur et une garde sur les routes privées.
+**Why this chapter exists.** B3 knows how to create an account and B4 knows how
+to shape responses. But anyone can read `GET /utilisateurs/:id`, and nobody can
+prove their identity. Without authentication, an API cannot know who is asking
+for what. B5 adds the basic building block: a password login, a server-side
+session and a guard on private routes.
 
 ```mermaid
 flowchart LR
-    B4["B4<br/>réponses, sérialisation<br/>erreurs, pagination"] --> B5["B5<br/>connexion, session<br/>garde, déconnexion"]
-    B5 --> B6["B6<br/>tests unitaires<br/>approfondis"]
+    B4["B4<br/>responses, serialization<br/>errors, pagination"] --> B5["B5<br/>login, session<br/>guard, logout"]
+    B5 --> B6["B6<br/>in-depth unit<br/>tests"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne gère pas les rôles (B10), la
-réinitialisation de mot de passe, la vérification d'email, le second facteur,
-le jeton CSRF, la limite par adresse IP ni le nettoyage planifié des sessions.
-On ne choisit pas JWT : on explique pourquoi, puis on garde la session serveur.
-On n'ajoute aucune dépendance : `node:crypto` et `argon2` suffisent.
+**What we do not do yet.** We do not handle roles (B10), password reset, email
+verification, the second factor, the CSRF token, the per-IP limit or the scheduled
+cleanup of sessions. We do not choose JWT: we explain why, then keep the
+server-side session. We add no dependency: `node:crypto` and `argon2` are enough.
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`auth.service.ts`, `garde-session.ts` et `cookies.ts` méritent une lecture ligne
-par ligne.
+**How to read this chapter.** The folder is already complete and runs on its own.
+Read the objective and the tree first, then replay the steps. The files
+`auth.service.ts`, `garde-session.ts` and `cookies.ts` deserve a line-by-line
+reading.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B5-authentification/
   src/
-    main.ts                             démarre Nest, branche la configuration
-    app.module.ts                       module racine, importe AuthModule
+    main.ts                             starts Nest, wires the configuration
+    app.module.ts                       root module, imports AuthModule
     config/
-      application.ts                    pipes, intercepteurs et filtre communs
-      database.config.ts                lit DATABASE_URL, liste les entités
-      data-source.ts                    DataSource pour la CLI et le seed
-      validation.ts                     pipe de validation commun
+      application.ts                    common pipes, interceptors and filter
+      database.config.ts                reads DATABASE_URL, lists the entities
+      data-source.ts                    DataSource for the CLI and the seed
+      validation.ts                     common validation pipe
     common/
       serialisation/
-        utilisateur-reponse.ts          @Exclude / @Expose, jamais de hash
-        utilisateur-reponse.spec.ts     prouve que le hash ne sort pas
+        utilisateur-reponse.ts          @Exclude / @Expose, never a hash
+        utilisateur-reponse.spec.ts     proves that the hash does not leak
       interception/
-        enveloppe-reponse.interceptor.ts enveloppe { donnees, meta }
-        temps-reponse.interceptor.ts     en-tête X-Reponse-Temps
+        enveloppe-reponse.interceptor.ts envelope { donnees, meta }
+        temps-reponse.interceptor.ts     X-Reponse-Temps header
       filtres/
-        filtre-exceptions-http.ts        format RFC 9457, y compris 429
+        filtre-exceptions-http.ts        RFC 9457 format, including 429
         filtre-exceptions-http.spec.ts
     base-de-donnees/
-      base-de-donnees.module.ts         branche TypeORM dans Nest
+      base-de-donnees.module.ts         wires TypeORM into Nest
       entites/
-        utilisateur.entity.ts           table utilisateur
-        materiel.entity.ts              table materiel
-        emprunt.entity.ts               table emprunt
-        session-utilisateur.entity.ts   sessions serveur
-        tentative-connexion.entity.ts   comptage des échecs
+        utilisateur.entity.ts           utilisateur table
+        materiel.entity.ts              materiel table
+        emprunt.entity.ts               emprunt table
+        session-utilisateur.entity.ts   server-side sessions
+        tentative-connexion.entity.ts   failure counting
     utilisateurs/
-      utilisateurs.controller.ts        POST et GET /utilisateurs/:id
-      utilisateurs.service.ts           création, unicité, lecture interne
+      utilisateurs.controller.ts        POST and GET /utilisateurs/:id
+      utilisateurs.service.ts           creation, uniqueness, internal read
       utilisateurs.service.spec.ts
-      dto/creer-utilisateur.dto.ts      corps attendu et validation
+      dto/creer-utilisateur.dto.ts      expected body and validation
       domain/
-        depot-utilisateur.ts            contrat du dépôt, dont la lecture du hash
-        hacheur-mot-de-passe.ts         contrat hacher / vérifier
+        depot-utilisateur.ts            repository contract, including hash read
+        hacheur-mot-de-passe.ts         hash / verify contract
       infrastructure/
-        depot-utilisateur.typeorm.ts    adaptateur TypeORM
-        hacheur-argon2.ts               Argon2id, vérification et hash factice
+        depot-utilisateur.typeorm.ts    TypeORM adapter
+        hacheur-argon2.ts               Argon2id, verification and dummy hash
     auth/
       auth.controller.ts                POST /sessions, GET /sessions/moi,
                                         DELETE /sessions
-      auth.service.ts                   connexion, déconnexion, validation
-      garde-session.ts                  garde NestJS des routes protégées
-      auth.module.ts                    assemble le module
-      dto/connexion.dto.ts              corps attendu à la connexion
+      auth.service.ts                   login, logout, validation
+      garde-session.ts                  NestJS guard for protected routes
+      auth.module.ts                    assembles the module
+      dto/connexion.dto.ts              expected body at login
       domain/
-        depot-session.ts                contrat de stockage des sessions
-        depot-tentative-connexion.ts    contrat du compteur d'échecs
-        session.ts                      SessionActive et RequeteAuthentifiee
+        depot-session.ts                session storage contract
+        depot-tentative-connexion.ts    failure counter contract
+        session.ts                      SessionActive and RequeteAuthentifiee
       infrastructure/
-        depot-session.typeorm.ts        stockage des sessions
-        depot-tentative-connexion.typeorm.ts  comptage des échecs
-        generateur-jeton.ts             jeton 256 bits, SHA-256, empreinte email
-        cookies.ts                      lecture et attributs du cookie
+        depot-session.typeorm.ts        session storage
+        depot-tentative-connexion.typeorm.ts  failure counting
+        generateur-jeton.ts             256-bit token, SHA-256, email fingerprint
+        cookies.ts                      cookie reading and attributes
     catalogue/
-      catalogue.controller.ts           GET /materiels et /materiels/:id
-      catalogue.service.ts              pagination et 404
-      dto/pagination.dto.ts             page et taille validées
-      domain/                           contrat du dépôt et types de page
-      infrastructure/                   adaptateur TypeORM paginé
+      catalogue.controller.ts           GET /materiels and /materiels/:id
+      catalogue.service.ts              pagination and 404
+      dto/pagination.dto.ts             validated page and size
+      domain/                           repository contract and page types
+      infrastructure/                   paginated TypeORM adapter
     sante/                              GET /sante
     seed/
-      donnees-demonstration.ts          seed idempotent avec vrai hash
-      seed.ts                           commande npm run seed
+      donnees-demonstration.ts          idempotent seed with a real hash
+      seed.ts                           npm run seed command
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
     1764850200000-AjouterEmailNormaliseUtilisateur.ts
     1764850300000-AjouterSessionsEtTentatives.ts
   test/
-    base-de-donnees.e2e-spec.ts         e2e B2 et pagination B4
-    utilisateurs.e2e-spec.ts            e2e B3 et sérialisation B4
-    auth.e2e-spec.ts                    e2e du parcours d'authentification
-    support/base-de-test.ts             démarre la base jetable
+    base-de-donnees.e2e-spec.ts         B2 e2e and B4 pagination
+    utilisateurs.e2e-spec.ts            B3 e2e and B4 serialization
+    auth.e2e-spec.ts                    e2e of the authentication flow
+    support/base-de-test.ts             starts the disposable database
   docs/
-    06-authentication.md              explications détaillées
-    adr/0002-server-sessions.md        choix de la session serveur
-  scripts/postgres-embedded.mjs         option B sans Docker
-  docker-compose.yml                    option A avec Docker
-  .env.example                          noms des variables, aucune valeur secrète
-  openapi.yaml                          contrat d'API du projet B
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  vitest.config.ts                      tests unitaires
-  vitest.config.e2e.ts                  tests e2e, exécutés un par un
-  tsconfig.json                         configuration TypeScript
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    06-authentication.md              detailed explanations
+    adr/0002-server-sessions.md        choice of the server-side session
+  scripts/postgres-embedded.mjs         option B without Docker
+  docker-compose.yml                    option A with Docker
+  .env.example                          variable names, no secret value
+  openapi.yaml                          API contract of project B
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  vitest.config.ts                      unit tests
+  vitest.config.e2e.ts                  e2e tests, run one at a time
+  tsconfig.json                         TypeScript configuration
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Chaque fichier important est expliqué dans la section 4.
+Each important file is explained in section 4.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B4**. Si tu ne l'as pas, copie le dossier
-`B4-reponses-serialisation` sous le nom `B5-authentification`, sans
-`node_modules`, `dist`, `coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B4**. If you do not have it, copy the
+`B4-reponses-serialisation` folder under the name `B5-authentification`, without
+`node_modules`, `dist`, `coverage`, `.pgdata` or `.env`.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B4 | tout le dossier | `npm ci` | `chore(b5): initialize chapter from b4` |
-| 2 | Stocker sessions et tentatives | entités, migration, dépôts, générateur, cookies, config | `npm run typecheck` | `feat(b5): add server-side session and attempt storage` |
-| 3 | Connexion, déconnexion, garde | service, contrôleur, garde, module, hasher, dépôt utilisateur | `npm run test:unit` | `feat(b5): add password login, logout and session guard` |
-| 4 | Tester le parcours complet | tests unitaires et e2e | `npm test` | `test(b5): cover login, limiting and logout` |
-| 5 | Écrire la documentation | `docs/`, `README.md`, `GUIDE.md`, `openapi.yaml`, ADR | `npm run lint && npm test && npm run build` | `docs(b5): add authentication chapter guide` |
-| 6 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b5 chapter and versions` |
+| 1 | Start from B4 | the whole folder | `npm ci` | `chore(b5): initialize chapter from b4` |
+| 2 | Store sessions and attempts | entities, migration, repositories, generator, cookies, config | `npm run typecheck` | `feat(b5): add server-side session and attempt storage` |
+| 3 | Login, logout, guard | service, controller, guard, module, hasher, user repository | `npm run test:unit` | `feat(b5): add password login, logout and session guard` |
+| 4 | Test the full flow | unit and e2e tests | `npm test` | `test(b5): cover login, limiting and logout` |
+| 5 | Write the documentation | `docs/`, `README.md`, `GUIDE.md`, `openapi.yaml`, ADR | `npm run lint && npm test && npm run build` | `docs(b5): add authentication chapter guide` |
+| 6 | Link the chapter to the course | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b5 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with an English message;
+- if a step breaks the project, it is split in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B4
+#### Step 1 — Start from B4
 
-**But.** Obtenir un projet identique à la fin de B4, qui s'installe seul.
+**Goal.** Get a project identical to the end of B4, which installs on its own.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. B5 réutilise `argon2@0.45.2`,
-déjà présent depuis B3, et le module `node:crypto` fourni par Node.js.
+**What changes.** No new dependency. B5 reuses `argon2@0.45.2`, already present
+since B3, and the `node:crypto` module provided by Node.js.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests de B4 passent encore. C'est le point de départ.
+The B4 tests still pass. That is the starting point.
 
 **Commit.**
 
@@ -203,34 +202,34 @@ git add B5-authentification
 git commit -m "chore(b5): initialize chapter from b4"
 ```
 
-#### Étape 2 — Stocker sessions et tentatives
+#### Step 2 — Store sessions and attempts
 
-**But.** Ajouter les deux tables qui portent l'état de l'authentification.
+**Goal.** Add the two tables that hold the authentication state.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/base-de-donnees/entites/session-utilisateur.entity.ts` ;
-- `src/base-de-donnees/entites/tentative-connexion.entity.ts` ;
-- `migrations/1764850300000-AjouterSessionsEtTentatives.ts` ;
-- les contrats `depot-session.ts` et `depot-tentative-connexion.ts` ;
-- les adaptateurs TypeORM correspondants ;
-- `generateur-jeton.ts` et `cookies.ts` ;
-- `src/config/database.config.ts` déclare les deux nouvelles entités.
+- `src/base-de-donnees/entites/session-utilisateur.entity.ts`;
+- `src/base-de-donnees/entites/tentative-connexion.entity.ts`;
+- `migrations/1764850300000-AjouterSessionsEtTentatives.ts`;
+- the `depot-session.ts` and `depot-tentative-connexion.ts` contracts;
+- the corresponding TypeORM adapters;
+- `generateur-jeton.ts` and `cookies.ts`;
+- `src/config/database.config.ts` declares the two new entities.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
 ```
 
-Puis, avec une base locale :
+Then, with a local database:
 
 ```bash
 npm run migration:run
 npm run migration:show
 ```
 
-Les quatre migrations doivent être marquées `[X]`.
+The four migrations must be marked `[X]`.
 
 **Commit.**
 
@@ -239,34 +238,33 @@ git add B5-authentification
 git commit -m "feat(b5): add server-side session and attempt storage"
 ```
 
-#### Étape 3 — Connexion, déconnexion et garde
+#### Step 3 — Login, logout and guard
 
-**But.** Vérifier un mot de passe, ouvrir une session, protéger une route et
-fermer la session.
+**Goal.** Verify a password, open a session, protect a route and close the
+session.
 
-**Ce qui change.**
+**What changes.**
 
-- le contrat `HacheurMotDePasse` reçoit `verifier` et `verifierFactice` ;
-- `HacheurArgon2` implémente les deux méthodes ;
-- `DepotUtilisateur` reçoit `trouverDetailParEmail` et `trouverVueParId` ;
-- `AuthService` gère la connexion, la déconnexion et la validation ;
-- `GardeSession` lit le cookie et pose la session sur la requête ;
-- `AuthController` expose `POST /sessions`, `GET /sessions/moi` et
-  `DELETE /sessions` ;
-- `AuthModule` assemble le tout et l'exporte ;
-- `AppModule` importe `AuthModule` ;
-- `FiltreExceptionsHttp` connaît le titre du `429` et le champ
-  `retry_after_secondes` ;
-- `UtilisateursModule` exporte les jetons du dépôt et du hacheur.
+- the `HacheurMotDePasse` contract receives `verifier` and `verifierFactice`;
+- `HacheurArgon2` implements both methods;
+- `DepotUtilisateur` receives `trouverDetailParEmail` and `trouverVueParId`;
+- `AuthService` handles login, logout and validation;
+- `GardeSession` reads the cookie and sets the session on the request;
+- `AuthController` exposes `POST /sessions`, `GET /sessions/moi` and
+  `DELETE /sessions`;
+- `AuthModule` assembles everything and exports it;
+- `AppModule` imports `AuthModule`;
+- `FiltreExceptionsHttp` knows the `429` title and the field
+  `retry_after_secondes`;
+- `UtilisateursModule` exports the repository and hasher tokens.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests unitaires existants passent encore. La suite complète est ajoutée à
-l'étape 4.
+The existing unit tests still pass. The full suite is added in step 4.
 
 **Commit.**
 
@@ -275,24 +273,24 @@ git add B5-authentification
 git commit -m "feat(b5): add password login, logout and session guard"
 ```
 
-#### Étape 4 — Tester le parcours complet
+#### Step 4 — Test the full flow
 
-**But.** Prouver le comportement contre un vrai PostgreSQL.
+**Goal.** Prove the behavior against a real PostgreSQL.
 
-**Ce qui change.** Ajout de `auth.service.spec.ts`, `garde-session.spec.ts`,
-`connexion.dto.spec.ts`, `cookies.spec.ts`, `generateur-jeton.spec.ts` et
-`test/auth.e2e-spec.ts`. Le test e2e parcourt :
+**What changes.** Adds `auth.service.spec.ts`, `garde-session.spec.ts`,
+`connexion.dto.spec.ts`, `cookies.spec.ts`, `generateur-jeton.spec.ts` and
+`test/auth.e2e-spec.ts`. The e2e test goes through:
 
-1. création d'un compte ;
-2. refus d'une route protégée sans cookie ;
-3. connexion et lecture de la session ;
-4. déconnexion et refus de l'ancien cookie ;
-5. messages génériques pour un email inconnu et un mot de passe faux ;
-6. compte suspendu ;
-7. limitation des essais et réponse `429` ;
-8. session expirée supprimée au passage.
+1. account creation;
+2. rejection of a protected route without a cookie;
+3. login and reading the session;
+4. logout and rejection of the old cookie;
+5. generic messages for an unknown email and a wrong password;
+6. suspended account;
+7. attempt limiting and `429` response;
+8. expired session deleted in passing.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -305,16 +303,15 @@ git add B5-authentification
 git commit -m "test(b5): cover login, limiting and logout"
 ```
 
-#### Étape 5 — Écrire la documentation
+#### Step 5 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu le
-projet.
+**Goal.** Make the chapter usable by someone who has never seen the project.
 
-**Ce qui change.** Création de `docs/06-authentication.md` et de
-`docs/adr/0002-server-sessions.md` ; mise à jour de `README.md`, `GUIDE.md`,
-`openapi.yaml` et des documents de `docs/`.
+**What changes.** Creates `docs/06-authentication.md` and
+`docs/adr/0002-server-sessions.md`; updates `README.md`, `GUIDE.md`,
+`openapi.yaml` and the documents in `docs/`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -330,12 +327,12 @@ git add B5-authentification
 git commit -m "docs(b5): add authentication chapter guide"
 ```
 
-#### Étape 6 — Relier le chapitre au parcours
+#### Step 6 — Link the chapter to the course
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B5 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B5.
+**What changes.** The root `README.md` marks B5 as available; `docs/VERSIONS.md`
+records the B5 verification.
 
 **Commit.**
 
@@ -344,9 +341,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b5 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'une connexion
+### 4.1 The path of a login
 
 ```mermaid
 sequenceDiagram
@@ -362,24 +359,24 @@ sequenceDiagram
     C->>CT: POST /sessions { email, mot_de_passe }
     CT->>S: connecter(dto)
     S->>T: compterEchecsRecents(empreinte email)
-    alt 5 échecs ou plus
+    alt 5 failures or more
         S-->>CT: HttpException 429
         CT-->>C: application/problem+json
-    else sous le seuil
+    else below threshold
         S->>U: trouverDetailParEmail(email)
-        alt compte inconnu
+        alt unknown account
             S->>H: verifierFactice(mot_de_passe)
-        else compte connu
+        else known account
             S->>H: verifier(hash, mot_de_passe)
         end
-        alt échec
+        alt failure
             S->>T: enregistrerEchec
             S-->>CT: UnauthorizedException 401
-            CT-->>C: message générique
-        else succès
+            CT-->>C: generic message
+        else success
             S->>T: reinitialiser
             S->>D: creer(utilisateur_id, SHA-256(jeton), expire_le)
-            S-->>CT: jeton + expiration
+            S-->>CT: token + expiry
             CT->>CT: Set-Cookie HttpOnly
             CT-->>C: 201 + donnees
         end
@@ -388,346 +385,344 @@ sequenceDiagram
 
 ### `src/auth/auth.service.ts`
 
-**Rôle.** C'est le cœur du chapitre : vérifier les identifiants, limiter les
-essais, créer et fermer les sessions.
+**Role.** This is the heart of the chapter: verify credentials, limit attempts,
+create and close sessions.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `normaliserEmail` évite de créer deux comptes pour la même adresse.
-2. `empreinteEmail` transforme l'email en clé de comptage non réversible.
-3. La limite est vérifiée **avant** de calculer un hash Argon2id.
-4. `verifierFactice` est appelé quand l'email est inconnu.
-5. Le même `401` part pour un email inconnu, un mot de passe faux et un compte
-   suspendu.
-6. En cas de succès, `reinitialiser` efface les échecs.
-7. `creerJeton` produit 256 bits ; `hacherJeton` produit l'empreinte stockée.
-8. `validerSession` supprime une session expirée et vérifie le statut du compte.
+1. `normaliserEmail` avoids creating two accounts for the same address.
+2. `empreinteEmail` turns the email into a non-reversible counting key.
+3. The limit is checked **before** computing an Argon2id hash.
+4. `verifierFactice` is called when the email is unknown.
+5. The same `401` is returned for an unknown email, a wrong password and a
+   suspended account.
+6. On success, `reinitialiser` clears the failures.
+7. `creerJeton` produces 256 bits; `hacherJeton` produces the stored fingerprint.
+8. `validerSession` deletes an expired session and checks the account status.
 
-**À retenir.** Une erreur d'authentification doit être **indistinguable** d'une
-autre du point de vue du client.
+**Key point.** An authentication error must be **indistinguishable** from another
+from the client's point of view.
 
-**Piège.** Si `trouverParEmail` est utilisé à la place de
-`trouverDetailParEmail`, le service ne reçoit pas le hash et ne peut pas
-vérifier le mot de passe.
+**Pitfall.** If `trouverParEmail` is used instead of `trouverDetailParEmail`, the
+service does not receive the hash and cannot verify the password.
 
 ### `src/auth/garde-session.ts`
 
-**Rôle.** Refuser une route protégée si le cookie est absent ou si la session
-n'est plus valide.
+**Role.** Reject a protected route if the cookie is missing or if the session is
+no longer valid.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `switchToHttp().getRequest()` récupère la requête Express.
-2. `lireCookie` lit uniquement le cookie `session`.
-3. Sans jeton, on lève un `401` immédiatement.
-4. `validerSession` vérifie l'expiration et recharge l'utilisateur.
-5. `requete.sessionActive` est posé pour le contrôleur.
-6. `return true` autorise la route.
+1. `switchToHttp().getRequest()` retrieves the Express request.
+2. `lireCookie` reads only the `session` cookie.
+3. Without a token, we raise a `401` immediately.
+4. `validerSession` checks expiration and reloads the user.
+5. `requete.sessionActive` is set for the controller.
+6. `return true` authorizes the route.
 
-**À retenir.** Une garde s'exécute **avant** le contrôleur : si elle refuse,
-aucune règle métier n'est exécutée.
+**Key point.** A guard runs **before** the controller: if it refuses, no business
+rule is executed.
 
-**Piège.** Une garde qui ne lit que la présence du cookie, sans vérifier la
-base, laisse passer un jeton inventé.
+**Pitfall.** A guard that only reads the presence of the cookie, without checking
+the database, lets an invented token through.
 
 ### `src/auth/auth.controller.ts`
 
-**Rôle.** Exposer les trois routes d'authentification.
+**Role.** Expose the three authentication routes.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `@Post()` sur `@Controller('sessions')` donne `POST /sessions`.
-2. `@Res({ passthrough: true })` permet de poser un cookie tout en gardant les
-   intercepteurs Nest.
-3. `reponse.cookie(...)` ajoute `Set-Cookie` avec les bons attributs.
-4. `@Get('moi')` et `@Delete()` sont protégés par `@UseGuards(GardeSession)`.
-5. `@HttpCode(204)` donne une réponse sans corps à la déconnexion.
-6. `sessionDe` évite d'écrire `!` partout et donne une erreur claire si le
-   câblage change.
+1. `@Post()` on `@Controller('sessions')` gives `POST /sessions`.
+2. `@Res({ passthrough: true })` makes it possible to set a cookie while keeping
+   the Nest interceptors.
+3. `reponse.cookie(...)` adds `Set-Cookie` with the right attributes.
+4. `@Get('moi')` and `@Delete()` are protected by `@UseGuards(GardeSession)`.
+5. `@HttpCode(204)` gives a response with no body at logout.
+6. `sessionDe` avoids writing `!` everywhere and gives a clear error if the wiring
+   changes.
 
-**À retenir.** `@Res()` sans `passthrough` court-circuite Nest : l'enveloppe et
-la sérialisation ne s'appliquent plus.
+**Key point.** `@Res()` without `passthrough` short-circuits Nest: the envelope
+and serialization no longer apply.
 
-**Piège.** Utiliser `import type { ConnexionDto }` dans ce fichier casse la
-validation : le pipe reçoit `Object` au lieu de la classe et ne valide rien.
+**Pitfall.** Using `import type { ConnexionDto }` in this file breaks validation:
+the pipe receives `Object` instead of the class and validates nothing.
 
 ### `src/auth/dto/connexion.dto.ts`
 
-**Rôle.** Décrire le corps attendu par `POST /sessions`.
+**Role.** Describe the body expected by `POST /sessions`.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `@Transform` normalise l'email (espaces retirés, minuscules).
-2. `@IsEmail` refuse une adresse invalide.
-3. Le mot de passe n'est **pas** transformé : ses espaces comptent.
-4. `@MinLength(1)` refuse une chaîne vide sans imposer la règle de création.
+1. `@Transform` normalizes the email (spaces removed, lowercase).
+2. `@IsEmail` rejects an invalid address.
+3. The password is **not** transformed: its spaces count.
+4. `@MinLength(1)` rejects an empty string without imposing the creation rule.
 
-**À retenir.** Le DTO de connexion n'impose pas la politique de mot de passe :
-il vérifie seulement que la valeur est présente.
+**Key point.** The login DTO does not impose the password policy: it only checks
+that the value is present.
 
-**Piège.** Couper les espaces d'un mot de passe à la connexion mais pas à la
-création rend certains comptes impossibles à utiliser.
+**Pitfall.** Trimming spaces from a password at login but not at creation makes
+some accounts impossible to use.
 
 ### `src/auth/infrastructure/cookies.ts`
 
-**Rôle.** Lire un cookie et construire ses attributs.
+**Role.** Read a cookie and build its attributes.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `lireCookie` découpe l'en-tête `Cookie` sur `;`.
-2. `indexOf('=')` garde les `=` présents dans la valeur.
-3. `decodeURIComponent` décode une valeur encodée.
-4. `optionsCookieSession` ajoute `HttpOnly`, `SameSite=Lax`, `Secure` en
-   production, `Path=/` et `Expires`.
-5. `optionsCookieEffacement` garde les mêmes attributs pour que le navigateur
-   supprime le bon cookie.
+1. `lireCookie` splits the `Cookie` header on `;`.
+2. `indexOf('=')` keeps the `=` present in the value.
+3. `decodeURIComponent` decodes an encoded value.
+4. `optionsCookieSession` adds `HttpOnly`, `SameSite=Lax`, `Secure` in
+   production, `Path=/` and `Expires`.
+5. `optionsCookieEffacement` keeps the same attributes so that the browser
+   deletes the right cookie.
 
-**À retenir.** Un cookie `Secure` posé sur `http://localhost` n'est pas renvoyé
-par certains navigateurs. En développement, on le laisse désactivé.
+**Key point.** A `Secure` cookie set on `http://localhost` is not sent back by
+some browsers. In development, we leave it disabled.
 
-**Piège.** Effacer un cookie avec un `Path` différent laisse l'ancien cookie en
+**Pitfall.** Clearing a cookie with a different `Path` leaves the old cookie in
 place.
 
 ### `src/auth/infrastructure/generateur-jeton.ts`
 
-**Rôle.** Produire le jeton, son empreinte et la clé de comptage des échecs.
+**Role.** Produce the token, its fingerprint and the failure counting key.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `randomBytes(32)` produit 256 bits.
-2. `base64url` donne une chaîne sûre dans un cookie.
-3. `createHash('sha256')` produit l'empreinte stockée.
-4. `empreinteEmail` évite de stocker l'email en clair dans les tentatives.
+1. `randomBytes(32)` produces 256 bits.
+2. `base64url` gives a string that is safe in a cookie.
+3. `createHash('sha256')` produces the stored fingerprint.
+4. `empreinteEmail` avoids storing the email in plain text in the attempts.
 
-**À retenir.** Le jeton est déjà aléatoire : un hash rapide suffit. Un mot de
-passe, lui, a besoin d'un hash lent.
+**Key point.** The token is already random: a fast hash is enough. A password, on
+the other hand, needs a slow hash.
 
-**Piège.** Utiliser `Math.random()` pour un jeton est dangereux : il n'est pas
-cryptographiquement sûr.
+**Pitfall.** Using `Math.random()` for a token is dangerous: it is not
+cryptographically secure.
 
 ### `src/base-de-donnees/entites/session-utilisateur.entity.ts`
 
-**Rôle.** Décrire la table `session_utilisateur`.
+**Role.** Describe the `session_utilisateur` table.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `utilisateur_id` relie la session à un compte.
-2. `jeton_hash` est unique : un jeton ne peut pas appartenir à deux sessions.
-3. `expire_le` porte la date de fin.
-4. `cree_le` garde la date de création.
+1. `utilisateur_id` links the session to an account.
+2. `jeton_hash` is unique: a token cannot belong to two sessions.
+3. `expire_le` holds the end date.
+4. `cree_le` keeps the creation date.
 
-**À retenir.** La table ne contient jamais le jeton en clair.
+**Key point.** The table never contains the token in plain text.
 
-**Piège.** Oublier l'index unique sur `jeton_hash` laisse passer deux sessions
-avec le même jeton si un bug réutilise la valeur.
+**Pitfall.** Forgetting the unique index on `jeton_hash` lets two sessions with
+the same token through if a bug reuses the value.
 
 ### `src/base-de-donnees/entites/tentative-connexion.entity.ts`
 
-**Rôle.** Compter les échecs de connexion.
+**Role.** Count login failures.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `cle_email` est une empreinte, pas l'email.
-2. `cree_le` permet de ne compter que la fenêtre récente.
-3. Chaque ligne représente **un** échec.
+1. `cle_email` is a fingerprint, not the email.
+2. `cree_le` makes it possible to count only the recent window.
+3. Each row represents **one** failure.
 
-**À retenir.** Un compteur en base fonctionne même après un redémarrage du
-serveur.
+**Key point.** A counter in the database works even after a server restart.
 
-**Piège.** Stocker l'email en clair dans cette table transforme une table
-technique en journal de données personnelles.
+**Pitfall.** Storing the email in plain text in this table turns a technical table
+into a personal-data log.
 
 ### `migrations/1764850300000-AjouterSessionsEtTentatives.ts`
 
-**Rôle.** Créer les deux tables et leurs index.
+**Role.** Create the two tables and their indexes.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `ON DELETE CASCADE` supprime les sessions d'un compte effacé.
-2. Les index accélèrent la recherche par utilisateur et par date.
-3. `down` supprime les index puis les tables, dans l'ordre inverse.
+1. `ON DELETE CASCADE` deletes the sessions of an erased account.
+2. The indexes speed up lookup by user and by date.
+3. `down` deletes the indexes then the tables, in reverse order.
 
-**À retenir.** Une migration doit pouvoir être annulée sans laisser la base dans
-un état inconnu.
+**Key point.** A migration must be reversible without leaving the database in an
+unknown state.
 
-**Piège.** Modifier une migration déjà appliquée en production change son
-identité : crée une nouvelle migration.
+**Pitfall.** Modifying a migration already applied in production changes its
+identity: create a new migration.
 
 ### `src/auth/infrastructure/depot-session.typeorm.ts`
 
-**Rôle.** Traduire le contrat de session en requêtes TypeORM.
+**Role.** Translate the session contract into TypeORM queries.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `creer` convertit l'identifiant en chaîne pour le `bigint` PostgreSQL.
-2. `trouverParJetonHash` cherche uniquement par empreinte.
-3. `supprimerParJetonHash` rend le jeton inutilisable.
+1. `creer` converts the identifier to a string for the PostgreSQL `bigint`.
+2. `trouverParJetonHash` looks up only by fingerprint.
+3. `supprimerParJetonHash` makes the token unusable.
 
-**À retenir.** Le dépôt ne décide pas de la durée de session : il enregistre ce
-que le service lui donne.
+**Key point.** The repository does not decide the session duration: it records
+what the service gives it.
 
-**Piège.** Chercher par `jeton` alors que la base ne stocke que `jeton_hash` ne
-renvoie jamais rien.
+**Pitfall.** Looking up by `jeton` while the database stores only `jeton_hash`
+never returns anything.
 
 ### `src/auth/infrastructure/depot-tentative-connexion.typeorm.ts`
 
-**Rôle.** Compter, ajouter et effacer les échecs.
+**Role.** Count, add and clear failures.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `MoreThanOrEqual(depuis)` limite au fenêtre récente.
-2. `count` renvoie le nombre d'échecs.
-3. `enregistrerEchec` insère une ligne.
-4. `reinitialiser` efface les échecs d'un email après un succès.
+1. `MoreThanOrEqual(depuis)` limits to the recent window.
+2. `count` returns the number of failures.
+3. `enregistrerEchec` inserts a row.
+4. `reinitialiser` clears the failures of an email after a success.
 
-**À retenir.** Le service décide du seuil ; le dépôt ne fait que compter.
+**Key point.** The service decides the threshold; the repository only counts.
 
-**Piège.** Compter tous les échecs depuis toujours bloque un compte pour une
-faute ancienne.
+**Pitfall.** Counting all failures from the beginning of time blocks an account
+for an old mistake.
 
 ### `src/utilisateurs/domain/hacheur-mot-de-passe.ts`
 
-**Rôle.** Ajouter `verifier` et `verifierFactice` au contrat du hachage.
+**Role.** Add `verifier` and `verifierFactice` to the hashing contract.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `verifier(empreinte, motDePasse)` renvoie un booléen.
-2. `verifierFactice(motDePasse)` ne renvoie rien : il sert uniquement à
-   consommer du temps.
-3. Le domaine ne connaît pas Argon2id.
+1. `verifier(empreinte, motDePasse)` returns a boolean.
+2. `verifierFactice(motDePasse)` returns nothing: it only serves to consume
+   time.
+3. The domain does not know Argon2id.
 
-**À retenir.** Un contrat qui ne dit pas « Argon2 » permet de changer
-d'algorithme sans toucher au service.
+**Key point.** A contract that does not say "Argon2" makes it possible to change
+the algorithm without touching the service.
 
-**Piège.** Faire `hash === empreinte` ne marche pas : Argon2id utilise un sel
-aléatoire à chaque calcul.
+**Pitfall.** Doing `hash === empreinte` does not work: Argon2id uses a random salt
+on each computation.
 
 ### `src/utilisateurs/infrastructure/hacheur-argon2.ts`
 
-**Rôle.** Implémenter la vérification et le hash factice.
+**Role.** Implement verification and the dummy hash.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `argon2.verify` compare le mot de passe à l'empreinte.
-2. `try/catch` transforme une empreinte illisible en `false`.
-3. L'empreinte factice est calculée une seule fois par processus.
-4. `verifierFactice` dépense le même temps qu'une vraie vérification.
+1. `argon2.verify` compares the password with the fingerprint.
+2. `try/catch` turns an unreadable fingerprint into `false`.
+3. The dummy fingerprint is computed once per process.
+4. `verifierFactice` spends the same time as a real verification.
 
-**À retenir.** Une erreur de format ne doit pas produire un `500`.
+**Key point.** A format error must not produce a `500`.
 
-**Piège.** Journaliser l'empreinte ou le mot de passe annule tout le bénéfice
-du hachage.
+**Pitfall.** Logging the fingerprint or the password cancels all the benefit of
+hashing.
 
 ### `src/utilisateurs/domain/depot-utilisateur.ts`
 
-**Rôle.** Ajouter les lectures nécessaires à l'authentification.
+**Role.** Add the reads needed for authentication.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `trouverDetailParEmail` renvoie le hash, pour la connexion uniquement.
-2. `trouverVueParId` renvoie la vue publique, pour la garde.
-3. `creer` reste inchangé.
+1. `trouverDetailParEmail` returns the hash, for login only.
+2. `trouverVueParId` returns the public view, for the guard.
+3. `creer` remains unchanged.
 
-**À retenir.** On sépare la vue publique de la vue interne : la garde ne charge
-même pas le hash.
+**Key point.** We separate the public view from the internal view: the guard does
+not even load the hash.
 
-**Piège.** Renvoyer `UtilisateurDetail` depuis une route publique fait sortir le
-hash si la sérialisation est oubliée.
+**Pitfall.** Returning `UtilisateurDetail` from a public route leaks the hash if
+serialization is forgotten.
 
 ### `src/common/filtres/filtre-exceptions-http.ts`
 
-**Rôle.** Donner au `429` la même forme que les autres erreurs.
+**Role.** Give the `429` the same shape as the other errors.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `TITRES[429]` vaut `Trop de tentatives`.
-2. `champRetryAfter` recopie `retry_after_secondes` s'il existe.
-3. Le champ est une extension autorisée par la RFC 9457.
+1. `TITRES[429]` equals `Trop de tentatives`.
+2. `champRetryAfter` copies `retry_after_secondes` if it exists.
+3. The field is an extension allowed by RFC 9457.
 
-**À retenir.** Un client peut traiter toutes les erreurs avec le même code.
+**Key point.** A client can handle all errors with the same code.
 
-**Piège.** Inventer un en-tête ou un champ non documenté rend le contrat
-incohérent.
+**Pitfall.** Inventing an undocumented header or field makes the contract
+inconsistent.
 
-### `src/auth/auth.module.ts` et `src/utilisateurs/utilisateurs.module.ts`
+### `src/auth/auth.module.ts` and `src/utilisateurs/utilisateurs.module.ts`
 
-**Rôle.** Assembler les dépendances.
+**Role.** Assemble the dependencies.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `AuthModule` importe `UtilisateursModule` pour lire les comptes.
-2. `UtilisateursModule` exporte `DEPOT_UTILISATEUR` et
+1. `AuthModule` imports `UtilisateursModule` to read the accounts.
+2. `UtilisateursModule` exports `DEPOT_UTILISATEUR` and
    `HACHEUR_MOT_DE_PASSE`.
-3. `AuthModule` exporte `AuthService` et `GardeSession` pour les chapitres
-   suivants.
-4. `AppModule` importe `AuthModule`.
+3. `AuthModule` exports `AuthService` and `GardeSession` for the following
+   chapters.
+4. `AppModule` imports `AuthModule`.
 
-**À retenir.** Un module exporte seulement ce que les autres doivent utiliser.
+**Key point.** A module exports only what others must use.
 
-**Piège.** Si `UtilisateursModule` n'exporte pas les jetons, Nest ne peut pas
-injecter le dépôt dans `AuthService`.
+**Pitfall.** If `UtilisateursModule` does not export the tokens, Nest cannot
+inject the repository into `AuthService`.
 
 ### `test/auth.e2e-spec.ts`
 
-**Rôle.** Prouver le parcours complet contre un vrai PostgreSQL.
+**Role.** Prove the full flow against a real PostgreSQL.
 
-**Les lignes importantes.**
+**Important lines.**
 
-1. `demarrerBaseDeTest()` démarre PostgreSQL sur le port 55432.
-2. `configurerApplication(app)` branche la même configuration que l'application.
-3. `valeurCookie` garde seulement `session=...` pour le renvoyer.
-4. Le parcours vérifie la création, la connexion, la session, la déconnexion et
-   le refus de l'ancien cookie.
-5. Les tests de limite utilisent un email dédié pour ne pas polluer les autres.
-6. La session expirée est créée puis vieillie directement en SQL.
+1. `demarrerBaseDeTest()` starts PostgreSQL on port 55432.
+2. `configurerApplication(app)` wires the same configuration as the application.
+3. `valeurCookie` keeps only `session=...` to return it.
+4. The flow checks creation, login, session, logout and rejection of the old
+   cookie.
+5. The limit tests use a dedicated email so as not to pollute the others.
+6. The expired session is created then aged directly in SQL.
 
-**À retenir.** Un test e2e qui ne vérifie que le code HTTP ne prouve pas grand
-chose : on vérifie aussi le corps, le cookie et l'état en base.
+**Key point.** An e2e test that only checks the HTTP code does not prove much: we
+also check the body, the cookie and the state in the database.
 
-**Piège.** Réutiliser le même email dans plusieurs tests de limite rend les
-résultats dépendants de l'ordre d'exécution.
+**Pitfall.** Reusing the same email in several limit tests makes the results
+depend on the execution order.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `POST /sessions` renvoie `401` avec le bon mot de passe | email non normalisé ou mauvais hash lu | utiliser `trouverDetailParEmail` et `normaliserEmail` |
-| Le corps invalide n'est pas refusé | DTO importé avec `import type` | importer la classe comme valeur |
-| `401` juste après la connexion | cookie non renvoyé | utiliser `curl -b cookies.txt` ou le même client HTTP |
-| Le cookie n'apparaît pas | `@Res()` sans `passthrough` | ajouter `{ passthrough: true }` |
-| `Secure` empêche le cookie en local | `NODE_ENV=production` sur HTTP | laisser `NODE_ENV` en développement |
-| `relation "session_utilisateur" does not exist` | migrations non lancées | `npm run migration:run` |
-| `Cannot find module ... argon2.node` | binaire natif absent | `npm rebuild argon2` |
-| `429` alors que le mot de passe est bon | cinq échecs récents pour cet email | attendre 15 minutes ou vider `tentative_connexion` |
-| `GET /sessions/moi` renvoie `401` avec un jeton valide | nom du cookie différent | vérifier `NOM_COOKIE_SESSION` |
-| `Cannot set headers after they are sent` | cookie posé après l'envoi | poser le cookie avant de retourner la valeur |
-| Le hash apparaît dans une réponse | contrôleur renvoie l'entité brute | renvoyer `UtilisateurReponse` |
-| `ValidationPipe` ne valide rien | DTO importé en type seulement | importer la classe comme valeur |
-| `Session absente` sur une route non protégée | garde posée au mauvais endroit | vérifier `@UseGuards(GardeSession)` |
-| Le test e2e reste bloqué | port `55432` déjà utilisé | arrêter l'autre exécution |
+| `POST /sessions` returns `401` with the correct password | email not normalized or wrong hash read | use `trouverDetailParEmail` and `normaliserEmail` |
+| An invalid body is not rejected | DTO imported with `import type` | import the class as a value |
+| `401` right after login | cookie not sent back | use `curl -b cookies.txt` or the same HTTP client |
+| The cookie does not appear | `@Res()` without `passthrough` | add `{ passthrough: true }` |
+| `Secure` prevents the cookie locally | `NODE_ENV=production` on HTTP | leave `NODE_ENV` in development |
+| `relation "session_utilisateur" does not exist` | migrations not run | `npm run migration:run` |
+| `Cannot find module ... argon2.node` | native binary missing | `npm rebuild argon2` |
+| `429` even though the password is correct | five recent failures for this email | wait 15 minutes or empty `tentative_connexion` |
+| `GET /sessions/moi` returns `401` with a valid token | different cookie name | check `NOM_COOKIE_SESSION` |
+| `Cannot set headers after they are sent` | cookie set after sending | set the cookie before returning the value |
+| The hash appears in a response | controller returns the raw entity | return `UtilisateurReponse` |
+| `ValidationPipe` validates nothing | DTO imported as a type only | import the class as a value |
+| `Session absente` on an unprotected route | guard placed in the wrong place | check `@UseGuards(GardeSession)` |
+| The e2e test stays stuck | port `55432` already in use | stop the other run |
 
-### Pourquoi `import type` casse la validation
+### Why `import type` breaks validation
 
-Un DTO est utilisé par `ValidationPipe` grâce aux métadonnées émises par
-TypeScript. Si tu écris :
+A DTO is used by `ValidationPipe` thanks to the metadata emitted by TypeScript. If
+you write:
 
 ```ts
 import type { ConnexionDto } from './dto/connexion.dto.js';
 ```
 
-l'import disparaît à la compilation. Nest reçoit `Object` et ne sait pas quelle
-classe valider. Le corps invalide passe alors jusqu'au service, qui renvoie un
-`401` au lieu d'un `400`.
+the import disappears at compilation. Nest receives `Object` and does not know
+which class to validate. The invalid body then passes through to the service,
+which returns a `401` instead of a `400`.
 
-La correction est :
+The fix is:
 
 ```ts
 import { ConnexionDto } from './dto/connexion.dto.js';
 ```
 
-C'est une vraie erreur rencontrée pendant l'écriture de ce chapitre.
+This is a real error encountered while writing this chapter.
 
-### Voir la vraie forme d'une erreur de connexion
+### Seeing the real shape of a login error
 
 ```bash
 curl -s -X POST http://localhost:3000/sessions \
@@ -745,42 +740,42 @@ curl -s -X POST http://localhost:3000/sessions \
 }
 ```
 
-Le message est identique pour un compte existant et un compte inconnu.
+The message is identical for an existing account and an unknown account.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajoute une route protégée `DELETE /sessions/toutes` qui ferme **toutes** les
-sessions de l'utilisateur connecté.
+Add a protected route `DELETE /sessions/toutes` that closes **all** sessions of
+the logged-in user.
 
 ```text
 DELETE /sessions/toutes
 ```
 
-- la route exige une session valide ;
-- elle supprime toutes les lignes `session_utilisateur` de cet utilisateur ;
-- elle efface le cookie courant ;
-- elle répond `204` ;
-- un test unitaire et un test e2e couvrent le comportement.
+- the route requires a valid session;
+- it deletes all `session_utilisateur` rows of this user;
+- it clears the current cookie;
+- it responds `204`;
+- a unit test and an e2e test cover the behavior.
 
-### Contraintes
+### Constraints
 
-- [ ] `DepotSession` reçoit `supprimerPourUtilisateur(utilisateurId)` ;
-- [ ] l'adaptateur TypeORM supprime par `utilisateur_id` ;
-- [ ] `AuthService` expose `deconnecterToutes(utilisateurId)` ;
-- [ ] le contrôleur utilise `GardeSession` ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `DepotSession` receives `supprimerPourUtilisateur(utilisateurId)`;
+- [ ] the TypeORM adapter deletes by `utilisateur_id`;
+- [ ] `AuthService` exposes `deconnecterToutes(utilisateurId)`;
+- [ ] the controller uses `GardeSession`;
+- [ ] no new dependency;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-La garde pose déjà `requete.sessionActive.utilisateur.id`. Utilise cet
-identifiant et `delete({ utilisateurId })` dans l'adaptateur.
+The guard already sets `requete.sessionActive.utilisateur.id`. Use this identifier
+and `delete({ utilisateurId })` in the adapter.
 
-### Correction
+### Solution
 
-**1. Le contrat du dépôt.**
+**1. The repository contract.**
 
 ```ts
 // src/auth/domain/depot-session.ts
@@ -792,7 +787,7 @@ export interface DepotSession {
 }
 ```
 
-**2. L'adaptateur TypeORM.**
+**2. The TypeORM adapter.**
 
 ```ts
 // src/auth/infrastructure/depot-session.typeorm.ts
@@ -801,7 +796,7 @@ async supprimerPourUtilisateur(utilisateurId: number): Promise<void> {
 }
 ```
 
-**3. Le service.**
+**3. The service.**
 
 ```ts
 // src/auth/auth.service.ts
@@ -810,7 +805,7 @@ async deconnecterToutes(utilisateurId: number): Promise<void> {
 }
 ```
 
-**4. Le contrôleur.**
+**4. The controller.**
 
 ```ts
 // src/auth/auth.controller.ts
@@ -828,7 +823,7 @@ async deconnecterToutes(
 }
 ```
 
-**5. Le test unitaire.**
+**5. The unit test.**
 
 ```ts
 // src/auth/auth.service.spec.ts
@@ -844,7 +839,7 @@ it('ferme toutes les sessions d’un utilisateur', async () => {
 });
 ```
 
-**6. Le test e2e.**
+**6. The e2e test.**
 
 ```ts
 // test/auth.e2e-spec.ts
@@ -869,7 +864,7 @@ it('ferme toutes les sessions de l’utilisateur connecté', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -877,46 +872,46 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe, et la deuxième session est bien refusée.
+Expected result: everything passes, and the second session is indeed rejected.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une session n'est qu'une ligne en base. Fermer toutes les sessions d'un compte
-consiste à supprimer ces lignes. La garde et le cookie ne changent pas : c'est
-l'intérêt d'avoir séparé le stockage, le service et la route.
+A session is only a row in the database. Closing all sessions of an account means
+deleting those rows. The guard and the cookie do not change: that is the value of
+having separated the storage, the service and the route.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Guards** — <https://docs.nestjs.com/guards> — le cycle d'une
-  garde et la différence avec un middleware.
+- **NestJS — Guards** — <https://docs.nestjs.com/guards> — the lifecycle of a
+  guard and the difference with middleware.
 - **OWASP — Session Management Cheat Sheet** —
   <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html>
-  — entropie, cookie, expiration, déconnexion et fixation de session.
-- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/> — les chapitres V2
-  (Authentication) et V3 (Session Management).
+  — entropy, cookie, expiration, logout and session fixation.
+- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/> — chapters V2
+  (Authentication) and V3 (Session Management).
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] PostgreSQL démarre avec Docker Compose ou `npm run db:start`.
-- [ ] `npm run migration:show` affiche les quatre migrations.
-- [ ] `POST /sessions` renvoie `201` et un cookie `HttpOnly`.
-- [ ] La base ne contient que l'empreinte SHA-256 du jeton.
-- [ ] `GET /sessions/moi` renvoie `401` sans cookie et `200` avec un cookie
-      valide.
-- [ ] `DELETE /sessions` renvoie `204` et l'ancien cookie ne fonctionne plus.
-- [ ] Cinq échecs en quinze minutes donnent `429`.
-- [ ] Un email inconnu et un mot de passe faux donnent le même message.
-- [ ] Un compte suspendu donne le même message.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] PostgreSQL starts with Docker Compose or `npm run db:start`.
+- [ ] `npm run migration:show` shows the four migrations.
+- [ ] `POST /sessions` returns `201` and an `HttpOnly` cookie.
+- [ ] The database contains only the SHA-256 fingerprint of the token.
+- [ ] `GET /sessions/moi` returns `401` without a cookie and `200` with a valid
+      cookie.
+- [ ] `DELETE /sessions` returns `204` and the old cookie no longer works.
+- [ ] Five failures in fifteen minutes give `429`.
+- [ ] An unknown email and a wrong password give the same message.
+- [ ] A suspended account gives the same message.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its English commit.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and freely available.

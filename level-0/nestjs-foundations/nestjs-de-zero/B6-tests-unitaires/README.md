@@ -1,105 +1,102 @@
-# Chapitre B6 — Tests unitaires approfondis
+# Chapter B6 — In-depth unit tests
 
-Ce dossier est un projet NestJS complet et autonome. Il part du code final du
-chapitre B5 : authentification, session serveur, garde, déconnexion et
-limitation des essais. B6 ne change pas le comportement de l'API. Il ajoute des
-tests unitaires approfondis, des doublures de test, des cas limites et une
-couverture mesurée avec un seuil.
+This folder is a complete, self-contained NestJS project. It starts from the
+final code of chapter B5: authentication, server-side session, guard, logout and
+rate limiting of attempts. B6 does not change the behavior of the API. It adds
+in-depth unit tests, test doubles, edge cases and coverage measured with a
+threshold.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md). Les notions de doublures,
-de rythme Arrange/Act/Assert et de couverture sont détaillées dans
+The step-by-step guide, the file explanations, the common errors and the worked
+exercise are in [`GUIDE.md`](GUIDE.md). The notions of doubles, of the
+Arrange/Act/Assert rhythm and of coverage are detailed in
 [`docs/07-unit-tests.md`](docs/07-unit-tests.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+By the end of this chapter:
 
-- on distingue un test unitaire d'un test d'intégration et d'un test e2e ;
-- on choisit une doublure adaptée : dummy, stub, spy, mock ou fake ;
-- on écrit des tests lisibles en trois temps Arrange / Act / Assert ;
-- on couvre les services, les gardes, les pipes, les intercepteurs et le
-  filtre d'erreurs ;
-- on teste les cas limites et les erreurs, pas seulement le chemin heureux ;
-- on mesure la couverture avec `npm run test:cov` et un seuil qui échoue si la
-  couverture baisse ;
-- on sait ce qu'un test unitaire ne doit **pas** tester ;
-- les tests unitaires et e2e de B5 restent verts.
+- you can tell a unit test apart from an integration test and an e2e test;
+- you choose a suitable double: dummy, stub, spy, mock or fake;
+- you write readable tests in three stages: Arrange / Act / Assert;
+- you cover services, guards, pipes, interceptors and the error filter;
+- you test edge cases and errors, not only the happy path;
+- you measure coverage with `npm run test:cov` and a threshold that fails when
+  coverage drops;
+- you know what a unit test must **not** test;
+- the unit and e2e tests of B5 stay green.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi le chapitre **B5**.
-- Aucune base n'est nécessaire pour `npm run test:unit`. `npm test` lance aussi
-  les tests e2e, qui démarrent un PostgreSQL jetable avec `embedded-postgres`.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, provided with Node.js.
+- Having followed chapter **B5**.
+- No database is needed for `npm run test:unit`. `npm test` also runs the e2e
+  tests, which start a disposable PostgreSQL with `embedded-postgres`.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer
+### 1. Install
 
 ```bash
 npm ci
 ```
 
-B6 n'ajoute aucune dépendance : `@vitest/coverage-v8` est déjà présent depuis le
-socle, et les tests utilisent `vitest` et `@nestjs/testing`.
+B6 adds no dependency: `@vitest/coverage-v8` is already present from the
+baseline, and the tests use `vitest` and `@nestjs/testing`.
 
-### 2. Lancer les tests unitaires
+### 2. Run the unit tests
 
 ```bash
 npm run test:unit
 ```
 
-Ils ne touchent ni à PostgreSQL ni au réseau. C'est la boucle rapide pendant
-l'écriture d'un test.
+They touch neither PostgreSQL nor the network. This is the fast loop while
+writing a test.
 
-### 3. Mesurer la couverture
+### 3. Measure coverage
 
 ```bash
 npm run test:cov
 ```
 
-Le rapport texte s'affiche dans le terminal et un rapport HTML est écrit dans
-`coverage/`. Ouvre `coverage/index.html` dans un navigateur pour voir les lignes
-non couvertes.
+The text report is displayed in the terminal and an HTML report is written to
+`coverage/`. Open `coverage/index.html` in a browser to see the uncovered lines.
 
-### 4. Lancer la suite complète
+### 4. Run the full suite
 
 ```bash
 npm test
 ```
 
-`npm test` exécute d'abord les tests unitaires, puis les tests e2e. Les tests
-e2e démarrent un vrai PostgreSQL sur le port `55432`, appliquent les migrations,
-puis appellent les routes HTTP.
+`npm test` first runs the unit tests, then the e2e tests. The e2e tests start a
+real PostgreSQL on port `55432`, apply the migrations, then call the HTTP routes.
 
-### 5. Lancer l'API, comme en B5
+### 5. Run the API, as in B5
 
 ```bash
 cp .env.example .env
 ```
 
-Option A, si Docker est accessible :
+Option A, if Docker is accessible:
 
 ```bash
 docker compose up -d
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-Puis, dans un second terminal :
+Then, in a second terminal:
 
 ```bash
 npm run migration:run
@@ -107,42 +104,41 @@ npm run seed
 npm run start:dev
 ```
 
-Les routes et les exemples `curl` sont ceux de B5. B6 n'en ajoute aucune : il
-prouve le code existant par des tests.
+The routes and the `curl` examples are those of B5. B6 adds none: it proves the
+existing code through tests.
 
-## Couverture mesurée
+## Measured coverage
 
-Configuration : fournisseur `v8`, seuil global dans
+Configuration: `v8` provider, global threshold in
 [`vitest.config.ts`](vitest.config.ts).
 
-| Mesure | Seuil | Résultat réel |
+| Measure | Threshold | Actual result |
 |---|---|---|
 | Statements | 95 % | **100 %** (223 / 223) |
-| Branches | 90 % | **93,8 %** (106 / 113) |
+| Branches | 90 % | **93.8 %** (106 / 113) |
 | Functions | 95 % | **100 %** (64 / 64) |
 | Lines | 95 % | **100 %** (223 / 223) |
 
-Le périmètre exclut volontairement le démarrage (`main.ts`), le câblage des
-modules, les entités TypeORM, les adaptateurs SQL, le seed et les fichiers de
-types. Ces fichiers se vérifient par les tests e2e de B5 et par les tests
-d'intégration de B7. L'exclusion est expliquée dans le guide ; elle ne sert pas
-à masquer du code non testé.
+The scope deliberately excludes startup (`main.ts`), module wiring, TypeORM
+entities, SQL adapters, the seed and the type files. These files are checked by
+the e2e tests of B5 and by the integration tests of B7. The exclusion is
+explained in the guide; it is not meant to hide untested code.
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run test:unit` | tests unitaires seulement, sans base |
-| `npm run test:cov` | tests unitaires avec couverture et seuil |
-| `npm run test:watch` | relance les tests unitaires à chaque modification |
-| `npm test` | tests unitaires puis e2e |
-| `npm run test:e2e` | tests e2e avec un PostgreSQL jetable |
-| `npm run lint` | analyse le code et les tests |
-| `npm run build` | compile dans `dist/` |
-| `npm run typecheck` | vérifie les types |
-| `npm run start:dev` | démarre Nest avec rechargement |
-| `npm run migration:show` | affiche l'état des migrations |
-| `npm run seed` | insère les données de démonstration |
+| `npm run test:unit` | unit tests only, without a database |
+| `npm run test:cov` | unit tests with coverage and threshold |
+| `npm run test:watch` | re-runs the unit tests on each change |
+| `npm test` | unit tests then e2e |
+| `npm run test:e2e` | e2e tests with a disposable PostgreSQL |
+| `npm run lint` | analyzes the code and the tests |
+| `npm run build` | compiles into `dist/` |
+| `npm run typecheck` | checks the types |
+| `npm run start:dev` | starts Nest with reloading |
+| `npm run migration:show` | shows the state of the migrations |
+| `npm run seed` | inserts the seed data |
 
 ## Structure
 
@@ -150,62 +146,62 @@ d'intégration de B7. L'exclusion est expliquée dans le guide ; elle ne sert pa
 B6-tests-unitaires/
   src/
     auth/
-      auth.controller.spec.ts          nouveau : cookie, corps, session courante
-      auth.service.spec.ts             enrichi : seuil, email normalisé, compte absent
-      garde-session.spec.ts            enrichi : cookie vide, nom proche, panne
-      dto/connexion.dto.spec.ts        enrichi : types, bornes, mot de passe absent
+      auth.controller.spec.ts          new: cookie, body, current session
+      auth.service.spec.ts             enriched: threshold, normalized email, missing account
+      garde-session.spec.ts            enriched: empty cookie, similar name, failure
+      dto/connexion.dto.spec.ts        enriched: types, bounds, missing password
       infrastructure/
-        cookies.spec.ts                enrichi : parties mal formées, effacement
-        generateur-jeton.spec.ts       jetons et empreintes SHA-256
+        cookies.spec.ts                enriched: malformed parts, clearing
+        generateur-jeton.spec.ts       tokens and SHA-256 digests
     utilisateurs/
-      utilisateurs.controller.spec.ts  nouveau : forme publique, hash retiré
-      utilisateurs.service.spec.ts     enrichi : erreurs non SQL, profil absent
-      dto/creer-utilisateur.dto.spec.ts enrichi : bornes et types
-      infrastructure/hacheur-argon2.spec.ts  vérification, hash factice
+      utilisateurs.controller.spec.ts  new: public shape, hash removed
+      utilisateurs.service.spec.ts     enriched: non-SQL errors, missing profile
+      dto/creer-utilisateur.dto.spec.ts enriched: bounds and types
+      infrastructure/hacheur-argon2.spec.ts  verification, dummy hash
     catalogue/
-      catalogue.controller.spec.ts     nouveau : mapping public et pagination
-      catalogue.service.spec.ts        pagination et 404
-      dto/pagination.dto.spec.ts       défauts, conversion, bornes
+      catalogue.controller.spec.ts     new: public mapping and pagination
+      catalogue.service.spec.ts        pagination and 404
+      dto/pagination.dto.spec.ts       defaults, conversion, bounds
     common/
-      filtres/filtre-exceptions-http.spec.ts  enrichi : 429, 418, erreurs non Error
-      interception/enveloppe-reponse.interceptor.spec.ts  enrichi : URL d'origine
-      interception/temps-reponse.interceptor.spec.ts      enrichi : erreur
-      serialisation/utilisateur-reponse.spec.ts           hash jamais sérialisé
+      filtres/filtre-exceptions-http.spec.ts  enriched: 429, 418, non-Error errors
+      interception/enveloppe-reponse.interceptor.spec.ts  enriched: original URL
+      interception/temps-reponse.interceptor.spec.ts      enriched: error
+      serialisation/utilisateur-reponse.spec.ts           hash never serialized
     config/
-      validation.spec.ts               nouveau : le vrai ValidationPipe
-      database.config.spec.ts          lecture de DATABASE_URL
-    sante/sante.controller.spec.ts     nouveau : route de santé
-    ...                                code de B5 inchangé
-  test/                                tests e2e de B5, inchangés
+      validation.spec.ts               new: the real ValidationPipe
+      database.config.spec.ts          reading DATABASE_URL
+    sante/sante.controller.spec.ts     new: health route
+    ...                                B5 code unchanged
+  test/                                B5 e2e tests, unchanged
   docs/
-    06-authentication.md             notes de B5
-    07-unit-tests.md              notions de B6
-    adr/0002-server-sessions.md       décision de B5
-  migrations/                          migrations de B2 à B5
-  openapi.yaml                         contrat d'API du projet B
-  vitest.config.ts                     tests unitaires et couverture
-  vitest.config.e2e.ts                 tests e2e, exécutés un par un
-  package.json                         versions exactes et scripts
-  package-lock.json                    verrou des dépendances
-  README.md                            ce fichier
-  GUIDE.md                             le cours complet
+    06-authentication.md             B5 notes
+    07-unit-tests.md              B6 notions
+    adr/0002-server-sessions.md       B5 decision
+  migrations/                          migrations from B2 to B5
+  openapi.yaml                         API contract of project B
+  vitest.config.ts                     unit tests and coverage
+  vitest.config.e2e.ts                 e2e tests, run one at a time
+  package.json                         exact versions and scripts
+  package-lock.json                    dependency lock
+  README.md                            this file
+  GUIDE.md                             the full course
 ```
 
-## Vérification
+## Verification
 
-Depuis un dossier propre, avec Node **24.22.1** sur la machine de rédaction :
+From a clean folder, with Node **24.22.1** on the writing machine:
 
 ```text
-Tests unitaires : 20 fichiers, 126 tests passés
-Tests e2e       : 3 fichiers, 28 tests passés (PostgreSQL réel)
-Couverture      : 100 % statements, 93,8 % branches,
-                  100 % functions, 100 % lines
-Lint            : OK
-Build           : OK
-Typecheck       : OK
+Unit tests : 20 files, 126 tests passed
+E2E tests  : 3 files, 28 tests passed (real PostgreSQL)
+Coverage   : 100 % statements, 93.8 % branches,
+             100 % functions, 100 % lines
+Lint       : OK
+Build      : OK
+Typecheck  : OK
 ```
 
-Commandes rejouées :
+Commands replayed:
 
 ```bash
 npm ci
@@ -217,49 +213,49 @@ npm run build
 npm run typecheck
 ```
 
-## Décisions
+## Decisions
 
-- Les tests unitaires n'utilisent pas la base : doublures en mémoire pour les
-  dépôts et hacheur factice pour Argon2id.
-- Le faux hacheur reste un **fake** avec un contrat réel, pas une suite de
-  `vi.fn()` sans logique.
-- Les contrôleurs reçoivent un mock de service et une fausse réponse Express :
-  on vérifie le cookie, le corps et les appels, pas le framework.
-- Le `ValidationPipe` est testé directement, avec le même `creerPipeValidation`
-  que l'application.
-- La couverture exclut explicitement le démarrage, le câblage, les entités, les
-  adaptateurs SQL, le seed et les types. Le périmètre est documenté.
-- Aucune nouvelle dépendance.
+- The unit tests do not use the database: in-memory doubles for the
+  repositories and a dummy hasher for Argon2id.
+- The dummy hasher remains a **fake** with a real contract, not a series of
+  `vi.fn()` without logic.
+- The controllers receive a mock of the service and a fake Express response:
+  we check the cookie, the body and the calls, not the framework.
+- The `ValidationPipe` is tested directly, with the same `creerPipeValidation`
+  as the application.
+- Coverage explicitly excludes startup, wiring, entities, SQL adapters, the
+  seed and types. The scope is documented.
+- No new dependency.
 
-## Ce qu'un test unitaire ne teste pas ici
+## What a unit test does not test here
 
-- les migrations et les contraintes PostgreSQL (B7) ;
-- le parcours HTTP complet et le cookie réel (e2e B5) ;
-- l'injection de dépendances Nest et le démarrage (`main.ts`) ;
-- Argon2id et SHA-256 eux-mêmes (bibliothèques tierces) ;
-- les détails privés qui peuvent changer sans modifier le comportement public ;
-- la couverture comme objectif en soi.
+- migrations and PostgreSQL constraints (B7);
+- the full HTTP path and the real cookie (B5 e2e);
+- Nest dependency injection and startup (`main.ts`);
+- Argon2id and SHA-256 themselves (third-party libraries);
+- private details that can change without modifying the public behavior;
+- coverage as an end in itself.
 
-## Limites connues
+## Known limitations
 
-- les tests e2e utilisent `embedded-postgres`, pas Docker ; c'est l'option déjà
-  retenue depuis B2 ;
-- la couverture est globale, pas fichier par fichier ; un fichier très couvert
-  peut compenser un autre moins couvert, le seuil de branches limite ce risque ;
-- les adaptateurs TypeORM ne sont pas testés en unitaire : ils le seront en
-  intégration en B7 ;
-- les rôles et les droits arrivent en B10.
+- the e2e tests use `embedded-postgres`, not Docker; this is the option already
+  chosen since B2;
+- coverage is global, not file by file; a very well covered file can make up for
+  a less covered one, and the branch threshold limits this risk;
+- the TypeORM adapters are not unit-tested: they will be tested in integration
+  in B7;
+- roles and permissions arrive in B10.
 
 ## Sources
 
-- Vitest — Coverage : <https://vitest.dev/guide/coverage>
-- Vitest — Mocking : <https://vitest.dev/guide/mocking>
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- Martin Fowler — Test Double (17 janvier 2006) :
+- Vitest — Coverage: <https://vitest.dev/guide/coverage>
+- Vitest — Mocking: <https://vitest.dev/guide/mocking>
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- Martin Fowler — Test Double (January 17, 2006):
   <https://martinfowler.com/bliki/TestDouble.html>
 
-Les explications et le code sont originaux. Aucun cours payant n'est utilisé.
+The explanations and the code are original. No paid course is used.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

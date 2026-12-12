@@ -1,51 +1,50 @@
-# ADR-0002 — Monolithe modulaire sur une machine
+# ADR-0002 — Modular monolith on one machine
 
-- **Statut** : proposé, à valider par toi
-- **Date** : 2026-12-04
-- **Décideurs** : proposition initiale, à valider par toi
-- **Remplacé par** : aucun
+- **Status**: proposed, to be validated by you
+- **Date**: 2026-12-04
+- **Deciders**: initial proposal, to be validated by you
+- **Superseded by**: none
 
-## Contexte
+## Context
 
-Le projet B a plusieurs domaines (identité, catalogue, emprunt, modération,
-notifications), une petite équipe et une charge encore inconnue. Il doit
-démarrer vite, rester simple à exploiter et garder des frontières claires pour
-pouvoir évoluer.
+Project B has several domains (identity, catalog, loan, moderation,
+notifications), a small team and a load that is still unknown. It must start
+quickly, stay simple to operate and keep clear boundaries so that it can evolve.
 
-## Décision
+## Decision
 
-Un seul déploiement NestJS, organisé en modules aux frontières explicites :
+A single NestJS deployment, organised into modules with explicit boundaries:
 
-- `identite`, `catalogue`, `emprunt`, `moderation`, `notifications` ;
-- une seule base PostgreSQL ;
-- des transactions locales ;
-- un reverse proxy pour TLS ;
-- une sauvegarde quotidienne hors machine.
+- `identite`, `catalogue`, `emprunt`, `moderation`, `notifications`;
+- a single PostgreSQL database;
+- local transactions;
+- a reverse proxy for TLS;
+- a daily backup off the machine.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Microservices** — ajoutent des appels réseau, des transactions distribuées
-   et une exploitation plus lourde sans besoin mesuré.
-2. **PaaS complet** — plus simple à démarrer, mais plus cher et moins formateur
-   pour comprendre l'exploitation.
-3. **Kubernetes** — surdimensionné pour un seul service et une petite équipe.
+1. **Microservices** — add network calls, distributed transactions and heavier
+   operation without a measured need.
+2. **Full PaaS** — simpler to start, but more expensive and less instructive for
+   understanding operations.
+3. **Kubernetes** — oversized for a single service and a small team.
 
-## Conséquences
+## Consequences
 
-- **Positives** : simplicité, transactions locales, coût faible, un seul
-  déploiement, frontières internes testables.
-- **Négatives** : point unique de défaillance, montée en charge manuelle, un
-  déploiement pour tous les modules.
-- **Actions** : appliquer la règle « un module ne lit pas les tables d'un
-  autre », mesurer la charge, réévaluer après la baseline.
+- **Positive**: simplicity, local transactions, low cost, a single deployment,
+  testable internal boundaries.
+- **Negative**: single point of failure, manual scaling, one deployment for all
+  modules.
+- **Actions**: apply the rule « a module does not read another's tables »,
+  measure the load, re-evaluate after the baseline.
 
-## Références
+## References
 
-Consultées le 4 décembre 2026.
+Consulted on 4 December 2026.
 
-- Martin Fowler — *Monolith First* :
+- Martin Fowler — *Monolith First*:
   <https://martinfowler.com/bliki/MonolithFirst.html>.
-- Martin Fowler — *Microservices* :
+- Martin Fowler — *Microservices*:
   <https://martinfowler.com/articles/microservices.html>.
-- The Twelve-Factor App : <https://12factor.net/>.
-- Google SRE Book : <https://sre.google/sre-book/table-of-contents/>.
+- The Twelve-Factor App: <https://12factor.net/>.
+- Google SRE Book: <https://sre.google/sre-book/table-of-contents/>.

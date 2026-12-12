@@ -1,82 +1,80 @@
-# Chapitre B3 — Comptes utilisateurs, validation et hachage
+# Chapter B3 — User accounts, validation and hashing
 
-Ce dossier est un projet NestJS complet et autonome. Il part du code final du
-chapitre B2 : PostgreSQL, entités, migrations, dépôt et seed. B3 ajoute la
-création de compte, la validation du corps de requête, l'unicité de l'email et
-le hachage Argon2id du mot de passe.
+This folder is a complete, self-contained NestJS project. It starts from the
+final code of chapter B2: PostgreSQL, entities, migrations, repository and seed.
+B3 adds account creation, request body validation, email uniqueness and Argon2id
+password hashing.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md).
+The step-by-step guide, the file explanations, the common errors and the worked
+exercise are in [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+At the end of this chapter:
 
-- `POST /utilisateurs` crée un compte et renvoie `201` ;
-- le corps de la requête est validé par un DTO avant d'atteindre le service ;
-- un email déjà utilisé renvoie `409` avec un message clair ;
-- l'email est comparé sans espace ni majuscule ;
-- le mot de passe n'est jamais stocké en clair : seul son hash Argon2id est
-  enregistré ;
-- le seed utilise un vrai hash Argon2id ;
-- les tests unitaires et e2e passent, dont des tests e2e contre un vrai
-  PostgreSQL.
+- `POST /utilisateurs` creates an account and returns `201`;
+- the request body is validated by a DTO before reaching the service;
+- an already-used email returns `409` with a clear message;
+- the email is compared without spaces or uppercase letters;
+- the password is never stored in plaintext: only its Argon2id hash is saved;
+- the seed uses a real Argon2id hash;
+- the unit and e2e tests pass, including e2e tests against a real PostgreSQL.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi le chapitre **B2**.
-- Docker **ou** `embedded-postgres` pour la base locale.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, provided with Node.js.
+- Having completed chapter **B2**.
+- Docker **or** `embedded-postgres` for the local database.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer et configurer
+### 1. Install and configure
 
 ```bash
 npm ci
 cp .env.example .env
 ```
 
-### 2. Démarrer PostgreSQL
+### 2. Start PostgreSQL
 
-Option A, si Docker est accessible :
+Option A, if Docker is available:
 
 ```bash
 docker compose up -d
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-Les deux options utilisent le port 5432. Ne les lance pas en même temps.
+Both options use port 5432. Do not run them at the same time.
 
-### 3. Créer le schéma et les données
+### 3. Create the schema and the data
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 npm run migration:run
 npm run seed
 ```
 
-### 4. Lancer l'API
+### 4. Start the API
 
 ```bash
 npm run start:dev
 ```
 
-Puis crée un compte :
+Then create an account:
 
 ```bash
 curl -s -X POST http://localhost:3000/utilisateurs \
@@ -88,7 +86,7 @@ curl -s -X POST http://localhost:3000/utilisateurs \
   }'
 ```
 
-Réponse attendue (`201`) :
+Expected response (`201`):
 
 ```json
 {
@@ -101,7 +99,7 @@ Réponse attendue (`201`) :
 }
 ```
 
-Un second appel avec le même email renvoie `409` :
+A second call with the same email returns `409`:
 
 ```json
 {
@@ -115,97 +113,97 @@ Un second appel avec le même email renvoie `409` :
 
 ## Routes
 
-| Méthode | Route | Réponse | Rôle |
+| Method | Route | Response | Purpose |
 |---|---|---|---|
-| `GET` | `/sante` | `{"statut":"ok"}` | vérifier que l'API répond |
-| `POST` | `/utilisateurs` | un compte ou `400`/`409` | créer un compte |
-| `GET` | `/materiels` | liste des matériels visibles | lire le catalogue |
-| `GET` | `/materiels/{id}` | un matériel ou `404` | lire une fiche |
+| `GET` | `/sante` | `{"statut":"ok"}` | check that the API responds |
+| `POST` | `/utilisateurs` | an account or `400`/`409` | create an account |
+| `GET` | `/materiels` | list of visible equipment | read the catalog |
+| `GET` | `/materiels/{id}` | one item or `404` | read a sheet |
 
-Les autres routes du contrat (`openapi.yaml`) seront implémentées aux chapitres
-suivants. L'authentification arrive en B5.
+The other routes of the contract (`openapi.yaml`) will be implemented in the
+following chapters. Authentication arrives in B5.
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run start:dev` | démarre Nest avec rechargement |
-| `npm run build` | compile dans `dist/` |
-| `npm run lint` | analyse le code |
-| `npm test` | tests unitaires puis e2e |
-| `npm run test:unit` | tests unitaires seulement |
-| `npm run test:e2e` | tests e2e avec un PostgreSQL jetable |
-| `npm run typecheck` | vérifie les types |
-| `npm run migration:show` | affiche l'état des migrations |
-| `npm run migration:run` | applique les migrations |
-| `npm run migration:revert` | annule la dernière migration |
-| `npm run migration:create` | crée un fichier de migration vide |
-| `npm run seed` | insère les données de démonstration |
-| `npm run db:start` | démarre `embedded-postgres` |
-| `npm run db:stop` | arrête la base démarrée par `db:start` |
+| `npm run start:dev` | starts Nest with reload |
+| `npm run build` | compiles into `dist/` |
+| `npm run lint` | analyzes the code |
+| `npm test` | unit tests then e2e |
+| `npm run test:unit` | unit tests only |
+| `npm run test:e2e` | e2e tests with a disposable PostgreSQL |
+| `npm run typecheck` | checks the types |
+| `npm run migration:show` | shows the state of the migrations |
+| `npm run migration:run` | applies the migrations |
+| `npm run migration:revert` | reverts the last migration |
+| `npm run migration:create` | creates an empty migration file |
+| `npm run seed` | inserts the demo data |
+| `npm run db:start` | starts `embedded-postgres` |
+| `npm run db:stop` | stops the database started by `db:start` |
 
 ## Structure
 
 ```text
 B3-utilisateurs/
   src/
-    main.ts                             point d'entrée, branche la validation
-    app.module.ts                       module racine
+    main.ts                             entry point, wires validation
+    app.module.ts                       root module
     config/
-      database.config.ts                lecture et validation de DATABASE_URL
-      data-source.ts                    DataSource pour la CLI et le seed
-      validation.ts                     pipe de validation commun
+      database.config.ts                reads and validates DATABASE_URL
+      data-source.ts                    DataSource for the CLI and the seed
+      validation.ts                     shared validation pipe
     base-de-donnees/
-      base-de-donnees.module.ts         branche TypeORM dans Nest
+      base-de-donnees.module.ts         wires TypeORM into Nest
       entites/
-        utilisateur.entity.ts           table utilisateur
+        utilisateur.entity.ts           utilisateur table
         materiel.entity.ts
         emprunt.entity.ts
     utilisateurs/
-      utilisateurs.module.ts            branche le domaine utilisateur
+      utilisateurs.module.ts            wires the user domain
       utilisateurs.controller.ts        POST /utilisateurs
-      utilisateurs.service.ts           cas d'usage, doublon, hachage
-      dto/creer-utilisateur.dto.ts      corps attendu et règles de validation
-      domain/depot-utilisateur.ts       contrat du dépôt
-      domain/hacheur-mot-de-passe.ts    contrat du hachage
+      utilisateurs.service.ts           use case, duplicate, hashing
+      dto/creer-utilisateur.dto.ts      expected body and validation rules
+      domain/depot-utilisateur.ts       repository contract
+      domain/hacheur-mot-de-passe.ts    hashing contract
       infrastructure/
-        depot-utilisateur.typeorm.ts    adaptateur TypeORM
-        hacheur-argon2.ts               implémentation Argon2id
-    catalogue/                          lecture du catalogue (B2)
+        depot-utilisateur.typeorm.ts    TypeORM adapter
+        hacheur-argon2.ts               Argon2id implementation
+    catalogue/                          catalog reading (B2)
     sante/                              GET /sante
     seed/
-      donnees-demonstration.ts          seed idempotent avec vrai hash
-      seed.ts                           commande npm run seed
+      donnees-demonstration.ts          idempotent seed with a real hash
+      seed.ts                           npm run seed command
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
     1764850200000-AjouterEmailNormaliseUtilisateur.ts
   test/
-    base-de-donnees.e2e-spec.ts         e2e de B2, toujours verts
-    utilisateurs.e2e-spec.ts            e2e de B3 sur un vrai PostgreSQL
-    support/base-de-test.ts             démarrage de la base jetable
+    base-de-donnees.e2e-spec.ts         B2 e2e, still green
+    utilisateurs.e2e-spec.ts            B3 e2e on a real PostgreSQL
+    support/base-de-test.ts             startup of the disposable database
   docs/
     00-data-model.md
     01-local-postgresql.md
     02-migrations.md
     03-seed.md
-    04-passwords.md                 Argon2id, bcrypt et OWASP
-    adr/0001-orm.md                     décision TypeORM acceptée
-  scripts/postgres-embedded.mjs         option B sans Docker
-  docker-compose.yml                    option A avec Docker
-  .env.example                          noms des variables, aucune valeur secrète
-  openapi.yaml                          contrat d'API du projet B
+    04-passwords.md                 Argon2id, bcrypt and OWASP
+    adr/0001-orm.md                     accepted TypeORM decision
+  scripts/postgres-embedded.mjs         option B without Docker
+  docker-compose.yml                    option A with Docker
+  .env.example                          variable names, no secret values
+  openapi.yaml                          API contract of project B
 ```
 
 ## Versions
 
-Les versions sont figées et vérifiées le 5 décembre 2026 auprès du registre npm
-(les mêmes données que `npm view`) :
+The versions are pinned and verified on December 5, 2026 against the npm
+registry (the same data as `npm view`):
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `typeorm` | `1.1.4` |
 | `@nestjs/typeorm` | `12.0.3` |
@@ -216,11 +214,11 @@ Les versions sont figées et vérifiées le 5 décembre 2026 auprès du registre
 | `tsx` | `4.23.15` |
 | Vitest | `5.1.2` |
 | PostgreSQL | `18.7` |
-| `embedded-postgres` (option locale) | `18.7.0-beta.19` |
+| `embedded-postgres` (local option) | `18.7.0-beta.19` |
 
-La liste complète est dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
+The complete list is in [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
 
-## Vérification
+## Verification
 
 ```bash
 npm ci
@@ -230,56 +228,55 @@ npm run build
 npm run typecheck
 ```
 
-Résultats mesurés sur la machine de rédaction (Node 24.22.1) :
+Results measured on the writing machine (Node 24.22.1):
 
 ```text
-Tests unitaires : 5 fichiers, 20 tests passés
-Tests e2e       : 2 fichiers, 16 tests passés (PostgreSQL réel)
-Lint            : OK
-Build           : OK
-Typecheck       : OK
+Unit tests : 5 files, 20 tests passed
+E2E tests  : 2 files, 16 tests passed (real PostgreSQL)
+Lint       : OK
+Build      : OK
+Typecheck  : OK
 ```
 
-Les trois migrations ont été vérifiées avec la CLI TypeORM sur une base
-PostgreSQL 18.7 jetable : appliquées, annulées une par une, puis réappliquées.
-Le seed a été lancé deux fois sans créer de doublon.
+The three migrations were verified with the TypeORM CLI on a disposable
+PostgreSQL 18.7 database: applied, reverted one by one, then applied again. The
+seed was run twice without creating a duplicate.
 
-## Décisions
+## Decisions
 
-- L'ORM est validé : **TypeORM 1.1.4**, migrations versionnées et
-  `synchronize: false` ([`ADR-0001`](docs/adr/0001-orm.md), accepté le
+- The ORM is validated: **TypeORM 1.1.4**, versioned migrations and
+  `synchronize: false` ([`ADR-0001`](docs/adr/0001-orm.md), accepted on
   05/12/2026).
-- Argon2id est retenu pour le hachage, avec les paramètres recommandés par
-  l'OWASP. Le raisonnement est dans
-  [`docs/04-passwords.md`](docs/04-passwords.md).
-- L'email est normalisé en minuscules et un index unique sur `lower(email)`
-  protège l'unicité au niveau de la base.
-- Les erreurs de validation restent au format Nest pour l'instant ; le format
-  RFC 9457 sera généralisé au chapitre B4.
+- Argon2id is chosen for hashing, with the parameters recommended by OWASP. The
+  reasoning is in [`docs/04-passwords.md`](docs/04-passwords.md).
+- The email is normalized to lowercase and a unique index on `lower(email)`
+  protects uniqueness at the database level.
+- Validation errors keep the Nest format for now; the RFC 9457 format will be
+  generalized in chapter B4.
 
 ## Sources
 
-- NestJS — Validation : <https://docs.nestjs.com/techniques/validation>
-- NestJS — Pipes : <https://docs.nestjs.com/pipes>
-- NestJS — Database : <https://docs.nestjs.com/techniques/database>
-- class-validator : <https://github.com/typestack/class-validator>
-- class-transformer : <https://github.com/typestack/class-transformer>
-- OWASP — Password Storage Cheat Sheet :
+- NestJS — Validation: <https://docs.nestjs.com/techniques/validation>
+- NestJS — Pipes: <https://docs.nestjs.com/pipes>
+- NestJS — Database: <https://docs.nestjs.com/techniques/database>
+- class-validator: <https://github.com/typestack/class-validator>
+- class-transformer: <https://github.com/typestack/class-transformer>
+- OWASP — Password Storage Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- NIST SP 800-63B-4 :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- NIST SP 800-63B-4:
   <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>
-- Argon2 — spécification et implémentation :
+- Argon2 — specification and implementation:
   <https://github.com/P-H-C/phc-winner-argon2>
-- TypeORM — Repository :
+- TypeORM — Repository:
   <https://typeorm.io/docs/working-with-entity-manager/working-with-repository>
-- PostgreSQL 18 — Index :
+- PostgreSQL 18 — Index:
   <https://www.postgresql.org/docs/18/sql-createindex.html>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

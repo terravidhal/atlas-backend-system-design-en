@@ -1,109 +1,108 @@
-# B1 — Concevoir le projet « Prêt de matériel entre voisins »
+# B1 — Designing the « Equipment lending between neighbours » project
 
-> **Durée** : 6 à 8 h · **Prérequis** : A1 à A5, puis C-1 à C-10 ·
-> **Livrable** : un dossier de conception appliqué au projet B, et un squelette
-> NestJS qui répond sur `GET /sante`.
+> **Duration**: 6 to 8 h · **Prerequisites**: A1 to A5, then C-1 to C-10 ·
+> **Deliverable**: a design dossier applied to project B, and a NestJS skeleton
+> that responds on `GET /sante`.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you can:
 
-- [ ] appliquer la méthode de conception de C-10 à un projet concret ;
-- [ ] écrire une fiche projet, des besoins et des règles de gestion ;
-- [ ] produire un modèle de données pour les utilisateurs, le matériel et les
-      emprunts ;
-- [ ] décrire les routes de l'API dans un tableau et dans un contrat OpenAPI ;
-- [ ] justifier les choix techniques, avec leurs alternatives et leurs refus ;
-- [ ] distinguer une **hypothèse**, une **mesure** et une **décision proposée** ;
-- [ ] générer un squelette NestJS vide, le lancer et prouver la santé par un
-      test unitaire et un test e2e.
+- [ ] apply the design method from C-10 to a concrete project;
+- [ ] write a project brief, needs and business rules;
+- [ ] produce a data model for users, equipment and loans;
+- [ ] describe the API routes in a table and in an OpenAPI contract;
+- [ ] justify the technical choices, with their alternatives and rejections;
+- [ ] distinguish an **assumption**, a **measurement** and a **proposed decision**;
+- [ ] generate an empty NestJS skeleton, run it and prove health with a unit test
+      and an e2e test.
 
-**Pourquoi ce chapitre existe.** Un backend ne commence pas par `nest new`. Il
-commence par des questions : qui utilise le système, quelles règles protègent les
-données, quelles routes existent, quelle base choisir, que refuse-t-on de faire.
-Si on saute ces questions, on code vite une réponse à la mauvaise question.
+**Why this chapter exists.** A backend does not start with `nest new`. It starts
+with questions: who uses the system, which rules protect the data, which routes
+exist, which database to choose, what we refuse to do. If we skip these
+questions, we quickly code an answer to the wrong question.
 
-Le chapitre B1 fait le lien entre la méthode (`design/C-1` à `C-10`) et le
-code. Il produit les documents qui rendront les chapitres B2 à B12 possibles,
-puis il crée le squelette NestJS qui accueillera ce code.
+Chapter B1 links the method (`design/C-1` to `C-10`) to the code. It produces the
+documents that make chapters B2 to B12 possible, then creates the NestJS skeleton
+that will host that code.
 
 ```mermaid
 flowchart LR
-    A["Projet A<br/>Carnet<br/>A1 → A5"] --> C["Méthode<br/>C-1 → C-10"]
-    C --> B1["B1<br/>dossier de conception<br/>+ squelette NestJS"]
-    B1 --> B2["B2<br/>base de données,<br/>ORM, migrations"]
-    B2 --> B3["B3 → B12<br/>code métier"]
+    A["Project A<br/>Notebook<br/>A1 → A5"] --> C["Method<br/>C-1 → C-10"]
+    C --> B1["B1<br/>design dossier<br/>+ NestJS skeleton"]
+    B1 --> B2["B2<br/>database,<br/>ORM, migrations"]
+    B2 --> B3["B3 → B12<br/>business code"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne branche pas PostgreSQL, on n'installe
-pas TypeORM, on n'écrit pas l'authentification et on n'implémente pas les routes
-métier. B1 conçoit et prépare le terrain. La base arrive en B2, les comptes en
-B3, l'authentification en B5.
+**What we do not do yet.** We do not connect PostgreSQL, we do not install
+TypeORM, we do not write authentication and we do not implement the business
+routes. B1 designs and prepares the ground. The database arrives in B2, the
+accounts in B3, authentication in B5.
 
-**Comment lire ce chapitre.** Le dossier est déjà prêt : tu peux le lancer
-immédiatement. Lis d'abord les objectifs et l'arborescence, puis rejoue les
-étapes. Les documents de `docs/` sont des exemples remplis : lis-les, critique-les
-et adapte-les à ton propre groupe de voisins.
+**How to read this chapter.** The folder is already ready: you can run it
+immediately. First read the objectives and the tree, then replay the steps. The
+documents in `docs/` are filled-in examples: read them, critique them and adapt
+them to your own group of neighbours.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B1-conception/
   src/
-    main.ts                     point d'entrée : crée l'application et écoute
-    app.module.ts               module racine : importe le module de santé
+    main.ts                     entry point: creates the application and listens
+    app.module.ts               root module: imports the health module
     sante/
-      sante.module.ts           module qui regroupe la route de santé
-      sante.controller.ts       contrôleur : GET /sante
-      sante.controller.spec.ts  test unitaire du contrôleur
+      sante.module.ts           module that groups the health route
+      sante.controller.ts       controller: GET /sante
+      sante.controller.spec.ts  unit test of the controller
   test/
-    sante.e2e-spec.ts           test e2e : monte l'application et appelle /sante
+    sante.e2e-spec.ts           e2e test: boots the application and calls /sante
   docs/
-    00-project.md                fiche projet, périmètre, risques
-    01-requirements.md             acteurs, besoins, règles de gestion, erreurs
-    02-data-model.md        entités, diagramme ER, contraintes, index
-    03-api-routes.md            tableau des routes et cas importants
-    04-technical-choices.md      architecture, base, ORM, sécurité, refus
-    05-local-postgresql.md      Docker Compose ou embedded-postgres
+    00-project.md               project brief, scope, risks
+    01-requirements.md          actors, needs, business rules, errors
+    02-data-model.md            entities, ER diagram, constraints, indexes
+    03-api-routes.md            route table and important cases
+    04-technical-choices.md     architecture, database, ORM, security, rejections
+    05-local-postgresql.md      Docker Compose or embedded-postgres
     adr/
-      README.md                 index des décisions
-      0001-orm.md               TypeORM, statut proposé
-      0002-modular-monolith.md  architecture, statut proposé
-  openapi.yaml                  contrat d'API minimal (OpenAPI 3.1)
-  docker-compose.yml            PostgreSQL local, préparé pour B2
-  .env.example                  noms des variables, aucune valeur secrète
-  package.json                  versions exactes et scripts
-  package-lock.json             verrou des dépendances (à commiter)
-  tsconfig.json                 configuration TypeScript
-  tsconfig.build.json           configuration du build
-  nest-cli.json                 configuration de la CLI Nest
-  vitest.config.ts              configuration des tests unitaires
-  vitest.config.e2e.ts          configuration des tests e2e
-  .oxlintrc.json                règles de lint
-  .prettierrc                   règles de formatage
-  .gitignore                    fichiers à ne jamais commiter
-  README.md                     démarrage rapide
-  GUIDE.md                      ce cours
-  LICENSE                       licence MIT
-  .github/workflows/ci.yml      vérification automatique du chapitre
+      README.md                 decision index
+      0001-orm.md               TypeORM, proposed status
+      0002-modular-monolith.md  architecture, proposed status
+  openapi.yaml                  minimal API contract (OpenAPI 3.1)
+  docker-compose.yml            local PostgreSQL, prepared for B2
+  .env.example                  variable names, no secret values
+  package.json                  exact versions and scripts
+  package-lock.json             dependency lock (to be committed)
+  tsconfig.json                 TypeScript configuration
+  tsconfig.build.json           build configuration
+  nest-cli.json                 Nest CLI configuration
+  vitest.config.ts              unit test configuration
+  vitest.config.e2e.ts          e2e test configuration
+  .oxlintrc.json                lint rules
+  .prettierrc                   formatting rules
+  .gitignore                    files never to commit
+  README.md                     quick start
+  GUIDE.md                      this course
+  LICENSE                       MIT license
+  .github/workflows/ci.yml      automatic verification of the chapter
 ```
 
-Chaque fichier important est expliqué dans la section 4. Si un fichier n'est pas
-expliqué, il n'a rien à faire dans le chapitre.
+Every important file is explained in section 4. If a file is not explained, it
+has no place in the chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation — installer Node.js et la CLI
+### Preparation — install Node.js and the CLI
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-Avec `nvm` :
+With `nvm`:
 
 ```bash
 nvm install 26
@@ -111,74 +110,74 @@ nvm use 26
 nvm alias default 26
 ```
 
-Sans `nvm`, installe Node depuis la page officielle :
-<https://nodejs.org/en/download>. La CLI NestJS n'est pas nécessaire pour lire ce
-chapitre : le dossier contient déjà ses scripts. Si tu veux la créer toi-même,
-utilise une version exacte :
+Without `nvm`, install Node from the official page:
+<https://nodejs.org/en/download>. The NestJS CLI is not needed to read this
+chapter: the folder already contains its scripts. If you want to create it
+yourself, use an exact version:
 
 ```bash
 npm install --global @nestjs/cli@12.0.15
 nest --version
 ```
 
-### Tableau des étapes
+### Step table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Créer le squelette et figer les versions | `package.json`, `package-lock.json`, configuration | `npm ci` puis `npm run start:dev` | `chore(b1): initialize chapter project` |
-| 2 | Ajouter le contrôleur de santé | `src/sante/sante.controller.ts` | `curl /sante` renvoie `404` (normal) | `feat(b1): add health controller` |
-| 3 | Brancher le module de santé | `src/sante/sante.module.ts`, `src/app.module.ts` | `curl /sante` renvoie `200` | `feat(b1): register health module` |
-| 4 | Tester le contrôleur en unitaire | `src/sante/sante.controller.spec.ts` | `npm run test:unit` | `test(b1): cover health controller` |
-| 5 | Tester la route en e2e | `test/sante.e2e-spec.ts` | `npm test` | `test(b1): cover health route` |
-| 6 | Écrire la fiche projet et les exigences | `docs/00-project.md`, `docs/01-requirements.md` | relecture de cohérence | `docs(b1): add project brief and requirements` |
-| 7 | Écrire le modèle de données | `docs/02-data-model.md` | chaque relation a une clé étrangère | `docs(b1): add data model` |
-| 8 | Écrire les routes et le contrat | `docs/03-api-routes.md`, `openapi.yaml` | le YAML se parse | `docs(b1): add api routes and contract` |
-| 9 | Écrire les choix techniques et PostgreSQL local | `docs/04-technical-choices.md`, `docs/05-local-postgresql.md`, `docker-compose.yml`, `.env.example` | revue des refus et des versions | `docs(b1): add technical decisions` |
-| 10 | Écrire les ADR | `docs/adr/README.md`, `docs/adr/0001-orm.md`, `docs/adr/0002-modular-monolith.md` | chaque décision a un statut | `docs(b1): add architecture decision records` |
-| 11 | Écrire le README et ce guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b1): add chapter guide` |
+| 1 | Create the skeleton and pin the versions | `package.json`, `package-lock.json`, configuration | `npm ci` then `npm run start:dev` | `chore(b1): initialize chapter project` |
+| 2 | Add the health controller | `src/sante/sante.controller.ts` | `curl /sante` returns `404` (normal) | `feat(b1): add health controller` |
+| 3 | Wire the health module | `src/sante/sante.module.ts`, `src/app.module.ts` | `curl /sante` returns `200` | `feat(b1): register health module` |
+| 4 | Test the controller with a unit test | `src/sante/sante.controller.spec.ts` | `npm run test:unit` | `test(b1): cover health controller` |
+| 5 | Test the route with an e2e test | `test/sante.e2e-spec.ts` | `npm test` | `test(b1): cover health route` |
+| 6 | Write the project brief and the requirements | `docs/00-project.md`, `docs/01-requirements.md` | consistency re-reading | `docs(b1): add project brief and requirements` |
+| 7 | Write the data model | `docs/02-data-model.md` | each relation has a foreign key | `docs(b1): add data model` |
+| 8 | Write the routes and the contract | `docs/03-api-routes.md`, `openapi.yaml` | the YAML parses | `docs(b1): add api routes and contract` |
+| 9 | Write the technical choices and local PostgreSQL | `docs/04-technical-choices.md`, `docs/05-local-postgresql.md`, `docker-compose.yml`, `.env.example` | review of rejections and versions | `docs(b1): add technical decisions` |
+| 10 | Write the ADRs | `docs/adr/README.md`, `docs/adr/0001-orm.md`, `docs/adr/0002-modular-monolith.md` | each decision has a status | `docs(b1): add architecture decision records` |
+| 11 | Write the README and this guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b1): add chapter guide` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, split it in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Créer le squelette et figer les versions
+#### Step 1 — Create the skeleton and pin the versions
 
-**But.** Obtenir un projet NestJS qui démarre, avec des versions exactes et un
-verrou de dépendances reproductible.
+**Goal.** Get a NestJS project that starts, with exact versions and a
+reproducible dependency lock.
 
-**Commande.** Depuis la racine du dépôt `nestjs-de-zero` :
+**Command.** From the root of the `nestjs-de-zero` repository:
 
 ```bash
 nest new b1-conception --package-manager npm --skip-git --strict --no-observe --skip-skills
 ```
 
-La CLI met le nom du dossier en minuscules, car npm exige des noms de paquet en
-minuscules. Le dossier de ce chapitre est ensuite renommé en `B1-conception` :
+The CLI lowercases the folder name, because npm requires lowercase package
+names. The folder of this chapter is then renamed to `B1-conception`:
 
 ```bash
 mv b1-conception B1-conception
 ```
 
-Les options utilisées :
+The options used:
 
-- `--package-manager npm` : utilise npm et crée `package-lock.json` ;
-- `--skip-git` : ne crée pas un deuxième dépôt Git dans le dossier ;
-- `--strict` : active TypeScript en mode strict ;
-- `--no-observe` : ne branche pas le service d'observation NestJS Observe ;
-- `--skip-skills` : n'ajoute pas les fichiers d'aide supplémentaires de la CLI.
+- `--package-manager npm`: uses npm and creates `package-lock.json`;
+- `--skip-git`: does not create a second Git repository in the folder;
+- `--strict`: enables TypeScript strict mode;
+- `--no-observe`: does not connect the NestJS Observe telemetry service;
+- `--skip-skills`: does not add the extra CLI helper files.
 
-**Ce qui change.** Le `package.json` généré est remplacé par une version aux
-**versions exactes** : `@nestjs/core` `12.6.3`, `@nestjs/cli` `12.0.15`,
-TypeScript `6.0.3`, Vitest `5.1.2`, etc. On supprime les dépendances inutiles à
-ce chapitre. On supprime aussi l'exemple `AppController` / `AppService` : le
-squelette doit rester vide, avec seulement la route de santé.
+**What changes.** The generated `package.json` is replaced by a version with
+**exact versions**: `@nestjs/core` `12.6.3`, `@nestjs/cli` `12.0.15`,
+TypeScript `6.0.3`, Vitest `5.1.2`, etc. We remove the dependencies useless for
+this chapter. We also remove the `AppController` / `AppService` example: the
+skeleton must stay empty, with only the health route.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cd B1-conception
@@ -186,14 +185,14 @@ npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl http://localhost:3000/sante
 ```
 
-À cette étape, la réponse est `404` : le contrôleur n'existe pas encore, ou son
-module n'est pas branché. C'est normal.
+At this step, the response is `404`: the controller does not exist yet, or its
+module is not wired. That is normal.
 
 **Commit.**
 
@@ -202,14 +201,14 @@ git add B1-conception/package.json B1-conception/package-lock.json B1-conception
 git commit -m "chore(b1): initialize chapter project"
 ```
 
-#### Étape 2 — Ajouter le contrôleur de santé
+#### Step 2 — Add the health controller
 
-**But.** Écrire une classe qui sait répondre à `GET /sante`.
+**Goal.** Write a class that can respond to `GET /sante`.
 
-**Ce qui change.** Création de `src/sante/sante.controller.ts`. Le fichier n'est
-pas encore branché dans l'application : la route n'existe donc pas encore.
+**What changes.** Creation of `src/sante/sante.controller.ts`. The file is not
+yet wired into the application: the route therefore does not exist yet.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl http://localhost:3000/sante
@@ -219,8 +218,8 @@ curl http://localhost:3000/sante
 {"message":"Cannot GET /sante","error":"Not Found","statusCode":404}
 ```
 
-C'est normal. Un contrôleur n'est actif que si son module est importé par le
-module racine. C'est le piège numéro un de ce chapitre.
+That is normal. A controller is only active if its module is imported by the
+root module. That is the number one trap of this chapter.
 
 **Commit.**
 
@@ -229,15 +228,15 @@ git add B1-conception/src/sante/sante.controller.ts
 git commit -m "feat(b1): add health controller"
 ```
 
-#### Étape 3 — Brancher le module de santé
+#### Step 3 — Wire the health module
 
-**But.** Déclarer le contrôleur dans un module, puis importer ce module dans le
-module racine pour que Nest le découvre.
+**Goal.** Declare the controller in a module, then import that module in the root
+module so Nest discovers it.
 
-**Ce qui change.** Création de `src/sante/sante.module.ts` et ajout de
-`SanteModule` dans `imports` de `src/app.module.ts`.
+**What changes.** Creation of `src/sante/sante.module.ts` and addition of
+`SanteModule` in `imports` of `src/app.module.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl -sI http://localhost:3000/sante
@@ -258,14 +257,14 @@ git add B1-conception/src/sante/sante.module.ts B1-conception/src/app.module.ts
 git commit -m "feat(b1): register health module"
 ```
 
-#### Étape 4 — Tester le contrôleur en unitaire
+#### Step 4 — Test the controller with a unit test
 
-**But.** Prouver le comportement de la méthode `verifier()` sans démarrer HTTP.
+**Goal.** Prove the behavior of the `verifier()` method without starting HTTP.
 
-**Ce qui change.** Création de `src/sante/sante.controller.spec.ts`. Le test
-instancie directement le contrôleur : c'est rapide et isolé.
+**What changes.** Creation of `src/sante/sante.controller.spec.ts`. The test
+instantiates the controller directly: it is fast and isolated.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -283,16 +282,16 @@ git add B1-conception/src/sante/sante.controller.spec.ts
 git commit -m "test(b1): cover health controller"
 ```
 
-#### Étape 5 — Tester la route en e2e
+#### Step 5 — Test the route with an e2e test
 
-**But.** Prouver que la route HTTP existe vraiment, que le module est branché et
-que la réponse a le bon code et le bon corps.
+**Goal.** Prove that the HTTP route really exists, that the module is wired and
+that the response has the right code and the right body.
 
-**Ce qui change.** Création de `test/sante.e2e-spec.ts`. Le test monte
-l'application complète avec `Test.createTestingModule`, puis utilise `supertest`
-pour appeler `GET /sante`.
+**What changes.** Creation of `test/sante.e2e-spec.ts`. The test boots the full
+application with `Test.createTestingModule`, then uses `supertest` to call
+`GET /sante`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -300,10 +299,10 @@ npm test
 
 ```text
 Test Files  1 passed (1)
-     Tests  1 passed (1)      (tests unitaires)
+     Tests  1 passed (1)      (unit tests)
 
 Test Files  1 passed (1)
-     Tests  2 passed (2)      (tests e2e)
+     Tests  2 passed (2)      (e2e tests)
 ```
 
 **Commit.**
@@ -313,27 +312,26 @@ git add B1-conception/test/sante.e2e-spec.ts
 git commit -m "test(b1): cover health route"
 ```
 
-#### Étape 6 — Écrire la fiche projet et les exigences
+#### Step 6 — Write the project brief and the requirements
 
-**But.** Poser le problème avant la solution : qui utilise le système, ce qu'il
-doit faire, ce qu'il doit refuser, et dans quelles limites.
+**Goal.** State the problem before the solution: who uses the system, what it
+must do, what it must refuse, and within which limits.
 
-**Ce qui change.** Création de `docs/00-project.md` et `docs/01-requirements.md`.
+**What changes.** Creation of `docs/00-project.md` and `docs/01-requirements.md`.
 
-- La fiche projet tient en une page : but, périmètre, hors périmètre, critères de
-  réussite, risques.
-- Les exigences ont des identifiants stables : `F-xx` pour le fonctionnel,
-  `RG-xx` pour les règles de gestion, `E-xx` pour les cas d'erreur, `NF-xx` pour
-  le non fonctionnel.
-- Chaque règle de gestion indique sa protection : contrainte de base ou test.
-- Les cibles non mesurées sont marquées « à définir après baseline ».
+- The project brief fits on one page: goal, scope, out of scope, success
+  criteria, risks.
+- The requirements have stable identifiers: `F-xx` for functional, `RG-xx` for
+  business rules, `E-xx` for error cases, `NF-xx` for non-functional.
+- Each business rule states its protection: database constraint or test.
+- Targets not yet measured are marked « to be defined after baseline ».
 
-**Vérification.** Relis les deux documents et pose-toi ces questions :
+**Verification.** Re-read both documents and ask yourself these questions:
 
-- chaque acteur a-t-il des droits et des interdits ?
-- chaque `F-xx` a-t-elle une règle ou un critère ?
-- chaque `RG-xx` a-t-elle une protection ?
-- aucun chiffre n'est-il présenté comme mesuré alors qu'il est supposé ?
+- does each actor have permissions and prohibitions?
+- does each `F-xx` have a rule or a criterion?
+- does each `RG-xx` have a protection?
+- is no number presented as measured when it is in fact assumed?
 
 **Commit.**
 
@@ -342,26 +340,26 @@ git add B1-conception/docs/00-project.md B1-conception/docs/01-requirements.md
 git commit -m "docs(b1): add project brief and requirements"
 ```
 
-#### Étape 7 — Écrire le modèle de données
+#### Step 7 — Write the data model
 
-**But.** Traduire le métier en trois tables : `utilisateur`, `materiel`,
+**Goal.** Translate the business into three tables: `utilisateur`, `materiel`,
 `emprunt`.
 
-**Ce qui change.** Création de `docs/02-data-model.md`.
+**What changes.** Creation of `docs/02-data-model.md`.
 
-Le document contient :
+The document contains:
 
-- un diagramme ER en Mermaid ;
-- un dictionnaire de données ;
-- les contraintes `UNIQUE`, `CHECK`, `FOREIGN KEY` et l'exclusion qui empêche
-  deux emprunts actifs de se chevaucher ;
-- les index utiles ;
-- le plan des migrations ;
-- les règles de suppression et de conservation.
+- an ER diagram in Mermaid;
+- a data dictionary;
+- the `UNIQUE`, `CHECK`, `FOREIGN KEY` constraints and the exclusion constraint
+  that prevents two active loans from overlapping;
+- the useful indexes;
+- the migration plan;
+- the deletion and retention rules.
 
-**Vérification.** Chaque relation du diagramme correspond-elle à une clé
-étrangère réelle ? Chaque règle `RG-xx` est-elle protégée par une contrainte ou
-par un test ? Les dates sont-elles cohérentes (`retour_prevu_le > debut_le`) ?
+**Verification.** Does each relation in the diagram correspond to a real foreign
+key? Is each `RG-xx` rule protected by a constraint or by a test? Are the dates
+consistent (`retour_prevu_le > debut_le`)?
 
 **Commit.**
 
@@ -370,29 +368,28 @@ git add B1-conception/docs/02-data-model.md
 git commit -m "docs(b1): add data model"
 ```
 
-#### Étape 8 — Écrire les routes et le contrat
+#### Step 8 — Write the routes and the contract
 
-**But.** Décrire les routes avant de les coder, avec un cas heureux et un cas
-d'erreur pour chacune.
+**Goal.** Describe the routes before coding them, with a happy case and an error
+case for each.
 
-**Ce qui change.** Création de `docs/03-api-routes.md` et `openapi.yaml`.
+**What changes.** Creation of `docs/03-api-routes.md` and `openapi.yaml`.
 
-Le tableau des routes indique la méthode, le chemin, l'authentification, le code
-de succès, les codes d'erreur et le rôle. Le contrat OpenAPI reprend ces routes
-avec les schémas d'entrée et de sortie. Les erreurs utilisent
-`application/problem+json` (RFC 9457).
+The route table gives the method, path, authentication, success code, error
+codes and role. The OpenAPI contract reproduces these routes with input and
+output schemas. Errors use `application/problem+json` (RFC 9457).
 
-**Vérification.** Le fichier YAML doit se parser. Avec Python :
+**Verification.** The YAML file must parse. With Python:
 
 ```bash
 python3 -c "import yaml; yaml.safe_load(open('openapi.yaml')); print('YAML OK')"
 ```
 
-Puis vérifie à l'œil :
+Then check by eye:
 
-- chaque route du tableau est-elle dans `openapi.yaml` ?
-- chaque route a-t-elle au moins un cas d'erreur ?
-- les noms de ressources sont-ils au pluriel ?
+- is each route in the table in `openapi.yaml`?
+- does each route have at least one error case?
+- are resource names plural?
 
 **Commit.**
 
@@ -401,33 +398,32 @@ git add B1-conception/docs/03-api-routes.md B1-conception/openapi.yaml
 git commit -m "docs(b1): add api routes and contract"
 ```
 
-#### Étape 9 — Écrire les choix techniques et PostgreSQL local
+#### Step 9 — Write the technical choices and local PostgreSQL
 
-**But.** Justifier les choix structurants et préparer la base du chapitre B2,
-sans la brancher maintenant.
+**Goal.** Justify the structuring choices and prepare the database for chapter
+B2, without wiring it now.
 
-**Ce qui change.** Création de `docs/04-technical-choices.md`,
-`docs/05-local-postgresql.md`, `docker-compose.yml`, `.env.example`, et mise à
-jour de `.gitignore` pour ignorer `.pgdata/`.
+**What changes.** Creation of `docs/04-technical-choices.md`,
+`docs/05-local-postgresql.md`, `docker-compose.yml`, `.env.example`, and update
+of `.gitignore` to ignore `.pgdata/`.
 
-Les choix sont écrits avec le statut **« proposé, à valider par toi »** :
-NestJS 12, PostgreSQL 18.7, TypeORM 1.1.4 (ADR-0001), monolithe modulaire
-(ADR-0002), session serveur et Argon2id plus tard.
+The choices are written with the status **« proposed, to be validated by you »**:
+NestJS 12, PostgreSQL 18.7, TypeORM 1.1.4 (ADR-0001), modular monolith
+(ADR-0002), server-side session and Argon2id later.
 
-Pour PostgreSQL en local, le document explique deux options :
+For local PostgreSQL, the document explains two options:
 
-- **Docker Compose** si Docker est accessible ;
-- **`embedded-postgres@18.7.0-beta.19`** si Docker ne l'est pas.
+- **Docker Compose** if Docker is reachable;
+- **`embedded-postgres@18.7.0-beta.19`** if Docker is not.
 
-**Vérification.** Vérifie que le fichier Compose est lisible :
+**Verification.** Check that the Compose file is readable:
 
 ```bash
 docker compose config
 ```
 
-Si Docker n'est pas installé, cette commande échoue : ce n'est pas grave, le
-document explique l'option B. Vérifie aussi que `.env.example` ne contient aucun
-secret réel.
+If Docker is not installed, this command fails: that is fine, the document
+explains option B. Also check that `.env.example` contains no real secret.
 
 **Commit.**
 
@@ -436,25 +432,25 @@ git add B1-conception/docs/04-technical-choices.md B1-conception/docs/05-local-p
 git commit -m "docs(b1): add technical decisions"
 ```
 
-#### Étape 10 — Écrire les ADR
+#### Step 10 — Write the ADRs
 
-**But.** Garder une trace courte de chaque décision structurante, avec ses
-alternatives et ses conséquences.
+**Goal.** Keep a short record of each structuring decision, with its alternatives
+and consequences.
 
-**Ce qui change.** Création de `docs/adr/README.md`, `docs/adr/0001-orm.md` et
+**What changes.** Creation of `docs/adr/README.md`, `docs/adr/0001-orm.md` and
 `docs/adr/0002-modular-monolith.md`.
 
-Chaque ADR contient :
+Each ADR contains:
 
-- un statut : `proposé`, `accepté`, `remplacé` ou `abandonné` ;
-- le contexte et le problème ;
-- la décision ;
-- les alternatives et pourquoi elles ne sont pas retenues ;
-- les conséquences positives et négatives.
+- a status: `proposed`, `accepted`, `superseded` or `abandoned`;
+- the context and the problem;
+- the decision;
+- the alternatives and why they are not retained;
+- the positive and negative consequences.
 
-**Vérification.** Chaque décision structurante de `docs/04-technical-choices.md`
-a-t-elle un ADR ou une justification ? Aucun ADR n'est-il présenté comme déjà
-accepté pour ce parcours ?
+**Verification.** Does each structuring decision in `docs/04-technical-choices.md`
+have an ADR or a justification? Is no ADR presented as already accepted for this
+course?
 
 **Commit.**
 
@@ -463,15 +459,14 @@ git add B1-conception/docs/adr
 git commit -m "docs(b1): add architecture decision records"
 ```
 
-#### Étape 11 — Écrire le README et ce guide
+#### Step 11 — Write the README and this guide
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu le
-projet : démarrage en trois commandes, index des documents, erreurs fréquentes,
-exercice et checklist.
+**Goal.** Make the chapter usable by someone who has never seen the project:
+start in three commands, document index, common errors, exercise and checklist.
 
-**Ce qui change.** Création de `README.md` et `GUIDE.md`.
+**What changes.** Creation of `README.md` and `GUIDE.md`.
 
-**Vérification.** Les commandes de sortie doivent passer :
+**Verification.** The exit commands must pass:
 
 ```bash
 npm run lint
@@ -487,113 +482,113 @@ git add B1-conception/README.md B1-conception/GUIDE.md
 git commit -m "docs(b1): add chapter guide"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin de la méthode
+### 4.1 The method path
 
-B1 applique la méthode de C-10 dans cet ordre :
+B1 applies the C-10 method in this order:
 
 ```mermaid
 flowchart TD
-    A["Besoin<br/>00 et 01"] --> B["Règles de gestion<br/>01"]
-    B --> C["Modèle de données<br/>02"]
-    C --> D["Routes et contrat<br/>03 et openapi.yaml"]
-    D --> E["Choix techniques<br/>04 et ADR"]
-    E --> F["Squelette NestJS<br/>src/"]
-    F --> G["Tests de santé<br/>unitaire et e2e"]
+    A["Need<br/>00 and 01"] --> B["Business rules<br/>01"]
+    B --> C["Data model<br/>02"]
+    C --> D["Routes and contract<br/>03 and openapi.yaml"]
+    D --> E["Technical choices<br/>04 and ADR"]
+    E --> F["NestJS skeleton<br/>src/"]
+    F --> G["Health tests<br/>unit and e2e"]
 ```
 
-On ne code pas une route avant de savoir quelle règle elle applique, quelles
-données elle touche et quel format d'erreur elle renvoie.
+We do not code a route before knowing which rule it applies, which data it
+touches and which error format it returns.
 
-### 4.2 Les diagrammes du dossier
+### 4.2 The diagrams in the dossier
 
-Les diagrammes ne décorent pas : chacun répond à une question précise. Trois
-diagrammes suffisent pour B1.
+Diagrams do not decorate: each one answers a precise question. Three diagrams
+are enough for B1.
 
-**Cas d'usage.** Qui peut faire quoi ?
+**Use cases.** Who can do what?
 
 ```mermaid
 flowchart LR
-    V["Visiteur"] --> UC1["Créer un compte"]
-    U["Utilisateur"] --> UC2["Publier un matériel"]
-    U --> UC3["Demander un prêt"]
-    U --> UC4["Accepter ou refuser"]
-    U --> UC5["Déclarer le retour"]
-    M["Modérateur"] --> UC6["Suspendre un compte"]
-    UC3 -.->|"include"| UC7["Vérifier la disponibilité"]
-    UC4 -.->|"include"| UC8["Vérifier le propriétaire"]
+    V["Visitor"] --> UC1["Create an account"]
+    U["User"] --> UC2["Publish equipment"]
+    U --> UC3["Request a loan"]
+    U --> UC4["Accept or refuse"]
+    U --> UC5["Declare the return"]
+    M["Moderator"] --> UC6["Suspend an account"]
+    UC3 -.->|"include"| UC7["Check availability"]
+    UC4 -.->|"include"| UC8["Check the owner"]
 ```
 
-**Séquence — cas heureux.** Comment se passe une demande de prêt ?
+**Sequence — happy case.** How does a loan request proceed?
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor E as Emprunteur
-    participant API as API NestJS
-    participant S as Service Emprunt
+    actor E as Borrower
+    participant API as NestJS API
+    participant S as Loan service
     participant DB as PostgreSQL
     E->>API: POST /emprunts {materiel_id, dates}
-    API->>API: valider le corps et la session
+    API->>API: validate the body and the session
     API->>S: demanderEmprunt(...)
-    S->>DB: chercher le matériel et les emprunts actifs
-    DB-->>S: matériel libre
+    S->>DB: look up the equipment and active loans
+    DB-->>S: equipment available
     S->>DB: INSERT emprunt (en_attente)
     DB-->>S: ok
-    S-->>API: emprunt créé
+    S-->>API: loan created
     API-->>E: 201 Created
 ```
 
-**Séquence — cas d'erreur.** Que se passe-t-il si les dates sont déjà prises ?
+**Sequence — error case.** What happens if the dates are already taken?
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor E as Emprunteur
-    participant API as API NestJS
-    participant S as Service Emprunt
+    actor E as Borrower
+    participant API as NestJS API
+    participant S as Loan service
     participant DB as PostgreSQL
-    E->>API: POST /emprunts {dates déjà prises}
+    E->>API: POST /emprunts {dates already taken}
     API->>S: demanderEmprunt(...)
     S->>DB: INSERT emprunt
     DB-->>S: violation pas_de_chevauchement
-    S-->>API: conflit de dates
+    S-->>API: date conflict
     API-->>E: 409 Conflict + problem+json
 ```
 
-**États d'un emprunt.** Quelles transitions sont autorisées ?
+**States of a loan.** Which transitions are allowed?
 
 ```mermaid
 stateDiagram-v2
     [*] --> en_attente
-    en_attente --> accepte: le prêteur accepte
-    en_attente --> refuse: le prêteur refuse
-    en_attente --> annule: l'emprunteur annule
-    accepte --> en_cours: début du prêt
-    accepte --> annule: annulation avant le début
-    en_cours --> termine: retour déclaré
-    en_cours --> litige: signalement
-    litige --> termine: résolution
+    en_attente --> accepte: the lender accepts
+    en_attente --> refuse: the lender refuses
+    en_attente --> annule: the borrower cancels
+    accepte --> en_cours: start of the loan
+    accepte --> annule: cancellation before the start
+    en_cours --> termine: return declared
+    en_cours --> litige: report
+    litige --> termine: resolution
     refuse --> [*]
     annule --> [*]
     termine --> [*]
 ```
 
-**Règle.** Une transition non dessinée est interdite. Par exemple, un emprunt
-`termine` ne revient jamais à `en_cours`.
+**Rule.** An undrawn transition is forbidden. For example, a `termine` loan
+never goes back to `en_cours`.
 
 ### `src/main.ts`
 
-**Rôle.** Point d'entrée du programme. Il crée l'application Nest et démarre le
-serveur HTTP.
+**Role.** Entry point of the program. It creates the Nest application and starts
+the HTTP server.
 
 ```ts
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 
-// NestFactory crée l'application à partir du module racine.
-// On écoute sur 3000 par défaut, et sur PORT si la variable existe.
+// NestFactory creates the application from the root module.
+// We listen on 3000 by default, and on PORT if the variable exists.
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   await app.listen(process.env.PORT ?? 3000);
@@ -602,75 +597,75 @@ async function bootstrap(): Promise<void> {
 await bootstrap();
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `NestFactory.create(AppModule)` : Nest lit le module racine et construit le
-   graphe de modules et de contrôleurs.
-2. `app.listen(process.env.PORT ?? 3000)` : démarre l'écoute HTTP. `??` choisit
-   `3000` si `PORT` n'est pas défini.
-3. `await bootstrap()` : lance la fonction asynchrone. Sans `await`, une erreur
-   au démarrage ne serait pas correctement remontée.
+1. `NestFactory.create(AppModule)`: Nest reads the root module and builds the
+   graph of modules and controllers.
+2. `app.listen(process.env.PORT ?? 3000)`: starts listening on HTTP. `??` picks
+   `3000` if `PORT` is not defined.
+3. `await bootstrap()`: runs the async function. Without `await`, an error at
+   startup would not be properly surfaced.
 
-**À retenir.** `main.ts` ne contient pas de route. Il démarre l'application.
+**Remember.** `main.ts` contains no route. It starts the application.
 
-**Piège.** En ESM, un import relatif doit finir par `.js`, même si le fichier
-source est `app.module.ts`.
+**Trap.** In ESM, a relative import must end with `.js`, even if the source file
+is `app.module.ts`.
 
 ### `src/app.module.ts`
 
-**Rôle.** Module racine. Il déclare le module de santé.
+**Role.** Root module. It declares the health module.
 
 ```ts
 import { Module } from '@nestjs/common';
 import { SanteModule } from './sante/sante.module.js';
 
-// Le module racine est le point de départ de l'application.
-// B1 est volontairement vide : pas de base, pas de service métier.
+// The root module is the starting point of the application.
+// B1 is intentionally empty: no database, no business service.
 @Module({
   imports: [SanteModule],
 })
 export class AppModule {}
 ```
 
-**À retenir.** Un module n'est actif que s'il est importé ici.
+**Remember.** A module is only active if it is imported here.
 
-**Piège.** Ajouter `SanteController` directement dans `AppModule` fonctionnerait,
-mais casserait la frontière du module. On préfère un module par sujet.
+**Trap.** Adding `SanteController` directly in `AppModule` would work, but would
+break the module boundary. We prefer one module per subject.
 
 ### `src/sante/sante.module.ts`
 
-**Rôle.** Regrouper le contrôleur de santé dans un module dédié.
+**Role.** Group the health controller in a dedicated module.
 
 ```ts
 import { Module } from '@nestjs/common';
 import { SanteController } from './sante.controller.js';
 
-// Un module regroupe ce qui va ensemble : ici, le contrôleur de santé.
+// A module groups what belongs together: here, the health controller.
 @Module({
   controllers: [SanteController],
 })
 export class SanteModule {}
 ```
 
-**À retenir.** Un module peut être petit. Son rôle est de rendre explicite ce
-qui va ensemble.
+**Remember.** A module can be small. Its role is to make explicit what belongs
+together.
 
-**Piège.** Oublier d'importer `SanteModule` dans `AppModule` donne un `404`,
-même si le contrôleur est parfait.
+**Trap.** Forgetting to import `SanteModule` in `AppModule` gives a `404`, even
+if the controller is perfect.
 
 ### `src/sante/sante.controller.ts`
 
-**Rôle.** Répondre à `GET /sante`.
+**Role.** Respond to `GET /sante`.
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
 
-// Un contrôleur traduit une requête HTTP en appel de code.
-// Cette route ne contient aucune règle métier : elle prouve que le serveur
-// démarre et répond.
+// A controller turns an HTTP request into a code call.
+// This route contains no business rule: it proves that the server
+// starts and responds.
 @Controller('sante')
 export class SanteController {
-  // GET /sante : le chemin vient de @Controller, la méthode vient de @Get.
+  // GET /sante: the path comes from @Controller, the method from @Get.
   @Get()
   verifier(): { statut: string } {
     return { statut: 'ok' };
@@ -678,26 +673,26 @@ export class SanteController {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Controller('sante')` : préfixe commun à toutes les routes du contrôleur.
-2. `@Get()` : méthode appelée pour `GET /sante`.
-3. `return { statut: 'ok' }` : NestJS transforme cet objet en JSON.
+1. `@Controller('sante')`: common prefix to all routes of the controller.
+2. `@Get()`: method called for `GET /sante`.
+3. `return { statut: 'ok' }`: NestJS turns this object into JSON.
 
-**À retenir.** Le chemin final est la concaténation du préfixe du contrôleur et
-du chemin de la méthode.
+**Remember.** The final path is the concatenation of the controller prefix and
+the method path.
 
-**Piège.** Deux `@Get()` identiques dans le même contrôleur créent une route en
-double. NestJS démarre, mais le comportement n'est pas celui attendu.
+**Trap.** Two identical `@Get()` in the same controller create a duplicate route.
+NestJS starts, but the behavior is not the expected one.
 
 ### `src/sante/sante.controller.spec.ts`
 
-**Rôle.** Test unitaire du contrôleur, sans HTTP.
+**Role.** Unit test of the controller, without HTTP.
 
 ```ts
 import { SanteController } from './sante.controller.js';
 
-// Test unitaire : on teste le contrôleur seul, sans HTTP et sans Nest.
+// Unit test: we test the controller alone, without HTTP and without Nest.
 describe('SanteController', () => {
   it('retourne le statut ok', () => {
     const controleur = new SanteController();
@@ -707,15 +702,15 @@ describe('SanteController', () => {
 });
 ```
 
-**À retenir.** Un test unitaire vérifie une règle isolée. Il ne prouve pas que
-la route est branchée.
+**Remember.** A unit test verifies an isolated rule. It does not prove that the
+route is wired.
 
-**Piège.** Un test unitaire vert ne garantit pas que `/sante` répond. C'est pour
-cela que l'étape 5 ajoute un test e2e.
+**Trap.** A green unit test does not guarantee that `/sante` responds. That is
+why step 5 adds an e2e test.
 
 ### `test/sante.e2e-spec.ts`
 
-**Rôle.** Test e2e : monte la vraie application et appelle la route HTTP.
+**Role.** E2E test: boots the real application and calls the HTTP route.
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -759,327 +754,325 @@ describe('GET /sante (e2e)', () => {
 });
 ```
 
-**À retenir.** Un test e2e vérifie le contrat HTTP : code de statut, en-têtes et
-corps. C'est le test qui prouve qu'un utilisateur peut réellement appeler la
-route.
+**Remember.** An e2e test verifies the HTTP contract: status code, headers and
+body. It is the test that proves a user can really call the route.
 
-**Piège.** Si tu oublies `SanteModule` dans `AppModule`, ce test renvoie `404`.
-C'est volontaire : le test attrape exactement l'erreur de branchement.
+**Trap.** If you forget `SanteModule` in `AppModule`, this test returns `404`.
+That is intentional: the test catches exactly the wiring error.
 
-### `docs/00-project.md` et `docs/01-requirements.md`
+### `docs/00-project.md` and `docs/01-requirements.md`
 
-**Rôle.** Décrire le problème, les acteurs, les besoins et les règles avant le
+**Role.** Describe the problem, the actors, the needs and the rules before the
 code.
 
-Dans `01-requirements.md`, les identifiants sont stables :
+In `01-requirements.md`, the identifiers are stable:
 
-| Préfixe | Sens | Exemple |
+| Prefix | Meaning | Example |
 |---|---|---|
-| `F-xx` | exigence fonctionnelle | `F-06` demander un prêt |
-| `RG-xx` | règle de gestion | `RG-03` pas de chevauchement |
-| `E-xx` | cas d'erreur | `E-05` conflit de dates |
-| `NF-xx` | exigence non fonctionnelle | `NF-04` sécurité ASVS 2 |
-| `H-xx` | hypothèse | `H-01` nombre d'utilisateurs |
-| `Q-xx` | question ouverte | `Q-05` expiration d'une demande |
+| `F-xx` | functional requirement | `F-06` request a loan |
+| `RG-xx` | business rule | `RG-03` no overlap |
+| `E-xx` | error case | `E-05` date conflict |
+| `NF-xx` | non-functional requirement | `NF-04` ASVS 2 security |
+| `H-xx` | assumption | `H-01` number of users |
+| `Q-xx` | open question | `Q-05` expiry of a request |
 
-**À retenir.** Une règle qui n'est protégée ni par une contrainte ni par un test
-n'est pas une règle : c'est une intention.
+**Remember.** A rule protected neither by a constraint nor by a test is not a
+rule: it is an intention.
 
-**Piège.** Écrire un chiffre sans source. Si tu ne l'as pas mesuré, écris
-« hypothèse » ou « à définir après baseline ».
+**Trap.** Writing a number without a source. If you have not measured it, write
+« assumption » or « to be defined after baseline ».
 
 ### `docs/02-data-model.md`
 
-**Rôle.** Traduire le métier en tables, contraintes et index.
+**Role.** Translate the business into tables, constraints and indexes.
 
 ```mermaid
 erDiagram
-    UTILISATEUR ||--o{ MATERIEL : "possede"
-    UTILISATEUR ||--o{ EMPRUNT : "emprunte"
-    MATERIEL ||--o{ EMPRUNT : "concerne"
+    UTILISATEUR ||--o{ MATERIEL : "owns"
+    UTILISATEUR ||--o{ EMPRUNT : "borrows"
+    MATERIEL ||--o{ EMPRUNT : "concerns"
 ```
 
-Les trois règles structurantes :
+The three structuring rules:
 
-1. `utilisateur.email` est `UNIQUE` : un compte par email.
-2. `emprunt` a un `CHECK (retour_prevu_le > debut_le)` : les dates sont
-   cohérentes.
-3. `emprunt` a une contrainte `EXCLUDE` : deux emprunts actifs ne se chevauchent
-   pas sur le même matériel.
+1. `utilisateur.email` is `UNIQUE`: one account per email.
+2. `emprunt` has a `CHECK (retour_prevu_le > debut_le)`: the dates are
+   consistent.
+3. `emprunt` has an `EXCLUDE` constraint: two active loans do not overlap on the
+   same equipment.
 
-**À retenir.** Une contrainte de base protège les données même si un autre
-programme écrit dans la base. Un test protège le comportement de l'API.
+**Remember.** A database constraint protects the data even if another program
+writes to the database. A test protects the behavior of the API.
 
-**Piège.** Un `UNIQUE` simple sur `materiel_id` interdirait aussi les emprunts
-passés. C'est pour cela qu'on utilise une contrainte d'exclusion sur une plage de
-dates, avec l'extension `btree_gist`.
+**Trap.** A simple `UNIQUE` on `materiel_id` would also forbid past loans. That
+is why we use an exclusion constraint on a date range, with the `btree_gist`
+extension.
 
-### `docs/03-api-routes.md` et `openapi.yaml`
+### `docs/03-api-routes.md` and `openapi.yaml`
 
-**Rôle.** Décrire les routes, les entrées, les sorties et les erreurs avant de
-coder.
+**Role.** Describe the routes, inputs, outputs and errors before coding.
 
-Le tableau des routes sert à relire vite. Le fichier OpenAPI sert de contrat
-précis, réutilisable par des outils et par les tests.
+The route table is for quick re-reading. The OpenAPI file serves as a precise
+contract, reusable by tools and by tests.
 
-**À retenir.** Une route sans cas d'erreur est incomplète. `400`, `401`, `403`,
-`404` et `409` doivent être prévus quand ils ont un sens.
+**Remember.** A route without an error case is incomplete. `400`, `401`, `403`,
+`404` and `409` must be planned when they make sense.
 
-**Piège.** Un YAML mal indenté ne se parse pas. Vérifie avec
+**Trap.** A badly indented YAML does not parse. Check with
 `python3 -c "import yaml; yaml.safe_load(open('openapi.yaml'))"`.
 
 ### `docs/04-technical-choices.md`
 
-**Rôle.** Justifier les choix et écrire les refus.
+**Role.** Justify the choices and write the rejections.
 
-Les décisions importantes :
+The important decisions:
 
-- NestJS 12 pour les modules et l'injection de dépendances ;
-- PostgreSQL 18.7 pour les contraintes et les transactions ;
-- TypeORM 1.1.4, avec `synchronize: false` et des migrations versionnées
-  (ADR-0001, statut proposé) ;
-- monolithe modulaire sur une machine (ADR-0002, statut proposé) ;
-- session serveur et Argon2id pour l'authentification, plus tard.
+- NestJS 12 for modules and dependency injection;
+- PostgreSQL 18.7 for constraints and transactions;
+- TypeORM 1.1.4, with `synchronize: false` and versioned migrations
+  (ADR-0001, proposed status);
+- modular monolith on one machine (ADR-0002, proposed status);
+- server-side session and Argon2id for authentication, later.
 
-**À retenir.** Un refus est une décision. « Pas de microservices maintenant »
-doit avoir une condition de réévaluation.
+**Remember.** A rejection is a decision. « No microservices for now » must have a
+re-evaluation condition.
 
-**Piège.** Choisir une technologie parce qu'elle est populaire. Ici, chaque choix
-répond à une contrainte du projet.
+**Trap.** Choosing a technology because it is popular. Here, each choice answers
+a project constraint.
 
-### `docs/05-local-postgresql.md`, `docker-compose.yml` et `.env.example`
+### `docs/05-local-postgresql.md`, `docker-compose.yml` and `.env.example`
 
-**Rôle.** Préparer PostgreSQL local pour B2, sans le brancher en B1.
+**Role.** Prepare local PostgreSQL for B2, without wiring it in B1.
 
-- Si Docker est accessible : `docker compose up -d`.
-- Sinon : `embedded-postgres@18.7.0-beta.19`, avec un script Node local.
+- If Docker is reachable: `docker compose up -d`.
+- Otherwise: `embedded-postgres@18.7.0-beta.19`, with a local Node script.
 
-**À retenir.** Le mot de passe `POSTGRES_PASSWORD` du fichier Compose est une valeur
-de développement. Un vrai secret ne va jamais dans le dépôt.
+**Remember.** The `POSTGRES_PASSWORD` password in the Compose file is a
+development value. A real secret never goes into the repository.
 
-**Piège.** Lancer Docker Compose et `embedded-postgres` en même temps sur le port
-`5432` provoque `address already in use`.
+**Trap.** Running Docker Compose and `embedded-postgres` at the same time on port
+`5432` causes `address already in use`.
 
-### `docs/adr/0001-orm.md` et `docs/adr/0002-modular-monolith.md`
+### `docs/adr/0001-orm.md` and `docs/adr/0002-modular-monolith.md`
 
-**Rôle.** Garder la trace des décisions structurantes.
+**Role.** Keep the record of the structuring decisions.
 
-Chaque ADR est court : contexte, décision, alternatives, conséquences. Le statut
-est **proposé, à valider par toi**.
+Each ADR is short: context, decision, alternatives, consequences. The status is
+**proposed, to be validated by you**.
 
-**À retenir.** Un ADR remplacé n'est jamais supprimé. On écrit un nouvel ADR qui
-référence l'ancien.
+**Remember.** A superseded ADR is never deleted. We write a new ADR that
+references the old one.
 
-**Piège.** Écrire une décision comme si elle était déjà validée. Le statut doit
-rester honnête.
+**Trap.** Writing a decision as if it were already validated. The status must
+stay honest.
 
 ### `package.json`
 
-**Rôle.** Décrit le projet, les scripts et les versions exactes des dépendances.
+**Role.** Describes the project, the scripts and the exact versions of
+dependencies.
 
-Les scripts importants :
+The important scripts:
 
-| Script | Ce qu'il fait |
+| Script | What it does |
 |---|---|
-| `npm run start:dev` | démarre Nest en mode développement avec rechargement |
-| `npm run build` | compile TypeScript dans `dist/` |
-| `npm run lint` | analyse le code avec oxlint |
-| `npm test` | lance les tests unitaires puis les tests e2e |
-| `npm run test:unit` | lance seulement les tests unitaires |
-| `npm run test:e2e` | lance seulement les tests e2e |
-| `npm run typecheck` | vérifie les types sans produire de fichiers |
+| `npm run start:dev` | starts Nest in development mode with reload |
+| `npm run build` | compiles TypeScript into `dist/` |
+| `npm run lint` | analyzes the code with oxlint |
+| `npm test` | runs unit tests then e2e tests |
+| `npm run test:unit` | runs only unit tests |
+| `npm run test:e2e` | runs only e2e tests |
+| `npm run typecheck` | checks types without producing files |
 
-**À retenir.** Les versions sont écrites sans `^` ni `latest`.
+**Remember.** Versions are written without `^` or `latest`.
 
-**Piège.** Modifier `package.json` sans regénérer `package-lock.json` casse
-`npm ci` en CI.
+**Trap.** Modifying `package.json` without regenerating `package-lock.json`
+breaks `npm ci` in CI.
 
-### `tsconfig.json` et `vitest.config.*`
+### `tsconfig.json` and `vitest.config.*`
 
-**Rôle.** Configurer TypeScript et les tests.
+**Role.** Configure TypeScript and the tests.
 
-1. `module` et `moduleResolution` valent `nodenext` : le projet est en ESM, donc
-   les imports relatifs finissent par `.js`.
-2. `experimentalDecorators` et `emitDecoratorMetadata` sont activés : NestJS
-   repose sur les décorateurs.
-3. `vitest.config.ts` ne prend que `src/**/*.spec.ts`.
-4. `vitest.config.e2e.ts` ne prend que `test/**/*.e2e-spec.ts`.
+1. `module` and `moduleResolution` are `nodenext`: the project is in ESM, so
+   relative imports end with `.js`.
+2. `experimentalDecorators` and `emitDecoratorMetadata` are enabled: NestJS
+   relies on decorators.
+3. `vitest.config.ts` only picks `src/**/*.spec.ts`.
+4. `vitest.config.e2e.ts` only picks `test/**/*.e2e-spec.ts`.
 
-**Piège.** Si tu enlèves `.js` d'un import relatif, le build peut passer mais
-Node échoue au démarrage avec `ERR_MODULE_NOT_FOUND`.
+**Trap.** If you remove `.js` from a relative import, the build may pass but Node
+fails at startup with `ERR_MODULE_NOT_FOUND`.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `{"message":"Cannot GET /sante","error":"Not Found","statusCode":404}` | `SanteModule` n'est pas dans `imports` de `AppModule` | ajouter `SanteModule` dans `imports` |
-| `Error: listen EADDRINUSE: address already in use :::3000` | un autre processus écoute déjà sur le port 3000 | lancer avec `PORT=3001 npm run start:dev` ou arrêter l'autre processus |
-| `nest: command not found` | la CLI Nest n'est pas installée ou n'est pas dans le `PATH` | `npm install --global @nestjs/cli@12.0.15`, ou utiliser `npx @nestjs/cli@12.0.15` |
-| `Error [ERR_MODULE_NOT_FOUND]: Cannot find module ...` | un import relatif n'a pas l'extension `.js`, ou le chemin est faux | écrire `./sante/sante.module.js` et vérifier le chemin |
-| `npm ci` échoue avec `package.json and package-lock.json are in sync` | le verrou est absent ou périmé | lancer `npm install`, puis commiter les deux fichiers |
-| `yaml.scanner.ScannerError` | le fichier `openapi.yaml` est mal indenté | corriger l'indentation, puis relancer le parseur |
-| `permission denied while trying to connect to the Docker daemon` | Docker n'est pas démarré ou l'utilisateur n'a pas les droits | démarrer Docker, ou utiliser `embedded-postgres` |
-| `bind: address already in use` sur `5432` | un autre PostgreSQL écoute déjà | arrêter l'autre service ou changer le port |
-| Le test e2e renvoie `404` alors que le test unitaire passe | le module n'est pas branché dans `AppModule` | ajouter `SanteModule` dans `imports`, puis relancer `npm test` |
+| `{"message":"Cannot GET /sante","error":"Not Found","statusCode":404}` | `SanteModule` is not in `imports` of `AppModule` | add `SanteModule` in `imports` |
+| `Error: listen EADDRINUSE: address already in use :::3000` | another process is already listening on port 3000 | start with `PORT=3001 npm run start:dev` or stop the other process |
+| `nest: command not found` | the Nest CLI is not installed or not in `PATH` | `npm install --global @nestjs/cli@12.0.15`, or use `npx @nestjs/cli@12.0.15` |
+| `Error [ERR_MODULE_NOT_FOUND]: Cannot find module ...` | a relative import lacks the `.js` extension, or the path is wrong | write `./sante/sante.module.js` and check the path |
+| `npm ci` fails with `package.json and package-lock.json are in sync` | the lock is missing or stale | run `npm install`, then commit both files |
+| `yaml.scanner.ScannerError` | the `openapi.yaml` file is badly indented | fix the indentation, then rerun the parser |
+| `permission denied while trying to connect to the Docker daemon` | Docker is not started or the user lacks permissions | start Docker, or use `embedded-postgres` |
+| `bind: address already in use` on `5432` | another PostgreSQL is already listening | stop the other service or change the port |
+| The e2e test returns `404` while the unit test passes | the module is not wired in `AppModule` | add `SanteModule` in `imports`, then rerun `npm test` |
 
-### Le `404` sur une route qui existe
+### The `404` on a route that exists
 
-C'est l'erreur la plus fréquente. Le message exact est :
+This is the most frequent error. The exact message is:
 
 ```json
 {"message":"Cannot GET /sante","error":"Not Found","statusCode":404}
 ```
 
-La cause est presque toujours la même : le module n'est pas importé. Vérifie
-`src/app.module.ts` :
+The cause is almost always the same: the module is not imported. Check
+`src/app.module.ts`:
 
 ```ts
 imports: [SanteModule],
 ```
 
-Puis relance le serveur et vérifie :
+Then restart the server and check:
 
 ```bash
 curl -s http://localhost:3000/sante
 ```
 
-Tu dois obtenir `{"statut":"ok"}`.
+You must get `{"statut":"ok"}`.
 
-### Le port 3000 est déjà utilisé
+### Port 3000 is already in use
 
-Message :
+Message:
 
 ```text
 Error: listen EADDRINUSE: address already in use :::3000
 ```
 
-Deux solutions :
+Two solutions:
 
 ```bash
 PORT=3001 npm run start:dev
 ```
 
-ou arrêter le programme qui utilise le port 3000. Pour vérifier que le nouveau
-port répond :
+or stop the program using port 3000. To check that the new port responds:
 
 ```bash
 curl -s http://localhost:3001/sante
 ```
 
-### L'import sans `.js` en ESM
+### The import without `.js` in ESM
 
-Le projet est en mode ESM (`"type": "module"`). Un import relatif doit désigner
-le fichier compilé avec son extension :
+The project is in ESM mode (`"type": "module"`). A relative import must point to
+the compiled file with its extension:
 
 ```ts
 import { SanteModule } from './sante/sante.module.js';
 ```
 
-Si tu écris `'./sante/sante.module'`, TypeScript peut compiler, mais Node échoue
-au démarrage avec `ERR_MODULE_NOT_FOUND`.
+If you write `'./sante/sante.module'`, TypeScript can compile, but Node fails at
+startup with `ERR_MODULE_NOT_FOUND`.
 
-### Un YAML OpenAPI qui ne se parse pas
+### An OpenAPI YAML that does not parse
 
-Message typique :
+Typical message:
 
 ```text
 yaml.scanner.ScannerError: mapping values are not allowed here
 ```
 
-Cause : une valeur contient `:` sans guillemets, ou l'indentation est
-incohérente. Corrige l'indentation, puis vérifie :
+Cause: a value contains `:` without quotes, or the indentation is inconsistent.
+Fix the indentation, then check:
 
 ```bash
 python3 -c "import yaml; yaml.safe_load(open('openapi.yaml')); print('YAML OK')"
 ```
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute une règle de gestion `RG-13` : **un emprunt ne peut pas dépasser une durée
-maximale fixée par la configuration**. La durée exacte n'est pas encore décidée :
-elle devient la question ouverte `Q-07` (déjà présente dans `01-requirements.md`).
+Add a business rule `RG-13`: **a loan cannot exceed a maximum duration set by the
+configuration**. The exact duration is not yet decided: it becomes the open
+question `Q-07` (already present in `01-requirements.md`).
 
-Puis propage la règle dans tout le dossier :
+Then propagate the rule throughout the dossier:
 
-1. ajoute `RG-13` dans `docs/01-requirements.md` ;
-2. ajoute un cas d'erreur `E-11` « durée trop longue » ;
-3. ajoute une story `US-09` et un critère `AC-11` ;
-4. ajoute une note dans `docs/02-data-model.md` : la durée est vérifiée par
-   l'application, car la valeur peut changer sans migration ;
-5. ajoute une description dans `openapi.yaml` sur `POST /emprunts` ;
-6. mets à jour la matrice de traçabilité.
+1. add `RG-13` in `docs/01-requirements.md`;
+2. add an error case `E-11` « duration too long »;
+3. add a story `US-09` and a criterion `AC-11`;
+4. add a note in `docs/02-data-model.md`: the duration is checked by the
+   application, because the value can change without a migration;
+5. add a description in `openapi.yaml` on `POST /emprunts`;
+6. update the traceability matrix.
 
-### Contraintes
+### Constraints
 
-- [ ] aucun nom de ville ni de pays ;
-- [ ] aucun chiffre inventé : la durée maximale est « à décider » ;
-- [ ] la règle est **proposée, à valider par toi** ;
-- [ ] la règle a une protection : contrôle applicatif + test ;
-- [ ] le contrat OpenAPI reste valide ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] no city or country name;
+- [ ] no invented number: the maximum duration is « to be decided »;
+- [ ] the rule is **proposed, to be validated by you**;
+- [ ] the rule has a protection: application check + test;
+- [ ] the OpenAPI contract remains valid;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-Commence par la règle. Si tu ajoutes une durée maximale, tu dois modifier :
-l'exigence, le cas d'erreur, la story, le critère d'acceptation, la note du
-modèle, la description OpenAPI et la matrice de traçabilité. C'est ce travail de
-propagation qui rend un dossier cohérent.
+Start with the rule. If you add a maximum duration, you must modify: the
+requirement, the error case, the story, the acceptance criterion, the model note,
+the OpenAPI description and the traceability matrix. This propagation work is
+what makes a dossier coherent.
 
-### Correction — extrait
+### Correction — extract
 
-Dans `docs/01-requirements.md`, ajoute :
-
-```markdown
-| RG-13 | un emprunt ne peut pas dépasser la durée maximale fixée par la configuration | éviter les prêts sans fin | contrôle applicatif + test |
-```
-
-Puis, dans le tableau des cas d'erreur :
+In `docs/01-requirements.md`, add:
 
 ```markdown
-| E-11 | durée d'emprunt trop longue | `400` + `application/problem+json` |
+| RG-13 | a loan cannot exceed the maximum duration set by the configuration | avoid endless loans | application check + test |
 ```
 
-Et dans les stories :
+Then, in the error cases table:
 
 ```markdown
-| US-09 | En tant que prêteur, je veux qu'une demande trop longue soit refusée, afin de garder un prêt raisonnable. | Should |
+| E-11 | loan duration too long | `400` + `application/problem+json` |
 ```
 
-Et dans les critères :
+And in the stories:
 
 ```markdown
-| AC-11 | US-09 | durée au-delà du maximum | 400 `problem+json` | e2e |
+| US-09 | As a lender, I want a request that is too long to be refused, so as to keep a reasonable loan. | Should |
 ```
 
-Dans `docs/02-data-model.md`, ajoute une note :
+And in the criteria:
 
 ```markdown
-## Durée maximale d'un emprunt
-
-RG-13 est vérifiée par l'application, pas par un `CHECK` : la valeur maximale
-peut changer sans migration. Un test unitaire vérifie l'invariant et un test e2e
-vérifie la réponse `400`.
+| AC-11 | US-09 | duration beyond the maximum | 400 `problem+json` | e2e |
 ```
 
-Dans `openapi.yaml`, complète la description de `POST /emprunts` :
+In `docs/02-data-model.md`, add a note:
+
+```markdown
+## Maximum duration of a loan
+
+RG-13 is checked by the application, not by a `CHECK`: the maximum value can
+change without a migration. A unit test verifies the invariant and an e2e test
+verifies the `400` response.
+```
+
+In `openapi.yaml`, complete the description of `POST /emprunts`:
 
 ```yaml
     post:
-      summary: "Demander un prêt"
+      summary: "Request a loan"
       description: |
-        La durée maximale est fixée par la configuration (RG-13).
-        Une durée trop longue renvoie 400 au format problem+json.
+        The maximum duration is set by the configuration (RG-13).
+        A duration that is too long returns 400 in problem+json format.
 ```
 
-Enfin, dans la matrice de traçabilité, ajoute :
+Finally, in the traceability matrix, add:
 
 ```markdown
-| prêt raisonnable | F-06 | RG-13 | US-09 | AC-11 | e2e | ADR-0002 |
+| reasonable loan | F-06 | RG-13 | US-09 | AC-11 | e2e | ADR-0002 |
 ```
 
-### Vérification
+### Verification
 
 ```bash
 python3 -c "import yaml; yaml.safe_load(open('openapi.yaml')); print('YAML OK')"
@@ -1088,40 +1081,39 @@ npm test
 npm run build
 ```
 
-Résultat attendu : `YAML OK`, puis tous les tests et le build passent.
+Expected result: `YAML OK`, then all tests and the build pass.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un dossier de conception n'est pas une collection de fichiers : c'est un
-**réseau de décisions qui se répondent**. Changer une règle oblige à toucher
-plusieurs documents. La matrice de traçabilité est ce qui rend ces impacts
-visibles avant le code.
+A design dossier is not a collection of files: it is a **network of decisions
+that answer each other**. Changing a rule forces you to touch several documents.
+The traceability matrix is what makes these impacts visible before the code.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **OpenAPI Specification 3.1.0** —
-  <https://spec.openapis.org/oas/v3.1.0.html> — la référence pour écrire et
-  relire `openapi.yaml`.
+  <https://spec.openapis.org/oas/v3.1.0.html> — the reference for writing and
+  re-reading `openapi.yaml`.
 - **PostgreSQL — Constraints** —
   <https://www.postgresql.org/docs/current/ddl-constraints.html> — `CHECK`,
-  `UNIQUE`, clés étrangères et contraintes d'exclusion.
-- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/> — la liste de vérification de
-  sécurité qui servira à partir de B3.
+  `UNIQUE`, foreign keys and exclusion constraints.
+- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/> — the security checklist that
+  will be used from B3.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] Les tests e2e passent, car le chapitre ajoute une route.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Toutes les décisions sont « proposées, à valider par toi ».
-- [ ] Les sources sont citées et libres.
+- [ ] The dossier runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] The e2e tests pass, because the chapter adds a route.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a correction and a verification.
+- [ ] The versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] All decisions are « proposed, to be validated by you ».
+- [ ] The sources are cited and free.

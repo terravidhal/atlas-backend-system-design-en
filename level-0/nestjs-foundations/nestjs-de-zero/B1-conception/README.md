@@ -1,62 +1,61 @@
-# Chapitre B1 — Concevoir le projet « Prêt de matériel entre voisins »
+# Chapter B1 — Designing the « Equipment lending between neighbours » project
 
-Ce dossier est un projet NestJS complet et autonome. Il montre comment partir
-d'une méthode de conception (les modules C-1 à C-10) pour produire un dossier de
-conception appliqué, puis générer un squelette NestJS vide qui démarre et répond
-sur `GET /sante`.
+This folder is a complete, self-contained NestJS project. It shows how to start
+from a design method (modules C-1 to C-10) to produce an applied design dossier,
+then generate an empty NestJS skeleton that starts and responds on `GET /sante`.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md).
+The step-by-step guide, the file explanations, the common errors and the worked
+exercise are in [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+By the end of this chapter:
 
-- le dossier de conception du projet B est écrit et cohérent ;
-- les besoins, les règles de gestion et les cas d'erreur sont identifiés ;
-- le modèle de données couvre les utilisateurs, le matériel et les emprunts ;
-- les routes sont décrites dans un tableau et dans un contrat OpenAPI minimal ;
-- les choix techniques sont justifiés, avec leur statut « proposé, à valider par
-  toi » ;
-- le squelette NestJS démarre et répond `{"statut":"ok"}` sur `GET /sante` ;
-- les tests unitaires et e2e de la santé passent.
+- the design dossier for project B is written and coherent;
+- the needs, the business rules and the error cases are identified;
+- the data model covers users, equipment and loans;
+- the routes are described in a table and in a minimal OpenAPI contract;
+- the technical choices are justified, with their status « proposed, to be
+  validated by you »;
+- the NestJS skeleton starts and responds `{"statut":"ok"}` on `GET /sante`;
+- the unit and e2e health tests pass.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi les chapitres **A1 à A5** et la phase **C-1 à C-10**.
-- Aucune base de données n'est nécessaire pour lancer B1.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, provided with Node.js.
+- Having followed chapters **A1 to A5** and the **C-1 to C-10** phase.
+- No database is needed to run B1.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-Depuis ce dossier :
+From this folder:
 
 ```bash
 npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl http://localhost:3000/sante
 ```
 
-Résultat attendu :
+Expected result:
 
 ```json
 { "statut": "ok" }
 ```
 
-Pour changer le port :
+To change the port:
 
 ```bash
 PORT=3001 npm run start:dev
@@ -64,47 +63,46 @@ PORT=3001 npm run start:dev
 
 ## Routes
 
-Seule la route de santé est implémentée dans le squelette :
+Only the health route is implemented in the skeleton:
 
-| Méthode | Route | Réponse | Rôle |
+| Method | Route | Response | Role |
 |---|---|---|---|
-| `GET` | `/sante` | `{"statut":"ok"}` | vérifier que l'API répond |
+| `GET` | `/sante` | `{"statut":"ok"}` | check that the API responds |
 
-Les autres routes sont **conçues** dans le dossier de conception et dans
-[`openapi.yaml`](openapi.yaml). Elles seront implémentées au fil des chapitres
-B3 à B10.
+The other routes are **designed** in the design dossier and in
+[`openapi.yaml`](openapi.yaml). They will be implemented over chapters
+B3 to B10.
 
-## Dossier de conception
+## Design dossier
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| [`docs/00-project.md`](docs/00-project.md) | fiche projet, périmètre, risques |
-| [`docs/01-requirements.md`](docs/01-requirements.md) | acteurs, besoins, règles de gestion, cas d'erreur |
-| [`docs/02-data-model.md`](docs/02-data-model.md) | entités, diagramme ER, contraintes, index, migrations |
-| [`docs/03-api-routes.md`](docs/03-api-routes.md) | tableau des routes et cas importants |
-| [`docs/04-technical-choices.md`](docs/04-technical-choices.md) | architecture, base, ORM, sécurité, refus |
-| [`docs/05-local-postgresql.md`](docs/05-local-postgresql.md) | Docker Compose ou `embedded-postgres` |
-| [`docs/adr/`](docs/adr/) | décisions d'architecture proposées |
-| [`openapi.yaml`](openapi.yaml) | contrat d'API minimal (OpenAPI 3.1) |
+| [`docs/00-project.md`](docs/00-project.md) | project brief, scope, risks |
+| [`docs/01-requirements.md`](docs/01-requirements.md) | actors, needs, business rules, error cases |
+| [`docs/02-data-model.md`](docs/02-data-model.md) | entities, ER diagram, constraints, indexes, migrations |
+| [`docs/03-api-routes.md`](docs/03-api-routes.md) | route table and important cases |
+| [`docs/04-technical-choices.md`](docs/04-technical-choices.md) | architecture, database, ORM, security, rejections |
+| [`docs/05-local-postgresql.md`](docs/05-local-postgresql.md) | Docker Compose or `embedded-postgres` |
+| [`docs/adr/`](docs/adr/) | proposed architecture decisions |
+| [`openapi.yaml`](openapi.yaml) | minimal API contract (OpenAPI 3.1) |
 
-Toutes les décisions sont **proposées, à valider par toi**. Les cibles de
-charge qui ne sont pas encore mesurées sont marquées « à définir après
-baseline ».
+All decisions are **proposed, to be validated by you**. Load targets that are
+not yet measured are marked « to be defined after baseline ».
 
-## PostgreSQL en local (à partir de B2)
+## Local PostgreSQL (from B2)
 
-B1 n'ouvre aucune connexion à une base. Le dossier prépare les deux options pour
-le chapitre B2 :
+B1 opens no database connection. The folder prepares both options for chapter
+B2:
 
-- **Docker Compose** si Docker est accessible :
-  `docker compose up -d` ;
-- **`embedded-postgres`** si Docker ne l'est pas : voir
+- **Docker Compose** if Docker is reachable:
+  `docker compose up -d`;
+- **`embedded-postgres`** if it is not: see
   [`docs/05-local-postgresql.md`](docs/05-local-postgresql.md).
 
-## Tests et qualité
+## Tests and quality
 
 ```bash
-npm test        # tests unitaires puis tests e2e
+npm test        # unit tests then e2e tests
 npm run test:unit
 npm run test:e2e
 npm run lint
@@ -112,81 +110,81 @@ npm run build
 npm run typecheck
 ```
 
-Les tests unitaires vérifient le contrôleur sans HTTP. Les tests e2e montent la
-vraie application Nest en mémoire et appellent `GET /sante` avec `supertest`.
+The unit tests check the controller without HTTP. The e2e tests boot the real
+Nest application in memory and call `GET /sante` with `supertest`.
 
 ## Structure
 
 ```text
 B1-conception/
   src/
-    main.ts                     point d'entrée : crée l'application et écoute
-    app.module.ts               module racine : importe le module de santé
+    main.ts                     entry point: creates the application and listens
+    app.module.ts               root module: imports the health module
     sante/
-      sante.module.ts           module de la route de santé
-      sante.controller.ts       contrôleur : GET /sante
-      sante.controller.spec.ts  test unitaire du contrôleur
+      sante.module.ts           module of the health route
+      sante.controller.ts       controller: GET /sante
+      sante.controller.spec.ts  unit test of the controller
   test/
-    sante.e2e-spec.ts           test e2e de GET /sante
+    sante.e2e-spec.ts           e2e test of GET /sante
   docs/
-    00-project.md                fiche projet
-    01-requirements.md             besoins, règles et cas d'erreur
-    02-data-model.md        modèle de données et contraintes
-    03-api-routes.md            tableau des routes
-    04-technical-choices.md      décisions techniques proposées
-    05-local-postgresql.md      Docker Compose ou embedded-postgres
-    adr/                        décisions d'architecture
-  openapi.yaml                  contrat d'API minimal
-  docker-compose.yml            PostgreSQL local pour B2
-  .env.example                  noms des variables, sans secret réel
-  package.json                  versions exactes et scripts
-  package-lock.json             verrou des dépendances
-  vitest.config.ts              configuration des tests unitaires
-  vitest.config.e2e.ts          configuration des tests e2e
-  tsconfig.json                 configuration TypeScript
-  tsconfig.build.json           configuration du build
-  nest-cli.json                 configuration de la CLI Nest
-  .oxlintrc.json                règles de lint
-  GUIDE.md                      le cours complet du chapitre
+    00-project.md               project brief
+    01-requirements.md          needs, rules and error cases
+    02-data-model.md            data model and constraints
+    03-api-routes.md            route table
+    04-technical-choices.md     proposed technical decisions
+    05-local-postgresql.md      Docker Compose or embedded-postgres
+    adr/                        architecture decisions
+  openapi.yaml                  minimal API contract
+  docker-compose.yml            local PostgreSQL for B2
+  .env.example                  variable names, without a real secret
+  package.json                  exact versions and scripts
+  package-lock.json             dependency lock
+  vitest.config.ts              unit test configuration
+  vitest.config.e2e.ts          e2e test configuration
+  tsconfig.json                 TypeScript configuration
+  tsconfig.build.json           build configuration
+  nest-cli.json                 Nest CLI configuration
+  .oxlintrc.json                lint rules
+  GUIDE.md                      the full course of the chapter
 ```
 
 ## Versions
 
-Les versions sont figées et vérifiées le 4 décembre 2026 auprès du registre npm
-(les mêmes données que `npm view`) :
+The versions are pinned and verified on 4 December 2026 against the npm registry
+(the same data as `npm view`):
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `@nestjs/cli` | `12.0.15` |
 | TypeScript | `6.0.3` |
 | Vitest | `5.1.2` |
 | PostgreSQL (B2) | `18.7` |
-| `embedded-postgres` (option locale) | `18.7.0-beta.19` |
+| `embedded-postgres` (local option) | `18.7.0-beta.19` |
 
-La liste complète et les commandes de vérification sont dans
-[`../docs/VERSIONS.md`](../docs/VERSIONS.md). Le projet fonctionne aussi avec
-Node 22.22.3+ et Node 24.15+.
+The full list and the verification commands are in
+[`../docs/VERSIONS.md`](../docs/VERSIONS.md). The project also works with
+Node 22.22.3+ and Node 24.15+.
 
 ## Sources
 
-- NestJS — First steps : <https://docs.nestjs.com/first-steps>
-- NestJS — Modules : <https://docs.nestjs.com/modules>
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- OpenAPI Specification 3.1.0 :
+- NestJS — First steps: <https://docs.nestjs.com/first-steps>
+- NestJS — Modules: <https://docs.nestjs.com/modules>
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- OpenAPI Specification 3.1.0:
   <https://spec.openapis.org/oas/v3.1.0.html>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- PostgreSQL — Constraints :
+- PostgreSQL — Constraints:
   <https://www.postgresql.org/docs/current/ddl-constraints.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- ISO/IEC/IEEE 29148:2018 :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- ISO/IEC/IEEE 29148:2018:
   <https://www.iso.org/standard/72089.html>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

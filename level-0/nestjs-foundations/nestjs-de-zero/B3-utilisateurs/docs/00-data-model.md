@@ -1,24 +1,23 @@
-# Modèle de données — version B3
+# Data model — B3 version
 
-> **Date** : 5 décembre 2026.
-> **Origine** : le modèle a été conçu au chapitre B1, puis transformé en
-> migrations SQL et en entités TypeORM au chapitre B2. B3 ajoute l'unicité de
-> l'email insensible à la casse et utilise la table `utilisateur` pour créer des
-> comptes.
+> **Date**: December 5, 2026.
+> **Origin**: the model was designed in chapter B1, then turned into SQL
+> migrations and TypeORM entities in chapter B2. B3 adds case-insensitive email
+> uniqueness and uses the `utilisateur` table to create accounts.
 
-## 1. Les trois tables
+## 1. The three tables
 
-| Table | Rôle | Clé primaire | Contraintes principales |
+| Table | Purpose | Primary key | Main constraints |
 |---|---|---|---|
-| `utilisateur` | compte qui publie et emprunte | `id` | email unique (insensible à la casse), rôle et statut dans une liste fermée |
-| `materiel` | objet publié par un utilisateur | `id` | propriétaire obligatoire, nom non vide, état dans une liste |
-| `emprunt` | réservation d'un matériel sur une période | `id` | dates cohérentes, pas de chevauchement actif |
+| `utilisateur` | account that publishes and borrows | `id` | unique email (case-insensitive), role and status in a closed list |
+| `materiel` | item published by a user | `id` | mandatory owner, non-empty name, state in a list |
+| `emprunt` | reservation of an item over a period | `id` | consistent dates, no active overlap |
 
 ```mermaid
 erDiagram
-    UTILISATEUR ||--o{ MATERIEL : "possede"
-    UTILISATEUR ||--o{ EMPRUNT : "emprunte"
-    MATERIEL ||--o{ EMPRUNT : "concerne"
+    UTILISATEUR ||--o{ MATERIEL : "owns"
+    UTILISATEUR ||--o{ EMPRUNT : "borrows"
+    MATERIEL ||--o{ EMPRUNT : "concerns"
 
     UTILISATEUR {
         bigint id PK
@@ -52,75 +51,73 @@ erDiagram
     }
 ```
 
-Chaque relation du diagramme correspond à une clé étrangère réelle :
-`materiel.proprietaire_id`, `emprunt.materiel_id` et `emprunt.emprunteur_id`.
+Each relation in the diagram corresponds to a real foreign key:
+`materiel.proprietaire_id`, `emprunt.materiel_id` and `emprunt.emprunteur_id`.
 
-## 2. Correspondance entité / table
+## 2. Entity / table mapping
 
-| Entité TypeORM | Table | Fichier |
+| TypeORM entity | Table | File |
 |---|---|---|
 | `Utilisateur` | `utilisateur` | `src/base-de-donnees/entites/utilisateur.entity.ts` |
 | `Materiel` | `materiel` | `src/base-de-donnees/entites/materiel.entity.ts` |
 | `Emprunt` | `emprunt` | `src/base-de-donnees/entites/emprunt.entity.ts` |
 
-En B2, les clés étrangères sont des colonnes simples (`proprietaireId`,
-`materielId`, `emprunteurId`). Les décorateurs de relation (`ManyToOne`,
-`OneToMany`) arrivent au chapitre B9, quand on apprend à naviguer d'un objet à
-l'autre.
+In B2, the foreign keys are plain columns (`proprietaireId`, `materielId`,
+`emprunteurId`). The relation decorators (`ManyToOne`, `OneToMany`) arrive in
+chapter B9, when you learn to navigate from one object to another.
 
-## 3. Pourquoi des `bigint`
+## 3. Why `bigint`
 
-Les identifiants sont des entiers 64 bits. Le pilote `pg` renvoie souvent un
-`bigint` sous forme de chaîne, pour ne pas perdre de précision au-delà de
-`Number.MAX_SAFE_INTEGER`. L'infrastructure convertit explicitement en nombre à
-la frontière du domaine (`src/catalogue/infrastructure/depot-materiel.typeorm.ts`).
-Ce choix évite de laisser fuiter un détail du pilote dans le reste du code.
+The identifiers are 64-bit integers. The `pg` driver often returns a `bigint` as
+a string, so as not to lose precision beyond `Number.MAX_SAFE_INTEGER`. The
+infrastructure explicitly converts to a number at the domain boundary
+(`src/catalogue/infrastructure/depot-materiel.typeorm.ts`). This choice avoids
+letting a driver detail leak into the rest of the code.
 
-## 4. Contraintes et leur but
+## 4. Constraints and their purpose
 
-| Table | Contrainte | Ce qu'elle empêche | Migration |
+| Table | Constraint | What it prevents | Migration |
 |---|---|---|---|
-| `utilisateur` | `UNIQUE (email)` | deux comptes avec le même email écrit à l'identique | 0001 |
-| `utilisateur` | `UNIQUE INDEX (lower(email))` | deux comptes avec le même email à la casse près | 0003 |
-| `utilisateur` | `CHECK (role IN (...))` | un rôle inventé | 0001 |
-| `utilisateur` | `CHECK (statut IN (...))` | un statut inventé | 0001 |
-| `materiel` | `proprietaire_id REFERENCES utilisateur` | un matériel sans propriétaire | 0001 |
-| `materiel` | `CHECK (length(trim(nom)) > 0)` | un nom vide | 0001 |
-| `materiel` | `CHECK (etat IN (...))` | un état inventé | 0001 |
-| `emprunt` | `CHECK (retour_prevu_le > debut_le)` | des dates impossibles | 0001 |
-| `emprunt` | `CHECK (statut IN (...))` | un statut inventé | 0001 |
-| `emprunt` | `EXCLUDE USING gist (...)` | deux emprunts actifs qui se chevauchent | 0002 |
+| `utilisateur` | `UNIQUE (email)` | two accounts with the same email written identically | 0001 |
+| `utilisateur` | `UNIQUE INDEX (lower(email))` | two accounts with the same email apart from case | 0003 |
+| `utilisateur` | `CHECK (role IN (...))` | an invented role | 0001 |
+| `utilisateur` | `CHECK (statut IN (...))` | an invented status | 0001 |
+| `materiel` | `proprietaire_id REFERENCES utilisateur` | an item without an owner | 0001 |
+| `materiel` | `CHECK (length(trim(nom)) > 0)` | an empty name | 0001 |
+| `materiel` | `CHECK (etat IN (...))` | an invented state | 0001 |
+| `emprunt` | `CHECK (retour_prevu_le > debut_le)` | impossible dates | 0001 |
+| `emprunt` | `CHECK (statut IN (...))` | an invented status | 0001 |
+| `emprunt` | `EXCLUDE USING gist (...)` | two active loans that overlap | 0002 |
 
-Une contrainte de base protège les données **même si un autre programme écrit
-dans la base**. Un test protège le comportement de l'API. Les deux sont
-complémentaires.
+A database constraint protects the data **even if another program writes to the
+database**. A test protects the behavior of the API. The two are complementary.
 
-## 4 bis. Unicité de l'email
+## 4 bis. Email uniqueness
 
-Deux règles se complètent :
+Two rules complement each other:
 
-1. `UNIQUE (email)` compare les chaînes telles quelles ;
+1. `UNIQUE (email)` compares the strings as they are;
 2. `UNIQUE INDEX utilisateur_email_normalise_cle ON utilisateur (lower(email))`
-   compare la version minuscule.
+   compares the lowercase version.
 
-L'application normalise aussi l'email avant l'insertion (`trim` puis
-`toLowerCase`). Une requête `POST /utilisateurs` avec `Camille@Exemple.Test`
-crée donc le compte `camille@exemple.test`.
+The application also normalizes the email before insertion (`trim` then
+`toLowerCase`). A `POST /utilisateurs` request with `Camille@Exemple.Test`
+therefore creates the account `camille@exemple.test`.
 
-L'index fonctionnel est la dernière barrière : même si un autre programme écrit
-dans la base sans passer par l'API, il ne peut pas créer deux comptes qui ne
-diffèrent que par la casse.
+The functional index is the last barrier: even if another program writes to the
+database without going through the API, it cannot create two accounts that
+differ only in case.
 
-## 5. La contrainte d'exclusion
+## 5. The exclusion constraint
 
-La règle « pas deux emprunts actifs sur le même matériel aux mêmes dates » ne
-s'exprime pas avec un `UNIQUE` simple. Un `UNIQUE (materiel_id)` interdirait
-**tous** les emprunts d'un même matériel, même passés.
+The rule "no two active loans on the same item at the same dates" cannot be
+expressed with a simple `UNIQUE`. A `UNIQUE (materiel_id)` would forbid **all**
+loans of the same item, even past ones.
 
-La contrainte d'exclusion combine deux conditions :
+The exclusion constraint combines two conditions:
 
-1. le même `materiel_id` ;
-2. deux plages de dates qui se chevauchent.
+1. the same `materiel_id`;
+2. two date ranges that overlap.
 
 ```sql
 ALTER TABLE emprunt
@@ -132,56 +129,56 @@ ALTER TABLE emprunt
   WHERE (statut IN ('en_attente', 'accepte', 'en_cours'));
 ```
 
-Elle a besoin de l'extension `btree_gist`, qui permet d'utiliser l'opérateur
-d'égalité dans un index GiST. Une demande `en_attente` réserve les dates le temps
-que le prêteur réponde : c'est une décision de conception du projet B.
+It needs the `btree_gist` extension, which allows the equality operator to be
+used in a GiST index. An `en_attente` request holds the dates while the lender
+answers: that is a design decision of project B.
 
-## 6. Index
+## 6. Indexes
 
-| Table | Index | Requête visée |
+| Table | Index | Target query |
 |---|---|---|
-| `materiel` | `materiel_proprietaire_id_idx` | « mes matériels » |
-| `materiel` | `materiel_cree_le_idx` | catalogue trié par date |
-| `materiel` | `materiel_visible_idx` (partiel) | catalogue public sans les fiches masquées |
-| `emprunt` | `emprunteur_id` | « mes emprunts » |
-| `emprunt` | `materiel_id` | disponibilité d'un matériel |
-| `utilisateur` | `utilisateur_email_normalise_cle` (unique) | empêcher deux comptes avec le même email à la casse près |
+| `materiel` | `materiel_proprietaire_id_idx` | "my equipment" |
+| `materiel` | `materiel_cree_le_idx` | catalog sorted by date |
+| `materiel` | `materiel_visible_idx` (partial) | public catalog without hidden sheets |
+| `emprunt` | `emprunteur_id` | "my loans" |
+| `emprunt` | `materiel_id` | availability of an item |
+| `utilisateur` | `utilisateur_email_normalise_cle` (unique) | prevent two accounts with the same email apart from case |
 
-L'index de la contrainte d'exclusion sert déjà les recherches de chevauchement
-par matériel. On n'ajoute pas d'index sans une requête mesurée qui le justifie.
+The index of the exclusion constraint already serves the overlap searches by
+item. We do not add an index without a measured query that justifies it.
 
 ## 7. Migrations
 
-| Migration | Fichier | Contenu | Réversible |
+| Migration | File | Content | Reversible |
 |---|---|---|---|
-| 0001 | `1764850000000-CreerSchemaInitial.ts` | extension, trois tables, clés, `CHECK`, `UNIQUE` | oui |
-| 0002 | `1764850100000-AjouterContraintesEtIndex.ts` | contrainte d'exclusion et index | oui |
-| 0003 | `1764850200000-AjouterEmailNormaliseUtilisateur.ts` | index unique sur `lower(email)` | oui |
+| 0001 | `1764850000000-CreerSchemaInitial.ts` | extension, three tables, keys, `CHECK`, `UNIQUE` | yes |
+| 0002 | `1764850100000-AjouterContraintesEtIndex.ts` | exclusion constraint and indexes | yes |
+| 0003 | `1764850200000-AjouterEmailNormaliseUtilisateur.ts` | unique index on `lower(email)` | yes |
 
-Les commandes pour créer, lancer, annuler et inspecter les migrations sont dans
+The commands to create, run, revert and inspect the migrations are in
 [`02-migrations.md`](02-migrations.md).
 
-## 8. Suppression et conservation
+## 8. Deletion and retention
 
-- Un compte n'est pas supprimé tant qu'un emprunt existe. L'anonymisation est
-  envisagée ; la durée exacte reste une question ouverte.
-- Un matériel avec un historique est masqué (`masque_le`), pas supprimé.
-- Un emprunt n'est jamais supprimé : il prouve le prêt.
-- Les durées de conservation seront décidées avant la mise en service.
+- An account is not deleted while a loan exists. Anonymization is being
+  considered; the exact duration remains an open question.
+- An item with a history is hidden (`masque_le`), not deleted.
+- A loan is never deleted: it proves the loan.
+- The retention durations will be decided before going live.
 
 ## 9. Sources
 
-Consultées le 4 décembre 2026.
+Consulted on December 4, 2026.
 
-- PostgreSQL 18 — Contraintes :
+- PostgreSQL 18 — Constraints:
   <https://www.postgresql.org/docs/18/ddl-constraints.html>.
-- PostgreSQL 18 — Colonnes d'identité :
+- PostgreSQL 18 — Identity columns:
   <https://www.postgresql.org/docs/18/ddl-identity-columns.html>.
-- PostgreSQL 18 — `btree_gist` :
+- PostgreSQL 18 — `btree_gist`:
   <https://www.postgresql.org/docs/18/btree-gist.html>.
-- PostgreSQL 18 — Types de plage :
+- PostgreSQL 18 — Range types:
   <https://www.postgresql.org/docs/18/rangetypes.html>.
-- PostgreSQL 18 — `CREATE INDEX` :
+- PostgreSQL 18 — `CREATE INDEX`:
   <https://www.postgresql.org/docs/18/sql-createindex.html>.
-- node-postgres — Data Types :
+- node-postgres — Data Types:
   <https://node-postgres.com/features/types>.

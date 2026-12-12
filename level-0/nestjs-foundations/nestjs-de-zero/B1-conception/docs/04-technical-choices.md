@@ -1,39 +1,39 @@
-# Choix techniques — Prêt de matériel entre voisins
+# Technical choices — Equipment lending between neighbours
 
-> **Statut** : propositions, à valider par toi.
-> **Date** : 4 décembre 2026.
-> **Règle** : un choix technique se justifie par une contrainte du projet, pas
-> par la mode. Chaque refus a une condition de réévaluation.
+> **Status**: proposals, to be validated by you.
+> **Date**: 4 December 2026.
+> **Rule**: a technical choice is justified by a project constraint, not by
+> fashion. Each rejection has a re-evaluation condition.
 
-## 1. Décisions proposées
+## 1. Proposed decisions
 
-| Sujet | Choix proposé | Raison | Statut |
+| Topic | Proposed choice | Reason | Status |
 |---|---|---|---|
-| Runtime | Node.js 26 LTS (fenêtre 22.22.3+, 24.15+) | LTS, compatible NestJS 12 | proposé, à valider par toi |
-| Framework | NestJS 12 | modules, injection de dépendances, documentation officielle | proposé, à valider par toi |
-| Style d'API | REST + OpenAPI 3.1 | contrat lisible, testable, outillage courant | proposé, à valider par toi |
-| Erreurs | RFC 9457 (`application/problem+json`) | format stable entre toutes les routes | proposé, à valider par toi |
-| Base | PostgreSQL 18.7 | contraintes fortes, transactions, jointures | proposé, à valider par toi |
-| ORM | TypeORM 1.1.4 + `@nestjs/typeorm` 12.0.3 | intégration Nest officielle, migrations explicites | accepté (validé pour ce parcours, ADR-0001) |
-| Migrations | CLI TypeORM, `synchronize: false` | schéma versionné et reproductible | proposé, à valider par toi |
-| Authentification | session côté serveur + cookie `HttpOnly`, `Secure`, `SameSite` | révocation simple, pas de jeton lisible côté client | proposé, à valider par toi |
-| Mots de passe | Argon2id | recommandation OWASP et NIST | proposé, à valider par toi |
-| PostgreSQL local | Docker Compose si Docker est accessible, sinon `embedded-postgres` | même version en local et en CI, ou zéro dépendance système | proposé, à valider par toi |
-| Architecture | monolithe modulaire sur une machine | petite équipe, transactions locales, coût faible | proposé, à valider par toi (ADR-0002) |
-| Hébergement | une machine + sauvegarde externe | budget limité, charge inconnue | proposé, à valider par toi |
-| Observabilité | logs JSON, métriques et traces plus tard | mesurer avant d'ajouter des briques | proposé, à valider par toi |
-| Tests | Vitest + supertest, PostgreSQL réel en intégration | prouver le contrat et les contraintes | proposé, à valider par toi |
+| Runtime | Node.js 26 LTS (window 22.22.3+, 24.15+) | LTS, compatible with NestJS 12 | proposed, to be validated by you |
+| Framework | NestJS 12 | modules, dependency injection, official documentation | proposed, to be validated by you |
+| API style | REST + OpenAPI 3.1 | readable, testable contract, common tooling | proposed, to be validated by you |
+| Errors | RFC 9457 (`application/problem+json`) | stable format across all routes | proposed, to be validated by you |
+| Database | PostgreSQL 18.7 | strong constraints, transactions, joins | proposed, to be validated by you |
+| ORM | TypeORM 1.1.4 + `@nestjs/typeorm` 12.0.3 | official Nest integration, explicit migrations | accepted (validated for this course, ADR-0001) |
+| Migrations | TypeORM CLI, `synchronize: false` | versioned and reproducible schema | proposed, to be validated by you |
+| Authentication | server-side session + `HttpOnly`, `Secure`, `SameSite` cookie | simple revocation, no readable token on the client | proposed, to be validated by you |
+| Passwords | Argon2id | OWASP and NIST recommendation | proposed, to be validated by you |
+| Local PostgreSQL | Docker Compose if Docker is reachable, otherwise `embedded-postgres` | same version locally and in CI, or zero system dependency | proposed, to be validated by you |
+| Architecture | modular monolith on one machine | small team, local transactions, low cost | proposed, to be validated by you (ADR-0002) |
+| Hosting | one machine + external backup | limited budget, unknown load | proposed, to be validated by you |
+| Observability | JSON logs, metrics and traces later | measure before adding building blocks | proposed, to be validated by you |
+| Tests | Vitest + supertest, real PostgreSQL in integration | prove the contract and the constraints | proposed, to be validated by you |
 
-## 2. Architecture proposée
+## 2. Proposed architecture
 
 ```mermaid
 flowchart LR
-    U["Clients HTTP"] -->|"HTTPS"| RP["Reverse proxy TLS"]
-    RP --> API["Monolithe modulaire NestJS"]
+    U["HTTP clients"] -->|"HTTPS"| RP["TLS reverse proxy"]
+    RP --> API["NestJS modular monolith"]
     API --> DB[("PostgreSQL")]
-    DB --> BKP[("Sauvegarde externe")]
+    DB --> BKP[("External backup")]
 
-    subgraph API["API NestJS"]
+    subgraph API["NestJS API"]
         ID["identite"]
         CAT["catalogue"]
         EMP["emprunt"]
@@ -42,95 +42,94 @@ flowchart LR
     end
 ```
 
-Modules prévus :
+Planned modules:
 
-| Module | Responsabilité | Ne fait pas |
+| Module | Responsibility | Does not |
 |---|---|---|
-| `identite` | comptes, connexion, rôles | lire les emprunts d'un autre module |
-| `catalogue` | matériels, visibilité | décider d'un prêt |
-| `emprunt` | demandes, acceptation, retour | gérer les mots de passe |
-| `moderation` | suspension, masquage, journal | modifier un emprunt |
-| `notifications` | messages à envoyer | stocker les données métier |
+| `identite` | accounts, login, roles | read the loans of another module |
+| `catalogue` | equipment, visibility | decide a loan |
+| `emprunt` | requests, acceptance, return | manage passwords |
+| `moderation` | suspension, masking, log | edit a loan |
+| `notifications` | messages to send | store business data |
 
-Règle : un module ne lit pas les tables d'un autre module. Il appelle une
-interface ou réagit à un événement. Cette règle sera appliquée à partir du
-chapitre B3.
+Rule: a module does not read the tables of another module. It calls an interface
+or reacts to an event. This rule will be applied from chapter B3.
 
-## 3. Ce qui est vrai dans B1
+## 3. What is true in B1
 
-- Le squelette démarre avec `npm ci && npm run start:dev`.
-- La route `GET /sante` répond `{"statut":"ok"}`.
-- Les tests unitaires et e2e de la santé passent.
-- Le dossier de conception est écrit : exigences, modèle, routes, choix.
-- **Il n'y a ni base branchée, ni ORM installé, ni authentification.** C'est
-  volontaire : B1 conçoit, B2 branche la base.
+- The skeleton starts with `npm ci && npm run start:dev`.
+- The `GET /sante` route responds `{"statut":"ok"}`.
+- The unit and e2e health tests pass.
+- The design dossier is written: requirements, model, routes, choices.
+- **There is no wired database, no installed ORM, no authentication.** This is
+  intentional: B1 designs, B2 wires the database.
 
-## 4. Ce que B2 ajoutera
+## 4. What B2 will add
 
-1. `typeorm@1.1.4`, `@nestjs/typeorm@12.0.3`, `pg@8.23.1` et `tsx@4.23.15`.
-2. Une configuration de base de données validée au démarrage.
-3. Les migrations `0001` et `0002` décrites dans
+1. `typeorm@1.1.4`, `@nestjs/typeorm@12.0.3`, `pg@8.23.1` and `tsx@4.23.15`.
+2. A database configuration validated at startup.
+3. The migrations `0001` and `0002` described in
    [`02-data-model.md`](02-data-model.md).
-4. Un premier dépôt derrière une interface, testé avec une vraie base.
+4. A first repository behind an interface, tested with a real database.
 
-## 5. Ce que l'on refuse au démarrage
+## 5. What we reject at startup
 
-| Refus | Pourquoi | Condition de réévaluation |
+| Rejection | Why | Re-evaluation condition |
 |---|---|---|
-| Microservices | transactions distribuées et exploitation non justifiées | une mesure ou une contrainte d'équipe |
-| Kubernetes | surdimensionné pour un seul service | plusieurs services et un besoin réel |
-| Multi-région | aucun besoin de latence géographique prouvé | utilisateurs répartis et mesure |
-| Cache Redis | pas de lecture répétée mesurée | une lecture chaude et un goulot mesuré |
-| Base document ou graphe | données reliées et transactionnelles | un besoin de parcours ou de schéma libre |
-| Recherche sémantique | besoin non prouvé | un besoin utilisateur documenté |
+| Microservices | distributed transactions and operation not justified | a measurement or a team constraint |
+| Kubernetes | oversized for a single service | several services and a real need |
+| Multi-region | no proven need for geographic latency | spread-out users and a measurement |
+| Redis cache | no measured repeated read | a hot read and a measured bottleneck |
+| Document or graph database | related and transactional data | a need for traversal or a free schema |
+| Semantic search | unproven need | a documented user need |
 
-## 6. Sécurité dès la conception
+## 6. Security by design
 
-La cible proposée est **ASVS niveau 2**, à valider par toi. Les points déjà
-prévus :
+The proposed target is **ASVS level 2**, to be validated by you. Points already
+planned:
 
-- mots de passe hachés avec Argon2id, jamais stockés en clair ;
-- session côté serveur, cookie `HttpOnly`, `Secure`, `SameSite` ;
-- limitation des tentatives de connexion ;
-- autorisation objet par objet : un utilisateur ne lit que ses emprunts ;
-- validation de toutes les entrées avec des DTO ;
-- requêtes SQL paramétrées, pas de concaténation ;
-- erreurs génériques côté client, détail dans les logs internes ;
-- secrets hors du dépôt ;
-- journal d'audit pour les actions de modération.
+- passwords hashed with Argon2id, never stored in clear;
+- server-side session, `HttpOnly`, `Secure`, `SameSite` cookie;
+- limiting login attempts;
+- per-object authorization: a user reads only their loans;
+- validation of all inputs with DTOs;
+- parameterized SQL queries, no concatenation;
+- generic errors on the client side, detail in the internal logs;
+- secrets outside the repository;
+- audit log for moderation actions.
 
-Les contrôles seront testés au fil des chapitres B3 à B10. La liste de
-vérification de référence est l'OWASP ASVS 5.0.0.
+The controls will be tested over chapters B3 to B10. The reference checklist is
+OWASP ASVS 5.0.0.
 
-## 7. Tests prévus
+## 7. Planned tests
 
-| Niveau | Ce qu'on teste | Outil | Chapitre |
+| Level | What we test | Tool | Chapter |
 |---|---|---|---|
-| Unitaire | contrôleurs, invariants | Vitest | B1, B6 |
-| Intégration | dépôts, contraintes SQL | Vitest + PostgreSQL réel | B7 |
-| E2E | routes, validation, erreurs | supertest | B1 à B10 |
-| Sécurité | accès croisé, rôle, entrées | tests | B10 |
-| Charge | lecture et écriture | k6 | atlas N0 |
+| Unit | controllers, invariants | Vitest | B1, B6 |
+| Integration | repositories, SQL constraints | Vitest + real PostgreSQL | B7 |
+| E2E | routes, validation, errors | supertest | B1 to B10 |
+| Security | cross access, role, inputs | tests | B10 |
+| Load | read and write | k6 | atlas N0 |
 
 ## 8. Sources
 
-- NestJS — First steps : <https://docs.nestjs.com/first-steps>.
-- NestJS — Database : <https://docs.nestjs.com/techniques/database>.
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>.
-- TypeORM — documentation : <https://typeorm.io/>.
-- TypeORM — migrations : <https://typeorm.io/docs/migrations/setup/>.
-- `@nestjs/typeorm` : <https://github.com/nestjs/typeorm>.
-- PostgreSQL — documentation : <https://www.postgresql.org/docs/>.
-- PostgreSQL — versions supportées :
+- NestJS — First steps: <https://docs.nestjs.com/first-steps>.
+- NestJS — Database: <https://docs.nestjs.com/techniques/database>.
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>.
+- TypeORM — documentation: <https://typeorm.io/>.
+- TypeORM — migrations: <https://typeorm.io/docs/migrations/setup/>.
+- `@nestjs/typeorm`: <https://github.com/nestjs/typeorm>.
+- PostgreSQL — documentation: <https://www.postgresql.org/docs/>.
+- PostgreSQL — supported versions:
   <https://www.postgresql.org/support/versioning/>.
-- OpenAPI Specification 3.1.0 :
+- OpenAPI Specification 3.1.0:
   <https://spec.openapis.org/oas/v3.1.0.html>.
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>.
-- OWASP Password Storage Cheat Sheet :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>.
+- OWASP Password Storage Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>.
-- NIST SP 800-63B-4 :
+- NIST SP 800-63B-4:
   <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>.
-- Martin Fowler — Monolith First :
+- Martin Fowler — Monolith First:
   <https://martinfowler.com/bliki/MonolithFirst.html>.
-- The Twelve-Factor App : <https://12factor.net/>.
-- Google SRE Book : <https://sre.google/sre-book/table-of-contents/>.
+- The Twelve-Factor App: <https://12factor.net/>.
+- Google SRE Book: <https://sre.google/sre-book/table-of-contents/>.

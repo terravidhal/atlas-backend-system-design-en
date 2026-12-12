@@ -1,184 +1,184 @@
-# B3 — Comptes utilisateurs, validation et hachage
+# B3 — User accounts, validation and hashing
 
-> **Durée** : 4 à 6 h · **Prérequis** : B2 terminé ·
-> **Livrable** : une route `POST /utilisateurs` qui crée un compte, refuse un
-> email déjà pris et ne stocke jamais le mot de passe en clair.
+> **Duration**: 4 to 6 h · **Prerequisites**: B2 completed ·
+> **Deliverable**: a `POST /utilisateurs` route that creates an account, rejects
+> an email that is already taken and never stores the password in plaintext.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer pourquoi un mot de passe ne doit jamais être stocké en clair ;
-- [ ] créer un compte avec `POST /utilisateurs` ;
-- [ ] valider un corps de requête avec un DTO et un `ValidationPipe` ;
-- [ ] renvoyer `409` avec un message clair quand l'email existe déjà ;
-- [ ] hacher un mot de passe avec Argon2id et justifier ce choix ;
-- [ ] écrire des tests unitaires et un test e2e contre un vrai PostgreSQL.
+- [ ] explain why a password must never be stored in plaintext;
+- [ ] create an account with `POST /utilisateurs`;
+- [ ] validate a request body with a DTO and a `ValidationPipe`;
+- [ ] return `409` with a clear message when the email already exists;
+- [ ] hash a password with Argon2id and justify that choice;
+- [ ] write unit tests and an e2e test against a real PostgreSQL.
 
-**Pourquoi ce chapitre existe.** B2 sait lire un catalogue, mais personne ne
-peut encore créer de compte. Sans compte, il n'y a ni propriétaire de matériel,
-ni emprunteur, ni modérateur. B3 ajoute la première écriture métier du projet.
-C'est aussi le moment où l'on apprend à ne jamais faire confiance à un corps de
-requête et à ne jamais stocker un mot de passe tel quel.
+**Why this chapter exists.** B2 can read a catalog, but nobody can create an
+account yet. Without accounts there is no equipment owner, no borrower and no
+moderator. B3 adds the project's first business write. It is also the moment
+where you learn never to trust a request body and never to store a password as
+is.
 
 ```mermaid
 flowchart LR
-    B2["B2<br/>PostgreSQL<br/>entités, migrations<br/>dépôt, seed"] --> B3["B3<br/>comptes utilisateurs<br/>validation, Argon2id"]
-    B3 --> B4["B4<br/>réponses et<br/>sérialisation"]
-    B3 --> B5["B5<br/>authentification<br/>session et garde"]
+    B2["B2<br/>PostgreSQL<br/>entities, migrations<br/>repository, seed"] --> B3["B3<br/>user accounts<br/>validation, Argon2id"]
+    B3 --> B4["B4<br/>responses and<br/>serialization"]
+    B3 --> B5["B5<br/>authentication<br/>session and guard"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne connecte personne. Il n'y a ni route
-`POST /sessions`, ni cookie, ni garde. Le mot de passe est haché, mais il n'est
-pas encore vérifié à la connexion : cela arrive en B5. On ne crée pas non plus
-de relations TypeORM (`ManyToOne`, `OneToMany`) : elles arrivent en B9.
+**What we do not do yet.** We do not log anyone in. There is no `POST /sessions`
+route, no cookie and no guard. The password is hashed, but it is not yet verified
+at login: that happens in B5. We also do not create TypeORM relations
+(`ManyToOne`, `OneToMany`): they arrive in B9.
 
-**Comment lire ce chapitre.** Le dossier est déjà complet : tu peux le lancer
-immédiatement. Lis d'abord les objectifs et l'arborescence, puis rejoue les
-étapes. Les fichiers de sécurité (`hacheur-argon2.ts`, `utilisateurs.service.ts`)
-méritent une lecture ligne par ligne.
+**How to read this chapter.** The folder is already complete: you can run it
+immediately. First read the objectives and the file tree, then replay the steps.
+The security files (`hacheur-argon2.ts`, `utilisateurs.service.ts`) deserve a
+line-by-line reading.
 
-## 2. Arborescence
+## 2. File tree
 
 ```text
 B3-utilisateurs/
   src/
-    main.ts                             démarre Nest et branche la validation
-    app.module.ts                       module racine : base, santé, catalogue, utilisateurs
+    main.ts                             starts Nest and wires validation
+    app.module.ts                       root module: database, health, catalog, users
     config/
-      database.config.ts                lit et valide DATABASE_URL
-      data-source.ts                    DataSource pour la CLI et le seed
-      validation.ts                     pipe de validation commun
+      database.config.ts                reads and validates DATABASE_URL
+      data-source.ts                    DataSource for the CLI and the seed
+      validation.ts                     shared validation pipe
     base-de-donnees/
-      base-de-donnees.module.ts         branche TypeORM dans Nest
+      base-de-donnees.module.ts         wires TypeORM into Nest
       entites/
-        utilisateur.entity.ts           table utilisateur
-        materiel.entity.ts              table materiel
-        emprunt.entity.ts               table emprunt
+        utilisateur.entity.ts           utilisateur table
+        materiel.entity.ts              materiel table
+        emprunt.entity.ts               emprunt table
     utilisateurs/
-      utilisateurs.module.ts            branche le domaine utilisateur
+      utilisateurs.module.ts            wires the user domain
       utilisateurs.controller.ts        POST /utilisateurs
-      utilisateurs.service.ts           cas d'usage, doublon, hachage
-      utilisateurs.service.spec.ts      tests unitaires du service
+      utilisateurs.service.ts           use case, duplicate, hashing
+      utilisateurs.service.spec.ts      unit tests of the service
       dto/
-        creer-utilisateur.dto.ts        corps attendu et règles de validation
-        creer-utilisateur.dto.spec.ts   tests du DTO
+        creer-utilisateur.dto.ts        expected body and validation rules
+        creer-utilisateur.dto.spec.ts   DTO tests
       domain/
-        depot-utilisateur.ts            contrat du dépôt
-        hacheur-mot-de-passe.ts         contrat du hachage
+        depot-utilisateur.ts            repository contract
+        hacheur-mot-de-passe.ts         hashing contract
       infrastructure/
-        depot-utilisateur.typeorm.ts    adaptateur TypeORM
-        hacheur-argon2.ts               implémentation Argon2id
-        hacheur-argon2.spec.ts          tests du hachage
-    catalogue/                          lecture du catalogue (B2)
+        depot-utilisateur.typeorm.ts    TypeORM adapter
+        hacheur-argon2.ts               Argon2id implementation
+        hacheur-argon2.spec.ts          hashing tests
+    catalogue/                          catalog reading (B2)
     sante/                              GET /sante
     seed/
-      donnees-demonstration.ts          seed idempotent avec vrai hash
-      seed.ts                           commande npm run seed
+      donnees-demonstration.ts          idempotent seed with a real hash
+      seed.ts                           npm run seed command
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
     1764850200000-AjouterEmailNormaliseUtilisateur.ts
   test/
-    base-de-donnees.e2e-spec.ts         e2e de B2, toujours verts
-    utilisateurs.e2e-spec.ts            e2e de B3 sur un vrai PostgreSQL
-    support/base-de-test.ts             démarre la base jetable
+    base-de-donnees.e2e-spec.ts         B2 e2e, still green
+    utilisateurs.e2e-spec.ts            B3 e2e on a real PostgreSQL
+    support/base-de-test.ts             starts the disposable database
   docs/
-    00-data-model.md             modèle et index
-    01-local-postgresql.md              Docker ou embedded-postgres
-    02-migrations.md                    créer, lancer, annuler
-    03-seed.md                          données de démonstration
-    04-passwords.md                 Argon2id, bcrypt et OWASP
-    adr/0001-orm.md                     décision TypeORM acceptée
-  scripts/postgres-embedded.mjs         option B sans Docker
-  docker-compose.yml                    option A avec Docker
-  .env.example                          noms des variables, aucune valeur secrète
-  openapi.yaml                          contrat d'API du projet B
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  vitest.config.ts                      tests unitaires
-  vitest.config.e2e.ts                  tests e2e, exécutés un par un
-  tsconfig.json                         configuration TypeScript
-  tsconfig.build.json                   configuration du build
-  nest-cli.json                         configuration de la CLI Nest
-  .oxlintrc.json                        règles de lint
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    00-data-model.md             model and indexes
+    01-local-postgresql.md              Docker or embedded-postgres
+    02-migrations.md                    create, run, revert
+    03-seed.md                          demo data
+    04-passwords.md                 Argon2id, bcrypt and OWASP
+    adr/0001-orm.md                     accepted TypeORM decision
+  scripts/postgres-embedded.mjs         option B without Docker
+  docker-compose.yml                    option A with Docker
+  .env.example                          variable names, no secret values
+  openapi.yaml                          API contract of project B
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  vitest.config.ts                      unit tests
+  vitest.config.e2e.ts                  e2e tests, run one at a time
+  tsconfig.json                         TypeScript configuration
+  tsconfig.build.json                   build configuration
+  nest-cli.json                         Nest CLI configuration
+  .oxlintrc.json                        lint rules
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Chaque fichier important est expliqué dans la section 4.
+Every important file is explained in section 4.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The foundation accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0**
+is recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B2**. Si tu ne l'as pas, copie le dossier
-`B2-base-de-donnees-orm` sous le nom `B3-utilisateurs`, sans `node_modules`,
-`dist`, `coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B2**. If you do not have it, copy the
+`B2-base-de-donnees-orm` folder under the name `B3-utilisateurs`, without
+`node_modules`, `dist`, `coverage`, `.pgdata` or `.env`.
 
-### Tableau des étapes
+### Step table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B2 et ajouter les dépendances | `package.json`, `package-lock.json`, configurations | `npm ci` | `chore(b3): initialize chapter from b2` |
-| 2 | Rendre l'email unique sans tenir compte de la casse | `migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts` | `npm run migration:run` | `feat(b3): add normalized email uniqueness migration` |
-| 3 | Hacher avec Argon2id | `src/utilisateurs/domain/hacheur-mot-de-passe.ts`, `infrastructure/hacheur-argon2.ts` | `npm run typecheck` | `feat(b3): hash passwords with argon2id` |
-| 4 | Isoler la base derrière un dépôt | `src/utilisateurs/domain/depot-utilisateur.ts`, `infrastructure/depot-utilisateur.typeorm.ts` | `npm run typecheck` | `feat(b3): add user repository` |
-| 5 | Valider le corps de requête | `src/utilisateurs/dto/creer-utilisateur.dto.ts`, `src/config/validation.ts` | `npm test` | `feat(b3): validate user registration input` |
-| 6 | Créer le compte et refuser un doublon | `src/utilisateurs/utilisateurs.service.ts` | `npm test` | `feat(b3): create users with unique email` |
-| 7 | Exposer `POST /utilisateurs` | `src/utilisateurs/utilisateurs.controller.ts`, `utilisateurs.module.ts`, `src/app.module.ts`, `src/main.ts` | `curl -X POST /utilisateurs` | `feat(b3): add user registration route` |
-| 8 | Hacher aussi les comptes du seed | `src/seed/donnees-demonstration.ts` | `npm run seed` deux fois | `feat(b3): hash demo seed passwords` |
-| 9 | Tester le service, le DTO, le hash et la route | `src/**/*.spec.ts`, `test/utilisateurs.e2e-spec.ts`, `vitest.config.e2e.ts` | `npm test` | `test(b3): cover user registration` |
-| 10 | Écrire la documentation du chapitre | `docs/`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b3): add user chapter guide` |
-| 11 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b3 chapter and versions` |
+| 1 | Start from B2 and add the dependencies | `package.json`, `package-lock.json`, configurations | `npm ci` | `chore(b3): initialize chapter from b2` |
+| 2 | Make the email unique regardless of case | `migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts` | `npm run migration:run` | `feat(b3): add normalized email uniqueness migration` |
+| 3 | Hash with Argon2id | `src/utilisateurs/domain/hacheur-mot-de-passe.ts`, `infrastructure/hacheur-argon2.ts` | `npm run typecheck` | `feat(b3): hash passwords with argon2id` |
+| 4 | Isolate the database behind a repository | `src/utilisateurs/domain/depot-utilisateur.ts`, `infrastructure/depot-utilisateur.typeorm.ts` | `npm run typecheck` | `feat(b3): add user repository` |
+| 5 | Validate the request body | `src/utilisateurs/dto/creer-utilisateur.dto.ts`, `src/config/validation.ts` | `npm test` | `feat(b3): validate user registration input` |
+| 6 | Create the account and reject a duplicate | `src/utilisateurs/utilisateurs.service.ts` | `npm test` | `feat(b3): create users with unique email` |
+| 7 | Expose `POST /utilisateurs` | `src/utilisateurs/utilisateurs.controller.ts`, `utilisateurs.module.ts`, `src/app.module.ts`, `src/main.ts` | `curl -X POST /utilisateurs` | `feat(b3): add user registration route` |
+| 8 | Hash the seed accounts too | `src/seed/donnees-demonstration.ts` | `npm run seed` twice | `feat(b3): hash demo seed passwords` |
+| 9 | Test the service, the DTO, the hash and the route | `src/**/*.spec.ts`, `test/utilisateurs.e2e-spec.ts`, `vitest.config.e2e.ts` | `npm test` | `test(b3): cover user registration` |
+| 10 | Write the chapter documentation | `docs/`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b3): add user chapter guide` |
+| 11 | Link the chapter into the track | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b3 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with an English message;
+- if a step breaks the project, it is split in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B2 et ajouter les dépendances
+#### Step 1 — Start from B2 and add the dependencies
 
-**But.** Obtenir un projet qui s'installe de façon reproductible, avec la
-validation et le hachage.
+**Goal.** Obtain a project that installs reproducibly, with validation and
+hashing.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Le `package.json` ajoute :
+**What changes.** The `package.json` adds:
 
-- `argon2@0.45.2` pour Argon2id ;
-- `class-validator@0.15.1` et `class-transformer@0.5.1` pour les DTO.
+- `argon2@0.45.2` for Argon2id;
+- `class-validator@0.15.1` and `class-transformer@0.5.1` for the DTOs.
 
-Toutes les autres versions restent celles de B2. Le verrou `package-lock.json`
-est régénéré et commité.
+All other versions remain those of B2. The `package-lock.json` lock is
+regenerated and committed.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm ci
 node -e "import('argon2').then(async (m) => console.log(await m.hash('test-de-hachage-123')))"
 ```
 
-La commande doit afficher une chaîne qui commence par `$argon2id$`. Si elle
-échoue avec `Cannot find module ... argon2.node`, le binaire natif n'a pas été
-installé ; lance `npm rebuild argon2`, puis recommence.
+The command must print a string that starts with `$argon2id$`. If it fails with
+`Cannot find module ... argon2.node`, the native binary has not been installed;
+run `npm rebuild argon2`, then try again.
 
 **Commit.**
 
@@ -187,15 +187,15 @@ git add B3-utilisateurs/package.json B3-utilisateurs/package-lock.json B3-utilis
 git commit -m "chore(b3): initialize chapter from b2"
 ```
 
-#### Étape 2 — Rendre l'email unique sans tenir compte de la casse
+#### Step 2 — Make the email unique regardless of case
 
-**But.** Empêcher deux comptes qui ne diffèrent que par la casse.
+**Goal.** Prevent two accounts that differ only in case.
 
-**Ce qui change.** Création de
-`migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts`. La migration
-ajoute un index unique sur `lower(email)`.
+**What changes.** Creation of
+`migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts`. The migration
+adds a unique index on `lower(email)`.
 
-**Vérification.** Avec une base démarrée et un `.env` :
+**Verification.** With a started database and a `.env`:
 
 ```bash
 npm run migration:show
@@ -203,7 +203,7 @@ npm run migration:run
 npm run migration:show
 ```
 
-La troisième migration passe de `[ ]` à `[X]`.
+The third migration goes from `[ ]` to `[X]`.
 
 **Commit.**
 
@@ -212,15 +212,15 @@ git add B3-utilisateurs/migrations/1764850200000-AjouterEmailNormaliseUtilisateu
 git commit -m "feat(b3): add normalized email uniqueness migration"
 ```
 
-#### Étape 3 — Hacher avec Argon2id
+#### Step 3 — Hash with Argon2id
 
-**But.** Transformer le mot de passe en empreinte avant qu'il n'atteigne la
-base, avec un sel aléatoire par appel.
+**Goal.** Turn the password into a digest before it reaches the database, with a
+random salt on each call.
 
-**Ce qui change.** Création du contrat `HacheurMotDePasse` et de
-l'implémentation `HacheurArgon2`.
+**What changes.** Creation of the `HacheurMotDePasse` contract and of the
+`HacheurArgon2` implementation.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
@@ -233,15 +233,14 @@ git add B3-utilisateurs/src/utilisateurs/domain/hacheur-mot-de-passe.ts B3-utili
 git commit -m "feat(b3): hash passwords with argon2id"
 ```
 
-#### Étape 4 — Isoler la base derrière un dépôt
+#### Step 4 — Isolate the database behind a repository
 
-**But.** Donner au service deux opérations seulement : chercher par email et
-créer un utilisateur.
+**Goal.** Give the service only two operations: find by email and create a user.
 
-**Ce qui change.** Création du contrat `DepotUtilisateur` et de l'adaptateur
-TypeORM.
+**What changes.** Creation of the `DepotUtilisateur` contract and of the TypeORM
+adapter.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
@@ -254,20 +253,20 @@ git add B3-utilisateurs/src/utilisateurs/domain/depot-utilisateur.ts B3-utilisat
 git commit -m "feat(b3): add user repository"
 ```
 
-#### Étape 5 — Valider le corps de requête
+#### Step 5 — Validate the request body
 
-**But.** Refuser une entrée invalide avec `400` avant d'appeler le service.
+**Goal.** Reject invalid input with `400` before calling the service.
 
-**Ce qui change.** Création du DTO `CreerUtilisateurDto` et du pipe commun
-`src/config/validation.ts`.
+**What changes.** Creation of the `CreerUtilisateurDto` DTO and of the shared
+pipe `src/config/validation.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests du DTO vérifient l'email, la longueur du mot de passe et le nom vide.
+The DTO tests check the email, the password length and the empty name.
 
 **Commit.**
 
@@ -276,14 +275,14 @@ git add B3-utilisateurs/src/utilisateurs/dto/creer-utilisateur.dto.ts B3-utilisa
 git commit -m "feat(b3): validate user registration input"
 ```
 
-#### Étape 6 — Créer le compte et refuser un doublon
+#### Step 6 — Create the account and reject a duplicate
 
-**But.** Normaliser l'email, vérifier le doublon, hacher, enregistrer, et
-traduire une violation SQL en `409`.
+**Goal.** Normalize the email, check for a duplicate, hash, save, and translate
+an SQL violation into `409`.
 
-**Ce qui change.** Création de `UtilisateursService` et de son test unitaire.
+**What changes.** Creation of `UtilisateursService` and of its unit test.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -296,22 +295,21 @@ git add B3-utilisateurs/src/utilisateurs/utilisateurs.service.ts B3-utilisateurs
 git commit -m "feat(b3): create users with unique email"
 ```
 
-#### Étape 7 — Exposer `POST /utilisateurs`
+#### Step 7 — Expose `POST /utilisateurs`
 
-**But.** Brancher le contrôleur, le module, le pipe global et la route.
+**Goal.** Wire the controller, the module, the global pipe and the route.
 
-**Ce qui change.** Création du contrôleur et du module utilisateurs ;
-`AppModule` importe `UtilisateursModule` ; `main.ts` branche
-`creerPipeValidation()`.
+**What changes.** Creation of the users controller and module; `AppModule`
+imports `UtilisateursModule`; `main.ts` wires `creerPipeValidation()`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run migration:run
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -s -X POST http://localhost:3000/utilisateurs \
@@ -319,7 +317,7 @@ curl -s -X POST http://localhost:3000/utilisateurs \
   -d '{"email":"voisin@exemple.test","nom":"Camille","mot_de_passe":"un-mot-de-passe-de-12-caracteres"}'
 ```
 
-Attendu : `201` et un JSON sans `mot_de_passe` ni `mot_de_passe_hash`.
+Expected: `201` and a JSON without `mot_de_passe` or `mot_de_passe_hash`.
 
 **Commit.**
 
@@ -328,21 +326,21 @@ git add B3-utilisateurs/src/utilisateurs/utilisateurs.controller.ts B3-utilisate
 git commit -m "feat(b3): add user registration route"
 ```
 
-#### Étape 8 — Hacher aussi les comptes du seed
+#### Step 8 — Hash the seed accounts too
 
-**But.** Supprimer le faux hash de B2 et insérer un vrai hash Argon2id.
+**Goal.** Remove the fake hash from B2 and insert a real Argon2id hash.
 
-**Ce qui change.** `donnees-demonstration.ts` hache un mot de passe de
-démonstration avant d'insérer les comptes manquants.
+**What changes.** `donnees-demonstration.ts` hashes a demo password before
+inserting the missing accounts.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run seed
 npm run seed
 ```
 
-Les deux exécutions affichent le même nombre de lignes. Aucun doublon.
+Both runs print the same number of rows. No duplicates.
 
 **Commit.**
 
@@ -351,15 +349,15 @@ git add B3-utilisateurs/src/seed/donnees-demonstration.ts
 git commit -m "feat(b3): hash demo seed passwords"
 ```
 
-#### Étape 9 — Tester le service, le DTO, le hash et la route
+#### Step 9 — Test the service, the DTO, the hash and the route
 
-**But.** Prouver le comportement sans base pour les unitaires, et avec un vrai
-PostgreSQL pour la route.
+**Goal.** Prove the behavior without a database for the unit tests, and with a
+real PostgreSQL for the route.
 
-**Ce qui change.** Création des tests unitaires, du test e2e et réglage de
-`vitest.config.e2e.ts` pour exécuter les fichiers e2e l'un après l'autre.
+**What changes.** Creation of the unit tests and of the e2e test, and adjustment
+of `vitest.config.e2e.ts` to run the e2e files one after the other.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -367,10 +365,10 @@ npm test
 
 ```text
 Test Files  5 passed (5)
-     Tests  20 passed (20)      (tests unitaires)
+     Tests  20 passed (20)      (unit tests)
 
 Test Files  2 passed (2)
-     Tests  16 passed (16)      (tests e2e)
+     Tests  16 passed (16)      (e2e tests)
 ```
 
 **Commit.**
@@ -380,15 +378,14 @@ git add B3-utilisateurs/src/utilisateurs/infrastructure/hacheur-argon2.spec.ts B
 git commit -m "test(b3): cover user registration"
 ```
 
-#### Étape 10 — Écrire la documentation du chapitre
+#### Step 10 — Write the chapter documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu le
-projet.
+**Goal.** Make the chapter usable by someone who has never seen the project.
 
-**Ce qui change.** Création de `docs/04-passwords.md`, mise à jour de
-`docs/00`, `docs/02`, `docs/03`, du `README.md` et du `GUIDE.md`.
+**What changes.** Creation of `docs/04-passwords.md`, update of `docs/00`,
+`docs/02`, `docs/03`, of `README.md` and of `GUIDE.md`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -404,12 +401,12 @@ git add B3-utilisateurs/docs B3-utilisateurs/README.md B3-utilisateurs/GUIDE.md 
 git commit -m "docs(b3): add user chapter guide"
 ```
 
-#### Étape 11 — Relier le chapitre au parcours
+#### Step 11 — Link the chapter into the track
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B3 comme disponible ;
-`docs/VERSIONS.md` note les nouvelles dépendances et la vérification de B3.
+**What changes.** The root `README.md` marks B3 as available;
+`docs/VERSIONS.md` records the new dependencies and the B3 verification.
 
 **Commit.**
 
@@ -418,9 +415,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b3 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'une création de compte
+### 4.1 The path of an account creation
 
 ```mermaid
 sequenceDiagram
@@ -434,338 +431,339 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     C->>V: POST /utilisateurs { email, nom, mot_de_passe }
-    V->>V: transforme et valide le DTO
+    V->>V: transforms and validates the DTO
     V->>CT: dto.valide
     CT->>S: creer(dto)
-    S->>S: normalise l'email
+    S->>S: normalizes the email
     S->>D: trouverParEmail(email)
     D->>DB: SELECT ... WHERE email = $1
-    DB-->>D: aucune ligne
+    DB-->>D: no row
     D-->>S: null
     S->>H: hacher(mot_de_passe)
     H-->>S: $argon2id$...
     S->>D: creer({ email, nom, hash })
     D->>DB: INSERT INTO utilisateur ...
-    DB-->>D: ligne créée
+    DB-->>D: row created
     D-->>S: UtilisateurVue
     S-->>CT: UtilisateurVue
-    CT-->>C: 201 JSON sans hash
+    CT-->>C: 201 JSON without hash
 ```
 
-Le contrôleur ne connaît ni TypeORM ni Argon2. Le service ne connaît ni SQL ni
-l'algorithme de hachage. Chaque couche a une seule responsabilité.
+The controller knows neither TypeORM nor Argon2. The service knows neither SQL
+nor the hashing algorithm. Each layer has a single responsibility.
 
-### 4.2 Le chemin d'un mot de passe
+### 4.2 The path of a password
 
 ```mermaid
 flowchart TD
-    A["mot_de_passe reçu dans le DTO"] --> B["ValidationPipe<br/>longueur 12 à 200"]
+    A["mot_de_passe received in the DTO"] --> B["ValidationPipe<br/>length 12 to 200"]
     B --> C["UtilisateursService.creer"]
     C --> D["HacheurArgon2.hacher"]
-    D --> E["Argon2id + sel aléatoire"]
-    E --> F["Hash transmis au dépôt"]
-    F --> G["Colonne mot_de_passe_hash"]
-    C -.-> H["Le mot de passe en clair<br/>n'est jamais transmis au dépôt"]
+    D --> E["Argon2id + random salt"]
+    E --> F["Hash passed to the repository"]
+    F --> G["mot_de_passe_hash column"]
+    C -.-> H["The plaintext password<br/>is never passed to the repository"]
 ```
 
-Le mot de passe en clair existe seulement le temps du calcul du hash. Il n'est
-jamais journalisé, jamais renvoyé, jamais stocké.
+The plaintext password exists only for the duration of the hash computation. It
+is never logged, never returned, never stored.
 
 ### `src/config/validation.ts`
 
-**Rôle.** Définir une seule fois la validation globale utilisée par
-l'application et par les tests.
+**Role.** Define once the global validation used by the application and by the
+tests.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `whitelist: true` : une propriété non déclarée dans le DTO est supprimée.
-2. `forbidNonWhitelisted: true` : cette suppression devient une erreur `400`.
-3. `transform: true` : les transformations du DTO (`trim`, `toLowerCase`) sont
-   appliquées avant la validation.
+1. `whitelist: true`: a property not declared in the DTO is stripped.
+2. `forbidNonWhitelisted: true`: that stripping becomes a `400` error.
+3. `transform: true`: the DTO transformations (`trim`, `toLowerCase`) are
+   applied before validation.
 
-**À retenir.** Une option de validation doit être la même en production et en
-test, sinon le test ne prouve pas le comportement réel.
+**Keep in mind.** A validation option must be the same in production and in
+tests, otherwise the test does not prove the real behavior.
 
-**Piège.** Oublier `useGlobalPipes` dans `main.ts` laisse passer des corps
-invalides : le DTO existe, mais personne ne l'exécute.
+**Trap.** Forgetting `useGlobalPipes` in `main.ts` lets invalid bodies through:
+the DTO exists, but nobody runs it.
 
 ### `src/utilisateurs/dto/creer-utilisateur.dto.ts`
 
-**Rôle.** Décrire le corps attendu par `POST /utilisateurs`.
+**Role.** Describe the body expected by `POST /utilisateurs`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Transform` sur `email` : retire les espaces et met en minuscules.
-2. `@IsEmail` et `@MaxLength(254)` : refusent un email impossible.
-3. `@Transform` sur `nom` : retire les espaces autour.
-4. `@Length(1, 120)` : refuse un nom vide ou trop long.
-5. `@MinLength(12)` et `@MaxLength(200)` sur `mot_de_passe`.
-6. Le mot de passe n'a pas de `@Transform` : ses espaces comptent.
+1. `@Transform` on `email`: removes spaces and lowercases.
+2. `@IsEmail` and `@MaxLength(254)`: reject an impossible email.
+3. `@Transform` on `nom`: removes surrounding spaces.
+4. `@Length(1, 120)`: rejects an empty or too-long name.
+5. `@MinLength(12)` and `@MaxLength(200)` on `mot_de_passe`.
+6. The password has no `@Transform`: its spaces count.
 
-**À retenir.** Un DTO valide la forme ; il ne décide pas des règles métier
-(comme l'unicité de l'email).
+**Keep in mind.** A DTO validates the shape; it does not decide business rules
+(such as email uniqueness).
 
-**Piège.** Normaliser le mot de passe (`trim`) change le secret choisi par
-l'utilisateur. On ne le fait pas.
+**Trap.** Normalizing the password (`trim`) changes the secret chosen by the
+user. We do not do it.
 
 ### `src/utilisateurs/domain/depot-utilisateur.ts`
 
-**Rôle.** Décrire ce dont le service a besoin, sans TypeORM.
+**Role.** Describe what the service needs, without TypeORM.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `UtilisateurVue` ne contient pas le hash : il est impossible de le renvoyer
-   par erreur depuis cette forme.
-2. `NouvelUtilisateur` contient `motDePasseHash`, jamais un mot de passe clair.
-3. `DEPOT_UTILISATEUR` est le jeton d'injection utilisé par Nest.
+1. `UtilisateurVue` does not contain the hash: it is impossible to return it by
+   mistake from this shape.
+2. `NouvelUtilisateur` contains `motDePasseHash`, never a plaintext password.
+3. `DEPOT_UTILISATEUR` is the injection token used by Nest.
 
-**À retenir.** La forme publique d'un objet est une décision de sécurité.
+**Keep in mind.** The public shape of an object is a security decision.
 
-**Piège.** Ajouter `motDePasseHash` à `UtilisateurVue` rendrait une fuite très
-facile.
+**Trap.** Adding `motDePasseHash` to `UtilisateurVue` would make a leak very
+easy.
 
 ### `src/utilisateurs/domain/hacheur-mot-de-passe.ts`
 
-**Rôle.** Décrire l'opération de hachage sans choisir l'algorithme.
+**Role.** Describe the hashing operation without choosing the algorithm.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `hacher(motDePasse: string): Promise<string>` : une seule méthode.
-2. `HACHEUR_MOT_DE_PASSE` permet de remplacer l'implémentation dans un test.
+1. `hacher(motDePasse: string): Promise<string>`: a single method.
+2. `HACHEUR_MOT_DE_PASSE` lets you swap the implementation in a test.
 
-**À retenir.** Le domaine dépend d'un besoin, pas d'une bibliothèque.
+**Keep in mind.** The domain depends on a need, not on a library.
 
-**Piège.** Injecter directement `argon2` dans le service rendrait les tests
-unitaires lents et lierait le cas d'usage à un paquet.
+**Trap.** Injecting `argon2` directly into the service would make the unit tests
+slow and tie the use case to a package.
 
 ### `src/utilisateurs/infrastructure/hacheur-argon2.ts`
 
-**Rôle.** Implémenter le hachage avec Argon2id.
+**Role.** Implement hashing with Argon2id.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `type: argon2.argon2id` : la variante recommandée par l'OWASP.
-2. `memoryCost: 19456` : 19 Mio de mémoire par calcul.
-3. `timeCost: 2` et `parallelism: 1` : deux passages, un fil.
-4. `argon2.hash` génère un sel aléatoire à chaque appel.
-5. `hacherMotDePasse` est réutilisable par le seed, hors du conteneur Nest.
+1. `type: argon2.argon2id`: the variant recommended by OWASP.
+2. `memoryCost: 19456`: 19 MiB of memory per computation.
+3. `timeCost: 2` and `parallelism: 1`: two passes, one thread.
+4. `argon2.hash` generates a random salt on each call.
+5. `hacherMotDePasse` is reusable by the seed, outside the Nest container.
 
-**À retenir.** Les paramètres de sécurité sont explicites et versionnés dans le
+**Keep in mind.** The security parameters are explicit and versioned in the
 code.
 
-**Piège.** Utiliser `md5`, `sha1` ou un hash sans sel ne protège pas un mot de
-passe.
+**Trap.** Using `md5`, `sha1` or a hash without a salt does not protect a
+password.
 
 ### `src/utilisateurs/infrastructure/depot-utilisateur.typeorm.ts`
 
-**Rôle.** Traduire le contrat du domaine en requêtes TypeORM.
+**Role.** Translate the domain contract into TypeORM queries.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@InjectRepository(Utilisateur)` : Nest fournit le dépôt de l'entité.
-2. `trouverParEmail` sert à la vérification rapide du doublon.
-3. `creer` enregistre seulement l'email, le nom et le hash.
-4. `versVue` convertit le `bigint` PostgreSQL en nombre.
+1. `@InjectRepository(Utilisateur)`: Nest provides the entity repository.
+2. `trouverParEmail` is used for the fast duplicate check.
+3. `creer` saves only the email, the name and the hash.
+4. `versVue` converts the PostgreSQL `bigint` into a number.
 
-**À retenir.** L'adaptateur est le seul endroit qui connaît les colonnes.
+**Keep in mind.** The adapter is the only place that knows the columns.
 
-**Piège.** Renvoyer l'entité complète au contrôleur exposerait
+**Trap.** Returning the full entity to the controller would expose
 `motDePasseHash`.
 
 ### `src/utilisateurs/utilisateurs.service.ts`
 
-**Rôle.** Orchestrer la création d'un compte et gérer le doublon.
+**Role.** Orchestrate account creation and handle the duplicate.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `normaliserEmail` retire les espaces et met en minuscules.
-2. Une première recherche renvoie `409` sans attendre une erreur SQL.
-3. Le mot de passe est haché seulement si l'email est libre.
-4. `try/catch` traduit aussi le code PostgreSQL `23505` en `409` : c'est la
-   protection contre deux requêtes simultanées.
-5. Les autres erreurs remontent telles quelles : on ne masque pas une panne de
-   base en conflit.
+1. `normaliserEmail` removes spaces and lowercases.
+2. A first lookup returns `409` without waiting for an SQL error.
+3. The password is hashed only if the email is free.
+4. `try/catch` also translates PostgreSQL code `23505` into `409`: that is the
+   protection against two simultaneous requests.
+5. Other errors propagate as is: we do not mask a database failure as a
+   conflict.
 
-**À retenir.** Une contrainte de base et un contrôle applicatif ne sont pas
-redondants : ils couvrent des moments différents.
+**Keep in mind.** A database constraint and an application check are not
+redundant: they cover different moments.
 
-**Piège.** Se contenter de la recherche avant insertion laisse une fenêtre de
-course entre deux créations simultanées.
+**Trap.** Relying only on the lookup before insertion leaves a race window
+between two simultaneous creations.
 
 ### `src/utilisateurs/utilisateurs.controller.ts`
 
-**Rôle.** Exposer `POST /utilisateurs` et mettre la réponse en forme.
+**Role.** Expose `POST /utilisateurs` and format the response.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Controller('utilisateurs')` : préfixe de la route.
-2. `@Post()` : création, donc `201` par défaut.
-3. `versReponse` renomme `creeLe` en `cree_le` pour respecter le contrat
-   OpenAPI et convertit la date en ISO 8601.
-4. La réponse ne contient ni `mot_de_passe` ni `mot_de_passe_hash`.
+1. `@Controller('utilisateurs')`: route prefix.
+2. `@Post()`: creation, so `201` by default.
+3. `versReponse` renames `creeLe` to `cree_le` to match the OpenAPI contract and
+   converts the date to ISO 8601.
+4. The response contains neither `mot_de_passe` nor `mot_de_passe_hash`.
 
-**À retenir.** Le contrôleur est une frontière : il adapte le monde HTTP au
-domaine, puis le domaine au contrat.
+**Keep in mind.** The controller is a boundary: it adapts the HTTP world to the
+domain, then the domain to the contract.
 
-**Piège.** Renvoyer directement `UtilisateurVue` donnerait `creeLe` au lieu de
-`cree_le`. B4 généralisera cette mise en forme.
+**Trap.** Returning `UtilisateurVue` directly would give `creeLe` instead of
+`cree_le`. B4 will generalize this formatting.
 
 ### `src/utilisateurs/utilisateurs.module.ts`
 
-**Rôle.** Brancher le contrôleur, le service et les implémentations.
+**Role.** Wire the controller, the service and the implementations.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `TypeOrmModule.forFeature([Utilisateur])` donne accès au dépôt de l'entité.
-2. `{ provide: DEPOT_UTILISATEUR, useClass: DepotUtilisateurTypeOrm }` choisit
-   l'implémentation du contrat.
-3. `{ provide: HACHEUR_MOT_DE_PASSE, useClass: HacheurArgon2 }` fait de même
-   pour le hachage.
+1. `TypeOrmModule.forFeature([Utilisateur])` gives access to the entity
+   repository.
+2. `{ provide: DEPOT_UTILISATEUR, useClass: DepotUtilisateurTypeOrm }` chooses
+   the contract implementation.
+3. `{ provide: HACHEUR_MOT_DE_PASSE, useClass: HacheurArgon2 }` does the same
+   for hashing.
 
-**À retenir.** Le module est le seul endroit qui connaît les classes concrètes.
+**Keep in mind.** The module is the only place that knows the concrete classes.
 
-**Piège.** Oublier `TypeOrmModule.forFeature` donne l'erreur
+**Trap.** Forgetting `TypeOrmModule.forFeature` gives the error
 `Nest can't resolve dependencies of the DepotUtilisateurTypeOrm`.
 
 ### `migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts`
 
-**Rôle.** Ajouter l'index unique sur `lower(email)`.
+**Role.** Add the unique index on `lower(email)`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `CREATE UNIQUE INDEX ... ON utilisateur (lower(email))` : la base compare
-   les emails en minuscules.
-2. `down` supprime l'index, sans toucher aux données.
-3. L'index complète `UNIQUE (email)` de B2, il ne le remplace pas.
+1. `CREATE UNIQUE INDEX ... ON utilisateur (lower(email))`: the database
+   compares emails in lowercase.
+2. `down` drops the index, without touching the data.
+3. The index complements `UNIQUE (email)` from B2, it does not replace it.
 
-**À retenir.** Un index fonctionnel peut exprimer une règle que `UNIQUE` simple
-ne sait pas exprimer.
+**Keep in mind.** A functional index can express a rule that a simple `UNIQUE`
+cannot express.
 
-**Piège.** Créer l'index sur une base qui contient déjà deux emails identiques
-à la casse près échoue : il faut d'abord nettoyer les doublons.
+**Trap.** Creating the index on a database that already contains two emails
+identical except for case fails: the duplicates must be cleaned up first.
 
 ### `src/seed/donnees-demonstration.ts`
 
-**Rôle.** Insérer les données de démonstration sans doublon.
+**Role.** Insert the demo data without duplicates.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le mot de passe de démonstration est haché avec `hacherMotDePasse`.
-2. Le hash est calculé avant les insertions, une fois par exécution.
-3. `assurerUtilisateur` cherche par email puis insère seulement s'il manque.
-4. Aucun `DELETE` : le seed ne détruit pas une base existante.
+1. The demo password is hashed with `hacherMotDePasse`.
+2. The hash is computed before the insertions, once per run.
+3. `assurerUtilisateur` looks up by email then inserts only if it is missing.
+4. No `DELETE`: the seed does not destroy an existing database.
 
-**À retenir.** Un seed de développement ne doit jamais contenir de vrai secret
-de production.
+**Keep in mind.** A development seed must never contain a real production
+secret.
 
-**Piège.** Un seed qui vide les tables est dangereux sur une base qui contient
-autre chose que des données de démonstration.
+**Trap.** A seed that empties the tables is dangerous on a database that
+contains anything other than demo data.
 
 ### `test/utilisateurs.e2e-spec.ts`
 
-**Rôle.** Prouver la route, la validation, l'unicité et le hachage sur un vrai
-PostgreSQL.
+**Role.** Prove the route, the validation, the uniqueness and the hashing on a
+real PostgreSQL.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le test monte la vraie application avec `AppModule` et le même pipe de
-   validation que `main.ts`.
-2. Il crée un compte et vérifie que la réponse ne contient aucun secret.
-3. Il lit la ligne en base et vérifie que le hash commence par `$argon2id$`.
-4. Il utilise `argon2.verify` pour prouver que le hash correspond au mot de
-   passe.
-5. Il vérifie `409` sur un doublon, même écrit avec des majuscules.
-6. Il vérifie que la base refuse elle aussi un doublon direct, sans passer par
-   l'API.
-7. Il vérifie `400` sur email invalide, mot de passe court, nom vide et
-   propriété inconnue.
+1. The test boots the real application with `AppModule` and the same validation
+   pipe as `main.ts`.
+2. It creates an account and checks that the response contains no secret.
+3. It reads the row in the database and checks that the hash starts with
+   `$argon2id$`.
+4. It uses `argon2.verify` to prove that the hash matches the password.
+5. It checks `409` on a duplicate, even when written with uppercase letters.
+6. It checks that the database also rejects a direct duplicate, without going
+   through the API.
+7. It checks `400` on an invalid email, a short password, an empty name and an
+   unknown property.
 
-**À retenir.** Un test e2e vérifie le contrat HTTP **et** l'état réel de la
-base.
+**Keep in mind.** An e2e test checks the HTTP contract **and** the real state of
+the database.
 
-**Piège.** Tester seulement le code HTTP laisserait passer un mot de passe
-stocké en clair.
+**Trap.** Testing only the HTTP code would let a plaintext-stored password
+through.
 
 ### `vitest.config.e2e.ts`
 
-**Rôle.** Donner plus de temps aux tests e2e et les exécuter l'un après l'autre.
+**Role.** Give the e2e tests more time and run them one after the other.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `include: ['test/**/*.e2e-spec.ts']` : seuls les tests e2e.
-2. `fileParallelism: false` : un seul fichier e2e à la fois. Les deux fichiers
-   démarrent une base sur le même port `55432`.
-3. `testTimeout` et `hookTimeout` à `120000`.
+1. `include: ['test/**/*.e2e-spec.ts']`: only the e2e tests.
+2. `fileParallelism: false`: one e2e file at a time. Both files start a database
+   on the same port `55432`.
+3. `testTimeout` and `hookTimeout` at `120000`.
 
-**À retenir.** Deux bases de test ne peuvent pas écouter sur le même port en
-même temps.
+**Keep in mind.** Two test databases cannot listen on the same port at the same
+time.
 
-**Piège.** Garder les 15 secondes par défaut peut faire échouer le premier
-démarrage sur une machine lente.
+**Trap.** Keeping the default 15 seconds can make the first startup fail on a
+slow machine.
 
-### `src/app.module.ts` et `src/main.ts`
+### `src/app.module.ts` and `src/main.ts`
 
-**Rôle.** Brancher le nouveau module et la validation globale.
+**Role.** Wire the new module and the global validation.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `AppModule` importe `UtilisateursModule`.
-2. `main.ts` appelle `app.useGlobalPipes(creerPipeValidation())`.
-3. `main.ts` ne contient toujours aucune règle métier.
+1. `AppModule` imports `UtilisateursModule`.
+2. `main.ts` calls `app.useGlobalPipes(creerPipeValidation())`.
+3. `main.ts` still contains no business rule.
 
-**À retenir.** Une route qui existe mais dont le module n'est pas importé
-renvoie `404`.
+**Keep in mind.** A route that exists but whose module is not imported returns
+`404`.
 
-**Piège.** Ajouter le module sans redémarrer `npm run start:dev` ne suffit pas
-si le rechargement a échoué : lis les logs.
+**Trap.** Adding the module without restarting `npm run start:dev` is not enough
+if the reload failed: read the logs.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `Cannot find module ... argon2.node` | binaire natif non installé | `npm rebuild argon2` |
-| `Nest can't resolve dependencies of the DepotUtilisateurTypeOrm` | `TypeOrmModule.forFeature([Utilisateur])` absent | l'ajouter dans `imports` du module |
-| `POST /utilisateurs` renvoie `404` | `UtilisateursModule` absent de `AppModule` | importer le module |
-| Un corps invalide est accepté | `useGlobalPipes` absent dans `main.ts` | brancher `creerPipeValidation()` |
-| `property role should not exist` | `forbidNonWhitelisted: true` | envoyer seulement les champs du DTO |
-| `409` sur un email libre | la normalisation n'est pas la même partout | comparer `trim().toLowerCase()` |
-| `duplicate key value violates unique constraint` non traduit | code PostgreSQL `23505` non intercepté | vérifier `estDoublonEmail` |
-| Le mot de passe apparaît dans les logs | journalisation du corps de requête | ne jamais journaliser `dto` |
-| `relation "utilisateur" does not exist` | migrations non lancées | `npm run migration:run` |
-| `CREATE UNIQUE INDEX` échoue | deux emails identiques à la casse près existent déjà | nettoyer les doublons avant la migration |
-| Le test e2e reste bloqué | port `55432` déjà utilisé | arrêter l'autre exécution |
-| `Error: listen EADDRINUSE ... :3000` | un autre processus écoute sur 3000 | `PORT=3001 npm run start:dev` |
+| `Cannot find module ... argon2.node` | native binary not installed | `npm rebuild argon2` |
+| `Nest can't resolve dependencies of the DepotUtilisateurTypeOrm` | `TypeOrmModule.forFeature([Utilisateur])` missing | add it in the module's `imports` |
+| `POST /utilisateurs` returns `404` | `UtilisateursModule` missing from `AppModule` | import the module |
+| An invalid body is accepted | `useGlobalPipes` missing in `main.ts` | wire `creerPipeValidation()` |
+| `property role should not exist` | `forbidNonWhitelisted: true` | send only the DTO fields |
+| `409` on a free email | normalization is not the same everywhere | compare `trim().toLowerCase()` |
+| `duplicate key value violates unique constraint` not translated | PostgreSQL code `23505` not intercepted | check `estDoublonEmail` |
+| The password appears in the logs | body logging | never log `dto` |
+| `relation "utilisateur" does not exist` | migrations not run | `npm run migration:run` |
+| `CREATE UNIQUE INDEX` fails | two emails identical except for case already exist | clean up duplicates before the migration |
+| The e2e test hangs | port `55432` already in use | stop the other run |
+| `Error: listen EADDRINUSE ... :3000` | another process listens on 3000 | `PORT=3001 npm run start:dev` |
 
-### Voir le vrai message d'erreur d'un doublon
+### Seeing the real error message of a duplicate
 
-Si tu contournes le service et insères directement dans la base, PostgreSQL
-répond :
+If you bypass the service and insert directly into the database, PostgreSQL
+replies:
 
 ```text
 error: duplicate key value violates unique constraint "utilisateur_email_cle"
 ```
 
-ou, pour l'index fonctionnel :
+or, for the functional index:
 
 ```text
 error: duplicate key value violates unique constraint "utilisateur_email_normalise_cle"
 ```
 
-C'est une **bonne** erreur : la base a fait son travail. L'API la traduit en
-`409` avec un message lisible.
+That is a **good** error: the database did its job. The API translates it into
+`409` with a readable message.
 
-### Un `bigint` qui arrive en texte
+### A `bigint` that arrives as text
 
-Si tu vois `"id": "1"` au lieu de `"id": 1`, c'est le pilote `pg` qui renvoie
-les `bigint` en texte. La conversion se fait dans
-`depot-utilisateur.typeorm.ts`, pas dans le contrôleur.
+If you see `"id": "1"` instead of `"id": 1`, it is the `pg` driver returning
+`bigint` as text. The conversion happens in
+`depot-utilisateur.typeorm.ts`, not in the controller.
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute une route `GET /utilisateurs/:id` qui renvoie le **profil public** d'un
-compte :
+Add a `GET /utilisateurs/:id` route that returns the **public profile** of an
+account:
 
 ```json
 {
@@ -777,27 +775,27 @@ compte :
 }
 ```
 
-L'email n'apparaît pas dans ce profil public. Un identifiant inconnu renvoie
-`404`. Un identifiant non entier renvoie `400`.
+The email does not appear in this public profile. An unknown identifier returns
+`404`. A non-integer identifier returns `400`.
 
-### Contraintes
+### Constraints
 
-- [ ] `trouverParId` est ajouté au contrat `DepotUtilisateur` ;
-- [ ] l'implémentation TypeORM fait la recherche en SQL ;
-- [ ] le service lève `NotFoundException` si le compte n'existe pas ;
-- [ ] le contrôleur utilise `ParseIntPipe` ;
-- [ ] aucun hash ni email dans la réponse ;
-- [ ] un test unitaire et un test e2e couvrent la route ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `trouverParId` is added to the `DepotUtilisateur` contract;
+- [ ] the TypeORM implementation does the lookup in SQL;
+- [ ] the service throws `NotFoundException` if the account does not exist;
+- [ ] the controller uses `ParseIntPipe`;
+- [ ] no hash or email in the response;
+- [ ] a unit test and an e2e test cover the route;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-Réutilise `UtilisateurVue` dans le domaine, puis crée une petite fonction de
-mise en forme `versProfilPublic` dans le contrôleur.
+Reuse `UtilisateurVue` in the domain, then create a small formatting function
+`versProfilPublic` in the controller.
 
-### Correction
+### Solution
 
-**1. Le contrat du domaine.**
+**1. The domain contract.**
 
 ```ts
 // src/utilisateurs/domain/depot-utilisateur.ts
@@ -808,7 +806,7 @@ export interface DepotUtilisateur {
 }
 ```
 
-**2. L'adaptateur TypeORM.**
+**2. The TypeORM adapter.**
 
 ```ts
 // src/utilisateurs/infrastructure/depot-utilisateur.typeorm.ts
@@ -819,7 +817,7 @@ async trouverParId(id: number): Promise<UtilisateurVue | null> {
 }
 ```
 
-**3. Le service.**
+**3. The service.**
 
 ```ts
 // src/utilisateurs/utilisateurs.service.ts
@@ -836,7 +834,7 @@ async trouverProfil(id: number): Promise<UtilisateurVue> {
 }
 ```
 
-N'oublie pas l'import :
+Do not forget the import:
 
 ```ts
 import {
@@ -847,7 +845,7 @@ import {
 } from '@nestjs/common';
 ```
 
-**4. Le contrôleur.**
+**4. The controller.**
 
 ```ts
 // src/utilisateurs/utilisateurs.controller.ts
@@ -884,7 +882,7 @@ async profil(
 }
 ```
 
-**5. Les doublures de test unitaire.**
+**5. The unit-test doubles.**
 
 ```ts
 // src/utilisateurs/utilisateurs.service.spec.ts
@@ -893,7 +891,7 @@ async trouverParId(id: number): Promise<UtilisateurVue | null> {
 }
 ```
 
-Puis :
+Then:
 
 ```ts
 it('renvoie le profil demandé', async () => {
@@ -919,7 +917,7 @@ it('lève NotFoundException pour un identifiant inconnu', async () => {
 });
 ```
 
-**6. Le test e2e.**
+**6. The e2e test.**
 
 ```ts
 it('GET /utilisateurs/:id renvoie un profil public sans email', async () => {
@@ -958,7 +956,7 @@ it('GET /utilisateurs/:id refuse un identifiant non entier', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -966,46 +964,46 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe. La réponse du profil ne contient ni email ni
-hash.
+Expected result: everything passes. The profile response contains neither email
+nor hash.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une réponse publique n'est pas une entité. On choisit explicitement les champs
-que l'on expose, et on teste l'absence des champs sensibles. Cette habitude
-évite les fuites de données lors des évolutions.
+A public response is not an entity. We explicitly choose the fields we expose,
+and we test the absence of sensitive fields. That habit avoids data leaks as the
+code evolves.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **NestJS — Validation** — <https://docs.nestjs.com/techniques/validation> —
-  le `ValidationPipe`, les DTO et les options `whitelist` et `transform`.
+  the `ValidationPipe`, the DTOs and the `whitelist` and `transform` options.
 - **OWASP — Password Storage Cheat Sheet** —
   <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
-  — les paramètres recommandés pour Argon2id, scrypt, bcrypt et PBKDF2.
-- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/> — les exigences de
-  vérification de sécurité, dont l'authentification et le stockage des secrets.
+  — the recommended parameters for Argon2id, scrypt, bcrypt and PBKDF2.
+- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/> — the security verification
+  requirements, including authentication and secret storage.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] PostgreSQL démarre avec Docker Compose ou `npm run db:start`.
-- [ ] `npm run migration:show` affiche les trois migrations.
-- [ ] `npm run migration:run` applique la troisième migration.
-- [ ] `npm run migration:revert` annule la troisième migration.
-- [ ] `npm run seed` est idempotent et stocke un vrai hash Argon2id.
-- [ ] `POST /utilisateurs` crée un compte et renvoie `201`.
-- [ ] Un email déjà utilisé renvoie `409` avec un message clair.
-- [ ] Le mot de passe n'est jamais stocké en clair.
-- [ ] Aucune réponse ne contient `mot_de_passe` ni `mot_de_passe_hash`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] PostgreSQL starts with Docker Compose or `npm run db:start`.
+- [ ] `npm run migration:show` shows the three migrations.
+- [ ] `npm run migration:run` applies the third migration.
+- [ ] `npm run migration:revert` reverts the third migration.
+- [ ] `npm run seed` is idempotent and stores a real Argon2id hash.
+- [ ] `POST /utilisateurs` creates an account and returns `201`.
+- [ ] An already-used email returns `409` with a clear message.
+- [ ] The password is never stored in plaintext.
+- [ ] No response contains `mot_de_passe` or `mot_de_passe_hash`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and open.

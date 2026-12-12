@@ -1,187 +1,185 @@
-# B7 — Tests d'intégration avec une vraie base
+# B7 — Integration tests with a real database
 
-> **Durée** : 5 à 7 h · **Prérequis** : B6 terminé ·
-> **Livrable** : une suite de tests d'intégration qui démarre un vrai
-> PostgreSQL, applique les migrations, isole chaque test et prouve les parcours
-> d'inscription, de connexion, de limitation et de déconnexion, ainsi que les
-> erreurs RFC 9457.
+> **Duration**: 5 to 7 h · **Prerequisites**: B6 completed ·
+> **Deliverable**: an integration test suite that starts a real
+> PostgreSQL, applies the migrations, isolates each test and proves the
+> registration, login, limiting and logout journeys, as well as the
+> RFC 9457 errors.
 
-## 1. Objectif
+## 1. Goal
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre un test unitaire, un test d'intégration et
-      un test e2e ;
-- [ ] démarrer un PostgreSQL jetable sans Docker ;
-- [ ] appliquer les migrations avant les tests, avec `synchronize: false` ;
-- [ ] isoler les données de chaque test avec `TRUNCATE ... RESTART IDENTITY` ;
-- [ ] écrire une fabrique de données qui respecte les vraies règles métier ;
-- [ ] tester une route HTTP contre une vraie base, sans doublure ;
-- [ ] vérifier une erreur `application/problem+json` conforme à la RFC 9457 ;
-- [ ] distinguer un test qui passe seul d'un test qui passe en suite ;
-- [ ] lire une suite où l'ordre des tests n'a plus d'importance ;
-- [ ] rejouer `npm run test:integration` et `npm test` sans Docker.
+- [ ] explain the difference between a unit test, an integration test and
+      an e2e test;
+- [ ] start a disposable PostgreSQL without Docker;
+- [ ] apply the migrations before the tests, with `synchronize: false`;
+- [ ] isolate the data of each test with `TRUNCATE ... RESTART IDENTITY`;
+- [ ] write a data factory that respects the real business rules;
+- [ ] test an HTTP route against a real database, without a test double;
+- [ ] verify an `application/problem+json` error compliant with RFC 9457;
+- [ ] tell a test that passes alone from a test that passes in a suite;
+- [ ] read a suite where the order of the tests no longer matters;
+- [ ] replay `npm run test:integration` and `npm test` without Docker.
 
-**Pourquoi ce chapitre existe.** B6 a prouvé les règles isolément : services,
-gardes, pipes, intercepteurs et filtre, avec des doublures et sans base de
-données. Mais un faux dépôt ne prouve pas qu'une migration crée la bonne
-contrainte, qu'un adaptateur TypeORM envoie la bonne requête ou qu'un
-`ON DELETE CASCADE` supprime réellement les sessions d'un compte. B7 branche le
-code réel sur un vrai PostgreSQL et vérifie ce que les doublures ne peuvent pas
-voir.
+**Why this chapter exists.** B6 proved the rules in isolation: services,
+guards, pipes, interceptors and filter, with test doubles and without a
+database. But a fake repository does not prove that a migration creates the
+right constraint, that a TypeORM adapter sends the right query or that an
+`ON DELETE CASCADE` really deletes the sessions of an account. B7 wires the
+real code to a real PostgreSQL and verifies what the test doubles cannot see.
 
 ```mermaid
 flowchart LR
-    B5["B5<br/>authentification<br/>session, garde, cookie"] --> B6["B6<br/>tests unitaires<br/>doublures, couverture"]
-    B6 --> B7["B7<br/>tests d'intégration<br/>vraie base, isolation"]
-    B7 --> B8["B8<br/>configuration<br/>par environnement"]
+    B5["B5<br/>authentication<br/>session, guard, cookie"] --> B6["B6<br/>unit tests<br/>doubles, coverage"]
+    B6 --> B7["B7<br/>integration tests<br/>real database, isolation"]
+    B7 --> B8["B8<br/>configuration<br/>per environment"]
 ```
 
-**Ce que l'on ne fait pas encore.** On n'ajoute aucune route, on ne change pas
-le comportement de l'API et on n'ajoute aucune dépendance. On ne remplace pas
-les tests unitaires de B6 : ils restent la boucle rapide. On ne teste pas
-Argon2id, SHA-256, Express ou le conteneur Nest à la place de leurs auteurs. On
-ne fait pas de test de charge, et on ne prépare pas encore le déploiement de
-B12.
+**What we do not do yet.** We add no route, change no API behavior and add no
+dependency. We do not replace the B6 unit tests: they remain the fast loop. We
+do not test Argon2id, SHA-256, Express or the Nest container in place of their
+authors. We do not run a load test, and we do not yet prepare the B12
+deployment.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.** B7 ne
-touche à aucune de ces décisions :
+**Decisions validated on December 6, 2026, kept unchanged.** B7 touches none of
+these decisions:
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`test/integration/support/contexte.ts`, `support/fabriques.ts`, et les cinq
-fichiers `*.integration-spec.ts` méritent une lecture ligne par ligne.
+**How to read this chapter.** The folder is already complete and runs on its
+own. Read the goal and the tree first, then replay the steps. The files
+`test/integration/support/contexte.ts`, `support/fabriques.ts`, and the five
+`*.integration-spec.ts` files deserve a line-by-line read.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B7-tests-integration/
-  src/                                     code de B6, inchangé
+  src/                                     B6 code, unchanged
     auth/
-      auth.controller.ts                   routes de session
-      auth.service.ts                      connexion, déconnexion, validation
-      garde-session.ts                     garde des routes protégées
+      auth.controller.ts                   session routes
+      auth.service.ts                      login, logout, validation
+      garde-session.ts                     guard for protected routes
     base-de-donnees/
-      entites/                             utilisateur, matériel, emprunt,
-                                           session, tentative
-    catalogue/                             routes et dépôt des matériels
+      entites/                             user, equipment, loan,
+                                           session, attempt
+    catalogue/                             equipment routes and repository
     config/
-      application.ts                       pipes, intercepteurs, filtre
-      database.config.ts                   DATABASE_URL, entités, migrations
-      data-source.ts                       DataSource de la CLI et du seed
-    utilisateurs/                          création et lecture des comptes
+      application.ts                       pipes, interceptors, filter
+      database.config.ts                   DATABASE_URL, entities, migrations
+      data-source.ts                       DataSource of the CLI and the seed
+    utilisateurs/                          account creation and reading
   test/
-    auth.e2e-spec.ts                       e2e de B5, inchangé
-    base-de-donnees.e2e-spec.ts            e2e de B2 et B4, inchangé
-    utilisateurs.e2e-spec.ts               e2e de B3 et B4, inchangé
-    support/base-de-test.ts                démarre PostgreSQL et applique
-                                           les migrations
+    auth.e2e-spec.ts                       B5 e2e, unchanged
+    base-de-donnees.e2e-spec.ts            B2 and B4 e2e, unchanged
+    utilisateurs.e2e-spec.ts               B3 and B4 e2e, unchanged
+    support/base-de-test.ts                starts PostgreSQL and applies
+                                           the migrations
     integration/
-      support/contexte.ts                  NOUVEAU : application + nettoyage
-      support/fabriques.ts                 NOUVEAU : utilisateurs, matériels,
-                                           emprunts
-      support/http.ts                      NOUVEAU : lecture du cookie
-      inscription.integration-spec.ts      NOUVEAU : inscription, hash,
-                                           unicité, RFC 9457
-      connexion.integration-spec.ts        NOUVEAU : connexion, session,
-                                           déconnexion
-      limite-essais.integration-spec.ts    NOUVEAU : 5 échecs, 429, fenêtre
-      erreurs-rfc9457.integration-spec.ts  NOUVEAU : 400, 401, 404, 409
-      catalogue-et-schema.integration-spec.ts  NOUVEAU : migrations,
-                                           pagination, contraintes, cascade
-  migrations/                              migrations de B2 à B5
+      support/contexte.ts                  NEW: application + cleanup
+      support/fabriques.ts                 NEW: users, equipment,
+                                           loans
+      support/http.ts                      NEW: cookie reading
+      inscription.integration-spec.ts      NEW: registration, hash,
+                                           uniqueness, RFC 9457
+      connexion.integration-spec.ts        NEW: login, session,
+                                           logout
+      limite-essais.integration-spec.ts    NEW: 5 failures, 429, window
+      erreurs-rfc9457.integration-spec.ts  NEW: 400, 401, 404, 409
+      catalogue-et-schema.integration-spec.ts  NEW: migrations,
+                                           pagination, constraints, cascade
+  migrations/                              B2 to B5 migrations
   docs/
-    06-authentication.md                 notes de B5
-    07-unit-tests.md                  notes de B6
-    08-integration-tests.md                NOUVEAU : périmètres, isolation,
-                                           fabriques
-    adr/0002-server-sessions.md           décision de B5
-  scripts/postgres-embedded.mjs            option sans Docker
-  docker-compose.yml                       option avec Docker
-  openapi.yaml                             contrat d'API du projet B
-  vitest.config.ts                         tests unitaires et couverture
-  vitest.config.integration.ts             NOUVEAU : tests d'intégration
-  vitest.config.e2e.ts                     tests e2e, un fichier à la fois
-  package.json                             versions exactes et scripts
-  package-lock.json                        verrou des dépendances
-  tsconfig.json                            configuration TypeScript
-  README.md                                démarrage rapide
-  GUIDE.md                                 ce cours
-  LICENSE                                  licence MIT
+    06-authentication.md                 B5 notes
+    07-unit-tests.md                  B6 notes
+    08-integration-tests.md                NEW: scopes, isolation,
+                                           factories
+    adr/0002-server-sessions.md           B5 decision
+  scripts/postgres-embedded.mjs            option without Docker
+  docker-compose.yml                       option with Docker
+  openapi.yaml                             project B API contract
+  vitest.config.ts                         unit tests and coverage
+  vitest.config.integration.ts             NEW: integration tests
+  vitest.config.e2e.ts                     e2e tests, one file at a time
+  package.json                             exact versions and scripts
+  package-lock.json                        dependency lock
+  tsconfig.json                            TypeScript configuration
+  README.md                                quick start
+  GUIDE.md                                 this course
+  LICENSE                                  MIT license
 ```
 
-Les fichiers marqués `NOUVEAU` sont les seuls ajouts par rapport à B6. Le code
-de production est identique : B7 est un chapitre de tests.
+The files marked `NEW` are the only additions compared to B6. The production
+code is identical: B7 is a testing chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B6**. Si tu ne l'as pas, copie le dossier
-`B6-tests-unitaires` sous le nom `B7-tests-integration`, sans `node_modules`,
-`dist`, `coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B6**. If you do not have it, copy the
+`B6-tests-unitaires` folder under the name `B7-tests-integration`, without
+`node_modules`, `dist`, `coverage`, `.pgdata` or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape. Si tu suis le dossier tel quel,
-passe directement à la lecture des fichiers et à l'exercice.
+The delivered folder is already complete. The steps below show how to replay it
+cleanly, with one commit per step. If you follow the folder as is, go directly to
+reading the files and to the exercise.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B6 | tout le dossier | `npm ci && npm run test:unit` | `chore(b7): initialize chapter from b6` |
-| 2 | Poser le contexte et le nettoyage | `vitest.config.integration.ts`, `test/integration/support/contexte.ts`, `package.json` | `npm run test:integration` | `test(b7): add integration context and cleanup` |
-| 3 | Ajouter les fabriques et les aides HTTP | `support/fabriques.ts`, `support/http.ts` | `npm run typecheck` | `test(b7): add data factories and http helpers` |
-| 4 | Couvrir inscription et connexion | `inscription.integration-spec.ts`, `connexion.integration-spec.ts` | `npm run test:integration` | `test(b7): cover registration and login journeys` |
-| 5 | Couvrir la limite et les erreurs | `limite-essais.integration-spec.ts`, `erreurs-rfc9457.integration-spec.ts` | `npm run test:integration` | `test(b7): cover attempt limit and rfc 9457 errors` |
-| 6 | Couvrir le catalogue et le schéma | `catalogue-et-schema.integration-spec.ts` | `npm run test:integration` | `test(b7): cover catalogue and schema constraints` |
-| 7 | Écrire la documentation | `docs/08-*`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b7): add integration testing chapter guide` |
-| 8 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b7 chapter and versions` |
+| 1 | Start from B6 | the whole folder | `npm ci && npm run test:unit` | `chore(b7): initialize chapter from b6` |
+| 2 | Set up the context and cleanup | `vitest.config.integration.ts`, `test/integration/support/contexte.ts`, `package.json` | `npm run test:integration` | `test(b7): add integration context and cleanup` |
+| 3 | Add the factories and HTTP helpers | `support/fabriques.ts`, `support/http.ts` | `npm run typecheck` | `test(b7): add data factories and http helpers` |
+| 4 | Cover registration and login | `inscription.integration-spec.ts`, `connexion.integration-spec.ts` | `npm run test:integration` | `test(b7): cover registration and login journeys` |
+| 5 | Cover the limit and the errors | `limite-essais.integration-spec.ts`, `erreurs-rfc9457.integration-spec.ts` | `npm run test:integration` | `test(b7): cover attempt limit and rfc 9457 errors` |
+| 6 | Cover the catalogue and the schema | `catalogue-et-schema.integration-spec.ts` | `npm run test:integration` | `test(b7): cover catalogue and schema constraints` |
+| 7 | Write the documentation | `docs/08-*`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b7): add integration testing chapter guide` |
+| 8 | Link the chapter to the curriculum | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b7 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B6
+#### Step 1 — Start from B6
 
-**But.** Obtenir un projet identique à la fin de B6, avec ses 126 tests
-unitaires, ses 28 tests e2e et sa couverture.
+**Goal.** Get a project identical to the end of B6, with its 126 unit tests,
+its 28 e2e tests and its coverage.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 npm run test:unit
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. Le `package.json` change seulement
-de nom et de description. Le code de production reste celui de B6.
+**What changes.** No new dependency. The `package.json` only changes its name
+and description. The production code remains that of B6.
 
-**Vérification.** Les 20 fichiers et 126 tests unitaires de B6 passent.
+**Verification.** The 20 files and 126 B6 unit tests pass.
 
 **Commit.**
 
@@ -190,28 +188,28 @@ git add B7-tests-integration
 git commit -m "chore(b7): initialize chapter from b6"
 ```
 
-#### Étape 2 — Poser le contexte et le nettoyage
+#### Step 2 — Set up the context and cleanup
 
-**But.** Démarrer PostgreSQL et l'application Nest une fois par fichier, puis
-vider les tables avant chaque test.
+**Goal.** Start PostgreSQL and the Nest application once per file, then empty
+the tables before each test.
 
-**Ce qui change.**
+**What changes.**
 
-- `vitest.config.integration.ts` : inclut `test/integration/**/*.integration-spec.ts`,
-  exécute un fichier à la fois et laisse 120 secondes aux hooks ;
-- `test/integration/support/contexte.ts` : `demarrerIntegration()` et
-  `nettoyerBase()` ;
-- `package.json` : ajoute `test:integration` et branche `npm test` sur les trois
+- `vitest.config.integration.ts`: includes `test/integration/**/*.integration-spec.ts`,
+  runs one file at a time and leaves 120 seconds to the hooks;
+- `test/integration/support/contexte.ts`: `demarrerIntegration()` and
+  `nettoyerBase()`;
+- `package.json`: adds `test:integration` and wires `npm test` to the three
   suites.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
 ```
 
-À ce stade, la suite ne contient encore aucun test : Vitest le signale sans
-échouer. Le vrai contrôle arrive à l'étape 4.
+At this stage, the suite still contains no test: Vitest reports it without
+failing. The real check comes at step 4.
 
 **Commit.**
 
@@ -220,18 +218,18 @@ git add B7-tests-integration
 git commit -m "test(b7): add integration context and cleanup"
 ```
 
-#### Étape 3 — Ajouter les fabriques et les aides HTTP
+#### Step 3 — Add the factories and the HTTP helpers
 
-**But.** Créer des données réelles sans repasser par HTTP, et lire un cookie de
-session sans dupliquer le code dans cinq fichiers.
+**Goal.** Create real data without going back through HTTP, and read a session
+cookie without duplicating the code in five files.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/integration/support/fabriques.ts` : `creerUtilisateur`,
-  `creerMateriel`, `creerEmprunt` ;
-- `test/integration/support/http.ts` : `valeurCookie` et `enteteSetCookie`.
+- `test/integration/support/fabriques.ts`: `creerUtilisateur`,
+  `creerMateriel`, `creerEmprunt`;
+- `test/integration/support/http.ts`: `valeurCookie` and `enteteSetCookie`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
@@ -244,21 +242,21 @@ git add B7-tests-integration
 git commit -m "test(b7): add data factories and http helpers"
 ```
 
-#### Étape 4 — Couvrir inscription et connexion
+#### Step 4 — Cover registration and login
 
-**But.** Prouver les deux parcours qui manipulent le plus de code : l'inscription
-et la connexion.
+**Goal.** Prove the two journeys that manipulate the most code: registration
+and login.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/integration/inscription.integration-spec.ts` : création, normalisation,
-  hash Argon2id, email déjà utilisé, corps invalide, doublon direct, lecture
-  publique ;
-- `test/integration/connexion.integration-spec.ts` : cookie, session en base,
-  `/sessions/moi`, déconnexion, message générique, compte suspendu, session
-  expirée, remise à zéro des échecs.
+- `test/integration/inscription.integration-spec.ts`: creation, normalization,
+  Argon2id hash, email already used, invalid body, direct duplicate, public
+  read;
+- `test/integration/connexion.integration-spec.ts`: cookie, session in the
+  database, `/sessions/moi`, logout, generic message, suspended account, expired
+  session, reset of failures.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -271,18 +269,18 @@ git add B7-tests-integration
 git commit -m "test(b7): cover registration and login journeys"
 ```
 
-#### Étape 5 — Couvrir la limite et les erreurs
+#### Step 5 — Cover the limit and the errors
 
-**But.** Prouver la limitation à cinq essais et la forme unique des erreurs.
+**Goal.** Prove the limit of five attempts and the single shape of the errors.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/integration/limite-essais.integration-spec.ts` : cinq échecs, sixième
-  `429`, `retry_after_secondes`, fenêtre de quinze minutes ;
-- `test/integration/erreurs-rfc9457.integration-spec.ts` : `400`, `401`, `404`,
-  `409` et route inconnue, avec `application/problem+json`.
+- `test/integration/limite-essais.integration-spec.ts`: five failures, sixth
+  `429`, `retry_after_secondes`, fifteen-minute window;
+- `test/integration/erreurs-rfc9457.integration-spec.ts`: `400`, `401`, `404`,
+  `409` and unknown route, with `application/problem+json`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -295,15 +293,15 @@ git add B7-tests-integration
 git commit -m "test(b7): cover attempt limit and rfc 9457 errors"
 ```
 
-#### Étape 6 — Couvrir le catalogue et le schéma
+#### Step 6 — Cover the catalogue and the schema
 
-**But.** Prouver les migrations, la pagination SQL, les matériels masqués, la
-contrainte de chevauchement et le `ON DELETE CASCADE`.
+**Goal.** Prove the migrations, the SQL pagination, the hidden equipment, the
+overlap constraint and the `ON DELETE CASCADE`.
 
-**Ce qui change.** Ajout de
+**What changes.** Addition of
 `test/integration/catalogue-et-schema.integration-spec.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -316,15 +314,15 @@ git add B7-tests-integration
 git commit -m "test(b7): cover catalogue and schema constraints"
 ```
 
-#### Étape 7 — Écrire la documentation
+#### Step 7 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais écrit de
-test d'intégration.
+**Goal.** Make the chapter usable by someone who has never written an
+integration test.
 
-**Ce qui change.** Création de `docs/08-integration-tests.md` ; mise à jour de
-`README.md` et `GUIDE.md`.
+**What changes.** Creation of `docs/08-integration-tests.md`; update of
+`README.md` and `GUIDE.md`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -340,12 +338,12 @@ git add B7-tests-integration
 git commit -m "docs(b7): add integration testing chapter guide"
 ```
 
-#### Étape 8 — Relier le chapitre au parcours
+#### Step 8 — Link the chapter to the curriculum
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B7 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B7.
+**What changes.** The root `README.md` marks B7 as available;
+`docs/VERSIONS.md` records the B7 verification.
 
 **Commit.**
 
@@ -354,9 +352,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b7 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'un test d'intégration
+### 4.1 The path of an integration test
 
 ```mermaid
 sequenceDiagram
@@ -364,286 +362,279 @@ sequenceDiagram
     participant V as Vitest
     participant S as Support
     participant P as PostgreSQL
-    participant A as Application Nest
-    participant C as Client Supertest
+    participant A as Nest application
+    participant C as Supertest client
 
     V->>S: beforeAll()
-    S->>P: démarrer + runMigrations()
-    S->>A: compiler AppModule + init()
+    S->>P: start + runMigrations()
+    S->>A: compile AppModule + init()
     V->>S: beforeEach()
     S->>P: TRUNCATE ... RESTART IDENTITY
-    V->>C: lancer le test
-    C->>A: requête HTTP réelle
-    A->>P: requêtes SQL réelles
-    A-->>C: réponse HTTP
+    V->>C: run the test
+    C->>A: real HTTP request
+    A->>P: real SQL queries
+    A-->>C: HTTP response
     V->>S: afterAll()
     S->>A: close()
-    S->>P: stop() + supprimer le dossier
+    S->>P: stop() + delete the folder
 ```
 
-Un test d'intégration ne remplace pas le framework : il le fait tourner. Le
-client Supertest envoie une vraie requête au serveur Nest, les pipes et les
-gardes réels s'exécutent, et les adaptateurs TypeORM parlent au PostgreSQL
-réel.
+An integration test does not replace the framework: it runs it. The Supertest
+client sends a real request to the Nest server, the real pipes and guards run,
+and the TypeORM adapters talk to the real PostgreSQL.
 
 ### `test/support/base-de-test.ts`
 
-**Rôle.** Démarrer PostgreSQL, créer la base de test et appliquer les
-migrations.
+**Role.** Start PostgreSQL, create the test database and apply the migrations.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `rm(DOSSIER, ...)` laisse une base propre à chaque exécution.
-2. `new EmbeddedPostgres(...)` fixe le dossier, l'utilisateur, le mot de passe
-   de développement et le port `55432`.
-3. `initialise()`, `start()` et `createDatabase()` préparent un serveur réel.
-4. `runMigrations()` applique les quatre migrations versionnées.
-5. `process.env.DATABASE_URL` est posé avant que Nest ne compile `AppModule`.
+1. `rm(DOSSIER, ...)` leaves a clean database on each run.
+2. `new EmbeddedPostgres(...)` sets the folder, the user, the development
+   password and port `55432`.
+3. `initialise()`, `start()` and `createDatabase()` prepare a real server.
+4. `runMigrations()` applies the four versioned migrations.
+5. `process.env.DATABASE_URL` is set before Nest compiles `AppModule`.
 
-**À retenir.** Le schéma vient des migrations, pas de `synchronize`. Un test
-d'intégration vérifie donc le même schéma qu'un déploiement.
+**Keep in mind.** The schema comes from the migrations, not from `synchronize`.
+An integration test therefore verifies the same schema as a deployment.
 
-**Piège.** Si tu oublies `runMigrations()`, les tables n'existent pas et le
-premier test échoue sur `relation "utilisateur" does not exist`.
+**Pitfall.** If you forget `runMigrations()`, the tables do not exist and the
+first test fails on `relation "utilisateur" does not exist`.
 
 ### `test/integration/support/contexte.ts`
 
-**Rôle.** Ouvrir l'application Nest et fournir le nettoyage par test.
+**Role.** Open the Nest application and provide the per-test cleanup.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `demarrerIntegration()` réutilise `demarrerBaseDeTest()`.
-2. `Test.createTestingModule({ imports: [AppModule] })` charge le vrai module
-   racine, donc les vrais services et les vrais adaptateurs.
-3. `configurerApplication(app)` branche les mêmes pipes, intercepteurs et filtre
-   que `main.ts`.
-4. `fermer()` ferme d'abord Nest, puis la base, pour ne pas laisser de connexion
-   ouverte.
-5. `nettoyerBase()` exécute un `TRUNCATE` sur les cinq tables métier.
-6. `RESTART IDENTITY` remet les identifiants à 1 ; `CASCADE` gère les clés
-   étrangères.
+1. `demarrerIntegration()` reuses `demarrerBaseDeTest()`.
+2. `Test.createTestingModule({ imports: [AppModule] })` loads the real root
+   module, so the real services and the real adapters.
+3. `configurerApplication(app)` wires the same pipes, interceptors and filter
+   as `main.ts`.
+4. `fermer()` closes Nest first, then the database, so as not to leave an open
+   connection.
+5. `nettoyerBase()` runs a `TRUNCATE` on the five business tables.
+6. `RESTART IDENTITY` resets the identifiers to 1; `CASCADE` handles the foreign
+   keys.
 
-**À retenir.** Un test d'intégration doit utiliser la même configuration que
-l'application. Une copie de la configuration dans le test finit toujours par
-diverger.
+**Keep in mind.** An integration test must use the same configuration as the
+application. A copy of the configuration in the test always ends up diverging.
 
-**Piège.** `TRUNCATE` sans `CASCADE` échoue dès qu'une table référence une autre
-table non listée. On liste toutes les tables métier et on garde `CASCADE` comme
-filet de sécurité.
+**Pitfall.** `TRUNCATE` without `CASCADE` fails as soon as a table references
+another table that is not listed. We list all the business tables and keep
+`CASCADE` as a safety net.
 
 ### `test/integration/support/fabriques.ts`
 
-**Rôle.** Créer des utilisateurs, des matériels et des emprunts avec de vraies
-valeurs.
+**Role.** Create users, equipment and loans with real values.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `creerUtilisateur` normalise l'email comme le fait l'inscription.
-2. Le mot de passe est haché par `hacherMotDePasse`, donc les comptes créés par
-   une fabrique peuvent réellement se connecter.
-3. `creerMateriel` convertit l'identifiant en chaîne pour le `bigint`.
-4. `creerEmprunt` donne des dates par défaut lisibles et laisse le test décider
-   du statut.
-5. Aucune fabrique ne suppose qu'une autre ligne existe, sauf quand le test
-   passe explicitement `proprietaireId`.
+1. `creerUtilisateur` normalizes the email the way registration does.
+2. The password is hashed by `hacherMotDePasse`, so the accounts created by a
+   factory can really log in.
+3. `creerMateriel` converts the identifier to a string for the `bigint`.
+4. `creerEmprunt` gives readable default dates and lets the test decide the
+   status.
+5. No factory assumes that another row exists, except when the test explicitly
+   passes `proprietaireId`.
 
-**À retenir.** Une fabrique sert à préparer le décor ; la route HTTP sert à
-prouver le parcours. Si l'inscription passe par une fabrique, l'inscription
-n'est plus testée.
+**Keep in mind.** A factory is for preparing the setting; the HTTP route is for
+proving the journey. If registration goes through a factory, registration is no
+longer tested.
 
-**Piège.** Une fabrique qui utilise un faux hash rend les tests de connexion
-impossibles. Utilise le vrai hacheur, même si c'est un peu plus lent.
+**Pitfall.** A factory that uses a fake hash makes the login tests impossible.
+Use the real hasher, even if it is a little slower.
 
 ### `test/integration/support/http.ts`
 
-**Rôle.** Extraire le cookie de session d'une réponse Supertest.
+**Role.** Extract the session cookie from a Supertest response.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `set-cookie` peut être une chaîne ou un tableau : on prend le premier
-   élément.
-2. On garde seulement la paire `session=...`, ce qu'un navigateur renverrait.
-3. Une réponse sans cookie lève une erreur claire au lieu de renvoyer
+1. `set-cookie` can be a string or an array: we take the first
+   element.
+2. We keep only the `session=...` pair, which a browser would send back.
+3. A response without a cookie raises a clear error instead of returning
    `undefined`.
 
-**À retenir.** Un client HTTP de test doit renvoyer le cookie comme un vrai
-client, pas comme une chaîne d'en-tête complète.
+**Keep in mind.** A test HTTP client must send the cookie back like a real
+client, not like a complete header string.
 
-**Piège.** Renvoyer tout l'en-tête `Set-Cookie` avec ses attributs ne ressemble
-pas à ce qu'un navigateur envoie dans `Cookie`.
+**Pitfall.** Sending back the whole `Set-Cookie` header with its attributes does
+not look like what a browser sends in `Cookie`.
 
 ### `test/integration/inscription.integration-spec.ts`
 
-**Rôle.** Prouver l'inscription contre PostgreSQL.
+**Role.** Prove registration against PostgreSQL.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `beforeAll` démarre le contexte, `beforeEach` vide la base.
-2. Le premier test envoie des espaces et des majuscules : la réponse et la base
-   montrent la normalisation.
-3. La ligne en base contient un hash `$argon2id$` vérifiable, jamais le mot de
-   passe.
-4. Un email déjà pris, écrit avec une autre casse, donne `409`.
-5. Le corps invalide donne `400` avec `application/problem+json` et la liste
-   `erreurs`.
-6. Un `INSERT` direct avec une autre casse prouve l'index fonctionnel
+1. `beforeAll` starts the context, `beforeEach` empties the database.
+2. The first test sends spaces and uppercase letters: the response and the
+   database show the normalization.
+3. The row in the database contains a verifiable `$argon2id$` hash, never the
+   password.
+4. An email already taken, written with a different case, returns `409`.
+5. The invalid body returns `400` with `application/problem+json` and the
+   `erreurs` list.
+6. A direct `INSERT` with a different case proves the functional index
    `utilisateur_email_normalise_cle`.
-7. La lecture publique ne laisse sortir ni `motDePasseHash` ni `$argon2id$`.
+7. The public read lets neither `motDePasseHash` nor `$argon2id$` out.
 
-**À retenir.** Un test d'intégration vérifie à la fois la réponse HTTP et l'état
-réel de la base. L'un sans l'autre ne prouve pas le parcours.
+**Keep in mind.** An integration test verifies both the HTTP response and the
+real state of the database. One without the other does not prove the journey.
 
-**Piège.** Comparer seulement `reponse.status` laisse passer une réponse qui ne
-respecte pas le contrat. On vérifie aussi le corps et la ligne SQL.
+**Pitfall.** Comparing only `reponse.status` lets a response that does not
+respect the contract through. We also verify the body and the SQL row.
 
 ### `test/integration/connexion.integration-spec.ts`
 
-**Rôle.** Prouver le parcours complet et le stockage de la session.
+**Role.** Prove the complete journey and the storage of the session.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. Le parcours crée le compte par HTTP, puis se connecte par HTTP.
-2. Le cookie contient `HttpOnly`, `SameSite=Lax` et `Path=/`.
-3. Le jeton n'apparaît jamais dans le corps.
-4. La base contient une seule ligne de session, et `jeton_hash` vaut exactement
-   le SHA-256 du jeton.
-5. L'expiration est supérieure à sept heures et inférieure à huit heures et une
-   minute : on vérifie la décision de B5 sans dépendre de la milliseconde.
-6. La déconnexion supprime la ligne ; l'ancien cookie est refusé.
-7. Un email inconnu et un mauvais mot de passe donnent le même corps.
-8. Les échecs sont stockés par empreinte, jamais avec l'email en clair.
-9. Une session expirée est supprimée au passage.
-10. Une connexion réussie efface les échecs précédents.
+1. The journey creates the account over HTTP, then logs in over HTTP.
+2. The cookie contains `HttpOnly`, `SameSite=Lax` and `Path=/`.
+3. The token never appears in the body.
+4. The database contains a single session row, and `jeton_hash` equals exactly
+   the SHA-256 of the token.
+5. The expiration is greater than seven hours and less than eight hours and one
+   minute: we verify the B5 decision without depending on the millisecond.
+6. The logout deletes the row; the old cookie is rejected.
+7. An unknown email and a wrong password return the same body.
+8. Failures are stored by fingerprint, never with the plaintext email.
+9. An expired session is deleted along the way.
+10. A successful login clears the previous failures.
 
-**À retenir.** On vérifie l'état après chaque étape : session créée, session
-supprimée, échecs comptés, échecs effacés.
+**Keep in mind.** We verify the state after each step: session created, session
+deleted, failures counted, failures cleared.
 
-**Piège.** Chercher le jeton en clair dans la base échoue toujours : seule
-l'empreinte SHA-256 est stockée.
+**Pitfall.** Looking for the plaintext token in the database always fails: only
+the SHA-256 fingerprint is stored.
 
 ### `test/integration/limite-essais.integration-spec.ts`
 
-**Rôle.** Prouver la fenêtre de limitation avec la vraie table
-`tentative_connexion`.
+**Role.** Prove the limiting window with the real `tentative_connexion` table.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. Cinq mauvais mots de passe donnent cinq `401`.
-2. Le sixième essai donne `429`, `Trop de tentatives` et
+1. Five wrong passwords return five `401`.
+2. The sixth attempt returns `429`, `Trop de tentatives` and
    `retry_after_secondes: 900`.
-3. Même le bon mot de passe attend la fin de la fenêtre.
-4. Le sixième essai est refusé **avant** d'être enregistré : il reste cinq
-   lignes.
-5. Un ancien échec, inséré avec `now() - interval '20 minutes'`, ne compte pas.
-6. La clé de comptage est l'empreinte SHA-256 de l'email normalisé.
+3. Even the correct password waits for the end of the window.
+4. The sixth attempt is rejected **before** being recorded: five rows remain.
+5. An old failure, inserted with `now() - interval '20 minutes'`, does not
+   count.
+6. The counting key is the SHA-256 fingerprint of the normalized email.
 
-**À retenir.** Un seuil se teste à la frontière exacte : cinq échecs passent,
-le sixième bloque.
+**Keep in mind.** A threshold is tested at the exact boundary: five failures
+pass, the sixth blocks.
 
-**Piège.** Compter tous les échecs depuis toujours bloquerait un compte pour une
-faute ancienne. La fenêtre fait partie de la règle.
+**Pitfall.** Counting all failures since forever would block an account for an
+old mistake. The window is part of the rule.
 
 ### `test/integration/erreurs-rfc9457.integration-spec.ts`
 
-**Rôle.** Prouver que toutes les erreurs sortent avec la même forme.
+**Role.** Prove that all errors come out with the same shape.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `attendreProbleme()` vérifie le statut, le type de contenu et les cinq champs
-   de la RFC 9457.
-2. Une pagination invalide donne `400` et un tableau `erreurs`.
-3. Une route protégée sans cookie donne `401` avec un message neutre.
-4. Un matériel absent donne `404` avec `instance`.
-5. Une route inconnue donne aussi `404`, sans fuite de pile d'appel.
-6. Un email déjà utilisé donne `409` avec un `type` dédié.
+1. `attendreProbleme()` verifies the status, the content type and the five
+   fields of RFC 9457.
+2. An invalid pagination returns `400` and an `erreurs` array.
+3. A protected route without a cookie returns `401` with a neutral message.
+4. Missing equipment returns `404` with `instance`.
+5. An unknown route also returns `404`, without leaking a stack trace.
+6. An email already used returns `409` with a dedicated `type`.
 
-**À retenir.** Le filtre d'erreurs est un contrat public : on le vérifie en HTTP,
-pas seulement en unitaire.
+**Keep in mind.** The error filter is a public contract: we verify it over
+HTTP, not only as a unit test.
 
-**Piège.** Comparer toute la réponse casse au premier champ ajouté. On vérifie
-les champs qui portent le contrat.
+**Pitfall.** Comparing the whole response breaks at the first added field. We
+verify the fields that carry the contract.
 
 ### `test/integration/catalogue-et-schema.integration-spec.ts`
 
-**Rôle.** Prouver les migrations, les requêtes SQL et les contraintes.
+**Role.** Prove the migrations, the SQL queries and the constraints.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `showMigrations()` vaut `false` : toutes les migrations sont appliquées.
-2. La table `migrations` contient quatre lignes ; l'extension `btree_gist`
-   existe.
-3. Trois matériels visibles et un masqué donnent une pagination `total: 3`.
-4. `page=2&taille=2` donne un élément et `nombre_pages: 2`.
-5. Un matériel masqué donne `404`.
-6. Deux emprunts actifs qui se chevauchent sont refusés par
-   `pas_de_chevauchement`.
-7. Un emprunt annulé ne bloque pas un nouvel emprunt actif.
-8. Supprimer un utilisateur supprime ses sessions par `ON DELETE CASCADE`.
+1. `showMigrations()` returns `false`: all the migrations are applied.
+2. The `migrations` table contains four rows; the `btree_gist` extension
+   exists.
+3. Three visible equipment items and one hidden give a pagination `total: 3`.
+4. `page=2&taille=2` returns one element and `nombre_pages: 2`.
+5. Hidden equipment returns `404`.
+6. Two active overlapping loans are rejected by `pas_de_chevauchement`.
+7. A cancelled loan does not block a new active loan.
+8. Deleting a user deletes its sessions through `ON DELETE CASCADE`.
 
-**À retenir.** Certaines règles ne vivent que dans PostgreSQL. Un test
-d'intégration est le seul endroit où on peut les prouver.
+**Keep in mind.** Some rules live only in PostgreSQL. An integration test is the
+only place where we can prove them.
 
-**Piège.** Tester la contrainte avec deux emprunts qui ne se chevauchent pas ne
-prouve rien. Il faut choisir des dates qui se recouvrent réellement.
+**Pitfall.** Testing the constraint with two loans that do not overlap proves
+nothing. You must choose dates that really overlap.
 
 ### `vitest.config.integration.ts`
 
-**Rôle.** Configurer la suite d'intégration.
+**Role.** Configure the integration suite.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `include` ne garde que `test/integration/**/*.integration-spec.ts`.
-2. `fileParallelism: false` empêche deux fichiers de se disputer le port
+1. `include` keeps only `test/integration/**/*.integration-spec.ts`.
+2. `fileParallelism: false` prevents two files from fighting over port
    `55432`.
-3. `testTimeout` et `hookTimeout` valent 120 000 ms, parce que PostgreSQL met
-   plusieurs secondes à démarrer.
+3. `testTimeout` and `hookTimeout` are set to 120,000 ms, because PostgreSQL
+   takes several seconds to start.
 
-**À retenir.** Une suite d'intégration a besoin de plus de temps qu'une suite
-unitaire, mais elle ne doit pas masquer une vraie panne en attendant
-indéfiniment.
+**Keep in mind.** An integration suite needs more time than a unit suite, but it
+must not hide a real failure by waiting indefinitely.
 
-**Piège.** Laisser deux fichiers tourner en parallèle sur le même dossier
-`.pgdata-test` produit des erreurs de port ou de dossier déjà supprimé.
+**Pitfall.** Letting two files run in parallel on the same `.pgdata-test` folder
+produces port or already-deleted-folder errors.
 
 ### `docs/08-integration-tests.md`
 
-**Rôle.** Approfondir les notions : périmètres, migrations, isolation,
-fabriques, `TRUNCATE`, erreurs.
+**Role.** Go deeper into the concepts: scopes, migrations, isolation,
+factories, `TRUNCATE`, errors.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. Le tableau des trois types de tests sépare clairement unitaire,
-   intégration et e2e.
-2. La section 4 compare la transaction par test et le `TRUNCATE`.
-3. La section 5 donne les règles des fabriques.
-4. La section 8 liste les erreurs réellement rencontrées.
-5. Les sources sont toutes officielles ou libres.
+1. The table of the three types of tests clearly separates unit,
+   integration and e2e.
+2. Section 4 compares the per-test transaction and the `TRUNCATE`.
+3. Section 5 gives the rules of the factories.
+4. Section 8 lists the errors actually encountered.
+5. The sources are all official or free.
 
-**À retenir.** Le choix du `TRUNCATE` vient d'une contrainte technique : le pool
-de connexions de l'application n'est pas celui du test, donc une transaction
-ouverte par le test ne verrait pas les requêtes de l'application.
+**Keep in mind.** The choice of `TRUNCATE` comes from a technical constraint:
+the connection pool of the application is not that of the test, so a transaction
+opened by the test would not see the queries of the application.
 
-**Piège.** Croire qu'un `ROLLBACK` de test isole toujours : cela dépend de qui
-possède la connexion.
+**Pitfall.** Believing that a test `ROLLBACK` always isolates: it depends on who
+owns the connection.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `EADDRINUSE` sur `55432` | une autre suite e2e tourne encore | arrêter l'autre exécution, puis relancer |
-| `relation "utilisateur" does not exist` | migrations non appliquées | appeler `runMigrations()` dans le support |
-| Un test passe seul mais échoue en suite | donnée non nettoyée | vérifier `beforeEach` et la liste des tables |
-| Les identifiants changent d'un test à l'autre | `RESTART IDENTITY` absent | l'ajouter au `TRUNCATE` |
-| `TRUNCATE` échoue sur une clé étrangère | table oubliée ou `CASCADE` absent | lister toutes les tables métier, garder `CASCADE` |
-| Le cookie n'est pas trouvé | `set-cookie` est un tableau | lire le premier élément, puis garder `session=...` |
-| Le jeton en clair n'est pas en base | c'est volontaire | vérifier l'empreinte SHA-256, pas le jeton |
-| Un `429` arrive trop tôt | la base n'a pas été vidée | vérifier `beforeEach` et la table `tentative_connexion` |
-| Un `409` arrive au lieu d'un `400` | le corps est valide mais l'email existe | vérifier que le test a bien vidé la base |
-| `showMigrations()` renvoie `true` | une migration manque | lire la sortie de `runMigrations()` |
-| Le test reste bloqué | PostgreSQL n'a pas démarré | regarder les logs, supprimer `.pgdata-test`, relancer |
-| Le test échoue sur une date | dépendance à l'heure courante | comparer une fenêtre, pas une valeur exacte |
+| `EADDRINUSE` on `55432` | another e2e suite is still running | stop the other run, then relaunch |
+| `relation "utilisateur" does not exist` | migrations not applied | call `runMigrations()` in the support |
+| A test passes alone but fails in a suite | data not cleaned | check `beforeEach` and the list of tables |
+| The identifiers change from one test to another | `RESTART IDENTITY` missing | add it to the `TRUNCATE` |
+| `TRUNCATE` fails on a foreign key | forgotten table or missing `CASCADE` | list all the business tables, keep `CASCADE` |
+| The cookie is not found | `set-cookie` is an array | read the first element, then keep `session=...` |
+| The plaintext token is not in the database | this is intentional | verify the SHA-256 fingerprint, not the token |
+| A `429` arrives too early | the database was not emptied | check `beforeEach` and the `tentative_connexion` table |
+| A `409` arrives instead of a `400` | the body is valid but the email exists | check that the test really emptied the database |
+| `showMigrations()` returns `true` | a migration is missing | read the output of `runMigrations()` |
+| The test stays blocked | PostgreSQL did not start | look at the logs, delete `.pgdata-test`, relaunch |
+| The test fails on a date | dependency on the current time | compare a window, not an exact value |
 
-### Vider la base au bon endroit
+### Empty the database in the right place
 
 ```ts
 beforeEach(async () => {
@@ -651,20 +642,20 @@ beforeEach(async () => {
 });
 ```
 
-Si tu mets le nettoyage dans `beforeAll`, les données du premier test restent
-pour le deuxième. Si tu le mets dans `afterEach`, le premier test de la suite
-peut hériter d'un état laissé par une exécution précédente. `beforeEach` est le
-choix le plus simple et le plus robuste.
+If you put the cleanup in `beforeAll`, the data of the first test remains for
+the second. If you put it in `afterEach`, the first test of the suite can inherit
+a state left by a previous run. `beforeEach` is the simplest and most robust
+choice.
 
-### Un `TRUNCATE` incomplet
+### An incomplete `TRUNCATE`
 
 ```sql
 TRUNCATE TABLE utilisateur RESTART IDENTITY;
 ```
 
-Cette commande échoue si `materiel` ou `emprunt` référence `utilisateur`.
-`CASCADE` inclut les tables dépendantes, mais on préfère lister toutes les
-tables métier pour rendre le nettoyage explicite :
+This command fails if `materiel` or `emprunt` references `utilisateur`.
+`CASCADE` includes the dependent tables, but we prefer to list all the business
+tables to make the cleanup explicit:
 
 ```sql
 TRUNCATE TABLE
@@ -676,7 +667,7 @@ TRUNCATE TABLE
 RESTART IDENTITY CASCADE;
 ```
 
-### Un test qui dépend de l'ordre
+### A test that depends on order
 
 ```ts
 it('crée un compte', async () => {
@@ -684,56 +675,56 @@ it('crée un compte', async () => {
 });
 
 it('refuse le même email', async () => {
-  // Suppose que le test précédent a créé le compte : fragile.
+  // Assumes the previous test created the account: fragile.
 });
 ```
 
-Avec `beforeEach`, le second test ne voit pas le compte du premier. Il doit le
-créer lui-même. C'est plus long à écrire, mais le test peut être lancé seul et
-dans n'importe quel ordre.
+With `beforeEach`, the second test does not see the first test's account. It
+must create it itself. This is longer to write, but the test can be run alone
+and in any order.
 
-### Un cookie comparé au mauvais endroit
+### A cookie compared in the wrong place
 
 ```ts
-// Fragile : l'en-tête complet contient les attributs.
+// Fragile: the full header contains the attributes.
 expect(reponse.headers['set-cookie']).toBe('session=...');
 
-// Robuste : on garde la paire envoyée par un navigateur.
+// Robust: we keep the pair sent by a browser.
 const cookie = valeurCookie(reponse);
 expect(cookie.startsWith('session=')).toBe(true);
 ```
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute un test d'intégration qui prouve que **deux sessions du même compte sont
-indépendantes** :
+Add an integration test that proves that **two sessions of the same account are
+independent**:
 
-1. crée un compte par la fabrique ;
-2. ouvre deux sessions avec `POST /sessions` ;
-3. déconnecte la première avec `DELETE /sessions` ;
-4. vérifie que la seconde fonctionne encore sur `GET /sessions/moi` ;
-5. vérifie qu'il reste exactement une ligne dans `session_utilisateur`.
+1. create an account through the factory;
+2. open two sessions with `POST /sessions`;
+3. log the first one out with `DELETE /sessions`;
+4. check that the second one still works on `GET /sessions/moi`;
+5. check that exactly one row remains in `session_utilisateur`.
 
 ```text
 test/integration/connexion.integration-spec.ts
 ```
 
-### Contraintes
+### Constraints
 
-- [ ] aucune modification du code de production ;
-- [ ] deux connexions réellement distinctes, donc deux cookies différents ;
-- [ ] la première déconnexion ne touche pas la seconde ;
-- [ ] la base contient une seule session à la fin ;
-- [ ] `npm run test:integration` passe.
+- [ ] no change to the production code;
+- [ ] two really distinct logins, hence two different cookies;
+- [ ] the first logout does not touch the second;
+- [ ] the database contains a single session at the end;
+- [ ] `npm run test:integration` passes.
 
-### Indice
+### Hint
 
-Deux appels à `POST /sessions` créent deux lignes et deux jetons différents.
-`DELETE /sessions` ne supprime que l'empreinte du jeton envoyé dans le cookie.
+Two calls to `POST /sessions` create two rows and two different tokens.
+`DELETE /sessions` deletes only the fingerprint of the token sent in the cookie.
 
-### Correction
+### Solution
 
 ```ts
 // test/integration/connexion.integration-spec.ts
@@ -781,55 +772,54 @@ it('garde la seconde session quand la première se déconnecte', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run test:integration
 ```
 
-Résultat attendu : les 23 tests existants passent, plus le nouveau test, soit
-24 tests. La seconde session reste valide et la base ne contient qu'une ligne.
+Expected result: the 23 existing tests pass, plus the new test, for 24 tests.
+The second session remains valid and the database contains only one row.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une session n'est pas attachée au compte : c'est une ligne indépendante avec son
-propre jeton. Fermer une session ne ferme pas les autres. Cette règle est
-impossible à prouver avec un faux dépôt qui ne stocke qu'un seul jeton en
-mémoire par utilisateur.
+A session is not attached to the account: it is an independent row with its own
+token. Closing one session does not close the others. This rule is impossible to
+prove with a fake repository that stores only a single token in memory per user.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Testing** — <https://docs.nestjs.com/fundamentals/testing> — le
-  module de test, `createNestApplication()`, Supertest et la différence avec les
-  tests unitaires.
+- **NestJS — Testing** — <https://docs.nestjs.com/fundamentals/testing> — the
+  test module, `createNestApplication()`, Supertest and the difference with the
+  unit tests.
 - **TypeORM — Migrations, Setup** — <https://typeorm.io/docs/migrations/setup/>
-  — `synchronize: false`, le dossier de migrations et `migrationsRun`.
+  — `synchronize: false`, the migrations folder and `migrationsRun`.
 - **PostgreSQL 18 — TRUNCATE** —
   <https://www.postgresql.org/docs/18/sql-truncate.html> — `RESTART IDENTITY`,
-  `CASCADE` et le verrou pris par le nettoyage.
+  `CASCADE` and the lock taken by the cleanup.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run test:unit` passe sans base de données.
-- [ ] `npm run test:cov` passe et respecte les seuils `95 / 90 / 95 / 95`.
-- [ ] `npm run test:integration` passe avec un PostgreSQL réel.
-- [ ] `npm test` passe (unitaires, intégration et e2e).
-- [ ] `npm run lint` passe.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque fichier de test repart d'une base vide.
-- [ ] Les migrations sont appliquées par `runMigrations()`.
-- [ ] Les parcours inscription, connexion, limitation et déconnexion sont
-      couverts.
-- [ ] Les erreurs `400`, `401`, `404`, `409` et `429` sont vérifiées au format
-      RFC 9457.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5 sont conservées sans changement.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run test:unit` passes without a database.
+- [ ] `npm run test:cov` passes and respects the `95 / 90 / 95 / 95` thresholds.
+- [ ] `npm run test:integration` passes with a real PostgreSQL.
+- [ ] `npm test` passes (unit, integration and e2e).
+- [ ] `npm run lint` passes.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each test file starts from an empty database.
+- [ ] The migrations are applied by `runMigrations()`.
+- [ ] The registration, login, limiting and logout journeys are
+      covered.
+- [ ] The `400`, `401`, `404`, `409` and `429` errors are verified in RFC 9457
+      format.
+- [ ] Each step has its commit in English if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The validated B5 decisions are kept unchanged.

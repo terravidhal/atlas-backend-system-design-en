@@ -1,18 +1,17 @@
-# Index des décisions — chapitre B2
+# Index of decisions — chapter B2
 
-> Une décision acceptée est datée et attribuée à son décideur. Une décision
-> remplacée n'est jamais supprimée : on écrit un nouvel ADR qui la référence.
+> An accepted decision is dated and attributed to its decider. A superseded
+> decision is never deleted: we write a new ADR that references it.
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| [ADR-0001](0001-orm.md) | TypeORM pour le projet B | accepté (validé pour ce parcours) |
+| [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this curriculum) |
 
-B2 applique ADR-0001 : il ajoute TypeORM, les entités, les migrations et le
-premier dépôt. Aucune nouvelle décision structurante n'est prise dans ce
-chapitre.
+B2 applies ADR-0001: it adds TypeORM, the entities, the migrations, and the
+first repository. No new structural decision is made in this chapter.
 
-## Références
+## References
 
-- Michael Nygard — *Documenting Architecture Decisions* :
+- Michael Nygard — *Documenting Architecture Decisions*:
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
-- ADR officiel du socle : [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).
+- Official baseline ADR: [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).

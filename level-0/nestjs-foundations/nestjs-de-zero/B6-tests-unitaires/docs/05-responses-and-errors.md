@@ -1,23 +1,23 @@
-# Réponses, erreurs et pagination
+# Responses, errors and pagination
 
-> **Date** : 5 décembre 2026.
-> **But** : expliquer comment une API NestJS met en forme ses réponses, cache
-> les champs sensibles, renvoie toujours une erreur lisible et pagine une liste.
+> **Date**: December 5, 2026.
+> **Goal**: explain how a NestJS API formats its responses, hides sensitive
+> fields, always returns a readable error and paginates a list.
 
-## 1. Le problème
+## 1. The problem
 
-Une API qui répond parfois `{ "id": 4 }`, parfois `[{ "id": 4 }]`, parfois un
-texte, oblige chaque client à écrire un cas particulier. Une erreur en français,
-une autre en anglais, un `409` en texte et un `400` en objet rendent le
-traitement encore plus fragile.
+An API that sometimes responds `{ "id": 4 }`, sometimes `[{ "id": 4 }]`,
+sometimes text, forces every client to write a special case. One error in French,
+another in English, a `409` as text and a `400` as an object make the handling
+even more fragile.
 
-B4 fixe trois règles :
+B4 sets three rules:
 
-1. une réponse réussie a **toujours** la même enveloppe ;
-2. une erreur a **toujours** le même format, décrit par la RFC 9457 ;
-3. un champ ajouté par erreur dans un objet ne sort **jamais** par accident.
+1. a successful response **always** has the same envelope;
+2. an error **always** has the same format, described by RFC 9457;
+3. a field added by mistake in an object **never** leaks by accident.
 
-## 2. L'enveloppe de réponse
+## 2. The response envelope
 
 ```json
 {
@@ -30,10 +30,10 @@ B4 fixe trois règles :
 }
 ```
 
-- `donnees` contient ce que le contrôleur renvoie ;
-- `meta` contient des informations sur la requête, pas sur la donnée métier.
+- `donnees` contains what the controller returns;
+- `meta` contains information about the request, not about the business data.
 
-Une liste paginée garde la même enveloppe :
+A paginated list keeps the same envelope:
 
 ```json
 {
@@ -52,28 +52,28 @@ Une liste paginée garde la même enveloppe :
 
 ```mermaid
 flowchart LR
-    A["Contrôleur<br/>renvoie la donnée"] --> B["ClassSerializerInterceptor<br/>retire les champs non exposés"]
-    B --> C["EnveloppeReponseInterceptor<br/>ajoute donnees et meta"]
-    C --> D["TempsReponseInterceptor<br/>ajoute X-Reponse-Temps"]
-    D --> E["JSON envoyé au client"]
+    A["Controller<br/>returns the data"] --> B["ClassSerializerInterceptor<br/>removes non-exposed fields"]
+    B --> C["EnveloppeReponseInterceptor<br/>adds donnees and meta"]
+    C --> D["TempsReponseInterceptor<br/>adds X-Reponse-Temps"]
+    D --> E["JSON sent to the client"]
 ```
 
-L'ordre est important. Sur le chemin de la réponse, Nest exécute les
-intercepteurs dans l'ordre inverse de leur déclaration. On déclare donc
-`Temps`, puis `Enveloppe`, puis `ClassSerializer` : la sérialisation se fait en
-premier, et l'enveloppe ne contient que des champs propres.
+The order matters. On the response path, Nest runs the interceptors in the
+reverse order of their declaration. We therefore declare `Temps`, then
+`Enveloppe`, then `ClassSerializer`: serialization happens first, and the
+envelope contains only clean fields.
 
-## 3. Ne jamais laisser sortir le hash
+## 3. Never let the hash leak
 
-Le mot de passe est haché en B3. Le hash reste un secret : il ne doit pas
-apparaître dans une réponse, même partiellement.
+The password is hashed in B3. The hash remains a secret: it must not appear in a
+response, even partially.
 
-Deux barrières sont posées :
+Two barriers are in place:
 
-1. le domaine manipule une vue sans hash (`UtilisateurVue`) pour les usages
-   courants ;
-2. la classe de réponse retire tout champ non exposé, même si quelqu'un
-   l'ajoute plus tard.
+1. the domain manipulates a view without the hash (`UtilisateurVue`) for the
+   usual uses;
+2. the response class removes any non-exposed field, even if someone adds it
+   later.
 
 ```ts
 @Exclude()
@@ -85,31 +85,30 @@ export class UtilisateurReponse {
   @Expose() statut!: string;
   @Expose({ name: 'cree_le' }) creeLe!: string;
 
-  // Présent dans l'objet, jamais dans le JSON.
+  // Present in the object, never in the JSON.
   motDePasseHash?: string;
 }
 ```
 
 ```mermaid
 flowchart LR
-    A["Ligne PostgreSQL<br/>mot_de_passe_hash"] --> B["UtilisateurDetail<br/>(interne)"]
-    B --> C["UtilisateurReponse<br/>avec le hash dans l'objet"]
+    A["PostgreSQL row<br/>mot_de_passe_hash"] --> B["UtilisateurDetail<br/>(internal)"]
+    B --> C["UtilisateurReponse<br/>with the hash in the object"]
     C --> D["@Exclude / @Expose"]
-    D --> E["JSON sans hash"]
+    D --> E["JSON without the hash"]
 ```
 
-Le test unitaire construit volontairement un objet qui contient le hash, puis
-vérifie que `instanceToPlain` ne le garde pas. Le test e2e crée un compte, lit
-la fiche et parcourt tout le JSON pour chercher `motDePasseHash`,
-`mot_de_passe_hash` et la chaîne `$argon2id$`.
+The unit test deliberately builds an object that contains the hash, then checks
+that `instanceToPlain` does not keep it. The e2e test creates an account, reads
+the sheet and walks the whole JSON to look for `motDePasseHash`,
+`mot_de_passe_hash` and the string `$argon2id$`.
 
-**À retenir.** La sérialisation n'est pas la seule protection : elle est la
-dernière. On évite aussi de charger ou de transmettre le hash quand ce n'est pas
-nécessaire.
+**Remember.** Serialization is not the only protection: it is the last one. We
+also avoid loading or transmitting the hash when it is not needed.
 
-## 4. Un format d'erreur unique
+## 4. A single error format
 
-La RFC 9457 décrit un objet « problem details » :
+RFC 9457 describes a "problem details" object:
 
 ```json
 {
@@ -122,30 +121,30 @@ La RFC 9457 décrit un objet « problem details » :
 }
 ```
 
-- `type` : identifiant du type de problème. `about:blank` est la valeur par
-  défaut prévue par la RFC ;
-- `title` : résumé lisible, stable pour un même statut ;
-- `status` : code HTTP, répété dans le corps ;
-- `detail` : explication pour cette requête précise ;
-- `instance` : chemin demandé ;
-- `erreurs` : liste des messages de validation, uniquement pour un `400`.
+- `type`: identifier of the problem type. `about:blank` is the default value
+  provided by the RFC;
+- `title`: readable summary, stable for the same status;
+- `status`: HTTP code, repeated in the body;
+- `detail`: explanation for this precise request;
+- `instance`: requested path;
+- `erreurs`: list of validation messages, only for a `400`.
 
 ```mermaid
 flowchart TD
-    A["Exception levée"] --> B{"HttpException ?"}
-    B -->|oui| C["Garder le statut<br/>et le message"]
-    B -->|non| D["500 neutre<br/>détail caché au client"]
-    C --> E["Ajouter type, title,<br/>status, detail, instance"]
+    A["Exception raised"] --> B{"HttpException?"}
+    B -->|yes| C["Keep the status<br/>and the message"]
+    B -->|no| D["Neutral 500<br/>detail hidden from the client"]
+    C --> E["Add type, title,<br/>status, detail, instance"]
     D --> E
     E --> F["Content-Type:<br/>application/problem+json"]
 ```
 
-Une erreur inattendue ne montre jamais son message technique au client. Le
-serveur la garde dans ses logs. Une fuite de pile d'appels ou de requête SQL est
-une information utile pour un attaquant.
+An unexpected error never shows its technical message to the client. The server
+keeps it in its logs. A leak of a stack trace or of a SQL query is useful
+information for an attacker.
 
-Depuis B5, une réponse `429` peut ajouter un champ d'extension
-`retry_after_secondes`. La RFC 9457 autorise ces champs supplémentaires :
+Since B5, a `429` response can add an extension field
+`retry_after_secondes`. RFC 9457 allows these additional fields:
 
 ```json
 {
@@ -158,12 +157,12 @@ Depuis B5, une réponse `429` peut ajouter un champ d'extension
 }
 ```
 
-## 5. Pagination simple
+## 5. Simple pagination
 
-Une liste sans limite peut devenir très lourde. On demande donc deux nombres :
+A list without a limit can become very heavy. We therefore request two numbers:
 
-- `page`, à partir de 1 ;
-- `taille`, entre 1 et 50 (10 par défaut).
+- `page`, starting from 1;
+- `taille`, between 1 and 50 (10 by default).
 
 ```text
 GET /materiels?page=2&taille=2
@@ -182,49 +181,49 @@ sequenceDiagram
     CT->>S: listerMateriels({ page: 2, taille: 2 })
     S->>D: listerVisibles(2, 2)
     D->>DB: SELECT ... LIMIT 2 OFFSET 2<br/>+ COUNT
-    DB-->>D: 1 ligne, total 3
+    DB-->>D: 1 row, total 3
     D-->>S: elements, total
     S-->>CT: elements + pagination
-    CT-->>C: enveloppe JSON
+    CT-->>C: JSON envelope
 ```
 
-`findAndCount` fait deux choses en un appel : il renvoie les lignes de la page
-et le nombre total de lignes correspondantes. Le service calcule
+`findAndCount` does two things in one call: it returns the rows of the page and
+the total number of matching rows. The service computes
 `nombre_pages = ceil(total / taille)`.
 
-La pagination par `page` et `taille` est simple à comprendre. Elle a une limite
-connue : si des lignes sont insérées pendant que l'on parcourt les pages, une
-même ligne peut apparaître deux fois. Les chapitres avancés expliqueront la
-pagination par curseur, plus stable pour de gros volumes.
+Pagination by `page` and `taille` is simple to understand. It has a known
+limitation: if rows are inserted while pages are being traversed, the same row
+can appear twice. The advanced chapters will explain cursor-based pagination,
+more stable for large volumes.
 
-## 6. Ce que le chapitre ne fait pas encore
+## 6. What the chapter does not do yet
 
-- B5 ajoute l'authentification et deux routes protégées (`DELETE /sessions` et
-  `GET /sessions/moi`). La fiche `GET /utilisateurs/{id}` reste publique : les
-  droits par rôle et par propriétaire arrivent en B10 ;
-- pas de recherche ni de filtre : les requêtes avancées arrivent en B11 ;
-- pas de pagination par curseur ;
-- pas de liens `suivant` et `precedent` dans la réponse : les nombres suffisent
-  pour ce niveau.
+- B5 adds authentication and two protected routes (`DELETE /sessions` and
+  `GET /sessions/moi`). The `GET /utilisateurs/{id}` sheet remains public: the
+  permissions by role and by owner arrive in B10;
+- no search or filter: the advanced queries arrive in B11;
+- no cursor-based pagination;
+- no `suivant` and `precedent` links in the response: the numbers are enough
+  for this level.
 
 ## 7. Sources
 
-Consultées le 5 décembre 2026.
+Consulted on December 5, 2026.
 
-- NestJS — Interceptors : <https://docs.nestjs.com/interceptors>
-- NestJS — Exception filters : <https://docs.nestjs.com/exception-filters>
-- NestJS — Serialization : <https://docs.nestjs.com/techniques/serialization>
-- NestJS — Validation : <https://docs.nestjs.com/techniques/validation>
-- class-transformer — dépôt et documentation :
+- NestJS — Interceptors: <https://docs.nestjs.com/interceptors>
+- NestJS — Exception filters: <https://docs.nestjs.com/exception-filters>
+- NestJS — Serialization: <https://docs.nestjs.com/techniques/serialization>
+- NestJS — Validation: <https://docs.nestjs.com/techniques/validation>
+- class-transformer — repository and documentation:
   <https://github.com/typestack/class-transformer>
-- class-validator — dépôt et documentation :
+- class-validator — repository and documentation:
   <https://github.com/typestack/class-validator>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- RFC 9110 — HTTP Semantics (codes de statut) :
+- RFC 9110 — HTTP Semantics (status codes):
   <https://www.rfc-editor.org/rfc/rfc9110.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- OWASP API Security Top 10 — Broken Object Property Level Authorization :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- OWASP API Security Top 10 — Broken Object Property Level Authorization:
   <https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/>
-- OWASP — Error Handling Cheat Sheet :
+- OWASP — Error Handling Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html>

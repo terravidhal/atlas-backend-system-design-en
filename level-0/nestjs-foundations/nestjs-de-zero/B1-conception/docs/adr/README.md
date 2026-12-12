@@ -1,16 +1,15 @@
-# Index des décisions — projet B
+# Decision index — project B
 
-> Toutes les décisions listées ici sont **proposées, à valider par toi**.
-> Une décision remplacée n'est jamais supprimée : on écrit un nouvel ADR qui la
-> référence.
+> All the decisions listed here are **proposed, to be validated by you**.
+> A superseded decision is never deleted: we write a new ADR that references it.
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| [ADR-0001](0001-orm.md) | TypeORM pour le projet B | accepté (validé pour ce parcours) |
-| [ADR-0002](0002-modular-monolith.md) | monolithe modulaire sur une machine | proposé, à valider par toi |
+| [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this course) |
+| [ADR-0002](0002-modular-monolith.md) | modular monolith on one machine | proposed, to be validated by you |
 
-## Références
+## References
 
-- Michael Nygard — *Documenting Architecture Decisions* :
+- Michael Nygard — *Documenting Architecture Decisions*:
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
-- ADR officiel du socle : [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).
+- Official base ADR: [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).

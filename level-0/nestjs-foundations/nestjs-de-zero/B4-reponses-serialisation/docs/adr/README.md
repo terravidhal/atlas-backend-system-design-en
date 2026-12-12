@@ -1,17 +1,17 @@
-# Index des décisions — chapitre B3
+# Index of decisions — chapter B3
 
-> Une décision acceptée est datée et attribuée à son décideur. Une décision
-> remplacée n'est jamais supprimée : on écrit un nouvel ADR qui la référence.
+> An accepted decision is dated and attributed to its decider. A superseded
+> decision is never deleted: a new ADR referencing it is written.
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| [ADR-0001](0001-orm.md) | TypeORM pour le projet B | accepté (validé pour ce parcours) |
+| [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this course) |
 
-B3 réutilise ADR-0001 : il ajoute une troisième migration, un dépôt utilisateur
-et un hachage Argon2id sans changer l'ORM ni la façon de migrer.
+B3 reuses ADR-0001: it adds a third migration, a user repository and an Argon2id
+hash without changing the ORM or the way of migrating.
 
-## Références
+## References
 
-- Michael Nygard — *Documenting Architecture Decisions* :
+- Michael Nygard — *Documenting Architecture Decisions*:
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
-- ADR officiel du socle : [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).
+- Official ADR of the base: [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).

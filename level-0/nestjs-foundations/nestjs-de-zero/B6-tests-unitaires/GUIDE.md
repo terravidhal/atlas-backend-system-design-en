@@ -1,221 +1,221 @@
-# B6 — Tests unitaires approfondis
+# B6 — In-depth unit tests
 
-> **Durée** : 5 à 7 h · **Prérequis** : B5 terminé ·
-> **Livrable** : des tests unitaires lisibles sur les services, gardes, pipes et
-> intercepteurs, une couverture mesurée avec un seuil, et une suite complète
-> toujours verte.
+> **Duration**: 5 to 7 h · **Prerequisites**: B5 completed ·
+> **Deliverable**: readable unit tests for services, guards, pipes and
+> interceptors, coverage measured with a threshold, and a full suite that
+> stays green.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre test unitaire, test d'intégration et test
-      e2e ;
-- [ ] choisir une doublure adaptée : dummy, stub, spy, mock ou fake ;
-- [ ] écrire un test lisible en trois temps Arrange / Act / Assert ;
-- [ ] tester un service sans base de données ;
-- [ ] tester une garde, un pipe, un intercepteur et un filtre d'erreurs ;
-- [ ] couvrir les cas limites et les erreurs, pas seulement le chemin heureux ;
-- [ ] lire un rapport de couverture et poser un seuil qui échoue si la
-      couverture baisse ;
-- [ ] dire ce qu'un test unitaire ne doit **pas** tester ;
-- [ ] rejouer `npm run test:cov` et `npm test` sans Docker.
+- [ ] explain the difference between a unit test, an integration test and an e2e
+      test;
+- [ ] choose a suitable test double: dummy, stub, spy, mock or fake;
+- [ ] write a readable test in three stages: Arrange / Act / Assert;
+- [ ] test a service without a database;
+- [ ] test a guard, a pipe, an interceptor and an error filter;
+- [ ] cover edge cases and errors, not only the happy path;
+- [ ] read a coverage report and set a threshold that fails when coverage
+      drops;
+- [ ] state what a unit test must **not** test;
+- [ ] re-run `npm run test:cov` and `npm test` without Docker.
 
-**Pourquoi ce chapitre existe.** B5 a livré 69 tests unitaires et 28 tests e2e.
-Ils prouvent le parcours d'authentification, mais plusieurs règles restent
-testées seulement de loin : le contrôleur qui pose le cookie, le `ValidationPipe`
-réel, les branches d'erreur du filtre, le cookie vide, le compte supprimé entre
-l'ouverture et la validation d'une session. B6 ne change pas l'API : il
-approfondit les tests pour que ces règles soient prouvées **isolément**, vite et
-sans base de données.
+**Why this chapter exists.** B5 delivered 69 unit tests and 28 e2e tests. They
+prove the authentication path, but several rules are still only tested from a
+distance: the controller that sets the cookie, the real `ValidationPipe`, the
+error branches of the filter, the empty cookie, the account deleted between
+opening and validating a session. B6 does not change the API: it deepens the
+tests so that these rules are proven **in isolation**, quickly and without a
+database.
 
 ```mermaid
 flowchart LR
-    B5["B5<br/>authentification<br/>session, garde, cookie"] --> B6["B6<br/>tests unitaires<br/>doublures, cas limites<br/>couverture"]
-    B6 --> B7["B7<br/>tests d'intégration<br/>vraie base"]
+    B5["B5<br/>authentication<br/>session, guard, cookie"] --> B6["B6<br/>unit tests<br/>doubles, edge cases<br/>coverage"]
+    B6 --> B7["B7<br/>integration tests<br/>real database"]
 ```
 
-**Ce que l'on ne fait pas encore.** On n'ajoute pas de route, on ne change pas
-le comportement de l'API et on n'ajoute aucune dépendance. On ne teste pas les
-migrations ni les requêtes SQL : c'est B7. On ne remplace pas les tests e2e de
-B5 : ils restent la preuve du parcours complet. On ne teste pas Argon2id,
-SHA-256, Express ou le conteneur Nest à la place de leurs auteurs.
+**What we do not do yet.** We do not add a route, we do not change the behavior
+of the API and we do not add any dependency. We do not test migrations or SQL
+queries: that is B7. We do not replace the e2e tests of B5: they remain the
+proof of the full path. We do not test Argon2id, SHA-256, Express or the Nest
+container in place of their authors.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.** B6 ne
-touche à aucune de ces décisions :
+**Decisions validated on December 6, 2026, kept unchanged.** B6 touches none of
+these decisions:
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Rate limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
+**How to read this chapter.** The folder is already complete and runs on its
+own. Read the objective and the tree first, then replay the steps. The files
 `vitest.config.ts`, `auth.controller.spec.ts`, `garde-session.spec.ts`,
-`validation.spec.ts` et `filtre-exceptions-http.spec.ts` méritent une lecture
-ligne par ligne.
+`validation.spec.ts` and `filtre-exceptions-http.spec.ts` deserve a
+line-by-line reading.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B6-tests-unitaires/
   src/
-    main.ts                             démarre Nest, inchangé depuis B5
-    app.module.ts                       module racine, inchangé
+    main.ts                             starts Nest, unchanged since B5
+    app.module.ts                       root module, unchanged
     config/
-      application.ts                    pipes, intercepteurs, filtre communs
-      database.config.ts                lit DATABASE_URL, liste les entités
-      database.config.spec.ts           tests de lecture de configuration
-      validation.ts                     pipe de validation commun
-      validation.spec.ts                NOUVEAU : teste le vrai ValidationPipe
+      application.ts                    common pipes, interceptors, filter
+      database.config.ts                reads DATABASE_URL, lists entities
+      database.config.spec.ts           tests for reading configuration
+      validation.ts                     common validation pipe
+      validation.spec.ts                NEW: tests the real ValidationPipe
     common/
       serialisation/
-        utilisateur-reponse.ts          @Exclude / @Expose, jamais de hash
-        utilisateur-reponse.spec.ts     prouve que le hash ne sort pas
+        utilisateur-reponse.ts          @Exclude / @Expose, never a hash
+        utilisateur-reponse.spec.ts     proves the hash does not leak
       interception/
-        enveloppe-reponse.interceptor.ts enveloppe { donnees, meta }
-        enveloppe-reponse.interceptor.spec.ts  ENRICHI : URL d'origine, primitives
-        temps-reponse.interceptor.ts     en-tête X-Reponse-Temps
-        temps-reponse.interceptor.spec.ts ENRICHI : erreur de la suite
+        enveloppe-reponse.interceptor.ts wraps in { donnees, meta }
+        enveloppe-reponse.interceptor.spec.ts  ENRICHED: original URL, primitives
+        temps-reponse.interceptor.ts     X-Reponse-Temps header
+        temps-reponse.interceptor.spec.ts ENRICHED: error from the downstream
       filtres/
-        filtre-exceptions-http.ts        format RFC 9457, y compris 429
-        filtre-exceptions-http.spec.ts   ENRICHI : 429, 418, erreurs non Error
+        filtre-exceptions-http.ts        RFC 9457 format, including 429
+        filtre-exceptions-http.spec.ts   ENRICHED: 429, 418, non-Error errors
     base-de-donnees/
-      base-de-donnees.module.ts         câblage TypeORM, non testé en unitaire
-      entites/                          entités TypeORM, vérifiées par B7
+      base-de-donnees.module.ts         TypeORM wiring, not unit-tested
+      entites/                          TypeORM entities, checked by B7
     utilisateurs/
-      utilisateurs.controller.ts        POST et GET /utilisateurs/:id
-      utilisateurs.controller.spec.ts   NOUVEAU : forme publique, hash retiré
-      utilisateurs.service.ts           création, unicité, lecture interne
-      utilisateurs.service.spec.ts      ENRICHI : erreurs non SQL, profil absent
-      dto/creer-utilisateur.dto.ts      corps attendu et validation
-      dto/creer-utilisateur.dto.spec.ts ENRICHI : bornes, types, champs absents
-      domain/                           contrats et types
+      utilisateurs.controller.ts        POST and GET /utilisateurs/:id
+      utilisateurs.controller.spec.ts   NEW: public shape, hash removed
+      utilisateurs.service.ts           creation, uniqueness, internal read
+      utilisateurs.service.spec.ts      ENRICHED: non-SQL errors, missing profile
+      dto/creer-utilisateur.dto.ts      expected body and validation
+      dto/creer-utilisateur.dto.spec.ts ENRICHED: bounds, types, missing fields
+      domain/                           contracts and types
       infrastructure/
-        depot-utilisateur.typeorm.ts    adaptateur SQL, vérifié en B7
-        hacheur-argon2.ts               Argon2id, vérification, hash factice
-        hacheur-argon2.spec.ts          ENRICHI : cache du hash factice
+        depot-utilisateur.typeorm.ts    SQL adapter, checked in B7
+        hacheur-argon2.ts               Argon2id, verification, dummy hash
+        hacheur-argon2.spec.ts          ENRICHED: dummy hash cache
     auth/
       auth.controller.ts                POST /sessions, GET /sessions/moi,
                                         DELETE /sessions
-      auth.controller.spec.ts           NOUVEAU : cookie, corps, session courante
-      auth.service.ts                   connexion, déconnexion, validation
-      auth.service.spec.ts              ENRICHI : seuil, compte absent, jeton vide
-      garde-session.ts                  garde NestJS des routes protégées
-      garde-session.spec.ts             ENRICHI : cookie vide, nom proche, panne
-      auth.module.ts                    assemble le module
-      dto/connexion.dto.ts              corps attendu à la connexion
-      dto/connexion.dto.spec.ts         ENRICHI : types, bornes, absence
-      domain/                           contrats session et tentatives
+      auth.controller.spec.ts           NEW: cookie, body, current session
+      auth.service.ts                   login, logout, validation
+      auth.service.spec.ts              ENRICHED: threshold, missing account, empty token
+      garde-session.ts                  NestJS guard for protected routes
+      garde-session.spec.ts             ENRICHED: empty cookie, similar name, failure
+      auth.module.ts                    assembles the module
+      dto/connexion.dto.ts              expected body at login
+      dto/connexion.dto.spec.ts         ENRICHED: types, bounds, absence
+      domain/                           session and attempt contracts
       infrastructure/
-        depot-session.typeorm.ts        stockage SQL, vérifié en B7
-        depot-tentative-connexion.typeorm.ts  comptage SQL, vérifié en B7
-        generateur-jeton.ts             jeton 256 bits, SHA-256
-        generateur-jeton.spec.ts        jetons et empreintes
-        cookies.ts                      lecture et attributs du cookie
-        cookies.spec.ts                 ENRICHI : parties mal formées, effacement
+        depot-session.typeorm.ts        SQL storage, checked in B7
+        depot-tentative-connexion.typeorm.ts  SQL counting, checked in B7
+        generateur-jeton.ts             256-bit token, SHA-256
+        generateur-jeton.spec.ts        tokens and digests
+        cookies.ts                      reading the cookie and its attributes
+        cookies.spec.ts                 ENRICHED: malformed parts, clearing
     catalogue/
-      catalogue.controller.ts           GET /materiels et /materiels/:id
-      catalogue.controller.spec.ts      NOUVEAU : mapping public, pagination
-      catalogue.service.ts              pagination et 404
-      catalogue.service.spec.ts         pagination et 404
-      dto/pagination.dto.ts             page et taille validées
-      dto/pagination.dto.spec.ts        défauts, conversion, bornes
-      domain/                           contrats et types
-      infrastructure/                   adaptateur SQL, vérifié en B7
+      catalogue.controller.ts           GET /materiels and /materiels/:id
+      catalogue.controller.spec.ts      NEW: public mapping, pagination
+      catalogue.service.ts              pagination and 404
+      catalogue.service.spec.ts         pagination and 404
+      dto/pagination.dto.ts             validated page and size
+      dto/pagination.dto.spec.ts        defaults, conversion, bounds
+      domain/                           contracts and types
+      infrastructure/                   SQL adapter, checked in B7
     sante/
       sante.controller.ts               GET /sante
-      sante.controller.spec.ts          NOUVEAU : route triviale
-    seed/                               script réel, exclu de la couverture
+      sante.controller.spec.ts          NEW: trivial route
+    seed/                               real script, excluded from coverage
   test/
-    auth.e2e-spec.ts                    e2e de B5, inchangé
-    base-de-donnees.e2e-spec.ts         e2e de B2 et B4, inchangé
-    utilisateurs.e2e-spec.ts            e2e de B3 et B4, inchangé
-    support/base-de-test.ts             démarre la base jetable
+    auth.e2e-spec.ts                    B5 e2e, unchanged
+    base-de-donnees.e2e-spec.ts         B2 and B4 e2e, unchanged
+    utilisateurs.e2e-spec.ts            B3 and B4 e2e, unchanged
+    support/base-de-test.ts             starts the disposable database
   docs/
-    06-authentication.md              notes de B5
-    07-unit-tests.md               NOUVEAU : doublures, AAA, couverture
-    adr/0002-server-sessions.md        décision de B5
-  migrations/                           migrations de B2 à B5
-  scripts/postgres-embedded.mjs         option sans Docker
-  docker-compose.yml                    option avec Docker
-  openapi.yaml                          contrat d'API du projet B
-  vitest.config.ts                      tests unitaires et couverture
-  vitest.config.e2e.ts                  tests e2e, exécutés un par un
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  tsconfig.json                         configuration TypeScript
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    06-authentication.md              B5 notes
+    07-unit-tests.md               NEW: doubles, AAA, coverage
+    adr/0002-server-sessions.md        B5 decision
+  migrations/                           migrations from B2 to B5
+  scripts/postgres-embedded.mjs         option without Docker
+  docker-compose.yml                    option with Docker
+  openapi.yaml                          API contract of project B
+  vitest.config.ts                      unit tests and coverage
+  vitest.config.e2e.ts                  e2e tests, run one at a time
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  tsconfig.json                         TypeScript configuration
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Les fichiers marqués `NOUVEAU` ou `ENRICHI` sont les seuls changements par
-rapport à B5. Le code de production est identique : B6 est un chapitre de tests.
+The files marked `NEW` or `ENRICHED` are the only changes compared with B5.
+The production code is identical: B6 is a testing chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The baseline accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0**
+is recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B5**. Si tu ne l'as pas, copie le dossier
-`B5-authentification` sous le nom `B6-tests-unitaires`, sans `node_modules`,
-`dist`, `coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B5**. If you do not have it, copy the folder
+`B5-authentification` under the name `B6-tests-unitaires`, without
+`node_modules`, `dist`, `coverage`, `.pgdata` or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape. Si tu suis le dossier tel quel,
-passe directement à la lecture des fichiers et à l'exercice.
+The folder shipped is already complete. The steps below show how to replay it
+cleanly, with one commit per step. If you follow the folder as it is, go
+straight to reading the files and to the exercise.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B5 | tout le dossier | `npm ci && npm run test:unit` | `chore(b6): initialize chapter from b5` |
-| 2 | Poser la couverture et le seuil | `vitest.config.ts` | `npm run test:cov` | `test(b6): add coverage threshold` |
-| 3 | Tester services et contrôleurs | specs `*.service`, `*.controller` | `npm run test:unit` | `test(b6): cover services and controllers` |
-| 4 | Tester gardes, pipes, intercepteurs et filtre | specs `garde`, `validation`, `interception`, `filtres` | `npm run test:unit` | `test(b6): cover guards pipes and interceptors` |
-| 5 | Couvrir les cas limites et les erreurs | specs `dto`, `cookies`, `auth.service` | `npm run test:cov` | `test(b6): cover edge cases and errors` |
-| 6 | Écrire la documentation | `docs/07-*`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b6): add unit testing chapter guide` |
-| 7 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b6 chapter and versions` |
+| 1 | Start again from B5 | the whole folder | `npm ci && npm run test:unit` | `chore(b6): initialize chapter from b5` |
+| 2 | Set up coverage and the threshold | `vitest.config.ts` | `npm run test:cov` | `test(b6): add coverage threshold` |
+| 3 | Test services and controllers | `*.service`, `*.controller` specs | `npm run test:unit` | `test(b6): cover services and controllers` |
+| 4 | Test guards, pipes, interceptors and the filter | `garde`, `validation`, `interception`, `filtres` specs | `npm run test:unit` | `test(b6): cover guards pipes and interceptors` |
+| 5 | Cover edge cases and errors | `dto`, `cookies`, `auth.service` specs | `npm run test:cov` | `test(b6): cover edge cases and errors` |
+| 6 | Write the documentation | `docs/07-*`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b6): add unit testing chapter guide` |
+| 7 | Link the chapter to the curriculum | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b6 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split into two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B5
+#### Step 1 — Start again from B5
 
-**But.** Obtenir un projet identique à la fin de B5, avec ses 69 tests
-unitaires et ses 28 tests e2e.
+**Goal.** Obtain a project identical to the end of B5, with its 69 unit tests
+and its 28 e2e tests.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 npm run test:unit
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. Le `package.json` change seulement
-de nom et de description. Le code de production reste celui de B5.
+**What changes.** No new dependency. The `package.json` changes only its name
+and description. The production code remains that of B5.
 
-**Vérification.** Les 15 fichiers et 69 tests unitaires de B5 passent.
+**Verification.** The 15 files and 69 unit tests of B5 pass.
 
 **Commit.**
 
@@ -224,28 +224,27 @@ git add B6-tests-unitaires
 git commit -m "chore(b6): initialize chapter from b5"
 ```
 
-#### Étape 2 — Poser la couverture et le seuil
+#### Step 2 — Set up coverage and the threshold
 
-**But.** Mesurer le code qui porte une règle, pas seulement les fichiers
-importés par hasard, et refuser une baisse silencieuse.
+**Goal.** Measure the code that carries a rule, not only the files imported by
+chance, and refuse a silent drop.
 
-**Ce qui change.** `vitest.config.ts` reçoit un bloc `coverage` :
+**What changes.** `vitest.config.ts` receives a `coverage` block:
 
-- fournisseur `v8` ;
-- `include: ['src/**/*.ts']` ;
-- des exclusions justifiées : démarrage, câblage, entités, adaptateurs SQL,
-  seed, types ;
-- seuils `95 / 90 / 95 / 95` (statements / branches / functions / lines).
+- provider `v8`;
+- `include: ['src/**/*.ts']`;
+- justified exclusions: startup, wiring, entities, SQL adapters, seed, types;
+- thresholds `95 / 90 / 95 / 95` (statements / branches / functions / lines).
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:cov
 ```
 
-Le rapport s'affiche. À ce stade, les contrôleurs et le pipe ne sont pas encore
-testés : le seuil peut échouer. C'est normal, les étapes suivantes ajoutent les
-tests manquants.
+The report is displayed. At this stage, the controllers and the pipe are not yet
+tested: the threshold may fail. That is normal; the following steps add the
+missing tests.
 
 **Commit.**
 
@@ -254,22 +253,22 @@ git add B6-tests-unitaires/vitest.config.ts
 git commit -m "test(b6): add coverage threshold"
 ```
 
-#### Étape 3 — Tester services et contrôleurs
+#### Step 3 — Test services and controllers
 
-**But.** Prouver les règles des services et le mapping des contrôleurs sans
-base de données.
+**Goal.** Prove the service rules and the controller mapping without a
+database.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/auth/auth.controller.spec.ts` : cookie, corps de connexion, session
-  courante, erreur de câblage ;
-- `src/utilisateurs/utilisateurs.controller.spec.ts` : forme publique et hash
-  retiré ;
-- `src/catalogue/catalogue.controller.spec.ts` : mapping public et pagination ;
-- `src/sante/sante.controller.spec.ts` : route de santé ;
-- enrichissement de `auth.service.spec.ts` et `utilisateurs.service.spec.ts`.
+- `src/auth/auth.controller.spec.ts`: cookie, login body, current session,
+  wiring error;
+- `src/utilisateurs/utilisateurs.controller.spec.ts`: public shape and hash
+  removed;
+- `src/catalogue/catalogue.controller.spec.ts`: public mapping and pagination;
+- `src/sante/sante.controller.spec.ts`: health route;
+- enrichment of `auth.service.spec.ts` and `utilisateurs.service.spec.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -282,22 +281,22 @@ git add B6-tests-unitaires/src
 git commit -m "test(b6): cover services and controllers"
 ```
 
-#### Étape 4 — Tester gardes, pipes, intercepteurs et filtre
+#### Step 4 — Test guards, pipes, interceptors and the filter
 
-**But.** Couvrir les briques Nest qui s'exécutent autour du contrôleur.
+**Goal.** Cover the Nest building blocks that run around the controller.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/auth/garde-session.spec.ts` : cookie absent, vide, mal formé, nom
-  proche, panne du service ;
-- `src/config/validation.spec.ts` : le vrai `ValidationPipe`, champ inconnu,
-  email invalide, politique de mot de passe ;
-- specs des deux intercepteurs : URL d'origine, valeur primitive, erreur de la
-  suite ;
-- `src/common/filtres/filtre-exceptions-http.spec.ts` : `429`, statut inconnu,
-  tableau de validation, erreurs non `Error`.
+- `src/auth/garde-session.spec.ts`: missing, empty, malformed cookie, similar
+  name, service failure;
+- `src/config/validation.spec.ts`: the real `ValidationPipe`, unknown field,
+  invalid email, password policy;
+- specs of both interceptors: original URL, primitive value, error from the
+  downstream;
+- `src/common/filtres/filtre-exceptions-http.spec.ts`: `429`, unknown status,
+  validation array, non-`Error` errors.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -310,23 +309,24 @@ git add B6-tests-unitaires/src
 git commit -m "test(b6): cover guards pipes and interceptors"
 ```
 
-#### Étape 5 — Couvrir les cas limites et les erreurs
+#### Step 5 — Cover edge cases and errors
 
-**But.** Ajouter les bords qui font les vrais bugs : cinquième échec, email
-normalisé, jeton vide, compte supprimé, empreinte illisible, bornes des DTO.
+**Goal.** Add the edges that cause real bugs: the fifth failure, the normalized
+email, the empty token, the deleted account, the unreadable digest, the DTO
+bounds.
 
-**Ce qui change.** Enrichissement de `auth.service.spec.ts`,
+**What changes.** Enrichment of `auth.service.spec.ts`,
 `connexion.dto.spec.ts`, `creer-utilisateur.dto.spec.ts`,
-`cookies.spec.ts` et `hacheur-argon2.spec.ts`.
+`cookies.spec.ts` and `hacheur-argon2.spec.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:cov
 ```
 
-Les seuils doivent passer. Le résultat réel du dossier livré est détaillé dans
-la section 4.
+The thresholds must pass. The actual result of the shipped folder is detailed
+in section 4.
 
 **Commit.**
 
@@ -335,15 +335,15 @@ git add B6-tests-unitaires/src
 git commit -m "test(b6): cover edge cases and errors"
 ```
 
-#### Étape 6 — Écrire la documentation
+#### Step 6 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais écrit de
-test unitaire.
+**Goal.** Make the chapter usable by someone who has never written a unit
+test.
 
-**Ce qui change.** Création de `docs/07-unit-tests.md` ; mise à jour de
-`README.md` et `GUIDE.md`.
+**What changes.** Creation of `docs/07-unit-tests.md`; update of
+`README.md` and `GUIDE.md`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -359,12 +359,12 @@ git add B6-tests-unitaires
 git commit -m "docs(b6): add unit testing chapter guide"
 ```
 
-#### Étape 7 — Relier le chapitre au parcours
+#### Step 7 — Link the chapter to the curriculum
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B6 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B6.
+**What changes.** The root `README.md` marks B6 as available;
+`docs/VERSIONS.md` records the verification of B6.
 
 **Commit.**
 
@@ -373,333 +373,331 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b6 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'un test unitaire
+### 4.1 The path of a unit test
 
 ```mermaid
 flowchart LR
-    A["Arrange<br/>données + doublures"] --> B["Act<br/>un appel"] --> C["Assert<br/>résultat observable"]
-    C --> D["Rapport<br/>couverture + seuil"]
+    A["Arrange<br/>data + doubles"] --> B["Act<br/>one call"] --> C["Assert<br/>observable result"]
+    C --> D["Report<br/>coverage + threshold"]
 ```
 
-Un test unitaire ne démarre pas l'application. Il instancie la classe testée,
-lui donne des doublures, appelle une méthode, puis vérifie un résultat ou une
-interaction.
+A unit test does not start the application. It instantiates the class under
+test, gives it doubles, calls a method, then checks a result or an interaction.
 
 ### `vitest.config.ts`
 
-**Rôle.** Configurer les tests unitaires et la couverture.
+**Role.** Configure unit tests and coverage.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `include: ['src/**/*.spec.ts']` garde les tests à côté du code.
-2. `coverage.provider: 'v8'` mesure le code réellement exécuté.
-3. `coverage.include` force la mesure de tout le code logique, même non importé.
-4. `coverage.exclude` écarte le démarrage, le câblage, les entités, les
-   adaptateurs SQL, le seed et les types.
-5. `thresholds` fixe `95 / 90 / 95 / 95`.
+1. `include: ['src/**/*.spec.ts']` keeps the tests next to the code.
+2. `coverage.provider: 'v8'` measures the code actually executed.
+3. `coverage.include` forces measurement of all logical code, even if not imported.
+4. `coverage.exclude` leaves out startup, wiring, entities, SQL adapters, the
+   seed and types.
+5. `thresholds` sets `95 / 90 / 95 / 95`.
 
-**À retenir.** Une exclusion doit être justifiée par un autre type de test, pas
-par la difficulté.
+**Remember.** An exclusion must be justified by another kind of test, not by
+difficulty.
 
-**Piège.** Mettre `include: ['src/**/*.ts']` sans exclure les fichiers de
-démarrage fait chuter la couverture pour du code qui n'a pas de règle unitaire.
+**Trap.** Setting `include: ['src/**/*.ts']` without excluding the startup files
+makes coverage drop for code that has no unit rule.
 
 ### `src/auth/auth.controller.spec.ts`
 
-**Rôle.** Prouver que le contrôleur pose le bon cookie, renvoie la bonne forme
-et ne laisse jamais sortir le hash.
+**Role.** Prove that the controller sets the right cookie, returns the right
+shape and never lets the hash leak.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `creerReponse()` fabrique une fausse réponse Express avec `cookie` et
+1. `creerReponse()` builds a fake Express response with `cookie` and
    `clearCookie`.
-2. `creerAuth()` fabrique un mock d'`AuthService` avec `vi.fn()`.
-3. Le test de connexion vérifie `utilisateur_id` et `expire_le`, jamais le
-   jeton dans le corps.
-4. Le test de session courante ajoute volontairement un `motDePasseHash` dans
-   l'objet pour prouver que `UtilisateurReponse` le retire.
-5. Le test de déconnexion vérifie l'appel au service puis l'effacement du
-   cookie avec le même chemin.
-6. Le test sans `sessionActive` prouve que le contrôleur échoue clairement si la
-   garde est mal branchée.
+2. `creerAuth()` builds a mock of `AuthService` with `vi.fn()`.
+3. The login test checks `utilisateur_id` and `expire_le`, never the token in
+   the body.
+4. The current-session test deliberately adds a `motDePasseHash` to the object
+   to prove that `UtilisateurReponse` removes it.
+5. The logout test checks the call to the service and then the clearing of the
+   cookie with the same path.
+6. The test without `sessionActive` proves that the controller fails clearly if
+   the guard is wired incorrectly.
 
-**À retenir.** Un contrôleur se teste par ses effets observables : arguments
-transmis au service, cookie posé, corps renvoyé.
+**Remember.** A controller is tested through its observable effects: arguments
+passed to the service, cookie set, body returned.
 
-**Piège.** Vérifier seulement le code HTTP ne prouve pas le cookie ni la forme
-du corps. Ici, on vérifie les deux sans lancer HTTP.
+**Trap.** Checking only the HTTP code does not prove the cookie or the shape of
+the body. Here, we check both without starting HTTP.
 
 ### `src/auth/auth.service.spec.ts`
 
-**Rôle.** Prouver les règles de connexion, de session et de limitation.
+**Role.** Prove the login, session and rate-limiting rules.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `DepotUtilisateurFake` est un **fake** : il stocke des utilisateurs et
-   implémente le contrat réel.
-2. `DepotSessionFake` et `DepotTentativeFake` gardent l'état en mémoire.
-3. `HacheurFactice` remplace Argon2id par une règle déterministe.
-4. Le test du quatrième échec vérifie la **frontière** : 4 échecs passent, le
-   cinquième bloque.
-5. Le test de l'email normalisé prouve que la clé de comptage utilise
-   `camille@exemple.test`, pas la casse saisie.
-6. Le test du jeton vide couvre le retour immédiat de `validerSession`.
-7. Le test du compte supprimé prouve que la session est supprimée au passage.
-8. Le test de déconnexion inconnue prouve que l'opération est idempotente.
+1. `DepotUtilisateurFake` is a **fake**: it stores users and implements the real
+   contract.
+2. `DepotSessionFake` and `DepotTentativeFake` keep state in memory.
+3. `HacheurFactice` replaces Argon2id with a deterministic rule.
+4. The fourth-failure test checks the **boundary**: 4 failures pass, the fifth
+   blocks.
+5. The normalized-email test proves that the counting key uses
+   `camille@exemple.test`, not the case typed in.
+6. The empty-token test covers the immediate return of `validerSession`.
+7. The deleted-account test proves that the session is deleted along the way.
+8. The unknown-logout test proves that the operation is idempotent.
 
-**À retenir.** Un cas limite se teste à la frontière exacte, pas seulement loin
-du seuil.
+**Remember.** An edge case is tested at the exact boundary, not only far from
+the threshold.
 
-**Piège.** Tester avec un faux hacheur qui accepte tout ne prouve pas qu'un
-mauvais mot de passe est refusé. Le fake doit garder une règle réaliste.
+**Trap.** Testing with a fake hasher that accepts everything does not prove
+that a wrong password is rejected. The fake must keep a realistic rule.
 
 ### `src/auth/garde-session.spec.ts`
 
-**Rôle.** Prouver qu'une route protégée est refusée avant le contrôleur quand
-le cookie manque ou que la session est invalide.
+**Role.** Prove that a protected route is rejected before the controller when
+the cookie is missing or the session is invalid.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `contexte()` fabrique un `ExecutionContext` minimal.
-2. `authAvec()` est un **stub** : une seule méthode, une réponse préparée.
-3. Le cookie absent ne doit **pas** appeler `validerSession`.
-4. Le cookie vide et le cookie mal formé ne doivent pas non plus l'appeler.
-5. Un cookie dont le nom ressemble à `session_id` ne doit pas être confondu.
-6. Une panne du service remonte telle quelle : la garde ne l'avale pas.
-7. Quand tout est valide, la session est posée sur la requête et la garde
-   renvoie `true`.
+1. `contexte()` builds a minimal `ExecutionContext`.
+2. `authAvec()` is a **stub**: a single method, a prepared response.
+3. The missing cookie must **not** call `validerSession`.
+4. The empty cookie and the malformed cookie must not call it either.
+5. A cookie whose name resembles `session_id` must not be confused.
+6. A service failure propagates as is: the guard does not swallow it.
+7. When everything is valid, the session is set on the request and the guard
+   returns `true`.
 
-**À retenir.** Une garde doit refuser tôt : moins de travail et moins de surface
-d'attaque.
+**Remember.** A guard must reject early: less work and less attack surface.
 
-**Piège.** Une garde qui lit seulement la présence du cookie laisse passer un
-jeton inventé. Le test vérifie que la validation réelle est appelée.
+**Trap.** A guard that only reads the presence of the cookie lets an invented
+token through. The test checks that the real validation is called.
 
 ### `src/config/validation.spec.ts`
 
-**Rôle.** Tester le vrai `ValidationPipe` de l'application, pas une copie de sa
+**Role.** Test the real `ValidationPipe` of the application, not a copy of its
 configuration.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ArgumentMetadata` décrit un corps avec `metatype: ConnexionDto`.
-2. Un corps valide ressort en instance de DTO, avec l'email normalisé.
-3. `forbidNonWhitelisted` transforme un champ inconnu en `400`.
-4. Un email invalide est refusé avant le service.
-5. Le DTO de création impose 12 caractères ; le DTO de connexion non.
-6. Un corps sans métatype de classe traverse le pipe sans validation.
+1. `ArgumentMetadata` describes a body with `metatype: ConnexionDto`.
+2. A valid body comes out as a DTO instance, with the normalized email.
+3. `forbidNonWhitelisted` turns an unknown field into a `400`.
+4. An invalid email is rejected before the service.
+5. The creation DTO requires 12 characters; the login DTO does not.
+6. A body without a class metatype goes through the pipe without validation.
 
-**À retenir.** Tester le pipe réel évite qu'un test accepte une entrée que
-l'application refuse.
+**Remember.** Testing the real pipe prevents a test from accepting input that
+the application rejects.
 
-**Piège.** Tester seulement `class-validator` ne prouve pas la configuration
-`whitelist`, `forbidNonWhitelisted` et `transform`.
+**Trap.** Testing only `class-validator` does not prove the `whitelist`,
+`forbidNonWhitelisted` and `transform` configuration.
 
 ### `src/common/interception/enveloppe-reponse.interceptor.spec.ts`
 
-**Rôle.** Prouver que toute réponse réussie est enveloppée dans `donnees` avec
-les métadonnées.
+**Role.** Prove that every successful response is wrapped in `donnees` with the
+metadata.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `suite()` fabrique un `CallHandler` avec `of(valeur)`.
-2. Le contenu est placé dans `donnees` sans être modifié.
-3. `meta.chemin` préfère `originalUrl` quand un préfixe est monté.
-4. `meta.horodatage` respecte le format ISO 8601.
-5. Une valeur primitive est enveloppée comme les autres.
+1. `suite()` builds a `CallHandler` with `of(valeur)`.
+2. The content is placed in `donnees` without being modified.
+3. `meta.chemin` prefers `originalUrl` when a prefix is mounted.
+4. `meta.horodatage` follows the ISO 8601 format.
+5. A primitive value is wrapped like the others.
 
-**À retenir.** Un intercepteur se teste avec un flux RxJS minimal, sans HTTP.
+**Remember.** An interceptor is tested with a minimal RxJS stream, without
+HTTP.
 
-**Piège.** Oublier `originalUrl` donne un chemin sans préfixe dans les
-métadonnées.
+**Trap.** Forgetting `originalUrl` gives a path without the prefix in the
+metadata.
 
 ### `src/common/interception/temps-reponse.interceptor.spec.ts`
 
-**Rôle.** Prouver l'en-tête `X-Reponse-Temps` et le passage du corps.
+**Role.** Prove the `X-Reponse-Temps` header and the passing through of the
+body.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. La fausse réponse capture `setHeader`.
-2. Le corps traverse l'intercepteur sans changement.
-3. Le format de durée est `nombre ms`.
-4. Si la suite échoue, aucun en-tête n'est posé et l'erreur remonte.
+1. The fake response captures `setHeader`.
+2. The body goes through the interceptor unchanged.
+3. The duration format is `number ms`.
+4. If the downstream fails, no header is set and the error propagates.
 
-**À retenir.** Un intercepteur ne doit pas transformer une erreur en succès.
+**Remember.** An interceptor must not turn an error into a success.
 
-**Piège.** Poser l'en-tête dans le `map` signifie qu'il n'est posé que sur le
-chemin heureux. C'est le comportement attendu ici, et le test le documente.
+**Trap.** Setting the header in the `map` means it is only set on the happy
+path. That is the expected behavior here, and the test documents it.
 
 ### `src/common/filtres/filtre-exceptions-http.spec.ts`
 
-**Rôle.** Prouver que toutes les erreurs sortent au format RFC 9457.
+**Role.** Prove that all errors come out in RFC 9457 format.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `creerHote()` capture `status`, `type` et `json`.
-2. Un `429` garde `retry_after_secondes`.
-3. Un message texte devient `detail`.
-4. Un problème partiel est complété, pas écrasé.
-5. Un tableau de validation va dans `erreurs`.
-6. Un statut inconnu reçoit le titre générique `Erreur HTTP`.
-7. `originalUrl` manquant retombe sur `url`, puis sur une chaîne vide.
-8. Une erreur qui n'est pas un objet `Error` est journalisée sans planter.
-9. Une erreur inconnue devient un `500` neutre, sans fuite technique.
+1. `creerHote()` captures `status`, `type` and `json`.
+2. A `429` keeps `retry_after_secondes`.
+3. A text message becomes `detail`.
+4. A partial problem is completed, not overwritten.
+5. A validation array goes into `erreurs`.
+6. An unknown status receives the generic title `Erreur HTTP`.
+7. A missing `originalUrl` falls back to `url`, then to an empty string.
+8. An error that is not an `Error` object is logged without crashing.
+9. An unknown error becomes a neutral `500`, without technical leakage.
 
-**À retenir.** Le filtre est le point unique où la forme d'erreur est décidée :
-il mérite des tests de branches.
+**Remember.** The filter is the single point where the error shape is decided:
+it deserves branch tests.
 
-**Piège.** Tester seulement un `404` laisse les branches `429`, validation et
-`500` sans preuve.
+**Trap.** Testing only a `404` leaves the `429`, validation and `500` branches
+without proof.
 
 ### `src/auth/infrastructure/cookies.spec.ts`
 
-**Rôle.** Prouver la lecture d'un cookie et les attributs de sécurité.
+**Role.** Prove the reading of a cookie and the security attributes.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Un cookie se trouve au milieu de plusieurs.
-2. Un en-tête absent ou vide renvoie `null`.
-3. Une partie sans `=` est ignorée.
-4. Une valeur encodée est décodée.
-5. Un `=` dans la valeur est conservé.
-6. Les espaces autour du nom sont tolérés.
-7. Le cookie est `HttpOnly`, `SameSite=Lax`, `Path=/`.
-8. `Secure` suit `NODE_ENV`.
-9. L'effacement garde le même chemin et n'ajoute pas d'expiration.
+1. A cookie is found in the middle of several.
+2. A missing or empty header returns `null`.
+3. A part without `=` is ignored.
+4. An encoded value is decoded.
+5. An `=` in the value is kept.
+6. Spaces around the name are tolerated.
+7. The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`.
+8. `Secure` follows `NODE_ENV`.
+9. Clearing keeps the same path and adds no expiration.
 
-**À retenir.** Le chemin d'effacement doit être identique au chemin de pose.
+**Remember.** The clearing path must be identical to the setting path.
 
-**Piège.** Changer `NODE_ENV` dans un test sans le restaurer fausse les tests
-suivants. Le fichier sauvegarde et restaure la valeur.
+**Trap.** Changing `NODE_ENV` in a test without restoring it skews the
+following tests. The file saves and restores the value.
 
 ### `src/utilisateurs/utilisateurs.controller.spec.ts`
 
-**Rôle.** Prouver que la réponse publique ne contient jamais le hash.
+**Role.** Prove that the public response never contains the hash.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `creerService()` fabrique un mock de `UtilisateursService`.
-2. `instanceToPlain` applique la sérialisation comme le ferait
-   `ClassSerializerInterceptor`.
-3. La création renvoie seulement les champs publics, avec `cree_le`.
-4. La lecture reçoit un détail interne avec hash, mais le JSON ne le contient
-   pas.
-5. Le `404` du service remonte sans être transformé.
+1. `creerService()` builds a mock of `UtilisateursService`.
+2. `instanceToPlain` applies serialization as `ClassSerializerInterceptor`
+   would.
+3. Creation returns only the public fields, with `cree_le`.
+4. The read receives an internal detail with a hash, but the JSON does not
+   contain it.
+5. The `404` from the service propagates without being transformed.
 
-**À retenir.** La sérialisation est une barrière de sécurité : on la teste même
-quand le service renvoie le hash.
+**Remember.** Serialization is a security barrier: it is tested even when the
+service returns the hash.
 
-**Piège.** Vérifier l'objet brut au lieu du JSON sérialisé peut laisser passer
-une fuite.
+**Trap.** Checking the raw object instead of the serialized JSON can let a leak
+through.
 
 ### `src/utilisateurs/utilisateurs.service.spec.ts`
 
-**Rôle.** Prouver la création, l'unicité et la lecture interne.
+**Role.** Prove creation, uniqueness and internal reading.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. L'email et le nom sont normalisés avant l'enregistrement.
-2. Le mot de passe en clair ne quitte jamais le service.
-3. Un email existant est refusé **avant** le calcul du hash.
-4. Une violation `23505` devient un `409`.
-5. Une erreur textuelle ou `null` n'est pas transformée en conflit.
-6. Un profil inconnu devient un `404`.
-7. Le détail interne contient bien le hash : c'est la sérialisation qui le
-   retire.
+1. The email and name are normalized before saving.
+2. The plaintext password never leaves the service.
+3. An existing email is rejected **before** the hash is computed.
+4. A `23505` violation becomes a `409`.
+5. A textual or `null` error is not turned into a conflict.
+6. An unknown profile becomes a `404`.
+7. The internal detail does contain the hash: it is serialization that removes
+   it.
 
-**À retenir.** Les erreurs de base se traduisent à la frontière du service, pas
-dans le contrôleur.
+**Remember.** Database errors are translated at the service boundary, not in
+the controller.
 
-**Piège.** Attraper toutes les erreurs et renvoyer `409` masque une vraie panne.
+**Trap.** Catching all errors and returning `409` masks a real failure.
 
-### `src/auth/dto/connexion.dto.spec.ts` et `creer-utilisateur.dto.spec.ts`
+### `src/auth/dto/connexion.dto.spec.ts` and `creer-utilisateur.dto.spec.ts`
 
-**Rôle.** Prouver les bornes et les transformations des DTO.
+**Role.** Prove the bounds and the transformations of the DTOs.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. L'email est normalisé, le mot de passe ne l'est pas.
-2. Un email invalide ou trop long est refusé.
-3. Un mot de passe vide est refusé.
-4. Un mot de passe d'un caractère est accepté à la connexion.
-5. À la création, 12 caractères minimum sont exigés.
-6. Un nom vide ou trop long est refusé.
-7. Un champ non textuel est refusé.
-8. Des champs obligatoires absents produisent une erreur par champ.
+1. The email is normalized, the password is not.
+2. An invalid or too-long email is rejected.
+3. An empty password is rejected.
+4. A one-character password is accepted at login.
+5. At creation, a minimum of 12 characters is required.
+6. An empty or too-long name is rejected.
+7. A non-textual field is rejected.
+8. Missing required fields produce one error per field.
 
-**À retenir.** Le DTO de connexion vérifie la présence, pas la politique de
-création.
+**Remember.** The login DTO checks presence, not the creation policy.
 
-**Piège.** Imposer 12 caractères à la connexion empêcherait les comptes créés
-avant un changement de politique de se connecter.
+**Trap.** Requiring 12 characters at login would prevent accounts created
+before a policy change from logging in.
 
 ### `src/auth/infrastructure/hacheur-argon2.spec.ts`
 
-**Rôle.** Prouver que le vrai Argon2id produit des hash vérifiables.
+**Role.** Prove that the real Argon2id produces verifiable hashes.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le hash commence par `$argon2id$`.
-2. Deux hash du même mot de passe diffèrent : le sel est aléatoire.
-3. `argon2.verify` accepte le bon mot de passe et refuse l'autre.
-4. Une empreinte illisible vaut `false`, pas une panne `500`.
-5. Le hash factice se calcule une fois puis se réutilise.
+1. The hash starts with `$argon2id$`.
+2. Two hashes of the same password differ: the salt is random.
+3. `argon2.verify` accepts the right password and rejects the other.
+4. An unreadable digest is `false`, not a `500` failure.
+5. The dummy hash is computed once and then reused.
 
-**À retenir.** On teste notre usage de la bibliothèque, pas l'algorithme
-lui-même.
+**Remember.** We test our use of the library, not the algorithm itself.
 
-**Piège.** Journaliser le mot de passe ou le hash annule le bénéfice du hachage.
+**Trap.** Logging the password or the hash cancels the benefit of hashing.
 
 ### `docs/07-unit-tests.md`
 
-**Rôle.** Approfondir les notions : doublures, AAA, couverture, frontières,
-ce qu'un test unitaire ne doit pas tester.
+**Role.** Go deeper into the notions: doubles, AAA, coverage, boundaries, what
+a unit test must not test.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le tableau des doublures donne un exemple de B6 pour chaque rôle.
-2. La règle de choix privilégie fake et stub, puis spy et mock.
-3. La section couverture explique les quatre mesures et le seuil.
-4. La section « ne doit pas tester » sépare unitaire, intégration et e2e.
-5. La section erreurs fréquentes donne un symptôme, une cause et une correction.
+1. The doubles table gives an example from B6 for each role.
+2. The selection rule favors fake and stub, then spy and mock.
+3. The coverage section explains the four measures and the threshold.
+4. The "must not test" section separates unit, integration and e2e.
+5. The common-errors section gives a symptom, a cause and a fix.
 
-**À retenir.** Un test unitaire prouve une règle, pas l'application entière.
+**Remember.** A unit test proves a rule, not the entire application.
 
-**Piège.** Croire que 100 % de couverture signifie 0 bug. La couverture dit ce
-qui a été exécuté, pas ce qui a été vérifié.
+**Trap.** Believing that 100% coverage means 0 bugs. Coverage says what was
+executed, not what was checked.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `vi is not defined` | `globals` désactivé et `vi` non importé | importer `vi` depuis `vitest`, ou activer `globals` |
-| `Cannot find module '@vitest/coverage-v8'` | dépendance absente après une installation partielle | relancer `npm ci` |
-| `Coverage threshold ... not met` | une branche ou une ligne n'est pas couverte | lire `coverage/index.html`, ajouter le cas manquant |
-| Le test passe seul mais échoue en suite | `process.env` ou un mock partagé non restauré | sauvegarder puis restaurer dans `afterEach`, ou créer la doublure dans le test |
-| `toHaveBeenCalledWith` échoue | l'objet attendu n'est pas la même référence | utiliser `expect.objectContaining` ou la même variable |
-| Le test dépend de l'heure | `Date.now()` rend le résultat variable | fixer les dates des données ou injecter une horloge |
-| `Cannot read properties of undefined` sur `getResponse` | l'erreur capturée n'est pas une `HttpException` | vérifier `toBeInstanceOf` avant |
-| `[vitest] No test files found` | le motif `include` ne correspond pas | vérifier le nom `*.spec.ts` et le dossier |
-| Le port `55432` est déjà utilisé | une autre suite e2e tourne | arrêter l'autre exécution |
-| La couverture baisse après un ajout | le nouveau code n'a pas de test | ajouter un test ou justifier une exclusion |
-| `ERR_MODULE_NOT_FOUND` sur un import `.js` | l'extension manque dans un import ESM | écrire `./fichier.js` dans l'import |
+| `vi is not defined` | `globals` disabled and `vi` not imported | import `vi` from `vitest`, or enable `globals` |
+| `Cannot find module '@vitest/coverage-v8'` | dependency missing after a partial install | re-run `npm ci` |
+| `Coverage threshold ... not met` | a branch or a line is not covered | read `coverage/index.html`, add the missing case |
+| The test passes alone but fails in the suite | `process.env` or a shared mock not restored | save then restore in `afterEach`, or create the double in the test |
+| `toHaveBeenCalledWith` fails | the expected object is not the same reference | use `expect.objectContaining` or the same variable |
+| The test depends on the time | `Date.now()` makes the result variable | fix the data dates or inject a clock |
+| `Cannot read properties of undefined` on `getResponse` | the captured error is not an `HttpException` | check `toBeInstanceOf` first |
+| `[vitest] No test files found` | the `include` pattern does not match | check the `*.spec.ts` name and the folder |
+| Port `55432` is already in use | another e2e suite is running | stop the other run |
+| Coverage drops after an addition | the new code has no test | add a test or justify an exclusion |
+| `ERR_MODULE_NOT_FOUND` on a `.js` import | the extension is missing in an ESM import | write `./fichier.js` in the import |
 
-### Lire un échec de seuil de couverture
+### Reading a coverage threshold failure
 
-Le message ressemble à :
+The message looks like:
 
 ```text
 ERROR: Coverage for branches (88.5%) does not meet global threshold (90%)
 ```
 
-La correction n'est pas de baisser le seuil au hasard. Ouvre
-`coverage/index.html`, repère le fichier et la ligne rouge, puis écris le test
-du cas manquant. Si la ligne appartient à un fichier qui ne relève pas du
-unitaire, justifie son exclusion dans `vitest.config.ts` et dans le guide.
+The fix is not to lower the threshold at random. Open
+`coverage/index.html`, locate the file and the red line, then write the test
+for the missing case. If the line belongs to a file that is not part of unit
+testing, justify its exclusion in `vitest.config.ts` and in the guide.
 
-### Un mock qui fuit d'un test à l'autre
+### A mock that leaks from one test to another
 
 ```ts
 const silence = vi.spyOn(Logger.prototype, 'error');
@@ -707,55 +705,55 @@ const silence = vi.spyOn(Logger.prototype, 'error');
 silence.mockRestore();
 ```
 
-Sans `mockRestore`, l'espion reste actif et peut masquer un log dans le test
-suivant. Le même piège existe avec `process.env.NODE_ENV` : sauvegarde la valeur
-avant, restaure-la après.
+Without `mockRestore`, the spy stays active and can hide a log in the next
+test. The same trap exists with `process.env.NODE_ENV`: save the value before,
+restore it after.
 
-### `import type` et les valeurs de test
+### `import type` and test values
 
-Un DTO importé avec `import type` disparaît à la compilation. Dans un test qui
-utilise `ConnexionDto` comme `metatype` de pipe, importe la classe comme valeur :
+A DTO imported with `import type` disappears at compile time. In a test that
+uses `ConnexionDto` as the pipe `metatype`, import the class as a value:
 
 ```ts
 import { ConnexionDto } from '../auth/dto/connexion.dto.js';
 ```
 
-C'est la même règle qu'en B5, appliquée cette fois au test du pipe.
+It is the same rule as in B5, applied this time to the pipe test.
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute deux tests unitaires, sans modifier le code de production :
+Add two unit tests, without modifying the production code:
 
-1. `EnveloppeReponseInterceptor` doit laisser passer une erreur de la suite
-   **sans l'envelopper** dans `donnees`.
-2. `UtilisateursService.creer` ne doit créer aucun compte si le hachage du mot
-   de passe échoue : l'erreur remonte et le dépôt n'est pas appelé pour créer.
+1. `EnveloppeReponseInterceptor` must let an error from the downstream pass
+   **without wrapping it** in `donnees`.
+2. `UtilisateursService.creer` must create no account if the password hashing
+   fails: the error propagates and the repository is not called to create.
 
 ```text
 src/common/interception/enveloppe-reponse.interceptor.spec.ts
 src/utilisateurs/utilisateurs.service.spec.ts
 ```
 
-### Contraintes
+### Constraints
 
-- [ ] aucune nouvelle dépendance ;
-- [ ] utiliser un flux RxJS en erreur pour l'intercepteur ;
-- [ ] utiliser une doublure de hacheur qui rejette pour le service ;
-- [ ] écrire les tests en Arrange / Act / Assert ;
-- [ ] `npm run test:unit` et `npm run test:cov` passent.
+- [ ] no new dependency;
+- [ ] use an RxJS stream in error for the interceptor;
+- [ ] use a hasher double that rejects for the service;
+- [ ] write the tests in Arrange / Act / Assert;
+- [ ] `npm run test:unit` and `npm run test:cov` pass.
 
-### Indice
+### Hint
 
-Pour l'intercepteur, `throwError(() => new Error('boum'))` fabrique un
-`Observable` en erreur. Pour le service, remplace la méthode `hacher` du
-`HacheurFactice` par une fonction qui rejette, puis vérifie que
-`depot.creations` est resté vide.
+For the interceptor, `throwError(() => new Error('boum'))` builds an
+`Observable` in error. For the service, replace the `hacher` method of
+`HacheurFactice` with a function that rejects, then check that
+`depot.creations` stayed empty.
 
-### Correction
+### Solution
 
-**1. Le test de l'intercepteur.**
+**1. The interceptor test.**
 
 ```ts
 // src/common/interception/enveloppe-reponse.interceptor.spec.ts
@@ -780,7 +778,7 @@ it('laisse passer une erreur sans l’envelopper', async () => {
 });
 ```
 
-**2. Le test du service.**
+**2. The service test.**
 
 ```ts
 // src/utilisateurs/utilisateurs.service.spec.ts
@@ -803,47 +801,46 @@ it('ne crée aucun compte si le hachage échoue', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run test:unit
 npm run test:cov
 ```
 
-Résultat attendu : les deux nouveaux tests passent, le seuil de couverture
-reste respecté et le comportement de l'API n'a pas changé.
+Expected result: both new tests pass, the coverage threshold is still met and
+the API behavior has not changed.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un intercepteur doit propager les erreurs, pas les transformer en succès. Un
-service doit s'arrêter avant d'écrire quand une étape obligatoire échoue. Les
-deux tests vérifient un **comportement** et utilisent des doublures simples,
-sans base de données et sans HTTP.
+An interceptor must propagate errors, not turn them into success. A service
+must stop before writing when a mandatory step fails. Both tests check a
+**behavior** and use simple doubles, without a database and without HTTP.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **Vitest — Coverage** — <https://vitest.dev/guide/coverage> — le fournisseur
-  `v8`, les seuils, les inclusions et les exclusions.
+- **Vitest — Coverage** — <https://vitest.dev/guide/coverage> — the `v8`
+  provider, thresholds, inclusions and exclusions.
 - **Vitest — Mocking** — <https://vitest.dev/guide/mocking> — `vi.fn`,
-  `vi.spyOn`, `vi.mock` et la restauration des doublures.
-- **NestJS — Testing** — <https://docs.nestjs.com/fundamentals/testing> — le
-  module de test, les doublures et la différence avec les tests e2e.
+  `vi.spyOn`, `vi.mock` and restoring doubles.
+- **NestJS — Testing** — <https://docs.nestjs.com/fundamentals/testing> — the
+  testing module, doubles and the difference from e2e tests.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run test:unit` passe sans base de données.
-- [ ] `npm run test:cov` passe et respecte les seuils `95 / 90 / 95 / 95`.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] `npm run lint` passe.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5 sont conservées sans changement.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run test:unit` passes without a database.
+- [ ] `npm run test:cov` passes and meets the thresholds `95 / 90 / 95 / 95`.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] `npm run lint` passes.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The validated decisions of B5 are kept unchanged.

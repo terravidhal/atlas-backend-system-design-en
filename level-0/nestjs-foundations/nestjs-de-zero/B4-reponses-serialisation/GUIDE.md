@@ -1,27 +1,27 @@
-# B4 — Réponses, sérialisation et erreurs
+# B4 — Responses, serialization and errors
 
-> **Durée** : 4 à 6 h · **Prérequis** : B3 terminé ·
-> **Livrable** : une API dont toutes les réponses ont la même forme, dont le
-> hash du mot de passe ne sort jamais, et dont les listes sont paginées.
+> **Duration**: 4 to 6 h · **Prerequisites**: B3 completed ·
+> **Deliverable**: an API where all responses have the same shape, whose
+> password hash never leaves, and whose lists are paginated.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] expliquer pourquoi une API doit garder la même forme de réponse partout ;
-- [ ] mettre une réponse dans une enveloppe `{ donnees, meta }` ;
-- [ ] cacher un champ avec `@Exclude` et `@Expose`, puis le prouver par un test ;
-- [ ] renvoyer toutes les erreurs au format RFC 9457 ;
-- [ ] paginer une liste avec `page` et `taille` ;
-- [ ] mesurer le temps d'une réponse dans un en-tête ;
-- [ ] écrire des tests unitaires et e2e contre un vrai PostgreSQL.
+- [ ] explain why an API must keep the same response shape everywhere;
+- [ ] put a response in a `{ donnees, meta }` envelope;
+- [ ] hide a field with `@Exclude` and `@Expose`, then prove it with a test;
+- [ ] return all errors in RFC 9457 format;
+- [ ] paginate a list with `page` and `taille`;
+- [ ] measure the time of a response in a header;
+- [ ] write unit and e2e tests against a real PostgreSQL.
 
-**Pourquoi ce chapitre existe.** B3 sait créer un compte, mais la réponse est
-fabriquée à la main dans le contrôleur. Si quelqu'un renvoie un jour l'entité
-complète, le hash du mot de passe peut partir dans le JSON. Les erreurs sont
-aussi de formes différentes selon leur origine. B4 installe des règles
-communes : une enveloppe, une sérialisation qui retire les champs sensibles, un
-format d'erreur unique et une pagination.
+**Why this chapter exists.** B3 can create an account, but the response is
+built by hand in the controller. If someone ever returns the full entity, the
+password hash can leak into the JSON. Errors also have different shapes
+depending on where they come from. B4 installs shared rules: an envelope,
+serialization that removes sensitive fields, a single error format and
+pagination.
 
 ```mermaid
 flowchart LR
@@ -29,17 +29,17 @@ flowchart LR
     B4 --> B5["B5<br/>authentification<br/>session et garde"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne connecte personne : pas de session,
-pas de cookie, pas de garde. La fiche `GET /utilisateurs/{id}` est donc publique
-pour l'instant ; les droits arrivent en B5 et B10. On n'ajoute ni recherche ni
-filtre avancé (B11), et aucune migration : le schéma ne change pas.
+**What we do not do yet.** We do not log anyone in: no session, no cookie, no
+guard. The `GET /utilisateurs/{id}` sheet is therefore public for now;
+permissions arrive in B5 and B10. We add neither search nor advanced filtering
+(B11), and no migration: the schema does not change.
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul.
-Lis d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`utilisateur-reponse.ts`, `filtre-exceptions-http.ts` et les deux intercepteurs
-méritent une lecture ligne par ligne.
+**How to read this chapter.** The folder is already complete and runs on its
+own. Read the objective and the tree first, then replay the steps. The files
+`utilisateur-reponse.ts`, `filtre-exceptions-http.ts` and the two interceptors
+deserve a line-by-line read.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B4-reponses-serialisation/
@@ -118,69 +118,69 @@ B4-reponses-serialisation/
   LICENSE                               licence MIT
 ```
 
-Chaque fichier important est expliqué dans la section 4.
+Each important file is explained in section 4.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B3**. Si tu ne l'as pas, copie le dossier
-`B3-utilisateurs` sous le nom `B4-reponses-serialisation`, sans `node_modules`,
-`dist`, `coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B3**. If you do not have it, copy the
+`B3-utilisateurs` folder under the name `B4-reponses-serialisation`, without
+`node_modules`, `dist`, `coverage`, `.pgdata` or `.env`.
 
-### Tableau des étapes
+### Step table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B3 | tout le dossier | `npm ci` | `chore(b4): initialize chapter from b3` |
-| 2 | Mettre un utilisateur en forme sans hash | `src/common/serialisation/utilisateur-reponse.ts`, son test | `npm run test:unit` | `feat(b4): shape user responses without password hash` |
-| 3 | Envelopper les réponses | `src/common/interception/enveloppe-reponse.interceptor.ts`, son test | `npm run test:unit` | `feat(b4): wrap successful responses` |
-| 4 | Mesurer le temps de réponse | `src/common/interception/temps-reponse.interceptor.ts`, son test | `npm run test:unit` | `feat(b4): measure response time` |
-| 5 | Unifier les erreurs | `src/common/filtres/filtre-exceptions-http.ts`, son test | `npm run test:unit` | `feat(b4): unify error responses` |
-| 6 | Paginer le catalogue | `src/catalogue/**`, tests | `npm run test:unit` | `feat(b4): paginate equipment list` |
-| 7 | Lire un compte sans hash | `src/utilisateurs/**`, tests | `npm run test:unit` | `feat(b4): expose user detail without hash` |
-| 8 | Brancher la configuration | `src/config/application.ts`, `src/main.ts` | `npm run test:e2e` | `feat(b4): register global response configuration` |
-| 9 | Mettre les tests e2e à jour | `test/**` | `npm test` | `test(b4): cover serialization, errors and pagination` |
-| 10 | Écrire la documentation | `docs/`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b4): add response chapter guide` |
-| 11 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b4 chapter and versions` |
+| 1 | Start from B3 | the whole folder | `npm ci` | `chore(b4): initialize chapter from b3` |
+| 2 | Shape a user without the hash | `src/common/serialisation/utilisateur-reponse.ts`, its test | `npm run test:unit` | `feat(b4): shape user responses without password hash` |
+| 3 | Wrap the responses | `src/common/interception/enveloppe-reponse.interceptor.ts`, its test | `npm run test:unit` | `feat(b4): wrap successful responses` |
+| 4 | Measure the response time | `src/common/interception/temps-reponse.interceptor.ts`, its test | `npm run test:unit` | `feat(b4): measure response time` |
+| 5 | Unify the errors | `src/common/filtres/filtre-exceptions-http.ts`, its test | `npm run test:unit` | `feat(b4): unify error responses` |
+| 6 | Paginate the catalog | `src/catalogue/**`, tests | `npm run test:unit` | `feat(b4): paginate equipment list` |
+| 7 | Read an account without the hash | `src/utilisateurs/**`, tests | `npm run test:unit` | `feat(b4): expose user detail without hash` |
+| 8 | Wire up the configuration | `src/config/application.ts`, `src/main.ts` | `npm run test:e2e` | `feat(b4): register global response configuration` |
+| 9 | Update the e2e tests | `test/**` | `npm test` | `test(b4): cover serialization, errors and pagination` |
+| 10 | Write the documentation | `docs/`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b4): add response chapter guide` |
+| 11 | Link the chapter to the course | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b4 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with an English message;
+- if a step breaks the project, it is split in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B3
+#### Step 1 — Start from B3
 
-**But.** Obtenir un projet identique à la fin de B3, qui s'installe seul.
+**Goal.** Obtain a project identical to the end of B3 that installs on its own.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. B4 réutilise
-`class-transformer@0.5.1` et `class-validator@0.15.1`, déjà présents en B3.
+**What changes.** No new dependency. B4 reuses
+`class-transformer@0.5.1` and `class-validator@0.15.1`, already present in B3.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests de B3 passent encore. C'est le point de départ.
+The B3 tests still pass. That is the starting point.
 
 **Commit.**
 
@@ -189,21 +189,21 @@ git add B4-reponses-serialisation
 git commit -m "chore(b4): initialize chapter from b3"
 ```
 
-#### Étape 2 — Mettre un utilisateur en forme sans hash
+#### Step 2 — Shape a user without the hash
 
-**But.** Définir une classe de réponse qui n'expose que les champs publics.
+**Goal.** Define a response class that exposes only the public fields.
 
-**Ce qui change.** Création de `src/common/serialisation/utilisateur-reponse.ts`
-et de son test unitaire.
+**What changes.** Creation of `src/common/serialisation/utilisateur-reponse.ts`
+and its unit test.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Le test construit un objet qui contient un hash et vérifie que le JSON obtenu
-n'en contient pas.
+The test builds an object that contains a hash and verifies that the resulting
+JSON does not contain it.
 
 **Commit.**
 
@@ -212,13 +212,13 @@ git add B4-reponses-serialisation/src/common/serialisation
 git commit -m "feat(b4): shape user responses without password hash"
 ```
 
-#### Étape 3 — Envelopper les réponses
+#### Step 3 — Wrap the responses
 
-**But.** Placer toute réponse réussie dans `{ donnees, meta }`.
+**Goal.** Place every successful response in `{ donnees, meta }`.
 
-**Ce qui change.** Création de `EnveloppeReponseInterceptor` et de son test.
+**What changes.** Creation of `EnveloppeReponseInterceptor` and its test.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -231,13 +231,13 @@ git add B4-reponses-serialisation/src/common/interception/enveloppe-reponse.inte
 git commit -m "feat(b4): wrap successful responses"
 ```
 
-#### Étape 4 — Mesurer le temps de réponse
+#### Step 4 — Measure the response time
 
-**But.** Ajouter l'en-tête `X-Reponse-Temps` à chaque réponse réussie.
+**Goal.** Add the `X-Reponse-Temps` header to every successful response.
 
-**Ce qui change.** Création de `TempsReponseInterceptor` et de son test.
+**What changes.** Creation of `TempsReponseInterceptor` and its test.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -250,15 +250,15 @@ git add B4-reponses-serialisation/src/common/interception/temps-reponse.intercep
 git commit -m "feat(b4): measure response time"
 ```
 
-#### Étape 5 — Unifier les erreurs
+#### Step 5 — Unify the errors
 
-**But.** Renvoyer toute erreur au format RFC 9457, y compris les erreurs de
-validation et les erreurs inconnues.
+**Goal.** Return every error in RFC 9457 format, including validation errors and
+unknown errors.
 
-**Ce qui change.** Création de `FiltreExceptionsHttp`, de la fonction
-`construireProbleme` et de leurs tests.
+**What changes.** Creation of `FiltreExceptionsHttp`, the
+`construireProbleme` function and their tests.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -271,14 +271,14 @@ git add B4-reponses-serialisation/src/common/filtres
 git commit -m "feat(b4): unify error responses"
 ```
 
-#### Étape 6 — Paginer le catalogue
+#### Step 6 — Paginate the catalog
 
-**But.** Remplacer la liste complète par une page, avec un total.
+**Goal.** Replace the full list with a page, with a total.
 
-**Ce qui change.** Ajout de `PaginationDto`, de `ResultatPagine`, du contrat
-paginé du dépôt, de l'adaptateur TypeORM, du service et du contrôleur.
+**What changes.** Addition of `PaginationDto`, `ResultatPagine`, the paginated
+repository contract, the TypeORM adapter, the service and the controller.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -291,16 +291,16 @@ git add B4-reponses-serialisation/src/catalogue
 git commit -m "feat(b4): paginate equipment list"
 ```
 
-#### Étape 7 — Lire un compte sans hash
+#### Step 7 — Read an account without the hash
 
-**But.** Ajouter `GET /utilisateurs/{id}` et prouver que le hash chargé pour la
-lecture interne ne sort pas.
+**Goal.** Add `GET /utilisateurs/{id}` and prove that the hash loaded for
+internal reading does not leave.
 
-**Ce qui change.** Le contrat `DepotUtilisateur` reçoit `trouverParId`, le dépôt
-TypeORM renvoie un `UtilisateurDetail`, le service reçoit `trouverProfil`, le
-contrôleur mappe vers `UtilisateurReponse`.
+**What changes.** The `DepotUtilisateur` contract receives `trouverParId`, the
+TypeORM repository returns a `UtilisateurDetail`, the service receives
+`trouverProfil`, the controller maps to `UtilisateurReponse`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -313,14 +313,14 @@ git add B4-reponses-serialisation/src/utilisateurs
 git commit -m "feat(b4): expose user detail without hash"
 ```
 
-#### Étape 8 — Brancher la configuration
+#### Step 8 — Wire up the configuration
 
-**But.** Utiliser la même configuration dans l'application et dans les tests.
+**Goal.** Use the same configuration in the application and in the tests.
 
-**Ce qui change.** Création de `configurerApplication`, appelée par `main.ts`.
-Elle branche le pipe, les trois intercepteurs dans le bon ordre et le filtre.
+**What changes.** Creation of `configurerApplication`, called by `main.ts`.
+It wires the pipe, the three interceptors in the right order and the filter.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:e2e
@@ -333,16 +333,16 @@ git add B4-reponses-serialisation/src/config/application.ts B4-reponses-serialis
 git commit -m "feat(b4): register global response configuration"
 ```
 
-#### Étape 9 — Mettre les tests e2e à jour
+#### Step 9 — Update the e2e tests
 
-**But.** Adapter les tests de B2 et B3 à l'enveloppe, puis couvrir la pagination
-et les erreurs.
+**Goal.** Adapt the B2 and B3 tests to the envelope, then cover pagination and
+errors.
 
-**Ce qui change.** `test/base-de-donnees.e2e-spec.ts` et
-`test/utilisateurs.e2e-spec.ts` appellent `configurerApplication` et lisent
+**What changes.** `test/base-de-donnees.e2e-spec.ts` and
+`test/utilisateurs.e2e-spec.ts` call `configurerApplication` and read
 `reponse.body.donnees`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -355,15 +355,14 @@ git add B4-reponses-serialisation/test
 git commit -m "test(b4): cover serialization, errors and pagination"
 ```
 
-#### Étape 10 — Écrire la documentation
+#### Step 10 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu le
-projet.
+**Goal.** Make the chapter usable by someone who has never seen the project.
 
-**Ce qui change.** Création de `docs/05-responses-and-errors.md`, mise à jour de
-`README.md`, `GUIDE.md` et `openapi.yaml`.
+**What changes.** Creation of `docs/05-responses-and-errors.md`, update of
+`README.md`, `GUIDE.md` and `openapi.yaml`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -379,12 +378,12 @@ git add B4-reponses-serialisation/docs B4-reponses-serialisation/README.md B4-re
 git commit -m "docs(b4): add response chapter guide"
 ```
 
-#### Étape 11 — Relier le chapitre au parcours
+#### Step 11 — Link the chapter to the course
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B4 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B4.
+**What changes.** Root `README.md` marks B4 as available;
+`docs/VERSIONS.md` notes the B4 verification.
 
 **Commit.**
 
@@ -393,9 +392,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b4 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'une réponse
+### 4.1 The path of a response
 
 ```mermaid
 sequenceDiagram
@@ -420,198 +419,198 @@ sequenceDiagram
 
 ### `src/common/serialisation/utilisateur-reponse.ts`
 
-**Rôle.** Décrire ce qui a le droit de sortir dans une réponse utilisateur.
+**Role.** Describe what is allowed to leave in a user response.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Exclude()` sur la classe : tout est exclu par défaut.
-2. `@Expose()` sur chaque champ public : seuls ces champs sont écrits.
-3. `@Expose({ name: 'cree_le' })` : le JSON garde le nom du contrat OpenAPI.
-4. `motDePasseHash` n'a pas de `@Expose` : même présent, il ne sort pas.
-5. Le constructeur accepte un objet partiel pour construire la réponse.
+1. `@Exclude()` on the class: everything is excluded by default.
+2. `@Expose()` on each public field: only these fields are written.
+3. `@Expose({ name: 'cree_le' })`: the JSON keeps the OpenAPI contract name.
+4. `motDePasseHash` has no `@Expose`: even when present, it does not leave.
+5. The constructor accepts a partial object to build the response.
 
-**À retenir.** Une liste d'exclusions devient fausse dès qu'on ajoute un champ.
-Une liste d'inclusions reste juste : un nouveau champ est exclu par défaut.
+**Remember.** A list of exclusions becomes wrong as soon as a field is added.
+A list of inclusions stays correct: a new field is excluded by default.
 
-**Piège.** Si le contrôleur renvoie directement l'entité TypeORM, la classe de
-réponse n'est pas utilisée et le hash peut sortir. La sérialisation protège les
-objets qu'on lui donne, pas ceux qu'on oublie de lui donner.
+**Pitfall.** If the controller returns the TypeORM entity directly, the response
+class is not used and the hash can leak. Serialization protects the objects you
+give it, not the ones you forget to give it.
 
 ### `src/common/interception/enveloppe-reponse.interceptor.ts`
 
-**Rôle.** Envelopper toute réponse réussie dans `{ donnees, meta }`.
+**Role.** Wrap every successful response in `{ donnees, meta }`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `switchToHttp().getRequest()` récupère le chemin et la méthode.
-2. `suite.handle()` laisse le contrôleur produire la donnée.
-3. `map` construit l'enveloppe sans modifier la donnée.
-4. `originalUrl ?? url` garde les paramètres de requête dans `meta.chemin`.
+1. `switchToHttp().getRequest()` retrieves the path and the method.
+2. `suite.handle()` lets the controller produce the data.
+3. `map` builds the envelope without modifying the data.
+4. `originalUrl ?? url` keeps the query parameters in `meta.chemin`.
 
-**À retenir.** Un intercepteur transforme la sortie sans que le contrôleur
-connaisse l'enveloppe.
+**Remember.** An interceptor transforms the output without the controller
+knowing about the envelope.
 
-**Piège.** Si une route utilise `@Res()` et écrit elle-même la réponse, Nest
-n'applique pas la transformation : l'enveloppe n'apparaît pas.
+**Pitfall.** If a route uses `@Res()` and writes the response itself, Nest does
+not apply the transformation: the envelope does not appear.
 
 ### `src/common/interception/temps-reponse.interceptor.ts`
 
-**Rôle.** Mesurer la durée et l'écrire dans l'en-tête `X-Reponse-Temps`.
+**Role.** Measure the duration and write it in the `X-Reponse-Temps` header.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `process.hrtime.bigint()` lit une horloge monotone.
-2. La mesure s'arrête dans `map`, avant l'envoi.
-3. `setHeader` ajoute l'en-tête sans toucher au corps.
+1. `process.hrtime.bigint()` reads a monotonic clock.
+2. The measurement stops in `map`, before sending.
+3. `setHeader` adds the header without touching the body.
 
-**À retenir.** Un en-tête convient aux informations de transport ; le corps
-reste réservé aux données.
+**Remember.** A header suits transport information; the body stays reserved for
+data.
 
-**Piège.** Sur une erreur, ce `map` n'est pas exécuté : le filtre produit la
-réponse. C'est voulu, et c'est pourquoi on ne promet pas l'en-tête sur les
-erreurs.
+**Pitfall.** On an error, this `map` is not executed: the filter produces the
+response. That is intended, and that is why we do not promise the header on
+errors.
 
 ### `src/common/filtres/filtre-exceptions-http.ts`
 
-**Rôle.** Produire une seule forme d'erreur, celle de la RFC 9457.
+**Role.** Produce a single error shape, that of RFC 9457.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Catch()` sans argument attrape toutes les exceptions.
-2. Une `HttpException` garde son statut et son message.
-3. Un tableau `message` vient du `ValidationPipe` : il devient `erreurs`.
-4. Une erreur inconnue devient un `500` neutre.
-5. Le détail technique part dans les logs, jamais dans la réponse.
-6. `.type('application/problem+json')` annonce le format au client.
+1. `@Catch()` with no argument catches all exceptions.
+2. An `HttpException` keeps its status and its message.
+3. A `message` array comes from the `ValidationPipe`: it becomes `erreurs`.
+4. An unknown error becomes a neutral `500`.
+5. The technical detail goes into the logs, never into the response.
+6. `.type('application/problem+json')` announces the format to the client.
 
-**À retenir.** Un client doit pouvoir traiter toutes les erreurs avec le même
-code, sans regarder le texte.
+**Remember.** A client must be able to process all errors with the same code,
+without looking at the text.
 
-**Piège.** Renvoyer `exception.message` pour une erreur inconnue peut révéler
-une requête SQL, un chemin de fichier ou un secret.
+**Pitfall.** Returning `exception.message` for an unknown error can reveal a SQL
+query, a file path or a secret.
 
 ### `src/config/application.ts`
 
-**Rôle.** Brancher la même configuration partout.
+**Role.** Wire the same configuration everywhere.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `creerPipeValidation()` valide les entrées.
-2. L'ordre des intercepteurs est expliqué en commentaire.
-3. `new ClassSerializerInterceptor(reflector)` lit les métadonnées
-   `@Exclude`/`@Expose`.
-4. `new FiltreExceptionsHttp()` s'applique à toutes les routes.
+1. `creerPipeValidation()` validates the inputs.
+2. The order of the interceptors is explained in a comment.
+3. `new ClassSerializerInterceptor(reflector)` reads the `@Exclude`/`@Expose`
+   metadata.
+4. `new FiltreExceptionsHttp()` applies to all routes.
 
-**À retenir.** Une configuration partagée entre `main.ts` et les tests évite
-qu'un test accepte ce que l'application refuse.
+**Remember.** A configuration shared between `main.ts` and the tests prevents a
+test from accepting what the application rejects.
 
-**Piège.** `Reflector` vient de `@nestjs/core`, pas de `@nestjs/common`.
+**Pitfall.** `Reflector` comes from `@nestjs/core`, not from `@nestjs/common`.
 
 ### `src/catalogue/dto/pagination.dto.ts`
 
-**Rôle.** Valider `page` et `taille`.
+**Role.** Validate `page` and `taille`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Type(() => Number)` convertit le texte de l'URL en nombre.
-2. `@IsInt` refuse une valeur non entière.
-3. `@Min(1)` et `@Max(50)` bornent la demande.
-4. Les valeurs par défaut sont `page = 1` et `taille = 10`.
+1. `@Type(() => Number)` converts the URL text into a number.
+2. `@IsInt` rejects a non-integer value.
+3. `@Min(1)` and `@Max(50)` bound the request.
+4. The default values are `page = 1` and `taille = 10`.
 
-**À retenir.** Une URL est toujours du texte : on convertit avant de valider.
+**Remember.** A URL is always text: convert before validating.
 
-**Piège.** Sans `@Type`, la chaîne `"2"` n'est pas un entier et la requête est
-refusée à tort.
+**Pitfall.** Without `@Type`, the string `"2"` is not an integer and the request
+is wrongly rejected.
 
 ### `src/catalogue/domain/depot-materiel.ts`
 
-**Rôle.** Décrire ce que le service attend du dépôt, sans TypeORM.
+**Role.** Describe what the service expects from the repository, without
+TypeORM.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `listerVisibles(page, taille)` renvoie une `PageMateriels`.
-2. `total` compte toutes les lignes visibles, pas seulement la page.
-3. `trouverVisibleParId` reste inchangé.
+1. `listerVisibles(page, taille)` returns a `PageMateriels`.
+2. `total` counts all visible rows, not only the page.
+3. `trouverVisibleParId` stays unchanged.
 
-**À retenir.** Le service ne connaît ni `LIMIT` ni `OFFSET` : il demande une
-page, l'adaptateur décide comment la lire.
+**Remember.** The service knows neither `LIMIT` nor `OFFSET`: it requests a
+page, the adapter decides how to read it.
 
-**Piège.** Utiliser `elements.length` comme total donne un nombre de pages faux
-dès la deuxième page.
+**Pitfall.** Using `elements.length` as the total gives a wrong page count from
+the second page onward.
 
 ### `src/catalogue/infrastructure/depot-materiel.typeorm.ts`
 
-**Rôle.** Traduire la demande de page en requête SQL.
+**Role.** Translate the page request into a SQL query.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `findAndCount` renvoie les lignes et le total.
-2. `skip: (page - 1) * taille` saute les pages précédentes.
-3. `take: taille` limite la page courante.
-4. L'ordre `creeLe DESC, id DESC` rend la pagination stable.
+1. `findAndCount` returns the rows and the total.
+2. `skip: (page - 1) * taille` skips the previous pages.
+3. `take: taille` limits the current page.
+4. The order `creeLe DESC, id DESC` makes pagination stable.
 
-**À retenir.** Un ordre total (avec `id`) évite qu'une ligne change de page
-entre deux requêtes.
+**Remember.** A total order (with `id`) prevents a row from changing page
+between two requests.
 
-**Piège.** Un `ORDER BY` non déterministe peut afficher deux fois la même ligne
-ou en oublier une.
+**Pitfall.** A non-deterministic `ORDER BY` can display the same row twice or
+miss one.
 
 ### `src/catalogue/catalogue.service.ts`
 
-**Rôle.** Calculer la pagination et lever `404`.
+**Role.** Compute pagination and raise `404`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le service transmet `page` et `taille` au dépôt.
-2. `nombre_pages = Math.ceil(total / taille)` arrondit au-dessus.
-3. `trouverMateriel` lève `NotFoundException` si la fiche est absente.
+1. The service passes `page` and `taille` to the repository.
+2. `nombre_pages = Math.ceil(total / taille)` rounds up.
+3. `trouverMateriel` raises `NotFoundException` if the sheet is absent.
 
-**À retenir.** La règle « 5 éléments par page de 2 font 3 pages » appartient au
-service, pas au contrôleur.
+**Remember.** The rule "5 items in pages of 2 make 3 pages" belongs to the
+service, not the controller.
 
-**Piège.** Une division entière tronquerait le nombre de pages.
+**Pitfall.** An integer division would truncate the number of pages.
 
 ### `test/utilisateurs.e2e-spec.ts`
 
-**Rôle.** Prouver le comportement contre un vrai PostgreSQL.
+**Role.** Prove the behavior against a real PostgreSQL.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `configurerApplication(app)` branche exactement la même configuration que
-   l'application.
-2. `contientCle` parcourt tout le JSON, y compris les objets imbriqués.
-3. Le test cherche `motDePasseHash`, `mot_de_passe_hash`, `$argon2id$` et la
-   valeur exacte du hash stocké.
-4. Les erreurs sont lues dans `reponse.body` au format RFC 9457.
+1. `configurerApplication(app)` wires exactly the same configuration as the
+   application.
+2. `contientCle` traverses the whole JSON, including nested objects.
+3. The test looks for `motDePasseHash`, `mot_de_passe_hash`, `$argon2id$` and
+   the exact value of the stored hash.
+4. Errors are read in `reponse.body` in RFC 9457 format.
 
-**À retenir.** Un test de fuite regarde la réponse entière, pas seulement le
-premier niveau.
+**Remember.** A leak test looks at the whole response, not only the first level.
 
-**Piège.** Chercher uniquement `body.mot_de_passe_hash` laisse passer un hash
-caché dans un sous-objet.
+**Pitfall.** Looking only for `body.mot_de_passe_hash` lets a hash hidden in a
+sub-object pass.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `Reflect.getMetadata is not a function` dans un test unitaire | `reflect-metadata` n'est pas importé | ajouter `import 'reflect-metadata';` en haut du test |
-| `Module "@nestjs/common" has no exported member 'Reflector'` | mauvais paquet | importer `Reflector` depuis `@nestjs/core` |
-| Le hash apparaît encore | le contrôleur renvoie l'entité brute | renvoyer `UtilisateurReponse`, pas l'entité |
-| La réponse est enveloppée deux fois | deux intercepteurs d'enveloppe sont branchés | n'en brancher qu'un |
-| La réponse n'est pas enveloppée | `configurerApplication` n'est pas appelé | l'appeler dans `main.ts` et dans les tests |
-| Le corps est un objet vide | `excludeExtraneousValues` est activé sans `@Expose` | garder `@Exclude` sur la classe et `@Expose` sur les champs |
-| `Cannot find module ... argon2.node` | binaire natif non installé | `npm rebuild argon2` |
-| `GET /materiels?limit=5` renvoie `400` | le DTO utilise `taille`, pas `limit` | envoyer `?taille=5` |
-| `page=abc` renvoie `400` | `@IsInt` refuse la conversion | envoyer un entier |
-| `GET /materiels` renvoie un tableau nu | l'ancien contrôleur est encore branché | vérifier `CatalogueController` |
-| L'en-tête `X-Reponse-Temps` manque sur une erreur | l'intercepteur ne s'applique qu'aux succès | c'est voulu ; ne pas le promettre sur les erreurs |
-| `Cannot set headers after they are sent` | un en-tête est posé après l'envoi | poser l'en-tête dans `map`, pas après `finalize` |
-| Le test e2e reste bloqué | port `55432` déjà utilisé | arrêter l'autre exécution |
-| `relation "utilisateur" does not exist` | migrations non lancées | `npm run migration:run` |
+| `Reflect.getMetadata is not a function` in a unit test | `reflect-metadata` is not imported | add `import 'reflect-metadata';` at the top of the test |
+| `Module "@nestjs/common" has no exported member 'Reflector'` | wrong package | import `Reflector` from `@nestjs/core` |
+| The hash still appears | the controller returns the raw entity | return `UtilisateurReponse`, not the entity |
+| The response is wrapped twice | two envelope interceptors are wired | wire only one |
+| The response is not wrapped | `configurerApplication` is not called | call it in `main.ts` and in the tests |
+| The body is an empty object | `excludeExtraneousValues` is enabled without `@Expose` | keep `@Exclude` on the class and `@Expose` on the fields |
+| `Cannot find module ... argon2.node` | native binary not installed | `npm rebuild argon2` |
+| `GET /materiels?limit=5` returns `400` | the DTO uses `taille`, not `limit` | send `?taille=5` |
+| `page=abc` returns `400` | `@IsInt` rejects the conversion | send an integer |
+| `GET /materiels` returns a bare array | the old controller is still wired | check `CatalogueController` |
+| The `X-Reponse-Temps` header is missing on an error | the interceptor applies only to successes | that is intended; do not promise it on errors |
+| `Cannot set headers after they are sent` | a header is set after sending | set the header in `map`, not after `finalize` |
+| The e2e test hangs | port `55432` already in use | stop the other run |
+| `relation "utilisateur" does not exist` | migrations not run | `npm run migration:run` |
 
-### Voir la vraie forme d'une erreur de validation
+### See the real shape of a validation error
 
-Envoie un corps invalide :
+Send an invalid body:
 
 ```bash
 curl -s -X POST http://localhost:3000/utilisateurs \
@@ -619,7 +618,7 @@ curl -s -X POST http://localhost:3000/utilisateurs \
   -d '{"email":"pas-un-email","nom":"Camille","mot_de_passe":"un-mot-de-passe-de-12-caracteres"}'
 ```
 
-Tu obtiens :
+You get:
 
 ```json
 {
@@ -632,45 +631,45 @@ Tu obtiens :
 }
 ```
 
-Les messages viennent de `class-validator`. Le filtre ne les réécrit pas : il
-les range dans `erreurs`.
+The messages come from `class-validator`. The filter does not rewrite them: it
+sorts them into `erreurs`.
 
-### Un `@Type` qui échoue avant les tests
+### A `@Type` that fails before the tests
 
-`@Type(() => Number)` appelle `Reflect.getMetadata` au moment où la classe est
-chargée. Sans `reflect-metadata`, le fichier de test échoue avant même de lancer
-le premier test. L'application, elle, importe `reflect-metadata` dans
-`main.ts`. C'est une différence entre un test unitaire isolé et une application
-Nest complète.
+`@Type(() => Number)` calls `Reflect.getMetadata` when the class is loaded.
+Without `reflect-metadata`, the test file fails before the first test even
+runs. The application, for its part, imports `reflect-metadata` in `main.ts`.
+This is a difference between an isolated unit test and a complete Nest
+application.
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute un filtre facultatif `etat` à la liste des matériels :
+Add an optional `etat` filter to the equipment list:
 
 ```text
 GET /materiels?page=1&taille=10&etat=bon
 ```
 
-- `etat` accepte seulement `neuf`, `bon` ou `use` ;
-- absent, il ne filtre rien ;
-- une valeur inconnue renvoie `400` au format RFC 9457 ;
-- la pagination et l'enveloppe restent identiques ;
-- un test unitaire et un test e2e couvrent le filtre.
+- `etat` accepts only `neuf`, `bon` or `use`;
+- when absent, it filters nothing;
+- an unknown value returns `400` in RFC 9457 format;
+- pagination and the envelope stay identical;
+- a unit test and an e2e test cover the filter.
 
-### Contraintes
+### Constraints
 
-- [ ] `PaginationDto` valide `etat` avec `@IsIn` ;
-- [ ] `DepotMateriel.listerVisibles` reçoit l'état facultatif ;
-- [ ] l'adaptateur TypeORM ajoute la condition seulement si `etat` est fourni ;
-- [ ] le service transmet l'état tel quel ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `PaginationDto` validates `etat` with `@IsIn`;
+- [ ] `DepotMateriel.listerVisibles` receives the optional state;
+- [ ] the TypeORM adapter adds the condition only if `etat` is provided;
+- [ ] the service passes the state through as is;
+- [ ] no new dependency;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-Construis l'objet `where` avec un spread conditionnel :
+Build the `where` object with a conditional spread:
 
 ```ts
 where: {
@@ -679,9 +678,9 @@ where: {
 }
 ```
 
-### Correction
+### Solution
 
-**1. Le DTO.**
+**1. The DTO.**
 
 ```ts
 // src/catalogue/dto/pagination.dto.ts
@@ -710,7 +709,7 @@ export class PaginationDto {
 }
 ```
 
-**2. Le contrat du dépôt.**
+**2. The repository contract.**
 
 ```ts
 // src/catalogue/domain/depot-materiel.ts
@@ -724,7 +723,7 @@ export interface DepotMateriel {
 }
 ```
 
-**3. L'adaptateur TypeORM.**
+**3. The TypeORM adapter.**
 
 ```ts
 // src/catalogue/infrastructure/depot-materiel.typeorm.ts
@@ -747,7 +746,7 @@ async listerVisibles(
 }
 ```
 
-**4. Le service.**
+**4. The service.**
 
 ```ts
 // src/catalogue/catalogue.service.ts
@@ -758,7 +757,7 @@ const { elements, total } = await this.depot.listerVisibles(
 );
 ```
 
-**5. Le test unitaire.**
+**5. The unit test.**
 
 ```ts
 // src/catalogue/catalogue.service.spec.ts
@@ -777,7 +776,7 @@ it('transmet l’état au dépôt', async () => {
 });
 ```
 
-**6. Le test e2e.**
+**6. The e2e test.**
 
 ```ts
 // test/base-de-donnees.e2e-spec.ts
@@ -803,7 +802,7 @@ it('GET /materiels refuse un état inconnu', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -811,47 +810,47 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe, et la réponse garde l'enveloppe et la
+Expected result: everything passes, and the response keeps the envelope and the
 pagination.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un filtre se valide au même endroit que la pagination, puis se transmet au
-dépôt. L'adaptateur ajoute la condition SQL seulement quand elle existe. Le
-reste de la chaîne (enveloppe, erreurs) ne change pas : c'est l'intérêt d'avoir
-des règles communes.
+A filter is validated in the same place as pagination, then passed to the
+repository. The adapter adds the SQL condition only when it exists. The rest of
+the chain (envelope, errors) does not change: that is the point of having shared
+rules.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Interceptors** — <https://docs.nestjs.com/interceptors> — le
-  cycle d'un intercepteur et l'ordre d'exécution.
+- **NestJS — Interceptors** — <https://docs.nestjs.com/interceptors> — the
+  lifecycle of an interceptor and the execution order.
 - **NestJS — Serialization** — <https://docs.nestjs.com/techniques/serialization>
-  — `ClassSerializerInterceptor`, `@Exclude` et `@Expose`.
+  — `ClassSerializerInterceptor`, `@Exclude` and `@Expose`.
 - **RFC 9457 — Problem Details for HTTP APIs** —
-  <https://www.rfc-editor.org/rfc/rfc9457.html> — les champs `type`, `title`,
-  `status`, `detail` et `instance`.
+  <https://www.rfc-editor.org/rfc/rfc9457.html> — the `type`, `title`,
+  `status`, `detail` and `instance` fields.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] PostgreSQL démarre avec Docker Compose ou `npm run db:start`.
-- [ ] `npm run migration:show` affiche les trois migrations.
-- [ ] Toutes les réponses réussies ont l'enveloppe `{ donnees, meta }`.
-- [ ] Aucune réponse ne contient `mot_de_passe`, `mot_de_passe_hash` ni
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] PostgreSQL starts with Docker Compose or `npm run db:start`.
+- [ ] `npm run migration:show` shows the three migrations.
+- [ ] All successful responses have the `{ donnees, meta }` envelope.
+- [ ] No response contains `mot_de_passe`, `mot_de_passe_hash` or
       `$argon2id$`.
-- [ ] Toutes les erreurs ont le type `application/problem+json`.
-- [ ] `GET /materiels` accepte `page` et `taille` et renvoie `pagination`.
-- [ ] Les valeurs `page` et `taille` invalides renvoient `400`.
-- [ ] `X-Reponse-Temps` est présent sur une réponse réussie.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
+- [ ] All errors have the `application/problem+json` type.
+- [ ] `GET /materiels` accepts `page` and `taille` and returns `pagination`.
+- [ ] Invalid `page` and `taille` values return `400`.
+- [ ] `X-Reponse-Temps` is present on a successful response.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its English commit.
+- [ ] Each important file is explained.
+- [ ] Common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] Versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] Sources are cited and free.

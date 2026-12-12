@@ -1,50 +1,50 @@
-# Tests unitaires approfondis — notes du chapitre B6
+# In-depth unit tests — chapter B6 notes
 
-> Ce document complète `GUIDE.md`. Il explique les notions qui reviennent dans
-> les tests : les doublures, le rythme Arrange/Act/Assert, les cas limites, la
-> couverture et la frontière avec les autres formes de tests.
+> This document complements `GUIDE.md`. It explains the notions that recur in
+> the tests: doubles, the Arrange/Act/Assert rhythm, edge cases, coverage and
+> the boundary with the other forms of testing.
 
-## 1. Ce qu'un test unitaire isole
+## 1. What a unit test isolates
 
-Un test unitaire vérifie **une règle** en faisant tourner le moins de choses
-possible autour d'elle. On instancie la classe à la main ou avec un petit
-module de test, puis on remplace ses dépendances par des doublures.
+A unit test verifies **one rule** by running as little as possible around it. We
+instantiate the class by hand or with a small test module, then replace its
+dependencies with doubles.
 
-Exemple : `AuthService.connecter` ne doit pas ouvrir une vraie connexion
-PostgreSQL pour prouver qu'un mauvais mot de passe est refusé. Le test fournit
-un dépôt en mémoire et un hacheur factice. La règle testée reste la même :
-décider si la connexion est acceptée.
+Example: `AuthService.connecter` must not open a real PostgreSQL connection to
+prove that a wrong password is rejected. The test provides an in-memory
+repository and a dummy hasher. The rule under test remains the same: deciding
+whether the login is accepted.
 
-Un test unitaire répond à une question précise :
+A unit test answers a precise question:
 
-- « Que renvoie ce service quand le compte est suspendu ? »
-- « La garde appelle-t-elle la vérification de session quand le cookie manque ? »
-- « Le filtre garde-t-il `retry_after_secondes` pour un `429` ? »
+- "What does this service return when the account is suspended?"
+- "Does the guard call the session verification when the cookie is missing?"
+- "Does the filter keep `retry_after_secondes` for a `429`?"
 
-Il ne répond pas à « est-ce que PostgreSQL accepte cette migration ? » ni à
-« est-ce que le cookie arrive vraiment jusqu'au navigateur ? ». Ces questions
-appartiennent aux tests d'intégration et aux tests e2e.
+It does not answer "does PostgreSQL accept this migration?" nor "does the cookie
+really reach the browser?". These questions belong to integration tests and e2e
+tests.
 
-## 2. Les doublures de test
+## 2. Test doubles
 
-Une doublure remplace un objet de production pendant un test. Martin Fowler
-regroupe sous le terme **Test Double** plusieurs rôles. Le vocabulaire aide à
-choisir la bonne doublure.
+A double replaces a production object during a test. Martin Fowler groups
+several roles under the term **Test Double**. The vocabulary helps choose the
+right double.
 
-| Rôle | Définition | Exemple dans B6 |
+| Role | Definition | Example in B6 |
 |---|---|---|
-| **Dummy** | Objet passé mais jamais utilisé, seulement pour remplir un paramètre. | Une requête vide castée en `RequeteAuthentifiee` pour prouver qu'une session absente lève une erreur. |
-| **Stub** | Réponse préparée à l'avance, sans logique. | `authAvec(async () => null)` dans les tests de la garde. |
-| **Spy** | Doublure qui enregistre les appels, souvent posée sur un objet réel. | `vi.spyOn(Logger.prototype, 'error')` pour empêcher un log de polluer la sortie. |
-| **Mock** | Doublure programmée avec des attentes sur les appels reçus. | `vi.fn().mockResolvedValue(...)` pour un service de contrôleur, puis `toHaveBeenCalledWith(...)`. |
-| **Fake** | Vraie implémentation simplifiée, utilisable en mémoire. | `DepotSessionFake`, `DepotUtilisateurFake`, `DepotTentativeFake`. |
+| **Dummy** | Object passed but never used, only to fill a parameter. | An empty request cast to `RequeteAuthentifiee` to prove that a missing session raises an error. |
+| **Stub** | Response prepared in advance, without logic. | `authAvec(async () => null)` in the guard tests. |
+| **Spy** | Double that records calls, often set on a real object. | `vi.spyOn(Logger.prototype, 'error')` to prevent a log from polluting the output. |
+| **Mock** | Double programmed with expectations on the calls received. | `vi.fn().mockResolvedValue(...)` for a controller service, then `toHaveBeenCalledWith(...)`. |
+| **Fake** | Real simplified implementation, usable in memory. | `DepotSessionFake`, `DepotUtilisateurFake`, `DepotTentativeFake`. |
 
-### 2.1 Quand choisir un fake
+### 2.1 When to choose a fake
 
-Un **fake** est utile quand le contrat a un état et que plusieurs appels
-comptent. Un dépôt de sessions doit pouvoir créer une ligne, la relire puis la
-supprimer. Un simple stub ne suffit pas : le test veut vérifier l'état après
-plusieurs opérations.
+A **fake** is useful when the contract has state and several calls matter. A
+session repository must be able to create a row, read it back then delete it. A
+simple stub is not enough: the test wants to check the state after several
+operations.
 
 ```ts
 class DepotSessionFake implements DepotSession {
@@ -69,13 +69,13 @@ class DepotSessionFake implements DepotSession {
 }
 ```
 
-Le fake respecte l'interface `DepotSession`. Si l'interface change, TypeScript
-signale le fake à corriger : c'est une garantie utile.
+The fake respects the `DepotSession` interface. If the interface changes,
+TypeScript flags the fake to be fixed: that is a useful guarantee.
 
-### 2.2 Quand choisir un stub
+### 2.2 When to choose a stub
 
-Un **stub** renvoie une valeur fixe. Il suffit quand le test ne se soucie pas de
-l'état, seulement de la réponse.
+A **stub** returns a fixed value. It is enough when the test does not care about
+the state, only about the response.
 
 ```ts
 function authAvec(
@@ -85,13 +85,13 @@ function authAvec(
 }
 ```
 
-Ici, la garde n'a besoin que de `validerSession`. Le reste d'`AuthService`
-n'existe pas dans le test.
+Here, the guard only needs `validerSession`. The rest of `AuthService` does not
+exist in the test.
 
-### 2.3 Quand choisir un spy
+### 2.3 When to choose a spy
 
-Un **spy** observe un objet existant sans le réécrire entièrement. On l'utilise
-pour vérifier qu'un appel a eu lieu, ou pour neutraliser un effet de bord.
+A **spy** observes an existing object without fully rewriting it. It is used to
+verify that a call took place, or to neutralize a side effect.
 
 ```ts
 const silence = vi
@@ -102,14 +102,14 @@ filtre.catch(new Error('panne interne'), host);
 silence.mockRestore();
 ```
 
-Le spy est restauré après le test. Sans `mockRestore`, l'espion reste actif pour
-les tests suivants et peut fausser leurs résultats.
+The spy is restored after the test. Without `mockRestore`, the spy stays active
+for the following tests and can skew their results.
 
-### 2.4 Quand choisir un mock
+### 2.4 When to choose a mock
 
-Un **mock** est une doublure dont on vérifie les interactions. C'est le bon
-choix à une frontière : un contrôleur doit appeler son service avec les bons
-arguments et poser le bon cookie.
+A **mock** is a double whose interactions are checked. It is the right choice at
+a boundary: a controller must call its service with the right arguments and set
+the right cookie.
 
 ```ts
 const connecter = vi.fn().mockResolvedValue(resultat);
@@ -121,39 +121,37 @@ await controller.connecter(dto, reponse);
 expect(connecter).toHaveBeenCalledWith(dto);
 ```
 
-On vérifie ici un **comportement observable** : le service est appelé avec le
-corps reçu. On ne vérifie pas l'ordre interne des instructions du contrôleur.
+Here we check an **observable behavior**: the service is called with the body
+received. We do not check the internal order of the controller's instructions.
 
-### 2.5 Quand choisir un dummy
+### 2.5 When to choose a dummy
 
-Un **dummy** remplit un paramètre obligatoire mais n'est jamais lu. C'est le cas
-d'une requête vide dans un test qui déclenche volontairement l'erreur de
-câblage :
+A **dummy** fills a mandatory parameter but is never read. This is the case of
+an empty request in a test that deliberately triggers the wiring error:
 
 ```ts
 const requete = {} as RequeteAuthentifiee;
 expect(() => controller.sessionCourante(requete)).toThrow(/GardeSession/);
 ```
 
-Le dummy n'a pas de comportement. Il sert seulement à rendre l'appel possible.
+The dummy has no behavior. It only serves to make the call possible.
 
-### 2.6 La règle de choix
+### 2.6 The selection rule
 
-1. Préférer un **fake** quand l'état compte.
-2. Préférer un **stub** quand une réponse fixe suffit.
-3. Utiliser un **spy** pour observer un objet réel.
-4. Utiliser un **mock** quand l'interaction elle-même est le comportement à
-   prouver.
-5. Éviter les doublures inutiles : un vrai objet simple (une date, une chaîne,
-   un DTO) rend le test plus lisible.
+1. Prefer a **fake** when the state matters.
+2. Prefer a **stub** when a fixed response is enough.
+3. Use a **spy** to observe a real object.
+4. Use a **mock** when the interaction itself is the behavior to prove.
+5. Avoid unnecessary doubles: a plain real object (a date, a string, a DTO)
+   makes the test more readable.
 
 ## 3. Arrange / Act / Assert
 
-Un test lisible se lit en trois temps :
+A readable test is read in three stages:
 
-1. **Arrange** : préparer les données et les doublures.
-2. **Act** : exécuter l'action testée, une seule fois si possible.
-3. **Assert** : vérifier le résultat observable.
+1. **Arrange**: prepare the data and the doubles.
+2. **Act**: run the action under test, once if possible.
+3. **Assert**: check the observable result.
 
 ```ts
 it('refuse un cookie de session vide sans appeler le service', async () => {
@@ -177,29 +175,29 @@ it('refuse un cookie de session vide sans appeler le service', async () => {
 });
 ```
 
-Trois conseils :
+Three tips:
 
-- **Un test, un comportement.** Si le nom contient « et », découpe souvent en
-  deux tests.
-- **Pas de logique dans le test.** Une boucle ou un `if` dans un test cache une
-  erreur. On préfère des données explicites.
-- **Des noms qui décrivent le comportement.** « refuse un jeton absent » est
-  meilleur que « test validerSession 2 ».
+- **One test, one behavior.** If the name contains "and", often split it into
+  two tests.
+- **No logic in the test.** A loop or an `if` in a test hides an error. We
+  prefer explicit data.
+- **Names that describe the behavior.** "rejects a missing token" is better than
+  "test validerSession 2".
 
-## 4. Cas limites et erreurs
+## 4. Edge cases and errors
 
-Un test heureux ne suffit pas. Les bugs vivent aux bords :
+A happy test is not enough. Bugs live at the edges:
 
-- la cinquième tentative de connexion, juste avant le blocage ;
-- un email écrit avec des majuscules et des espaces ;
-- un jeton vide ;
-- une session dont le compte a été supprimé ;
-- un cookie vide, mal formé, ou dont le nom ressemble à `session` ;
-- une empreinte Argon2id illisible ;
-- un statut HTTP sans libellé connu ;
-- une erreur qui n'est pas un objet `Error`.
+- the fifth login attempt, just before the block;
+- an email written with uppercase letters and spaces;
+- an empty token;
+- a session whose account has been deleted;
+- an empty cookie, malformed, or whose name resembles `session`;
+- an unreadable Argon2id digest;
+- an HTTP status without a known label;
+- an error that is not an `Error` object.
 
-Pour les erreurs, on capture l'exception et on vérifie sa **forme publique** :
+For errors, we capture the exception and check its **public shape**:
 
 ```ts
 const erreur = await service
@@ -213,31 +211,30 @@ expect((erreur as UnauthorizedException).getResponse()).toMatchObject({
 });
 ```
 
-On évite `try/catch` autour de plusieurs assertions : une assertion qui échoue
-serait confondue avec l'erreur attendue. Le motif `.catch((e) => e)` garde le
-test lisible.
+We avoid `try/catch` around several assertions: an assertion that fails would be
+confused with the expected error. The `.catch((e) => e)` pattern keeps the test
+readable.
 
-## 5. La couverture
+## 5. Coverage
 
-La couverture mesure le code exécuté par les tests. Vitest utilise le
-fournisseur `v8` par défaut ; `@vitest/coverage-v8` est déjà présent dans le
-projet.
+Coverage measures the code executed by the tests. Vitest uses the `v8` provider
+by default; `@vitest/coverage-v8` is already present in the project.
 
-### 5.1 Lire le rapport
+### 5.1 Read the report
 
-Quatre nombres apparaissent :
+Four numbers appear:
 
-- **Statements** : instructions exécutées ;
-- **Branches** : côtés `if`, ternaires, `??`, `||` ;
-- **Functions** : fonctions appelées ;
-- **Lines** : lignes exécutées.
+- **Statements**: instructions executed;
+- **Branches**: `if` sides, ternaries, `??`, `||`;
+- **Functions**: functions called;
+- **Lines**: lines executed.
 
-Un fichier peut être à 100 % de lignes et à 50 % de branches : le test a exécuté
-la ligne, mais pas les deux chemins d'un `if`.
+A file can be at 100% of lines and 50% of branches: the test executed the line,
+but not both paths of an `if`.
 
-### 5.2 Le seuil
+### 5.2 The threshold
 
-Le fichier `vitest.config.ts` fixe un seuil global :
+The `vitest.config.ts` file sets a global threshold:
 
 ```ts
 thresholds: {
@@ -248,82 +245,81 @@ thresholds: {
 },
 ```
 
-Si une mesure passe sous le seuil, `npm run test:cov` échoue. Le seuil n'est pas
-une décoration : il empêche une baisse silencieuse.
+If a measure falls below the threshold, `npm run test:cov` fails. The threshold
+is not decoration: it prevents a silent drop.
 
-### 5.3 Ce que l'on inclut et ce que l'on exclut
+### 5.3 What we include and what we exclude
 
-Le chapitre mesure le code qui porte une règle : services, gardes, pipes,
-intercepteurs, filtre, DTO, contrôleurs, configuration de validation.
+The chapter measures the code that carries a rule: services, guards, pipes,
+interceptors, filter, DTOs, controllers, validation configuration.
 
-Il exclut volontairement :
+It deliberately excludes:
 
-- `main.ts` et `config/data-source.ts`, qui démarrent un processus ;
-- les modules Nest, qui ne font que câbler des dépendances ;
-- les entités TypeORM, qui décrivent le schéma ;
-- les adaptateurs `infrastructure/depot-*.typeorm.ts`, qui parlent SQL ;
-- `src/seed/**`, qui remplit une base réelle ;
-- les fichiers `domain/**`, qui ne contiennent que des types et des contrats.
+- `main.ts` and `config/data-source.ts`, which start a process;
+- the Nest modules, which only wire dependencies;
+- the TypeORM entities, which describe the schema;
+- the `infrastructure/depot-*.typeorm.ts` adapters, which speak SQL;
+- `src/seed/**`, which fills a real database;
+- the `domain/**` files, which contain only types and contracts.
 
-Ces fichiers ne sont pas « cachés » : ils sont vérifiés par les tests e2e de B5
-et le seront par les tests d'intégration de B7. Un test unitaire ne doit pas
-simuler PostgreSQL pour se donner l'impression de le couvrir.
+These files are not "hidden": they are checked by the e2e tests of B5 and will be
+by the integration tests of B7. A unit test must not simulate PostgreSQL to give
+itself the impression of covering it.
 
-### 5.4 Le piège du chiffre
+### 5.4 The trap of the number
 
-100 % de couverture ne veut pas dire 0 bug. La couverture dit ce qui a été
-exécuté, pas ce qui a été vérifié. Un test sans assertion exécute du code et
-n'attrape rien. On écrit donc des assertions fortes et des cas limites.
+100% coverage does not mean 0 bugs. Coverage says what was executed, not what
+was checked. A test without an assertion executes code and catches nothing. We
+therefore write strong assertions and edge cases.
 
-## 6. Unitaire, intégration, e2e
+## 6. Unit, integration, e2e
 
-| Type | Ce qu'il prouve | Exemple |
+| Type | What it proves | Example |
 |---|---|---|
-| **Unitaire** | Une règle isolée, avec des doublures. | `AuthService` refuse un compte suspendu. |
-| **Intégration** | Le code réel contre une vraie base ou un vrai adaptateur. | Une migration crée la table `session_utilisateur`. |
-| **e2e** | Le parcours HTTP complet, du cookie à la base. | Se connecter, lire `/sessions/moi`, se déconnecter. |
+| **Unit** | An isolated rule, with doubles. | `AuthService` rejects a suspended account. |
+| **Integration** | The real code against a real database or a real adapter. | A migration creates the `session_utilisateur` table. |
+| **e2e** | The full HTTP path, from the cookie to the database. | Log in, read `/sessions/moi`, log out. |
 
-B6 approfondit le premier. B5 garde ses tests e2e. B7 ajoutera l'intégration.
-Les trois se complètent ; aucun ne remplace les autres.
+B6 deepens the first. B5 keeps its e2e tests. B7 will add integration. The three
+complement each other; none replaces the others.
 
-## 7. Ce qu'un test unitaire ne doit pas tester
+## 7. What a unit test must not test
 
-- **Le framework.** On ne teste pas que Nest injecte un provider ou qu'Express
-  lit un en-tête : c'est le rôle du framework et des tests e2e.
-- **La base de données.** On ne teste pas une requête SQL avec un faux
-  `Repository` en espérant prouver que PostgreSQL l'accepte. On teste
-  l'adaptateur en intégration.
-- **Les bibliothèques tierces.** On ne réécrit pas les tests d'Argon2id ni de
-  SHA-256. On vérifie seulement que notre code les appelle correctement.
-- **Les détails privés.** Un test ne doit pas casser parce qu'une fonction
-  privée a été renommée. Il vérifie le résultat public.
-- **Le démarrage.** `main.ts`, le seed et la lecture réelle des variables
-  d'environnement se vérifient autrement.
-- **La couverture pour elle-même.** Écrire un test vide pour atteindre 100 %
-  n'apporte rien.
-- **Les snapshots fragiles.** Un snapshot de toute une réponse casse au moindre
-  ajout de champ. On vérifie les champs qui portent un contrat.
+- **The framework.** We do not test that Nest injects a provider or that Express
+  reads a header: that is the role of the framework and of the e2e tests.
+- **The database.** We do not test an SQL query with a fake `Repository` hoping
+  to prove that PostgreSQL accepts it. We test the adapter in integration.
+- **Third-party libraries.** We do not rewrite the tests of Argon2id or
+  SHA-256. We only check that our code calls them correctly.
+- **Private details.** A test must not break because a private function was
+  renamed. It checks the public result.
+- **Startup.** `main.ts`, the seed and the real reading of environment variables
+  are checked differently.
+- **Coverage for its own sake.** Writing an empty test to reach 100% brings
+  nothing.
+- **Fragile snapshots.** A snapshot of a whole response breaks at the slightest
+  added field. We check the fields that carry a contract.
 
-## 8. Erreurs fréquentes
+## 8. Common errors
 
-| Symptôme | Cause | Correction |
+| Symptom | Cause | Fix |
 |---|---|---|
-| `vi is not defined` | `globals` désactivé et `vi` non importé. | Importer `vi` depuis `vitest`, ou activer `globals`. |
-| Un mock garde son état d'un test à l'autre | Le mock est partagé et n'est pas restauré. | Créer les doublures dans le test ou appeler `mockRestore`. |
-| `Coverage threshold not met` | Une branche ou une ligne n'est pas testée. | Lire le rapport HTML et ajouter le cas manquant. |
-| Le test passe seul mais échoue en suite | `process.env` ou un état global n'est pas restauré. | Sauvegarder puis restaurer dans `afterEach`. |
-| `toHaveBeenCalledWith` échoue | L'objet attendu n'est pas la même référence. | Utiliser `expect.objectContaining` ou la même variable. |
-| Le test dépend de l'heure | `Date.now()` rend le résultat variable. | Fixer les dates de données, ou injecter une horloge. |
-| La couverture inclut un fichier non testé | `include` est trop large. | Restreindre l'`include` ou justifier une exclusion. |
-| `Cannot read properties of undefined` sur `getResponse` | L'erreur capturée n'est pas une `HttpException`. | Vérifier d'abord `toBeInstanceOf`. |
+| `vi is not defined` | `globals` disabled and `vi` not imported. | Import `vi` from `vitest`, or enable `globals`. |
+| A mock keeps its state from one test to another | The mock is shared and not restored. | Create the doubles in the test or call `mockRestore`. |
+| `Coverage threshold not met` | A branch or a line is not tested. | Read the HTML report and add the missing case. |
+| The test passes alone but fails in the suite | `process.env` or a global state is not restored. | Save then restore in `afterEach`. |
+| `toHaveBeenCalledWith` fails | The expected object is not the same reference. | Use `expect.objectContaining` or the same variable. |
+| The test depends on the time | `Date.now()` makes the result variable. | Fix the data dates, or inject a clock. |
+| Coverage includes an untested file | `include` is too broad. | Restrict the `include` or justify an exclusion. |
+| `Cannot read properties of undefined` on `getResponse` | The captured error is not an `HttpException`. | Check `toBeInstanceOf` first. |
 
 ## 9. Sources
 
-- Vitest — Coverage : <https://vitest.dev/guide/coverage>
-- Vitest — Mocking : <https://vitest.dev/guide/mocking>
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- Martin Fowler — Test Double (17 janvier 2006) :
+- Vitest — Coverage: <https://vitest.dev/guide/coverage>
+- Vitest — Mocking: <https://vitest.dev/guide/mocking>
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- Martin Fowler — Test Double (January 17, 2006):
   <https://martinfowler.com/bliki/TestDouble.html>
 
-Ces pages sont libres et ont été consultées pour ce chapitre. Aucun texte d'un
-cours payant n'est repris.
+These pages are free and were consulted for this chapter. No text from a paid
+course is reproduced.

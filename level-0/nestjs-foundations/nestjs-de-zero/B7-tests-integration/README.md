@@ -1,109 +1,108 @@
-# Chapitre B7 — Tests d'intégration avec une vraie base
+# Chapter B7 — Integration tests with a real database
 
-Ce dossier est un projet NestJS complet et autonome. Il part du code final du
-chapitre B6 : authentification, session serveur, garde, déconnexion, limitation
-des essais, tests unitaires et couverture. B7 ne change pas le comportement de
-l'API. Il ajoute une suite de **tests d'intégration** qui parlent à un vrai
-PostgreSQL, appliquent les migrations au démarrage, isolent les données de
-chaque test et vérifient les parcours complets ainsi que les erreurs RFC 9457.
+This folder is a complete, self-contained NestJS project. It starts from the
+final code of chapter B6: authentication, server-side session, guard, logout,
+attempt limiting, unit tests and coverage. B7 does not change the behavior of
+the API. It adds an **integration test** suite that talks to a real PostgreSQL,
+applies the migrations at startup, isolates the data of each test and verifies
+the complete journeys as well as RFC 9457 errors.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md). Les notions de périmètre,
-d'isolation et de fabriques sont détaillées dans
+The step-by-step guide, the file explanations, the common errors and the worked
+exercise are in [`GUIDE.md`](GUIDE.md). The concepts of scope, isolation and
+factories are detailed in
 [`docs/08-integration-tests.md`](docs/08-integration-tests.md).
 
-## Objectif
+## Goal
 
-À la fin de ce chapitre :
+At the end of this chapter:
 
-- on distingue un test unitaire, un test d'intégration et un test e2e ;
-- on démarre un vrai PostgreSQL jetable sans Docker ;
-- on applique les migrations avant les tests, jamais `synchronize: true` ;
-- on isole les données de chaque test avec `TRUNCATE ... RESTART IDENTITY`;
-- on fabrique des données avec de vraies règles métier ;
-- on teste les parcours d'inscription, de connexion, de limitation et de
-  déconnexion ;
-- on vérifie les erreurs `400`, `401`, `404`, `409` et `429` au format RFC 9457 ;
-- on teste les contraintes PostgreSQL réelles : email unique, pas de
-  chevauchement d'emprunts, `ON DELETE CASCADE` ;
-- les tests unitaires de B6 restent verts.
+- you can tell a unit test, an integration test and an e2e test apart;
+- you start a real disposable PostgreSQL without Docker;
+- you apply the migrations before the tests, never `synchronize: true`;
+- you isolate the data of each test with `TRUNCATE ... RESTART IDENTITY`;
+- you build data with real business rules;
+- you test the registration, login, limiting and logout journeys;
+- you verify the `400`, `401`, `404`, `409` and `429` errors in RFC 9457 format;
+- you test the real PostgreSQL constraints: unique email, no overlapping loans,
+  `ON DELETE CASCADE`;
+- the B6 unit tests stay green.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi les chapitres **B5** et **B6**.
-- Aucune base n'est nécessaire pour `npm run test:unit`. Les commandes
-  `npm run test:integration` et `npm test` démarrent un PostgreSQL jetable avec
-  `embedded-postgres` ; Docker reste optionnel.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, bundled with Node.js.
+- Having completed chapters **B5** and **B6**.
+- No database is required for `npm run test:unit`. The commands
+  `npm run test:integration` and `npm test` start a disposable PostgreSQL with
+  `embedded-postgres`; Docker remains optional.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer
+### 1. Install
 
 ```bash
 npm ci
 ```
 
-B7 n'ajoute aucune dépendance : `embedded-postgres`, `supertest`, `vitest` et
-`argon2` sont déjà présents depuis les chapitres précédents.
+B7 adds no dependency: `embedded-postgres`, `supertest`, `vitest` and `argon2`
+are already present from the previous chapters.
 
-### 2. Lancer les tests unitaires
+### 2. Run the unit tests
 
 ```bash
 npm run test:unit
 ```
 
-Ils ne touchent ni à PostgreSQL ni au réseau. C'est la boucle rapide héritée de
-B6.
+They touch neither PostgreSQL nor the network. This is the fast loop inherited
+from B6.
 
-### 3. Lancer les tests d'intégration
+### 3. Run the integration tests
 
 ```bash
 npm run test:integration
 ```
 
-Chaque fichier démarre PostgreSQL sur le port `55432`, applique les quatre
-migrations, ouvre l'application Nest, puis vide les tables avant chaque test.
+Each file starts PostgreSQL on port `55432`, applies the four migrations, opens
+the Nest application, then empties the tables before each test.
 
-### 4. Lancer la suite complète
+### 4. Run the full suite
 
 ```bash
 npm test
 ```
 
-`npm test` exécute dans l'ordre :
+`npm test` runs, in order:
 
-1. les tests unitaires (`vitest run`) ;
-2. les tests d'intégration (`vitest.config.integration.ts`) ;
-3. les tests e2e hérités de B5 (`vitest.config.e2e.ts`).
+1. the unit tests (`vitest run`);
+2. the integration tests (`vitest.config.integration.ts`);
+3. the e2e tests inherited from B5 (`vitest.config.e2e.ts`).
 
-### 5. Lancer l'API, comme en B5
+### 5. Start the API, as in B5
 
 ```bash
 cp .env.example .env
 ```
 
-Option A, si Docker est accessible :
+Option A, if Docker is accessible:
 
 ```bash
 docker compose up -d
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-Puis, dans un second terminal :
+Then, in a second terminal:
 
 ```bash
 npm run migration:run
@@ -111,113 +110,112 @@ npm run seed
 npm run start:dev
 ```
 
-Les routes et les exemples `curl` sont ceux de B5. B7 n'en ajoute aucune : il
-prouve le code existant avec une vraie base.
+The routes and the `curl` examples are those of B5. B7 adds none of them: it
+proves the existing code against a real database.
 
-## B7 et B6 : la différence
+## B7 and B6: the difference
 
-| Sujet | B6 | B7 |
+| Topic | B6 | B7 |
 |---|---|---|
-| But | Prouver chaque règle isolément | Prouver le code réel contre PostgreSQL |
-| Base de données | Aucune | PostgreSQL 18.7 jetable |
-| Migrations | Non exécutées | Exécutées au démarrage de chaque fichier |
-| Données | Aucune donnée persistée | Fabriques de données |
-| Isolation | Chaque test instancie ses doublures | `TRUNCATE ... RESTART IDENTITY` avant chaque test |
-| Adaptateurs SQL | Exclus du test unitaire | Testés réellement |
-| Erreurs | Forme produite par le filtre | `application/problem+json` observé en HTTP |
-| Vitesse | Quelques secondes | Environ 25 à 30 s pour l'intégration |
+| Goal | Prove each rule in isolation | Prove the real code against PostgreSQL |
+| Database | None | Disposable PostgreSQL 18.7 |
+| Migrations | Not run | Run at the startup of each file |
+| Data | No persisted data | Data factories |
+| Isolation | Each test instantiates its own test doubles | `TRUNCATE ... RESTART IDENTITY` before each test |
+| SQL adapters | Excluded from unit tests | Actually tested |
+| Errors | Shape produced by the filter | `application/problem+json` observed over HTTP |
+| Speed | A few seconds | About 25 to 30 s for integration |
 
-B6 garde ses tests e2e de B5, mais ceux-ci partagent les données pendant un
-fichier. B7 ajoute une suite séparée où **chaque test repart d'une base vide**.
-Les deux ensembles restent utiles : B6 protège les règles, B7 protège le
-branchement réel.
+B6 keeps its B5 e2e tests, but those share data for the duration of a file. B7
+adds a separate suite where **each test starts from an empty database**. Both
+sets remain useful: B6 protects the rules, B7 protects the real wiring.
 
-## Couverture mesurée
+## Measured coverage
 
-Configuration : fournisseur `v8`, seuil global dans
-[`vitest.config.ts`](vitest.config.ts), héritée de B6.
+Configuration: `v8` provider, global threshold in
+[`vitest.config.ts`](vitest.config.ts), inherited from B6.
 
-| Mesure | Seuil | Résultat réel |
+| Measure | Threshold | Actual result |
 |---|---|---|
-| Statements | 95 % | **100 %** (223 / 223) |
-| Branches | 90 % | **93,8 %** (106 / 113) |
-| Functions | 95 % | **100 %** (64 / 64) |
-| Lines | 95 % | **100 %** (223 / 223) |
+| Statements | 95% | **100%** (223 / 223) |
+| Branches | 90% | **93.8%** (106 / 113) |
+| Functions | 95% | **100%** (64 / 64) |
+| Lines | 95% | **100%** (223 / 223) |
 
-La couverture mesure les tests unitaires. Les fichiers exclus — démarrage,
-câblage, entités, adaptateurs SQL, seed et types — sont précisément ceux que B7
-vérifie contre une vraie base.
+Coverage measures the unit tests. The excluded files — startup, wiring,
+entities, SQL adapters, seed and types — are precisely those that B7 verifies
+against a real database.
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run test:unit` | tests unitaires seulement, sans base |
-| `npm run test:cov` | tests unitaires avec couverture et seuil |
-| `npm run test:integration` | tests d'intégration avec PostgreSQL jetable |
-| `npm run test:e2e` | tests e2e hérités de B5 |
-| `npm test` | unitaires, puis intégration, puis e2e |
-| `npm run lint` | analyse le code, les tests et les scripts |
-| `npm run build` | compile dans `dist/` |
-| `npm run typecheck` | vérifie les types |
-| `npm run start:dev` | démarre Nest avec rechargement |
-| `npm run migration:show` | affiche l'état des migrations |
-| `npm run seed` | insère les données de démonstration |
+| `npm run test:unit` | unit tests only, without a database |
+| `npm run test:cov` | unit tests with coverage and threshold |
+| `npm run test:integration` | integration tests with a disposable PostgreSQL |
+| `npm run test:e2e` | e2e tests inherited from B5 |
+| `npm test` | unit, then integration, then e2e |
+| `npm run lint` | lints the code, tests and scripts |
+| `npm run build` | compiles into `dist/` |
+| `npm run typecheck` | type-checks |
+| `npm run start:dev` | starts Nest with reload |
+| `npm run migration:show` | shows migration status |
+| `npm run seed` | inserts the seed data |
 
 ## Structure
 
 ```text
 B7-tests-integration/
-  src/                                 code de B6 inchangé
+  src/                                 B6 code, unchanged
   test/
-    auth.e2e-spec.ts                   e2e de B5, inchangé
-    base-de-donnees.e2e-spec.ts        e2e de B2 et B4, inchangé
-    utilisateurs.e2e-spec.ts           e2e de B3 et B4, inchangé
-    support/base-de-test.ts            démarre la base jetable et migre
+    auth.e2e-spec.ts                   B5 e2e, unchanged
+    base-de-donnees.e2e-spec.ts        B2 and B4 e2e, unchanged
+    utilisateurs.e2e-spec.ts           B3 and B4 e2e, unchanged
+    support/base-de-test.ts            starts the disposable database and migrates
     integration/
-      support/contexte.ts              application Nest + nettoyage par test
-      support/fabriques.ts             utilisateurs, matériels, emprunts
-      support/http.ts                  lecture du cookie de session
-      inscription.integration-spec.ts  inscription, hash, unicité, RFC 9457
-      connexion.integration-spec.ts    connexion, session, déconnexion
-      limite-essais.integration-spec.ts  cinq échecs, 429, fenêtre de 15 min
+      support/contexte.ts              Nest application + per-test cleanup
+      support/fabriques.ts             users, equipment, loans
+      support/http.ts                  reads the session cookie
+      inscription.integration-spec.ts  registration, hash, uniqueness, RFC 9457
+      connexion.integration-spec.ts    login, session, logout
+      limite-essais.integration-spec.ts  five failures, 429, 15-minute window
       erreurs-rfc9457.integration-spec.ts  400, 401, 404, 409
-      catalogue-et-schema.integration-spec.ts  migrations, pagination, contraintes
+      catalogue-et-schema.integration-spec.ts  migrations, pagination, constraints
   docs/
-    06-authentication.md             notes de B5
-    07-unit-tests.md              notes de B6
-    08-integration-tests.md            notions de B7
-    adr/0002-server-sessions.md       décision de B5
-  migrations/                          migrations de B2 à B5
-  openapi.yaml                         contrat d'API du projet B
-  vitest.config.ts                     tests unitaires et couverture
-  vitest.config.integration.ts         tests d'intégration, un fichier à la fois
-  vitest.config.e2e.ts                 tests e2e, un fichier à la fois
-  package.json                         versions exactes et scripts
-  package-lock.json                    verrou des dépendances
-  README.md                            ce fichier
-  GUIDE.md                             le cours complet
+    06-authentication.md             B5 notes
+    07-unit-tests.md                 B6 notes
+    08-integration-tests.md          B7 concepts
+    adr/0002-server-sessions.md      B5 decision
+  migrations/                          B2 to B5 migrations
+  openapi.yaml                         project B API contract
+  vitest.config.ts                     unit tests and coverage
+  vitest.config.integration.ts         integration tests, one file at a time
+  vitest.config.e2e.ts                 e2e tests, one file at a time
+  package.json                         exact versions and scripts
+  package-lock.json                    dependency lock
+  README.md                            this file
+  GUIDE.md                             the complete course
 ```
 
-## Vérification
+## Verification
 
-Depuis un dossier propre, avec Node **24.22.1** sur la machine de rédaction :
+From a clean folder, with Node **24.22.1** on the writing machine:
 
 ```text
-npm ci            : 334 paquets, 2 vulnérabilités de sévérité basse
+npm ci            : 334 packages, 2 low-severity vulnerabilities
 npm run lint      : OK
-npm run test:unit : 20 fichiers, 126 tests passés
-npm run test:cov  : 100 % statements, 93,8 % branches,
-                    100 % functions, 100 % lines
-npm run test:integration : 5 fichiers, 23 tests passés
-npm test          : 20 fichiers / 126 tests unitaires,
-                    5 fichiers / 23 tests d'intégration,
-                    3 fichiers / 28 tests e2e
+npm run test:unit : 20 files, 126 tests passed
+npm run test:cov  : 100% statements, 93.8% branches,
+                    100% functions, 100% lines
+npm run test:integration : 5 files, 23 tests passed
+npm test          : 20 files / 126 unit tests,
+                    5 files / 23 integration tests,
+                    3 files / 28 e2e tests
 npm run build     : OK
 npm run typecheck : OK
 ```
 
-Commandes rejouées :
+Commands replayed:
 
 ```bash
 npm ci
@@ -230,56 +228,57 @@ npm run build
 npm run typecheck
 ```
 
-## Décisions
+## Decisions
 
-- Les tests d'intégration utilisent un vrai PostgreSQL 18.7 jetable avec
-  `embedded-postgres`, pas Docker ; c'est l'option déjà retenue depuis B2.
-- Les migrations sont appliquées par `runMigrations()` au démarrage de chaque
-  fichier. `synchronize: false` reste la règle.
-- Chaque test repart d'une base vide avec
+- The integration tests use a real disposable PostgreSQL 18.7 with
+  `embedded-postgres`, not Docker; this is the option already chosen since B2.
+- The migrations are applied by `runMigrations()` at the startup of each file.
+  `synchronize: false` remains the rule.
+- Each test starts from an empty database with
   `TRUNCATE ... RESTART IDENTITY CASCADE`.
-- Les fabriques créent des lignes réelles avec un vrai hash Argon2id.
-- Les parcours testés passent par les routes HTTP, pas par les fabriques : une
-  inscription créée directement en base ne prouverait pas l'inscription.
-- Les erreurs sont vérifiées sur le code HTTP, le contenu
-  `application/problem+json` et les champs de la RFC 9457.
-- Les décisions de B5 restent inchangées : Argon2id, session de 8 heures,
-  cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457,
-  TypeORM 1.1.4, TypeScript 6.0.3 et `synchronize: false`.
+- The factories create real rows with a real Argon2id hash.
+- The tested journeys go through the HTTP routes, not the factories: a
+  registration created directly in the database would not prove the
+  registration.
+- Errors are verified on the HTTP code, the `application/problem+json` content
+  and the RFC 9457 fields.
+- The B5 decisions remain unchanged: Argon2id, 8-hour session,
+  `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457,
+  TypeORM 1.1.4, TypeScript 6.0.3 and `synchronize: false`.
 
-## Ce que B7 ne teste pas
+## What B7 does not test
 
-- les règles isolées déjà couvertes par les tests unitaires de B6 ;
-- Argon2id et SHA-256 eux-mêmes, qui appartiennent à leurs bibliothèques ;
-- le comportement d'un vrai navigateur avec un cookie `Secure` sur HTTPS ;
-- la charge et la performance ;
-- le déploiement Docker et la production, prévus en B12.
+- the isolated rules already covered by the B6 unit tests;
+- Argon2id and SHA-256 themselves, which belong to their libraries;
+- the behavior of a real browser with a `Secure` cookie over HTTPS;
+- load and performance;
+- the Docker deployment and production, planned for B12.
 
-## Limites connues
+## Known limitations
 
-- les tests d'intégration démarrent PostgreSQL pour chaque fichier ; c'est plus
-  lent qu'une base partagée, mais plus simple et plus sûr ;
-- la stratégie `TRUNCATE` prend un verrou exclusif ; elle convient à une suite
-  qui s'exécute fichier par fichier, pas à une base de production ;
-- la couverture reste globale et ne mesure que les tests unitaires ;
-- les rôles et les droits arrivent en B10.
+- the integration tests start PostgreSQL for each file; this is slower than a
+  shared database, but simpler and safer;
+- the `TRUNCATE` strategy takes an exclusive lock; it suits a suite that runs
+  file by file, not a production database;
+- coverage remains global and measures only the unit tests;
+- roles and permissions arrive in B10.
 
 ## Sources
 
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- TypeORM — Migrations, Setup : <https://typeorm.io/docs/migrations/setup/>
-- PostgreSQL 18 — Constraints :
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- TypeORM — Migrations, Setup: <https://typeorm.io/docs/migrations/setup/>
+- PostgreSQL 18 — Constraints:
   <https://www.postgresql.org/docs/18/ddl-constraints.html>
-- PostgreSQL 18 — TRUNCATE :
+- PostgreSQL 18 — TRUNCATE:
   <https://www.postgresql.org/docs/18/sql-truncate.html>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- Vitest — Coverage : <https://vitest.dev/guide/coverage>
-- supertest — HTTP assertions made easy via superagent :
+- Vitest — Coverage: <https://vitest.dev/guide/coverage>
+- supertest — HTTP assertions made easy via superagent:
   <https://github.com/forwardemail/supertest>
 
-Les explications et le code sont originaux. Aucun cours payant n'est utilisé.
+The explanations and code are original. No paid course is used.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).
