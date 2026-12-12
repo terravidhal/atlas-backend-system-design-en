@@ -1,118 +1,118 @@
-# Dossier Merise — [Nom du projet]
+# Merise dossier — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [cahier des charges]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Based on**: [specifications]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, to be validated by you.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis les sections dans l'ordre : données, règles, MCD, MLD, MPD.
-- Supprime les crochets `[...]` et les lignes d'aide.
-- Aucun nom de ville ni de pays dans les exemples.
-- Aucune donnée personnelle réelle dans les exemples.
-- Les choix de types et d'identifiants sont marqués « proposé, à valider par toi ».
+- Fill in the sections in order: data, rules, CDM, LDM, PDM.
+- Remove the brackets `[...]` and the help lines.
+- No city or country name in the examples.
+- No real personal data in the examples.
+- The choices of types and identifiers are marked "proposed, to be validated by you".
 
 ---
 
-## 1. Périmètre du modèle
+## 1. Scope of the model
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Domaine modélisé | [ce que le modèle couvre] |
-| Hors périmètre | [ce que le modèle ne couvre pas] |
-| Source des règles | [cahier des charges, entretiens, documents] |
+| Modeled domain | [what the model covers] |
+| Out of scope | [what the model does not cover] |
+| Source of the rules | [specifications, interviews, documents] |
 | Version | [0.1] |
-| Date | [AAAA-MM-JJ] |
+| Date | [YYYY-MM-DD] |
 
 ---
 
-## 2. Dictionnaire de données
+## 2. Data dictionary
 
-| Code | Libellé | Type | Taille | Obligatoire | Règle | Origine | Exemple |
+| Code | Label | Type | Size | Required | Rule | Origin | Example |
 |---|---|---|---|---|---|---|---|
-| [table.champ] | [libellé] | [texte / entier / date / booléen] | [taille] | [oui / non] | [format, unicité, valeurs] | [saisie / calcul / système] | [valeur fictive] |
-| [table.champ] | [libellé] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| [table.champ] | [libellé] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| [table.field] | [label] | [text / integer / date / boolean] | [size] | [yes / no] | [format, uniqueness, values] | [input / computed / system] | [fictitious value] |
+| [table.field] | [label] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| [table.field] | [label] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Données calculées
+### Computed data
 
-| Code | Calcul | Dépend de | Stockée ? |
+| Code | Computation | Depends on | Stored? |
 |---|---|---|---|
-| [table.champ] | [formule] | [champs] | [oui / non] |
+| [table.field] | [formula] | [fields] | [yes / no] |
 
 ---
 
-## 3. Règles de gestion
+## 3. Business rules
 
-| ID | Règle de gestion | Justification | Protection prévue | Test prévu |
+| ID | Business rule | Justification | Planned protection | Planned test |
 |---|---|---|---|---|
-| RG-01 | [règle en français simple] | [pourquoi] | [contrainte / code / trigger] | [test] |
-| RG-02 | [règle en français simple] | [pourquoi] | [ ] | [ ] |
-| RG-03 | [règle en français simple] | [pourquoi] | [ ] | [ ] |
-| RG-04 | [règle en français simple] | [pourquoi] | [ ] | [ ] |
+| BR-01 | [rule in plain English] | [why] | [constraint / code / trigger] | [test] |
+| BR-02 | [rule in plain English] | [why] | [ ] | [ ] |
+| BR-03 | [rule in plain English] | [why] | [ ] | [ ] |
+| BR-04 | [rule in plain English] | [why] | [ ] | [ ] |
 
-### Règles non protégeables par une contrainte simple
+### Rules that cannot be protected by a simple constraint
 
-| Règle | Pourquoi la base ne peut pas la protéger | Protection retenue |
+| Rule | Why the database cannot protect it | Retained protection |
 |---|---|---|
-| [RG-xx] | [raison] | [code / trigger / procédure] |
+| [BR-xx] | [reason] | [code / trigger / procedure] |
 
 ---
 
-## 4. MCD — modèle conceptuel des données
+## 4. CDM — conceptual data model
 
-### 4.1 Entités
+### 4.1 Entities
 
-| Entité | Rôle | Identifiant | Propriétés |
+| Entity | Role | Identifier | Properties |
 |---|---|---|---|
-| [ENTITE] | [rôle] | [id] | [propriétés] |
-| [ENTITE] | [rôle] | [id] | [propriétés] |
+| [ENTITY] | [role] | [id] | [properties] |
+| [ENTITY] | [role] | [id] | [properties] |
 
 ### 4.2 Associations
 
-| Association | Entité 1 | Cardinalité 1 | Entité 2 | Cardinalité 2 | Propriétés |
+| Association | Entity 1 | Cardinality 1 | Entity 2 | Cardinality 2 | Properties |
 |---|---|---|---|---|---|
-| [ASSOCIATION] | [ENTITE] | [0,1 / 1,1 / 0,n / 1,n] | [ENTITE] | [0,1 / 1,1 / 0,n / 1,n] | [propriétés] |
-| [ASSOCIATION] | [ENTITE] | [ ] | [ENTITE] | [ ] | [ ] |
+| [ASSOCIATION] | [ENTITY] | [0,1 / 1,1 / 0,n / 1,n] | [ENTITY] | [0,1 / 1,1 / 0,n / 1,n] | [properties] |
+| [ASSOCIATION] | [ENTITY] | [ ] | [ENTITY] | [ ] | [ ] |
 
-### 4.3 Schéma
+### 4.3 Diagram
 
 ```mermaid
 flowchart LR
-    A["[ENTITE A]"]
-    B["[ENTITE B]"]
+    A["[ENTITY A]"]
+    B["[ENTITY B]"]
     C{"[ASSOCIATION]"}
-    A ---|"[cardinalité]"| C
-    C ---|"[cardinalité]"| B
+    A ---|"[cardinality]"| C
+    C ---|"[cardinality]"| B
 ```
 
-### 4.4 Justification des cardinalités
+### 4.4 Justification of the cardinalities
 
-| Association | Cardinalité | Justification |
+| Association | Cardinality | Justification |
 |---|---|---|
-| [ASSOCIATION] | [côté 1] | [règle ou cas d'usage] |
-| [ASSOCIATION] | [côté 2] | [règle ou cas d'usage] |
+| [ASSOCIATION] | [side 1] | [rule or use case] |
+| [ASSOCIATION] | [side 2] | [rule or use case] |
 
 ---
 
-## 5. MLD — modèle logique des données
+## 5. LDM — logical data model
 
 ### 5.1 Tables
 
-| Table | Clé primaire | Clés étrangères | Autres contraintes |
+| Table | Primary key | Foreign keys | Other constraints |
 |---|---|---|---|
-| [table] | [id] | [colonne → table.colonne] | [unique, check] |
+| [table] | [id] | [column → table.column] | [unique, check] |
 | [table] | [id] | [ ] | [ ] |
 | [table] | [id] | [ ] | [ ] |
 
-### 5.2 Schéma
+### 5.2 Diagram
 
 ```mermaid
 erDiagram
-    [TABLE_A] ||--o{ [TABLE_B] : "[verbe]"
+    [TABLE_A] ||--o{ [TABLE_B] : "[verb]"
 
     [TABLE_A] {
         bigint id PK
@@ -126,131 +126,131 @@ erDiagram
     }
 ```
 
-### 5.3 Normalisation
+### 5.3 Normalization
 
-| Forme | Vérification | Résultat |
+| Form | Verification | Result |
 |---|---|---|
-| 1NF | valeurs atomiques, pas de groupes répétés | [oui / non, correction] |
-| 2NF | pas de dépendance partielle | [oui / non, correction] |
-| 3NF | pas de dépendance transitive | [oui / non, correction] |
+| 1NF | atomic values, no repeated groups | [yes / no, correction] |
+| 2NF | no partial dependency | [yes / no, correction] |
+| 3NF | no transitive dependency | [yes / no, correction] |
 
-### 5.4 Choix des identifiants
+### 5.4 Choice of identifiers
 
-| Table | Identifiant choisi | Type | Justification | Statut |
+| Table | Chosen identifier | Type | Justification | Status |
 |---|---|---|---|---|
-| [table] | [id / clé naturelle] | [BIGINT / UUID / texte] | [stabilité, lisibilité, unicité] | proposé, à valider par toi |
+| [table] | [id / natural key] | [BIGINT / UUID / text] | [stability, readability, uniqueness] | proposed, to be validated by you |
 
 ---
 
-## 6. MPD — modèle physique des données
+## 6. PDM — physical data model
 
-### 6.1 Choix de la base
+### 6.1 Choice of database
 
-| Élément | Choix | Justification |
+| Element | Choice | Justification |
 |---|---|---|
-| SGBD | [PostgreSQL] | [besoin relationnel, contraintes, coût] |
-| Version | [version] | [support, fonctionnalités] |
-| Encodage | [UTF-8] | [textes] |
-| Fuseau | [TIMESTAMPTZ] | [dates et heures] |
+| DBMS | [PostgreSQL] | [relational need, constraints, cost] |
+| Version | [version] | [support, features] |
+| Encoding | [UTF-8] | [texts] |
+| Time zone | [TIMESTAMPTZ] | [dates and times] |
 
-### 6.2 Script SQL
+### 6.2 SQL script
 
 ```sql
 -- Table [table]
 CREATE TABLE [table] (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    [colonne]   [type] [NOT NULL] [DEFAULT ...],
-    [colonne]   [type] [NOT NULL],
-    CONSTRAINT [nom_contrainte] CHECK ([expression])
+    [column]    [type] [NOT NULL] [DEFAULT ...],
+    [column]    [type] [NOT NULL],
+    CONSTRAINT [constraint_name] CHECK ([expression])
 );
 
--- Clé étrangère
+-- Foreign key
 ALTER TABLE [table]
-    ADD CONSTRAINT [nom_fk]
-    FOREIGN KEY ([colonne]) REFERENCES [autre_table] ([id]);
+    ADD CONSTRAINT [fk_name]
+    FOREIGN KEY ([column]) REFERENCES [other_table] ([id]);
 
--- Index justifié
-CREATE [UNIQUE] INDEX [nom_index]
-    ON [table] ([colonne])
+-- Justified index
+CREATE [UNIQUE] INDEX [index_name]
+    ON [table] ([column])
     [WHERE condition];
 ```
 
-### 6.3 Contraintes et règles
+### 6.3 Constraints and rules
 
-| Règle | Contrainte SQL | Ou protection applicative | Test |
+| Rule | SQL constraint | Or application protection | Test |
 |---|---|---|---|
-| [RG-01] | [contrainte] | [ ] | [test] |
-| [RG-02] | [ ] | [code / trigger] | [test] |
-| [RG-03] | [ ] | [ ] | [ ] |
+| [BR-01] | [constraint] | [ ] | [test] |
+| [BR-02] | [ ] | [code / trigger] | [test] |
+| [BR-03] | [ ] | [ ] | [ ] |
 
-### 6.4 Index
+### 6.4 Indexes
 
-| Table | Colonnes | Type | Requête visée | Justification |
+| Table | Columns | Type | Target query | Justification |
 |---|---|---|---|---|
-| [table] | [colonne] | [btree / unique / partiel] | [requête] | [mesure ou requête fréquente] |
+| [table] | [column] | [btree / unique / partial] | [query] | [measurement or frequent query] |
 
-### 6.5 Volumétrie et conservation
+### 6.5 Volume and retention
 
-| Donnée | Volume estimé | Méthode d'estimation | Durée de conservation |
+| Data | Estimated volume | Estimation method | Retention period |
 |---|---|---|---|
-| [table] | [à mesurer] | [hypothèse / mesure] | [durée] |
-| [table] | [à mesurer] | [ ] | [ ] |
+| [table] | [to measure] | [assumption / measurement] | [period] |
+| [table] | [to measure] | [ ] | [ ] |
 
-**Aucun volume n'est inventé.** Les valeurs sont des hypothèses à mesurer.
+**No volume is invented.** The values are assumptions to be measured.
 
 ---
 
-## 7. Vérification
+## 7. Verification
 
-### 7.1 Le script se crée
+### 7.1 The script is created
 
-- [ ] Le script passe sur une base vide.
-- [ ] Les contraintes attendues sont présentes.
-- [ ] Les erreurs de création sont corrigées.
+- [ ] The script passes on an empty database.
+- [ ] The expected constraints are present.
+- [ ] The creation errors are fixed.
 
-### 7.2 Les règles sont protégées
+### 7.2 The rules are protected
 
-| Règle | Protégée par la base | Protégée par le code | Testée | Preuve |
+| Rule | Protected by the database | Protected by the code | Tested | Evidence |
 |---|---|---|---|---|
-| [RG-01] | [oui / non] | [oui / non] | [oui / non] | [test / revue] |
-| [RG-02] | [ ] | [ ] | [ ] | [ ] |
-| [RG-03] | [ ] | [ ] | [ ] | [ ] |
+| [BR-01] | [yes / no] | [yes / no] | [yes / no] | [test / review] |
+| [BR-02] | [ ] | [ ] | [ ] | [ ] |
+| [BR-03] | [ ] | [ ] | [ ] | [ ] |
 
-### 7.3 Les cas limites
+### 7.3 The edge cases
 
-| Cas | Résultat attendu | Test |
+| Case | Expected result | Test |
 |---|---|---|
-| [valeur nulle] | [refus / acceptation] | [test] |
-| [doublon] | [refus] | [test] |
-| [date incohérente] | [refus] | [test] |
-| [référence absente] | [refus] | [test] |
+| [null value] | [refusal / acceptance] | [test] |
+| [duplicate] | [refusal] | [test] |
+| [inconsistent date] | [refusal] | [test] |
+| [missing reference] | [refusal] | [test] |
 
 ---
 
 ## 8. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [titre] | [URL] | [section] |
-| [titre] | [URL] | [section] |
+| [title] | [URL] | [section] |
+| [title] | [URL] | [section] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien vérifié. Voir
+Reminder: the sources must be official or recognized, with a verified link. See
 `SOURCES.md`.
 
 ---
 
-## 9. Checklist de sortie
+## 9. Exit checklist
 
-- [ ] Le dictionnaire couvre toutes les données du périmètre.
-- [ ] Chaque donnée a un type, une taille et une règle.
-- [ ] Chaque règle de gestion a un identifiant `RG-xx`.
-- [ ] Le MCD contient les entités, associations, propriétés et cardinalités.
-- [ ] Chaque cardinalité est justifiée.
-- [ ] Le MLD contient toutes les tables, clés primaires et clés étrangères.
-- [ ] La normalisation est vérifiée.
-- [ ] Le MPD se crée sur une base vide.
-- [ ] Chaque règle est protégée par une contrainte ou par un test.
-- [ ] Les règles non protégeables en base sont documentées.
-- [ ] Les index sont justifiés.
-- [ ] Les choix de types et d'identifiants sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît dans les exemples.
+- [ ] The dictionary covers all the data of the scope.
+- [ ] Each datum has a type, a size and a rule.
+- [ ] Each business rule has a `BR-xx` identifier.
+- [ ] The CDM contains the entities, associations, properties and cardinalities.
+- [ ] Each cardinality is justified.
+- [ ] The LDM contains all the tables, primary keys and foreign keys.
+- [ ] The normalization is checked.
+- [ ] The PDM is created on an empty database.
+- [ ] Each rule is protected by a constraint or by a test.
+- [ ] The rules that cannot be protected in the database are documented.
+- [ ] The indexes are justified.
+- [ ] The choices of types and identifiers are marked "proposed, to be validated by you".
+- [ ] No city or country name appears in the examples.

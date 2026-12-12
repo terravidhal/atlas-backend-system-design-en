@@ -1,210 +1,209 @@
-# C-3 — Merise : MCD, MLD, MPD, règles de gestion, dictionnaire de données
+# C-3 — Merise: CDM, LDM, PDM, business rules, data dictionary
 
-> **Durée** : 3 h 30 · **Prérequis** : C-1 et C-2 · **Livrable** : un dossier Merise
-> rempli, copié depuis `modeles/C-3-merise.md`.
+> **Duration**: 3 h 30 · **Prerequisites**: C-1 and C-2 · **Deliverable**: a filled Merise
+> dossier, copied from `modeles/C-3-merise.md`.
 >
-> **Statut** : ce module est une proposition, à valider par toi.
+> **Status**: this module is a proposal, to be validated by you.
 
 ---
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce module, tu sais :
+At the end of this module, you know how to:
 
-- [ ] remplir un **dictionnaire de données** ;
-- [ ] écrire des **règles de gestion** en français simple ;
-- [ ] construire un **MCD** (modèle conceptuel des données) avec des entités, des
-      associations et des cardinalités ;
-- [ ] traduire un MCD en **MLD** (modèle logique des données) avec des clés primaires et
-      des clés étrangères ;
-- [ ] écrire un **MPD** (modèle physique des données) en SQL pour PostgreSQL ;
-- [ ] relier chaque règle de gestion à une contrainte ou à un test.
+- [ ] fill in a **data dictionary**;
+- [ ] write **business rules** in plain English;
+- [ ] build a **CDM** (conceptual data model) with entities, associations and
+      cardinalities;
+- [ ] translate a CDM into an **LDM** (logical data model) with primary keys and
+      foreign keys;
+- [ ] write a **PDM** (physical data model) in SQL for PostgreSQL;
+- [ ] link each business rule to a constraint or a test.
 
-**Pourquoi ce module existe.** Le cahier des charges dit *quoi* faire. Merise aide à dire
-*avec quelles données* le faire, sans mélanger les règles métier et les choix techniques.
-Un modèle de données faux coûte très cher : il faut migrer les données, réécrire les
-requêtes et corriger les bugs. Ce module apprend à le poser avant de coder.
+**Why this module exists.** The specifications say *what* to do. Merise helps say
+*with which data* to do it, without mixing the business rules and the technical choices.
+A wrong data model is very expensive: you have to migrate the data, rewrite the
+queries and fix the bugs. This module teaches how to lay it down before coding.
 
-**Ce que l'on ne fait pas encore.** On ne modélise pas les traitements (MCT, MLT, MPT) ;
-ils viendront avec UML et les diagrammes de séquence (C-4). On ne choisit pas encore la
-base définitive (C-6). On produit un modèle relationnel propre, puis un MPD PostgreSQL.
+**What we do not do yet.** We do not model the processing (MCT, MLT, MPT);
+they will come with UML and the sequence diagrams (C-4). We do not yet choose the
+final database (C-6). We produce a clean relational model, then a PostgreSQL PDM.
 
 ---
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Mot | Définition simple |
+| Word | Simple definition |
 |---|---|
-| **Merise** | Une méthode francophone d'analyse et de conception des systèmes d'information. Elle sépare les données et les traitements, et propose plusieurs niveaux de modèles. |
-| **Dictionnaire de données** | La liste de toutes les données utilisées par le projet, avec leur type, leur taille, leurs règles et leur origine. |
-| **Règle de gestion** | Une règle du métier qui s'applique toujours. Exemple : « un matériel a un seul propriétaire ». |
-| **Entité** | Un objet du métier qui a une existence propre : un membre, un matériel, un emprunt. |
-| **Association** | Un lien entre deux entités : « un membre possède un matériel », « un membre emprunte un matériel ». |
-| **Propriété** | Une donnée attachée à une entité ou à une association : nom, date, statut. |
-| **Occurrence** | Une valeur concrète d'une entité. Exemple : le membre « A » ou le matériel « perceuse ». |
-| **Cardinalité** | Le nombre de fois qu'une occurrence d'une entité peut participer à une association : `0,1`, `1,1`, `0,n`, `1,n`. |
-| **Identifiant** | La propriété qui distingue une occurrence d'une autre. Dans une base relationnelle, cela devient une clé primaire. |
-| **MCD** | Modèle conceptuel des données : les entités, associations, propriétés et cardinalités, indépendamment de la base. |
-| **MLD** | Modèle logique des données : les tables, colonnes, clés primaires et clés étrangères. |
-| **MPD** | Modèle physique des données : le SQL réel pour une base donnée, avec les types, contraintes et index. |
-| **Clé primaire** | La colonne ou le groupe de colonnes qui identifie une ligne de façon unique. |
-| **Clé étrangère** | Une colonne qui référence la clé primaire d'une autre table. |
-| **Intégrité référentielle** | La garantie qu'une clé étrangère pointe vers une ligne qui existe. |
-| **Normalisation** | Le fait d'organiser les tables pour éviter les doublons et les incohérences. |
-| **Dénormalisation** | Le fait d'accepter volontairement une redondance pour améliorer une lecture, après mesure. |
+| **Merise** | A French-language method for analyzing and designing information systems. It separates the data and the processing, and proposes several levels of models. |
+| **Data dictionary** | The list of all the data used by the project, with their type, their size, their rules and their origin. |
+| **Business rule** | A rule of the business that always applies. Example: "a tool has a single owner". |
+| **Entity** | A business object that has its own existence: a member, a tool, a loan. |
+| **Association** | A link between two entities: "a member owns a tool", "a member borrows a tool". |
+| **Property** | A datum attached to an entity or an association: name, date, status. |
+| **Occurrence** | A concrete value of an entity. Example: member "A" or tool "drill". |
+| **Cardinality** | The number of times an occurrence of an entity can take part in an association: `0,1`, `1,1`, `0,n`, `1,n`. |
+| **Identifier** | The property that distinguishes one occurrence from another. In a relational database, this becomes a primary key. |
+| **CDM** | Conceptual data model: the entities, associations, properties and cardinalities, independently of the database. |
+| **LDM** | Logical data model: the tables, columns, primary keys and foreign keys. |
+| **PDM** | Physical data model: the real SQL for a given database, with the types, constraints and indexes. |
+| **Primary key** | The column or group of columns that identifies a row uniquely. |
+| **Foreign key** | A column that references the primary key of another table. |
+| **Referential integrity** | The guarantee that a foreign key points to a row that exists. |
+| **Normalization** | Organizing the tables to avoid duplicates and inconsistencies. |
+| **Denormalization** | Deliberately accepting redundancy to improve a read, after measurement. |
 
 ---
 
-## 3. La démarche Merise pour les données
+## 3. The Merise process for data
 
 ```mermaid
 flowchart TD
-    A["1. Dictionnaire<br/>de données"] --> B["2. Règles<br/>de gestion"]
-    B --> C["3. MCD<br/>entités et associations"]
-    C --> D["4. MLD<br/>tables, clés, normalisation"]
-    D --> E["5. MPD<br/>SQL, types, contraintes, index"]
-    E --> F["6. Vérification<br/>règles et tests"]
-    F -.->|"règle oubliée"| B
+    A["1. Data<br/>dictionary"] --> B["2. Business<br/>rules"]
+    B --> C["3. CDM<br/>entities and associations"]
+    C --> D["4. LDM<br/>tables, keys, normalization"]
+    D --> E["5. PDM<br/>SQL, types, constraints, indexes"]
+    E --> F["6. Verification<br/>rules and tests"]
+    F -.->|"forgotten rule"| B
 ```
 
-| Étape | Question | Livrable | Critère de sortie |
+| Step | Question | Deliverable | Exit criterion |
 |---|---|---|---|
-| 1 | quelles données manipule-t-on ? | dictionnaire | chaque donnée a un type et une règle |
-| 2 | quelles règles s'appliquent toujours ? | liste `RG-xx` | chaque règle est compréhensible seule |
-| 3 | quelles entités et quelles associations ? | MCD | chaque cardinalité est justifiée |
-| 4 | quelles tables et quelles clés ? | MLD | chaque relation a une clé étrangère |
-| 5 | quel SQL pour PostgreSQL ? | MPD | le script se crée sans erreur |
-| 6 | quelles règles sont protégées ? | tableau de vérification | chaque règle a une contrainte ou un test |
+| 1 | which data do we handle? | dictionary | each datum has a type and a rule |
+| 2 | which rules always apply? | list `BR-xx` | each rule is understandable alone |
+| 3 | which entities and which associations? | CDM | each cardinality is justified |
+| 4 | which tables and which keys? | LDM | each relation has a foreign key |
+| 5 | which SQL for PostgreSQL? | PDM | the script is created without error |
+| 6 | which rules are protected? | verification table | each rule has a constraint or a test |
 
-**Important.** Merise couvre aussi les traitements (MCT, MLT, MPT). Ce module ne traite que
-la partie **données**. Les traitements seront vus avec UML (C-4) et le DDD (C-5).
+**Important.** Merise also covers the processing (MCT, MLT, MPT). This module only covers
+the **data** part. The processing will be seen with UML (C-4) and DDD (C-5).
 
 ---
 
-## 4. Les trois niveaux de modèle
+## 4. The three levels of model
 
-| Niveau | Modèle | Ce qu'il décrit | Dépend de la base ? |
+| Level | Model | What it describes | Depends on the database? |
 |---|---|---|---|
-| Conceptuel | MCD | le métier : entités, associations, règles | non |
-| Logique | MLD | les tables, les clés, la normalisation | peu |
-| Physique | MPD | le SQL, les types, les index, le stockage | oui |
+| Conceptual | CDM | the business: entities, associations, rules | no |
+| Logical | LDM | the tables, the keys, the normalization | little |
+| Physical | PDM | the SQL, the types, the indexes, the storage | yes |
 
 ```mermaid
 flowchart LR
-    MCD["MCD<br/>« un membre emprunte un matériel »"] --> MLD["MLD<br/>tables membre, materiel, emprunt"]
-    MLD --> MPD["MPD<br/>CREATE TABLE, contraintes, index"]
+    MCD["CDM<br/>'a member borrows a tool'"] --> MLD["LDM<br/>tables member, tool, loan"]
+    MLD --> MPD["PDM<br/>CREATE TABLE, constraints, indexes"]
 ```
 
-**À retenir.** On ne commence pas par le MPD. Si tu écris `CREATE TABLE` avant d'avoir
-compris les entités et les règles, tu risques de figer une erreur dans le schéma.
+**Remember.** We do not start with the PDM. If you write `CREATE TABLE` before having
+understood the entities and the rules, you risk freezing an error into the schema.
 
 ---
 
-## 5. Étape 1 — Le dictionnaire de données
+## 5. Step 1 — The data dictionary
 
-### But
+### Goal
 
-Lister toutes les données, une seule fois, avec assez de précision pour pouvoir les
-implémenter et les tester.
+List all the data, once, with enough precision to be able to implement and test them.
 
-### Les colonnes utiles
+### The useful columns
 
-| Colonne | Rôle |
+| Column | Role |
 |---|---|
-| **Code** | nom stable de la donnée, par exemple `membre.email` |
-| **Libellé** | nom lisible, par exemple « adresse électronique » |
-| **Type** | texte, entier, date, booléen, etc. |
-| **Taille** | longueur maximale ou précision |
-| **Obligatoire** | oui ou non |
-| **Règle** | format, unicité, valeurs autorisées |
-| **Origine** | saisie, calcul, import, système |
-| **Exemple** | une valeur générique, sans donnée personnelle réelle |
+| **Code** | stable name of the datum, for example `membre.email` |
+| **Label** | readable name, for example "email address" |
+| **Type** | text, integer, date, boolean, etc. |
+| **Size** | maximum length or precision |
+| **Required** | yes or no |
+| **Rule** | format, uniqueness, allowed values |
+| **Origin** | input, computed, import, system |
+| **Example** | a generic value, without real personal data |
 
-### Exemple
+### Example
 
-| Code | Libellé | Type | Taille | Obligatoire | Règle | Origine | Exemple |
+| Code | Label | Type | Size | Required | Rule | Origin | Example |
 |---|---|---|---|---|---|---|---|
-| `membre.id` | identifiant du membre | entier | — | oui | unique | système | `1` |
-| `membre.nom` | nom affiché | texte | 120 | oui | non vide | saisie | `Camille` |
-| `membre.email` | adresse électronique | texte | 254 | oui | unique, format valide | saisie | `camille@exemple.test` |
-| `membre.statut` | état du compte | texte | 20 | oui | `actif` ou `suspendu` | système | `actif` |
-| `materiel.nom` | nom du matériel | texte | 120 | oui | non vide | saisie | `Perceuse` |
-| `materiel.etat` | état du matériel | texte | 20 | oui | `neuf`, `bon`, `use` | saisie | `bon` |
-| `emprunt.debut_le` | date de début | date | — | oui | avant la date de retour prévue | saisie | `2026-01-10` |
-| `emprunt.retour_prevu_le` | date de retour prévue | date | — | oui | après la date de début | saisie | `2026-01-17` |
+| `membre.id` | member identifier | integer | — | yes | unique | system | `1` |
+| `membre.nom` | display name | text | 120 | yes | not empty | input | `Camille` |
+| `membre.email` | email address | text | 254 | yes | unique, valid format | input | `camille@example.test` |
+| `membre.statut` | account state | text | 20 | yes | `actif` or `suspendu` | system | `actif` |
+| `materiel.nom` | tool name | text | 120 | yes | not empty | input | `Perceuse` |
+| `materiel.etat` | tool condition | text | 20 | yes | `neuf`, `bon`, `use` | input | `bon` |
+| `emprunt.debut_le` | start date | date | — | yes | before the planned return date | input | `2026-01-10` |
+| `emprunt.retour_prevu_le` | planned return date | date | — | yes | after the start date | input | `2026-01-17` |
 
-**Piège.** Ne mets pas d'adresse réelle, de numéro de téléphone réel ou de nom de famille
-réel dans un exemple. Utilise des valeurs fictives et génériques.
+**Trap.** Do not put a real address, a real phone number or a real family name
+in an example. Use fictitious and generic values.
 
-### Ce que le dictionnaire révèle
+### What the dictionary reveals
 
-- deux noms différents pour la même donnée (`email` et `courriel`) ;
-- une donnée obligatoire à un endroit et facultative à un autre ;
-- une date stockée en texte au lieu d'un type date ;
-- une donnée calculable qui est dupliquée sans raison.
-
----
-
-## 6. Étape 2 — Les règles de gestion
-
-### But
-
-Écrire les règles du métier en français, avant de les traduire en contraintes. Une règle
-de gestion doit pouvoir être comprise par une personne qui ne connaît pas SQL.
-
-### Exemples pour le fil rouge
-
-| ID | Règle de gestion | Justification |
-|---|---|---|
-| RG-01 | un matériel appartient à un seul membre | éviter les conflits de propriété |
-| RG-02 | un membre ne peut pas emprunter son propre matériel | la règle n'a pas de sens métier |
-| RG-03 | un matériel ne peut pas avoir deux emprunts en cours | éviter le double prêt |
-| RG-04 | la date de retour prévue est postérieure à la date de début | éviter les dates impossibles |
-| RG-05 | un emprunt terminé ne peut pas être rouvert | garder un historique fiable |
-| RG-06 | un compte suspendu ne peut pas emprunter | appliquer la modération |
-
-### Toutes les règles ne deviennent pas des contraintes SQL
-
-C'est un point essentiel. Une règle peut être protégée de plusieurs façons :
-
-| Règle | Protection possible | Pourquoi |
-|---|---|---|
-| RG-01 | clé étrangère `NOT NULL` | la base garantit qu'un matériel a un propriétaire |
-| RG-03 | index unique partiel | un seul emprunt `en_cours` par matériel |
-| RG-04 | contrainte `CHECK` | la base refuse une date incohérente |
-| RG-02 | contrôle applicatif ou trigger | un `CHECK` PostgreSQL ne peut pas contenir de sous-requête |
-| RG-05 | contrôle applicatif | c'est une règle de transition d'état |
-| RG-06 | contrôle applicatif | dépend du statut du compte au moment de l'action |
-
-**À retenir.** La base protège ce qu'elle peut protéger. Le code protège le reste. Chaque
-règle doit avoir au moins un test, même si elle est déjà protégée par la base.
+- two different names for the same datum (`email` and `mail`);
+- a datum required in one place and optional in another;
+- a date stored as text instead of a date type;
+- a computable datum that is duplicated for no reason.
 
 ---
 
-## 7. Étape 3 — Le MCD
+## 6. Step 2 — The business rules
 
-### But
+### Goal
 
-Dessiner les entités, les associations et les cardinalités, sans penser aux tables.
+Write the rules of the business in English, before translating them into constraints. A business
+rule must be understandable by a person who does not know SQL.
 
-### Les éléments du MCD
+### Examples for the golden thread
 
-- **Entité** : un objet du métier. Exemple : `MEMBRE`, `MATERIEL`.
-- **Association** : un lien entre entités. Exemple : `POSSEDER`, `EMPRUNTER`.
-- **Propriété** : une donnée portée par une entité ou une association.
-- **Identifiant** : la propriété qui distingue les occurrences.
-- **Cardinalité** : le nombre de participations possibles.
+| ID | Business rule | Justification |
+|---|---|---|
+| BR-01 | a tool belongs to a single member | avoid ownership conflicts |
+| BR-02 | a member cannot borrow their own tool | the rule has no business meaning |
+| BR-03 | a tool cannot have two ongoing loans | avoid the double loan |
+| BR-04 | the planned return date is later than the start date | avoid impossible dates |
+| BR-05 | a finished loan cannot be reopened | keep a reliable history |
+| BR-06 | a suspended account cannot borrow | apply moderation |
 
-### Les cardinalités
+### Not all rules become SQL constraints
 
-| Cardinalité | Sens |
+This is an essential point. A rule can be protected in several ways:
+
+| Rule | Possible protection | Why |
+|---|---|---|
+| BR-01 | `NOT NULL` foreign key | the database guarantees that a tool has an owner |
+| BR-03 | partial unique index | a single `en_cours` loan per tool |
+| BR-04 | `CHECK` constraint | the database refuses an inconsistent date |
+| BR-02 | application control or trigger | a PostgreSQL `CHECK` cannot contain a subquery |
+| BR-05 | application control | this is a state-transition rule |
+| BR-06 | application control | depends on the account status at the time of the action |
+
+**Remember.** The database protects what it can protect. The code protects the rest. Each
+rule must have at least one test, even if it is already protected by the database.
+
+---
+
+## 7. Step 3 — The CDM
+
+### Goal
+
+Draw the entities, the associations and the cardinalities, without thinking about the tables.
+
+### The elements of the CDM
+
+- **Entity**: a business object. Example: `MEMBRE`, `MATERIEL`.
+- **Association**: a link between entities. Example: `POSSEDER`, `EMPRUNTER`.
+- **Property**: a datum carried by an entity or an association.
+- **Identifier**: the property that distinguishes the occurrences.
+- **Cardinality**: the number of possible participations.
+
+### The cardinalities
+
+| Cardinality | Meaning |
 |---|---|
-| `0,1` | zéro ou une fois |
-| `1,1` | exactement une fois |
-| `0,n` | zéro ou plusieurs fois |
-| `1,n` | une ou plusieurs fois |
+| `0,1` | zero or one time |
+| `1,1` | exactly one time |
+| `0,n` | zero or several times |
+| `1,n` | one or several times |
 
-### MCD du fil rouge
+### CDM of the golden thread
 
 ```mermaid
 flowchart LR
@@ -219,68 +218,68 @@ flowchart LR
     E ---|"0,n"| MAT
 ```
 
-Lecture :
+Reading:
 
-- un **membre** possède `0,n` matériels ; un **matériel** a exactement `1,1` propriétaire ;
-- un **membre** peut avoir `0,n` emprunts ; un **matériel** peut être concerné par `0,n`
-  emprunts au fil du temps.
+- a **member** owns `0,n` tools; a **tool** has exactly `1,1` owner;
+- a **member** can have `0,n` loans; a **tool** can be involved in `0,n`
+  loans over time.
 
-La règle « un seul emprunt en cours par matériel » n'est pas une cardinalité simple : elle
-dépend du statut et des dates. Elle sera protégée par un index unique partiel au MPD.
+The rule "a single ongoing loan per tool" is not a simple cardinality: it
+depends on the status and the dates. It will be protected by a partial unique index in the PDM.
 
-### Les propriétés des entités et de l'association
+### The properties of the entities and of the association
 
-| Élément | Propriétés |
+| Element | Properties |
 |---|---|
 | `MEMBRE` | `id`, `nom`, `email`, `statut`, `cree_le` |
 | `MATERIEL` | `id`, `nom`, `etat`, `cree_le` |
-| `POSSEDER` | aucune propriété supplémentaire (le lien suffit) |
+| `POSSEDER` | no additional property (the link is enough) |
 | `EMPRUNTER` | `debut_le`, `retour_prevu_le`, `retourne_le`, `statut` |
 
-**Note sur le rendu.** Mermaid dessine des entités et des relations, mais pas les losanges
-de la notation Merise. Le schéma ci-dessus est un rendu pratique des mêmes entités, des
-mêmes associations et des mêmes cardinalités. La notation Merise officielle utilise des
-rectangles, des ellipses et des losanges ; le fond reste identique.
+**Note on the rendering.** Mermaid draws entities and relations, but not the diamonds
+of the Merise notation. The diagram above is a practical rendering of the same entities, the
+same associations and the same cardinalities. The official Merise notation uses
+rectangles, ellipses and diamonds; the substance remains identical.
 
-### Vérifier un MCD
+### Checking a CDM
 
-- [ ] Chaque entité a un identifiant.
-- [ ] Chaque association relie au moins deux entités.
-- [ ] Chaque cardinalité est justifiée par une règle ou un cas d'usage.
-- [ ] Une association peut porter des propriétés (comme les dates d'un emprunt).
-- [ ] Les règles qui ne sont pas des cardinalités sont notées à part.
+- [ ] Each entity has an identifier.
+- [ ] Each association links at least two entities.
+- [ ] Each cardinality is justified by a rule or a use case.
+- [ ] An association can carry properties (such as the dates of a loan).
+- [ ] The rules that are not cardinalities are noted separately.
 
 ---
 
-## 8. Étape 4 — Le MLD
+## 8. Step 4 — The LDM
 
-### But
+### Goal
 
-Transformer le MCD en tables relationnelles, avec des clés primaires et des clés
-étrangères. C'est ici que l'on applique les règles de passage et la normalisation.
+Transform the CDM into relational tables, with primary keys and foreign
+keys. This is where we apply the transformation rules and the normalization.
 
-### Les règles de passage
+### The transformation rules
 
-| Situation dans le MCD | Traduction dans le MLD |
+| Situation in the CDM | Translation in the LDM |
 |---|---|
-| association `1,1` — `0,n` | clé étrangère du côté `1,1` vers le côté `0,n` |
-| association `1,1` — `1,n` | clé étrangère du côté `1,1` vers le côté `1,n` |
-| association `0,n` — `0,n` | table de jointure avec deux clés étrangères |
-| association porteuse de propriétés | table dédiée, ou table de jointure enrichie |
-| entité avec identifiant simple | clé primaire simple |
-| entité avec identifiant composé | clé primaire composée, ou clé de substitution |
+| association `1,1` — `0,n` | foreign key from the `1,1` side to the `0,n` side |
+| association `1,1` — `1,n` | foreign key from the `1,1` side to the `1,n` side |
+| association `0,n` — `0,n` | join table with two foreign keys |
+| association carrying properties | dedicated table, or enriched join table |
+| entity with a simple identifier | simple primary key |
+| entity with a composite identifier | composite primary key, or surrogate key |
 
-Dans le fil rouge :
+In the golden thread:
 
-- `POSSEDER` devient `materiel.proprietaire_id`, clé étrangère vers `membre.id` ;
-- `EMPRUNTER` devient une table `emprunt`, avec `materiel_id`, `emprunteur_id` et les
+- `POSSEDER` becomes `materiel.proprietaire_id`, a foreign key to `membre.id`;
+- `EMPRUNTER` becomes an `emprunt` table, with `materiel_id`, `emprunteur_id` and the
   dates.
 
-On ajoute un `id` technique à `emprunt`. Une clé composée `(materiel_id, emprunteur_id,
-debut_le)` serait aussi possible, mais un `id` simple rend les références et les tests plus
-faciles. Ce choix est **proposé, à valider par toi**.
+We add a technical `id` to `emprunt`. A composite key `(materiel_id, emprunteur_id,
+debut_le)` would also be possible, but a simple `id` makes the references and the tests
+easier. This choice is **proposed, to be validated by you**.
 
-### MLD du fil rouge
+### LDM of the golden thread
 
 ```mermaid
 erDiagram
@@ -315,31 +314,31 @@ erDiagram
     }
 ```
 
-### Normalisation
+### Normalization
 
-La normalisation évite de répéter la même information dans plusieurs lignes.
+Normalization avoids repeating the same information in several rows.
 
-| Forme | Idée | Exemple de problème évité |
+| Form | Idea | Example of avoided problem |
 |---|---|---|
-| **1NF** | valeurs atomiques, pas de groupes répétés | une colonne `telephones` qui contient plusieurs numéros séparés par des virgules |
-| **2NF** | pas de dépendance partielle à une partie de la clé | dans une table à clé composée, une colonne qui dépend seulement d'une partie de la clé |
-| **3NF** | pas de dépendance transitive entre colonnes non clés | `emprunt` contient `membre_email`, qui dépend de `membre_id`, pas de l'emprunt |
+| **1NF** | atomic values, no repeated groups | a `telephones` column that contains several numbers separated by commas |
+| **2NF** | no partial dependency on part of the key | in a table with a composite key, a column that depends only on part of the key |
+| **3NF** | no transitive dependency between non-key columns | `emprunt` contains `membre_email`, which depends on `membre_id`, not on the loan |
 
-#### Exemple de correction
+#### Correction example
 
-Avant :
+Before:
 
 ```text
 emprunt(id, materiel_id, materiel_nom, emprunteur_id, emprunteur_email, debut_le)
 ```
 
-Problèmes :
+Problems:
 
-- le nom du matériel est répété dans chaque emprunt ;
-- si le matériel change de nom, il faut mettre à jour plusieurs lignes ;
-- l'email de l'emprunteur est répété.
+- the tool name is repeated in each loan;
+- if the tool changes name, several rows must be updated;
+- the borrower's email is repeated.
 
-Après :
+After:
 
 ```text
 membre(id, nom, email, statut)
@@ -347,51 +346,51 @@ materiel(id, proprietaire_id, nom, etat)
 emprunt(id, materiel_id, emprunteur_id, debut_le, retour_prevu_le, retourne_le, statut)
 ```
 
-Le nom et l'email ne vivent plus qu'à un seul endroit. C'est la 3NF.
+The name and the email now live in a single place. This is 3NF.
 
-### Clé naturelle ou clé de substitution ?
+### Natural key or surrogate key?
 
-- **Clé naturelle** : une donnée du métier qui identifie déjà l'objet, par exemple l'email
-  d'un membre.
-- **Clé de substitution** : un identifiant technique, par exemple `id`.
+- **Natural key**: a business datum that already identifies the object, for example the email
+  of a member.
+- **Surrogate key**: a technical identifier, for example `id`.
 
-On propose ici un `id` technique, plus une contrainte d'unicité sur l'email. Pourquoi ?
-L'email peut changer, et une clé primaire ne devrait pas changer. Ce choix est **proposé,
-à valider par toi**.
+We propose here a technical `id`, plus a uniqueness constraint on the email. Why?
+The email can change, and a primary key should not change. This choice is **proposed,
+to be validated by you**.
 
-### Vérifier un MLD
+### Checking an LDM
 
-- [ ] Chaque table a une clé primaire.
-- [ ] Chaque clé étrangère pointe vers une clé primaire ou une clé unique.
-- [ ] Chaque relation du MCD se retrouve dans une clé étrangère ou une table de jointure.
-- [ ] Les données répétées ont été déplacées dans leur propre table.
-- [ ] Les règles de gestion sont notées avec leur future protection.
+- [ ] Each table has a primary key.
+- [ ] Each foreign key points to a primary key or a unique key.
+- [ ] Each relation of the CDM is found in a foreign key or a join table.
+- [ ] The repeated data have been moved into their own table.
+- [ ] The business rules are noted with their future protection.
 
 ---
 
-## 9. Étape 5 — Le MPD
+## 9. Step 5 — The PDM
 
-### But
+### Goal
 
-Écrire le SQL réel pour PostgreSQL, avec les types, les contraintes et les index. Le MPD
-est propre à une base donnée : un MPD PostgreSQL n'est pas un MPD MySQL.
+Write the real SQL for PostgreSQL, with the types, the constraints and the indexes. The PDM
+is specific to a given database: a PostgreSQL PDM is not a MySQL PDM.
 
-### Choix de types
+### Type choices
 
-| Donnée | Type proposé | Pourquoi |
+| Data | Proposed type | Why |
 |---|---|---|
-| identifiant | `BIGINT GENERATED ALWAYS AS IDENTITY` | simple, stable, adapté à un petit projet |
-| nom, email | `TEXT` | PostgreSQL gère la longueur avec des contraintes si besoin |
-| état, statut | `TEXT` + `CHECK` | lisible et vérifiable |
-| date | `DATE` | une date sans heure |
-| horodatage | `TIMESTAMPTZ` | date et heure avec fuseau |
-| booléen | `BOOLEAN` | clair |
+| identifier | `BIGINT GENERATED ALWAYS AS IDENTITY` | simple, stable, suitable for a small project |
+| name, email | `TEXT` | PostgreSQL manages the length with constraints if needed |
+| state, status | `TEXT` + `CHECK` | readable and verifiable |
+| date | `DATE` | a date without time |
+| timestamp | `TIMESTAMPTZ` | date and time with time zone |
+| boolean | `BOOLEAN` | clear |
 
-Le choix `BIGINT` plutôt que `UUID` est **proposé, à valider par toi**. Un `UUID` peut
-être utile pour des identifiants publics ou des systèmes distribués, mais il est moins
-simple à lire pour un débutant.
+The choice of `BIGINT` rather than `UUID` is **proposed, to be validated by you**. A `UUID` can
+be useful for public identifiers or distributed systems, but it is less
+simple to read for a beginner.
 
-### Script MPD
+### PDM script
 
 ```sql
 CREATE TABLE membre (
@@ -424,146 +423,146 @@ CREATE TABLE emprunt (
     CHECK (retour_prevu_le > debut_le)
 );
 
--- Un seul emprunt en cours par matériel.
+-- Only one ongoing loan per tool.
 CREATE UNIQUE INDEX un_emprunt_en_cours_par_materiel
     ON emprunt (materiel_id)
     WHERE statut = 'en_cours';
 ```
 
-### Ce que ce script protège
+### What this script protects
 
-| Règle | Protection |
+| Rule | Protection |
 |---|---|
-| RG-01 propriétaire unique | `proprietaire_id BIGINT NOT NULL REFERENCES membre (id)` |
-| RG-03 pas de double prêt | index unique partiel `WHERE statut = 'en_cours'` |
-| RG-04 dates cohérentes | `CHECK (retour_prevu_le > debut_le)` |
-| RG-06 compte suspendu | non protégé par ce script : contrôle applicatif |
-| RG-02 pas son propre matériel | non protégé par un `CHECK` : contrôle applicatif ou trigger |
-| RG-05 emprunt non rouvert | contrôle applicatif : règle de transition d'état |
+| BR-01 single owner | `proprietaire_id BIGINT NOT NULL REFERENCES membre (id)` |
+| BR-03 no double loan | partial unique index `WHERE statut = 'en_cours'` |
+| BR-04 consistent dates | `CHECK (retour_prevu_le > debut_le)` |
+| BR-06 suspended account | not protected by this script: application control |
+| BR-02 not their own tool | not protected by a `CHECK`: application control or trigger |
+| BR-05 loan not reopened | application control: state-transition rule |
 
-**Pourquoi RG-02 n'est pas un `CHECK` ?** Parce qu'un `CHECK` PostgreSQL ne peut pas
-contenir de sous-requête. Il ne peut pas lire `materiel.proprietaire_id` depuis la table
-`emprunt`. On protège donc cette règle dans le service applicatif, avec un test, ou dans un
-trigger si l'on veut une garantie au niveau de la base.
+**Why is BR-02 not a `CHECK`?** Because a PostgreSQL `CHECK` cannot
+contain a subquery. It cannot read `materiel.proprietaire_id` from the `emprunt`
+table. This rule is therefore protected in the application service, with a test, or in a
+trigger if we want a guarantee at the database level.
 
 ### Index
 
-Un index accélère certaines lectures, mais ralentit les écritures et prend de la place. On
-n'ajoute pas un index « au cas où ». On l'ajoute après une mesure ou pour une requête
-fréquente identifiée.
+An index speeds up certain reads, but slows down writes and takes space. We
+do not add an index "just in case". We add it after a measurement or for an identified
+frequent query.
 
-Les clés étrangères `materiel.proprietaire_id`, `emprunt.materiel_id` et
-`emprunt.emprunteur_id` sont des candidates naturelles pour des jointures. PostgreSQL crée
-automatiquement un index pour une clé primaire ou une contrainte d'unicité, mais pas pour
-une clé étrangère. Vérifie la documentation de ta version et mesure avant d'ajouter un
+The foreign keys `materiel.proprietaire_id`, `emprunt.materiel_id` and
+`emprunt.emprunteur_id` are natural candidates for joins. PostgreSQL creates
+an index automatically for a primary key or a uniqueness constraint, but not for
+a foreign key. Check the documentation of your version and measure before adding an
 index.
 
-### Vérifier un MPD
+### Checking a PDM
 
-- [ ] Le script se crée sans erreur sur une base vide.
-- [ ] Chaque règle protégée par la base a une contrainte nommée ou identifiable.
-- [ ] Chaque règle non protégée par la base a un test applicatif prévu.
-- [ ] Les types correspondent au dictionnaire de données.
-- [ ] Les index sont justifiés par une requête ou une mesure.
-- [ ] Les noms de tables et de colonnes sont cohérents.
+- [ ] The script is created without error on an empty database.
+- [ ] Each rule protected by the database has a named or identifiable constraint.
+- [ ] Each rule not protected by the database has a planned application test.
+- [ ] The types match the data dictionary.
+- [ ] The indexes are justified by a query or a measurement.
+- [ ] The table and column names are consistent.
 
 ---
 
-## 10. Exemple complet — du dictionnaire au SQL
+## 10. Complete example — from dictionary to SQL
 
 ```mermaid
 flowchart TD
-    D["Dictionnaire<br/>membre, materiel, emprunt"] --> R["Règles<br/>RG-01 à RG-06"]
-    R --> MCD["MCD<br/>POSSEDER, EMPRUNTER"]
-    MCD --> MLD["MLD<br/>3 tables, 3 clés étrangères"]
-    MLD --> MPD["MPD<br/>CREATE TABLE + index partiel"]
-    MPD --> V["Vérification<br/>contraintes et tests"]
+    D["Dictionary<br/>membre, materiel, emprunt"] --> R["Rules<br/>BR-01 to BR-06"]
+    R --> MCD["CDM<br/>POSSEDER, EMPRUNTER"]
+    MCD --> MLD["LDM<br/>3 tables, 3 foreign keys"]
+    MLD --> MPD["PDM<br/>CREATE TABLE + partial index"]
+    MPD --> V["Verification<br/>constraints and tests"]
 ```
 
-| Règle | Nature | Protection | Test |
+| Rule | Nature | Protection | Test |
 |---|---|---|---|
-| RG-01 | propriété | clé étrangère `NOT NULL` | test d'intégrité |
-| RG-02 | interdiction métier | service applicatif ou trigger | test e2e |
-| RG-03 | unicité temporelle | index unique partiel | test d'intégration |
-| RG-04 | cohérence de dates | `CHECK` | test d'intégration |
-| RG-05 | transition d'état | service applicatif | test unitaire |
-| RG-06 | contrôle d'accès | service applicatif | test e2e |
+| BR-01 | ownership | `NOT NULL` foreign key | integrity test |
+| BR-02 | business prohibition | application service or trigger | e2e test |
+| BR-03 | temporal uniqueness | partial unique index | integration test |
+| BR-04 | date consistency | `CHECK` | integration test |
+| BR-05 | state transition | application service | unit test |
+| BR-06 | access control | application service | e2e test |
 
-**À retenir.** Le MPD n'est pas la fin du travail. C'est un modèle à vérifier avec des
-tests. Une contrainte non testée peut être contournée par une migration ou un import.
+**Remember.** The PDM is not the end of the work. It is a model to verify with
+tests. An untested constraint can be bypassed by a migration or an import.
 
 ---
 
-## 11. Erreurs fréquentes
+## 11. Common mistakes
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Correction |
 |---|---|---|
-| Une colonne contient plusieurs valeurs | on a stocké une liste dans un champ | créer une table séparée (1NF) |
-| Le nom du membre est répété dans `emprunt` | on n'a pas normalisé | déplacer le nom dans `membre` (3NF) |
-| Aucune clé primaire | on a oublié l'identifiant | ajouter une clé primaire à chaque table |
-| Une clé étrangère pointe vers une colonne non unique | la cible n'est pas une clé candidate | corriger la cible ou ajouter une contrainte d'unicité |
-| Deux emprunts en cours pour le même matériel | la règle n'est pas protégée | ajouter un index unique partiel |
-| Un `CHECK` contient une sous-requête | PostgreSQL l'interdit | déplacer la règle dans le code ou un trigger |
-| Les dates sont stockées en texte | on a choisi le mauvais type | utiliser `DATE` ou `TIMESTAMPTZ` |
-| Un index est ajouté partout | on optimise sans mesure | mesurer, puis ajouter l'index utile |
-| Le MCD et le MLD ne correspondent pas | on a modifié l'un sans l'autre | mettre à jour les deux et vérifier les cardinalités |
+| A column contains several values | a list was stored in a field | create a separate table (1NF) |
+| The member name is repeated in `emprunt` | it was not normalized | move the name into `membre` (3NF) |
+| No primary key | the identifier was forgotten | add a primary key to each table |
+| A foreign key points to a non-unique column | the target is not a candidate key | fix the target or add a uniqueness constraint |
+| Two ongoing loans for the same tool | the rule is not protected | add a partial unique index |
+| A `CHECK` contains a subquery | PostgreSQL forbids it | move the rule into the code or a trigger |
+| The dates are stored as text | the wrong type was chosen | use `DATE` or `TIMESTAMPTZ` |
+| An index is added everywhere | we optimize without measurement | measure, then add the useful index |
+| The CDM and the LDM do not match | one was modified without the other | update both and check the cardinalities |
 
 ---
 
-## 12. Exercice
+## 12. Exercise
 
-### Énoncé
+### Statement
 
-Reprends l'exercice C-1/C-2 (le club de lecture qui prête des livres). Produis :
+Take up the C-1/C-2 exercise (the book club that lends books). Produce:
 
-1. un dictionnaire de données pour `membre`, `livre` et `pret` ;
-2. quatre règles de gestion ;
-3. un MCD avec les entités, l'association de prêt et les cardinalités ;
-4. un MLD avec les clés primaires et étrangères ;
-5. un MPD PostgreSQL avec les contraintes principales ;
-6. un tableau qui relie chaque règle à sa protection ou à son test.
+1. a data dictionary for `membre`, `livre` and `pret`;
+2. four business rules;
+3. a CDM with the entities, the loan association and the cardinalities;
+4. an LDM with the primary and foreign keys;
+5. a PostgreSQL PDM with the main constraints;
+6. a table linking each rule to its protection or its test.
 
-### Contraintes
+### Constraints
 
-- [ ] Aucun nom de ville ni de pays.
-- [ ] Aucune donnée personnelle réelle dans les exemples.
-- [ ] Chaque table a une clé primaire.
-- [ ] Chaque règle a une protection ou un test.
-- [ ] Les choix de types et d'identifiants sont marqués « proposé, à valider par toi ».
+- [ ] No city or country name.
+- [ ] No real personal data in the examples.
+- [ ] Each table has a primary key.
+- [ ] Each rule has a protection or a test.
+- [ ] The choices of types and identifiers are marked "proposed, to be validated by you".
 
-### Indice
+### Hint
 
-Commence par les règles. La règle « un livre ne peut pas avoir deux prêts en cours » se
-protège comme la règle RG-03 du fil rouge : un index unique partiel sur le livre, limité
-aux prêts en cours.
+Start with the rules. The rule "a book cannot have two ongoing loans" is
+protected like rule BR-03 of the golden thread: a partial unique index on the book, limited
+to the ongoing loans.
 
-### Correction — extrait
+### Correction — excerpt
 
 ````markdown
-## Dictionnaire de données
-| Code | Libellé | Type | Obligatoire | Règle |
+## Data dictionary
+| Code | Label | Type | Required | Rule |
 |---|---|---|---|---|
-| membre.id | identifiant | entier | oui | unique |
-| membre.email | adresse électronique | texte | oui | unique |
-| livre.id | identifiant | entier | oui | unique |
-| livre.titre | titre | texte | oui | non vide |
-| pret.debut_le | date de début | date | oui | avant le retour prévu |
-| pret.retour_prevu_le | date de retour prévue | date | oui | après le début |
+| membre.id | identifier | integer | yes | unique |
+| membre.email | email address | text | yes | unique |
+| livre.id | identifier | integer | yes | unique |
+| livre.titre | title | text | yes | not empty |
+| pret.debut_le | start date | date | yes | before the planned return |
+| pret.retour_prevu_le | planned return date | date | yes | after the start |
 
-## Règles de gestion
-| ID | Règle |
+## Business rules
+| ID | Rule |
 |---|---|
-| RG-01 | un livre a un seul propriétaire |
-| RG-02 | un membre ne peut pas emprunter son propre livre |
-| RG-03 | un livre ne peut pas avoir deux prêts en cours |
-| RG-04 | la date de retour prévue est postérieure à la date de début |
+| BR-01 | a book has a single owner |
+| BR-02 | a member cannot borrow their own book |
+| BR-03 | a book cannot have two ongoing loans |
+| BR-04 | the planned return date is later than the start date |
 
-## MLD
+## LDM
 - `membre(id, nom, email, statut)`
 - `livre(id, proprietaire_id, titre, etat)`
 - `pret(id, livre_id, emprunteur_id, debut_le, retour_prevu_le, retourne_le, statut)`
 
-## MPD — extrait
+## PDM — excerpt
 ```sql
 CREATE TABLE pret (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -582,68 +581,68 @@ CREATE UNIQUE INDEX un_pret_en_cours_par_livre
     WHERE statut = 'en_cours';
 ```
 
-## Vérification
-| Règle | Protection | Test |
+## Verification
+| Rule | Protection | Test |
 |---|---|---|
-| RG-01 | clé étrangère `NOT NULL` | intégrité |
-| RG-02 | contrôle applicatif | e2e |
-| RG-03 | index unique partiel | intégration |
-| RG-04 | `CHECK` | intégration |
+| BR-01 | `NOT NULL` foreign key | integrity |
+| BR-02 | application control | e2e |
+| BR-03 | partial unique index | integration |
+| BR-04 | `CHECK` | integration |
 ````
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un modèle de données se construit en trois temps : les données, les règles, puis les
-tables. Si tu commences par le SQL, tu oublieras des règles. Si tu t'arrêtes au MCD, tu ne
-sauras pas si les contraintes sont réellement protégées.
+A data model is built in three stages: the data, the rules, then the
+tables. If you start with SQL, you will forget rules. If you stop at the CDM, you will not
+know whether the constraints are really protected.
 
 ---
 
-## 13. Checklist de sortie
+## 13. Exit checklist
 
-- [ ] Le dictionnaire de données couvre toutes les données du périmètre.
-- [ ] Chaque donnée a un type, une taille et une règle.
-- [ ] Chaque règle de gestion a un identifiant `RG-xx`.
-- [ ] Le MCD contient les entités, associations, propriétés et cardinalités.
-- [ ] Chaque cardinalité est justifiée.
-- [ ] Le MLD contient toutes les tables, clés primaires et clés étrangères.
-- [ ] La normalisation est vérifiée (1NF, 2NF, 3NF).
-- [ ] Le MPD est un script SQL qui se crée sur une base vide.
-- [ ] Chaque règle est protégée par une contrainte ou par un test.
-- [ ] Les règles non protégeables en base sont documentées comme telles.
-- [ ] Les index sont justifiés par une requête ou une mesure.
-- [ ] Les choix de types et d'identifiants sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît dans les exemples.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] The data dictionary covers all the data of the scope.
+- [ ] Each datum has a type, a size and a rule.
+- [ ] Each business rule has a `BR-xx` identifier.
+- [ ] The CDM contains the entities, associations, properties and cardinalities.
+- [ ] Each cardinality is justified.
+- [ ] The LDM contains all the tables, primary keys and foreign keys.
+- [ ] The normalization is checked (1NF, 2NF, 3NF).
+- [ ] The PDM is a SQL script that is created on an empty database.
+- [ ] Each rule is protected by a constraint or by a test.
+- [ ] The rules that cannot be protected in the database are documented as such.
+- [ ] The indexes are justified by a query or a measurement.
+- [ ] The choices of types and identifiers are marked "proposed, to be validated by you".
+- [ ] No city or country name appears in the examples.
+- [ ] The sources are cited and present in `SOURCES.md`.
 
 ---
 
 ## 14. Sources
 
-- **Hubert Tardieu, Arnold Rochfeld et René Colletti** — *La méthode Merise*, tome 1 :
-  *Principes et outils*, Éditions d'Organisation, 1983, ISBN 2-7081-0551-5. Notice de
-  bibliothèque : <https://www.sudoc.fr/01849692X>. Ouvrage fondateur de la méthode.
-- **Dominique Nanci et Bernard Espinasse**, avec Bernard Cohen, J.-C. Asselborn et
-  Henri Heckenroth — *Ingénierie des systèmes d'information : Merise deuxième génération*,
-  4e édition, Vuibert, 2001, ISBN 2-7117-8674-9. Page de l'auteur et PDF libre :
-  <https://pageperso.lis-lab.fr/bernard.espinasse/index.php/livre-merise/>. Chapitres sur
-  la modélisation conceptuelle, logique et physique des données.
-- **Wikipédia en français** — « Merise (informatique) ».
-  <https://fr.wikipedia.org/wiki/Merise_(informatique)>. Vue d'ensemble des niveaux
-  conceptuel, logique et physique. À compléter par les ouvrages ci-dessus, car l'article
-  signale lui-même un manque de sources.
-- **Edgar F. Codd** — « A Relational Model of Data for Large Shared Data Banks »,
-  *Communications of the ACM*, vol. 13, no 6, juin 1970, p. 377-387.
-  DOI : <https://doi.org/10.1145/362384.362685>. Origine du modèle relationnel.
-- **PostgreSQL** — *Documentation 19 : Constraints*.
-  <https://www.postgresql.org/docs/current/ddl-constraints.html>. Contraintes `CHECK`,
-  `NOT NULL`, `UNIQUE`, clés primaires et clés étrangères.
-- **PostgreSQL** — *Documentation 19 : CREATE TABLE*.
-  <https://www.postgresql.org/docs/current/sql-createtable.html>. Syntaxe des contraintes
-  et des clés.
-- **PostgreSQL** — *Documentation 19 : Partial Indexes*.
-  <https://www.postgresql.org/docs/current/indexes-partial.html>. Index unique partiel
-  utilisé pour la règle « un seul emprunt en cours par matériel ».
+- **Hubert Tardieu, Arnold Rochfeld and René Colletti** — *La méthode Merise*, volume 1:
+  *Principes et outils*, Éditions d'Organisation, 1983, ISBN 2-7081-0551-5. Library
+  record: <https://www.sudoc.fr/01849692X>. Founding work of the method.
+- **Dominique Nanci and Bernard Espinasse**, with Bernard Cohen, J.-C. Asselborn and
+  Henri Heckenroth — *Ingénierie des systèmes d'information: Merise deuxième génération*,
+  4th edition, Vuibert, 2001, ISBN 2-7117-8674-9. Author page and free PDF:
+  <https://pageperso.lis-lab.fr/bernard.espinasse/index.php/livre-merise/>. Chapters on
+  conceptual, logical and physical data modeling.
+- **French Wikipedia** — "Merise (informatique)".
+  <https://fr.wikipedia.org/wiki/Merise_(informatique)>. Overview of the conceptual,
+  logical and physical levels. To be completed with the works above, because the article
+  itself signals a lack of sources.
+- **Edgar F. Codd** — "A Relational Model of Data for Large Shared Data Banks",
+  *Communications of the ACM*, vol. 13, no. 6, June 1970, p. 377-387.
+  DOI: <https://doi.org/10.1145/362384.362685>. Origin of the relational model.
+- **PostgreSQL** — *Documentation 19: Constraints*.
+  <https://www.postgresql.org/docs/current/ddl-constraints.html>. `CHECK`,
+  `NOT NULL`, `UNIQUE` constraints, primary keys and foreign keys.
+- **PostgreSQL** — *Documentation 19: CREATE TABLE*.
+  <https://www.postgresql.org/docs/current/sql-createtable.html>. Syntax of the constraints
+  and keys.
+- **PostgreSQL** — *Documentation 19: Partial Indexes*.
+  <https://www.postgresql.org/docs/current/indexes-partial.html>. Partial unique index
+  used for the rule "a single ongoing loan per tool".
 
-Toutes les explications de ce module sont originales. Les sources servent à vérifier les
-notions, pas à recopier des passages.
+All the explanations of this module are original. The sources serve to verify the
+notions, not to copy passages.

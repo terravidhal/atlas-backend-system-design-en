@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **19**
-- Pending (`todo`): **265**
+- Translated (`done`): **21**
+- Pending (`todo`): **263**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -41,7 +41,7 @@ French source counterpart.
 | 24 | `niveau-0/conception/C-1-etude-prealable.md` | `level-0/design/C-1-preliminary-study.md` | done |
 | 25 | `niveau-0/conception/C-10-dossier-de-conception-complet.md` | `level-0/design/C-10-complete-design-dossier.md` | todo |
 | 26 | `niveau-0/conception/C-2-cahier-des-charges.md` | `level-0/design/C-2-specifications.md` | done |
-| 27 | `niveau-0/conception/C-3-merise.md` | `level-0/design/C-3-merise.md` | todo |
+| 27 | `niveau-0/conception/C-3-merise.md` | `level-0/design/C-3-merise.md` | done |
 | 28 | `niveau-0/conception/C-4-uml-c4.md` | `level-0/design/C-4-uml-c4.md` | todo |
 | 29 | `niveau-0/conception/C-5-ddd-event-storming.md` | `level-0/design/C-5-ddd-event-storming.md` | todo |
 | 30 | `niveau-0/conception/C-6-choisir-sa-base.md` | `level-0/design/C-6-choosing-your-database.md` | todo |
@@ -53,7 +53,7 @@ French source counterpart.
 | 36 | `niveau-0/conception/modeles/C-1-etude-prealable.md` | `level-0/design/modeles/C-1-preliminary-study.md` | done |
 | 37 | `niveau-0/conception/modeles/C-10-dossier-de-conception-complet.md` | `level-0/design/modeles/C-10-complete-design-dossier.md` | todo |
 | 38 | `niveau-0/conception/modeles/C-2-cahier-des-charges.md` | `level-0/design/modeles/C-2-specifications.md` | done |
-| 39 | `niveau-0/conception/modeles/C-3-merise.md` | `level-0/design/modeles/C-3-merise.md` | todo |
+| 39 | `niveau-0/conception/modeles/C-3-merise.md` | `level-0/design/modeles/C-3-merise.md` | done |
 | 40 | `niveau-0/conception/modeles/C-4-uml-c4.md` | `level-0/design/modeles/C-4-uml-c4.md` | todo |
 | 41 | `niveau-0/conception/modeles/C-5-ddd-event-storming.md` | `level-0/design/modeles/C-5-ddd-event-storming.md` | todo |
 | 42 | `niveau-0/conception/modeles/C-6-choisir-sa-base.md` | `level-0/design/modeles/C-6-choosing-your-database.md` | todo |
