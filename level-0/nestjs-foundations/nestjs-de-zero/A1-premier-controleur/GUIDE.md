@@ -1,98 +1,99 @@
-# A1 — Installer NestJS et écrire un premier contrôleur
+# A1 — Install NestJS and write a first controller
 
-> **Durée** : 2 h · **Prérequis** : aucun · **Livrable** : une API qui répond sur
-> `GET /sante` avec `{"statut":"ok"}`.
+> **Duration**: 2 h · **Prerequisites**: none · **Deliverable**: an API that answers on
+> `GET /sante` with `{"statut":"ok"}`.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] installer Node.js et la CLI NestJS, et vérifier leurs versions ;
-- [ ] créer un projet avec `nest new` et expliquer les fichiers générés ;
-- [ ] écrire un contrôleur qui répond à `GET /sante` ;
-- [ ] raconter le cycle d'une requête dans NestJS ;
-- [ ] écrire un test unitaire et un test e2e qui prouvent que la route existe ;
-- [ ] lancer `npm ci && npm run start:dev` sur un dossier propre.
+- [ ] install Node.js and the NestJS CLI, and check their versions;
+- [ ] create a project with `nest new` and explain the generated files;
+- [ ] write a controller that answers `GET /sante`;
+- [ ] describe the lifecycle of a request in NestJS;
+- [ ] write a unit test and an e2e test that prove the route exists;
+- [ ] run `npm ci && npm run start:dev` on a clean folder.
 
-**Pourquoi ce chapitre existe.** Un backend commence par une question très
-concrète : « est-ce que mon serveur répond ? ». Avant la base de données, avant
-l'authentification, il faut une application qui démarre, une route qui répond et
-un test qui le prouve. Ce chapitre installe ce socle minimum.
+**Why this chapter exists.** A backend starts with a very concrete question:
+"does my server answer?". Before the database, before authentication, you need
+an application that starts, a route that answers and a test that proves it. This
+chapter lays that minimum foundation.
 
-**Ce que l'on ne fait pas encore.** On ne valide pas les entrées (DTO, pipes),
-on ne crée pas de service métier, on ne branche pas de base de données et on ne
-gère pas l'authentification. Ces sujets arrivent dans les chapitres suivants. Ici,
-on se concentre sur le chemin HTTP : une requête entre, un contrôleur répond.
+**What we do not do yet.** We do not validate input (DTOs, pipes), we do not
+create a business service, we do not connect a database and we do not handle
+authentication. Those topics arrive in the following chapters. Here, we focus on
+the HTTP path: a request comes in, a controller answers.
 
-**Comment lire ce chapitre.** Le dossier `A1-premier-controleur` est déjà prêt :
-tu peux le lancer immédiatement. Les commandes de création sont expliquées pour
-que tu puisses refaire le projet dans un dossier temporaire et comprendre ce que
-la CLI a généré.
+**How to read this chapter.** The `A1-premier-controleur` folder is already
+ready: you can run it immediately. The creation commands are explained so that
+you can rebuild the project in a temporary folder and understand what the CLI
+generated.
 
-## 2. Arborescence
+## 2. File tree
 
-### 2.1 Ce que la CLI génère
+### 2.1 What the CLI generates
 
-`nest new` crée un projet complet. Les fichiers importants pour ce chapitre sont :
+`nest new` creates a complete project. The files that matter for this chapter
+are:
 
 ```text
 a1-premier-controleur/
   src/
-    main.ts                     point d'entrée : crée l'application et écoute
-    app.module.ts               module racine : déclare les modules utilisés
-    app.controller.ts           exemple de contrôleur : GET /
-    app.service.ts              exemple de service injecté
-    app.controller.spec.ts      exemple de test unitaire
+    main.ts                     entry point: creates the application and listens
+    app.module.ts               root module: declares the modules used
+    app.controller.ts           example controller: GET /
+    app.service.ts              example injected service
+    app.controller.spec.ts      example unit test
   test/
-    app.e2e-spec.ts             exemple de test e2e
-  package.json                  scripts et dépendances
-  package-lock.json             verrou des dépendances (à commiter)
-  tsconfig.json                 configuration TypeScript
-  tsconfig.build.json           configuration du build
-  nest-cli.json                 configuration de la CLI Nest
-  vitest.config.ts              configuration des tests unitaires
-  vitest.config.e2e.ts          configuration des tests e2e
-  .oxlintrc.json                règles de lint
-  .prettierrc                   règles de formatage
-  .gitignore                    fichiers à ne jamais commiter
-  README.md                     démarrage rapide (fourni par le chapitre)
-  GUIDE.md                      ce cours
-  LICENSE                       licence MIT
-  .github/workflows/ci.yml      vérification automatique du chapitre
+    app.e2e-spec.ts             example e2e test
+  package.json                  scripts and dependencies
+  package-lock.json             dependency lock (to commit)
+  tsconfig.json                 TypeScript configuration
+  tsconfig.build.json           build configuration
+  nest-cli.json                 Nest CLI configuration
+  vitest.config.ts              unit test configuration
+  vitest.config.e2e.ts          e2e test configuration
+  .oxlintrc.json                lint rules
+  .prettierrc                   formatting rules
+  .gitignore                    files never to commit
+  README.md                     quick start (provided by the chapter)
+  GUIDE.md                      this course
+  LICENSE                       MIT license
+  .github/workflows/ci.yml      automatic check of the chapter
 ```
 
-La CLI peut aussi créer un `README.md` générique. Ce chapitre fournit son
-propre `README.md` : c'est le seul document de démarrage utile ici.
+The CLI can also create a generic `README.md`. This chapter provides its own
+`README.md`: it is the only useful starting document here.
 
-### 2.2 Ce que ce chapitre ajoute
+### 2.2 What this chapter adds
 
 ```text
 src/
   sante/
-    sante.module.ts             module de la route de santé
-    sante.controller.ts         contrôleur : GET /sante
-    sante.controller.spec.ts    test unitaire du contrôleur
+    sante.module.ts             module of the health route
+    sante.controller.ts         controller: GET /sante
+    sante.controller.spec.ts    unit test of the controller
 test/
-  sante.e2e-spec.ts             test e2e de GET /sante
+  sante.e2e-spec.ts             e2e test of GET /sante
 ```
 
-Chaque ligne est expliquée dans la section 4. Si un fichier n'est pas expliqué
-ici, il n'a rien à faire dans ce chapitre.
+Each line is explained in section 4. If a file is not explained here, it has no
+place in this chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation — installer Node.js et la CLI
+### Preparation — install Node.js and the CLI
 
-Node.js exécute le JavaScript côté serveur. npm est livré avec Node.js et
-installe les paquets. La CLI NestJS est l'outil qui crée et lance un projet.
+Node.js runs JavaScript on the server side. npm ships with Node.js and installs
+packages. The NestJS CLI is the tool that creates and runs a project.
 
 ```bash
 node --version
 npm --version
 ```
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0**
-est recommandé. Avec `nvm` :
+The foundation accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0**
+is recommended. With `nvm`:
 
 ```bash
 nvm install 26
@@ -100,81 +101,79 @@ nvm use 26
 nvm alias default 26
 ```
 
-Sans `nvm`, installe Node depuis la page officielle :
+Without `nvm`, install Node from the official page:
 <https://nodejs.org/en/download>.
 
-Installe ensuite la CLI NestJS avec une version exacte :
+Then install the NestJS CLI with an exact version:
 
 ```bash
 npm install --global @nestjs/cli@12.0.15
 nest --version
 ```
 
-Si tu ne veux pas installer la CLI globalement, remplace `nest` par
-`npx @nestjs/cli@12.0.15` dans les commandes suivantes. `npx` télécharge la CLI
-dans un cache temporaire, puis l'exécute.
+If you do not want to install the CLI globally, replace `nest` with
+`npx @nestjs/cli@12.0.15` in the following commands. `npx` downloads the CLI into
+a temporary cache, then runs it.
 
-> **Pourquoi une version exacte ?** Une formation doit pouvoir être rejouée dans
-> six mois. `latest` change sans prévenir. Les versions de ce chapitre sont
-> listées dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md) et vérifiées avec
-> `npm view`.
+> **Why an exact version?** A course must be replayable six months from now.
+> `latest` changes without warning. The versions of this chapter are listed in
+> [`../docs/VERSIONS.md`](../docs/VERSIONS.md) and checked with `npm view`.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Créer le projet et figer les versions | `package.json`, `package-lock.json`, configuration | `npm ci` puis `npm run start:dev` | `chore(a1): initialize chapter project` |
-| 2 | Ajouter le contrôleur de santé | `src/sante/sante.controller.ts` | `curl http://localhost:3000/sante` renvoie `404` (normal) | `feat(a1): add health controller` |
-| 3 | Brancher le module de santé | `src/sante/sante.module.ts`, `src/app.module.ts` | `curl http://localhost:3000/sante` renvoie `200` | `feat(a1): register health module` |
-| 4 | Tester le contrôleur en unitaire | `src/sante/sante.controller.spec.ts` | `npm run test:unit` | `test(a1): cover health controller` |
-| 5 | Tester la route en e2e | `test/sante.e2e-spec.ts` | `npm test` | `test(a1): cover health route` |
-| 6 | Écrire le README et ce guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a1): add chapter guide` |
+| 1 | Create the project and pin the versions | `package.json`, `package-lock.json`, configuration | `npm ci` then `npm run start:dev` | `chore(a1): initialize chapter project` |
+| 2 | Add the health controller | `src/sante/sante.controller.ts` | `curl http://localhost:3000/sante` returns `404` (normal) | `feat(a1): add health controller` |
+| 3 | Wire up the health module | `src/sante/sante.module.ts`, `src/app.module.ts` | `curl http://localhost:3000/sante` returns `200` | `feat(a1): register health module` |
+| 4 | Unit test the controller | `src/sante/sante.controller.spec.ts` | `npm run test:unit` | `test(a1): cover health controller` |
+| 5 | E2e test the route | `test/sante.e2e-spec.ts` | `npm test` | `test(a1): cover health route` |
+| 6 | Write the README and this guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a1): add chapter guide` |
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Créer le projet et figer les versions
+#### Step 1 — Create the project and pin the versions
 
-**But.** Obtenir un projet NestJS qui démarre, avec des versions exactes et un
-verrou de dépendances reproductible.
+**Goal.** Obtain a NestJS project that starts, with exact versions and a
+reproducible dependency lock.
 
-**Commande.** Depuis la racine du dépôt `nestjs-de-zero` :
+**Command.** From the root of the `nestjs-de-zero` repository:
 
 ```bash
 nest new a1-premier-controleur --package-manager npm --skip-git --strict --no-observe --skip-skills
 ```
 
-La CLI met le nom du dossier en minuscules, car npm exige des noms de paquet en
-minuscules. Le dossier de ce chapitre est ensuite renommé en
-`A1-premier-controleur` :
+The CLI lowercases the folder name, because npm requires lowercase package names.
+The folder of this chapter is then renamed to `A1-premier-controleur`:
 
 ```bash
 mv a1-premier-controleur A1-premier-controleur
 ```
 
-Les options utilisées :
+The options used:
 
-- `--package-manager npm` : utilise npm et crée `package-lock.json` ;
-- `--skip-git` : ne crée pas un deuxième dépôt Git dans le dossier ;
-- `--strict` : active TypeScript en mode strict ;
-- `--no-observe` : ne branche pas le service d'observation NestJS Observe, qui
-  demanderait des clés et enverrait de la télémétrie.
+- `--package-manager npm`: uses npm and creates `package-lock.json`;
+- `--skip-git`: does not create a second Git repository inside the folder;
+- `--strict`: enables TypeScript in strict mode;
+- `--no-observe`: does not wire the NestJS Observe observability service, which
+  would require keys and send telemetry.
 
-**Ce qui change.** La CLI crée l'arborescence de la section 2.1. Dans ce dépôt,
-le `package.json` généré est remplacé par une version aux **versions exactes** :
-`@nestjs/core` `12.6.3`, `@nestjs/cli` `12.0.15`, TypeScript `6.0.3`, Vitest
-`5.1.2`, etc. On supprime aussi les dépendances inutiles à ce chapitre, comme
-`@nestjs/observe`.
+**What changes.** The CLI creates the file tree of section 2.1. In this
+repository, the generated `package.json` is replaced by a version with **exact
+versions**: `@nestjs/core` `12.6.3`, `@nestjs/cli` `12.0.15`, TypeScript `6.0.3`,
+Vitest `5.1.2`, etc. We also remove dependencies that are useless for this
+chapter, such as `@nestjs/observe`.
 
-Ensuite, on installe les dépendances pour créer `package-lock.json` :
+Then we install the dependencies to create `package-lock.json`:
 
 ```bash
 npm install
 ```
 
-> Dans le dossier fourni, le verrou existe déjà : utilise `npm ci`, pas
-> `npm install`. `npm ci` installe exactement ce qui est dans le verrou.
+> In the provided folder, the lock already exists: use `npm ci`, not
+> `npm install`. `npm ci` installs exactly what is in the lock.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cd A1-premier-controleur
@@ -182,13 +181,13 @@ npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl http://localhost:3000/
 ```
 
-Sortie attendue (le projet généré répond sur `/`) :
+Expected output (the generated project answers on `/`):
 
 ```text
 Hello World!
@@ -201,14 +200,14 @@ git add A1-premier-controleur
 git commit -m "chore(a1): initialize chapter project"
 ```
 
-#### Étape 2 — Ajouter le contrôleur de santé
+#### Step 2 — Add the health controller
 
-**But.** Écrire une classe qui sait répondre à `GET /sante`.
+**Goal.** Write a class that knows how to answer `GET /sante`.
 
-**Ce qui change.** Création de `src/sante/sante.controller.ts`. Le fichier n'est
-pas encore branché dans l'application : la route n'existe donc pas encore.
+**What changes.** Creation of `src/sante/sante.controller.ts`. The file is not
+wired into the application yet: the route therefore does not exist yet.
 
-**Vérification.** Le serveur démarre, mais la route renvoie `404` :
+**Verification.** The server starts, but the route returns `404`:
 
 ```bash
 curl http://localhost:3000/sante
@@ -218,8 +217,8 @@ curl http://localhost:3000/sante
 {"message":"Cannot GET /sante","error":"Not Found","statusCode":404}
 ```
 
-C'est normal. Un contrôleur n'est actif que si son module est importé par le
-module racine. C'est le piège numéro un de ce chapitre.
+This is normal. A controller is only active if its module is imported by the root
+module. This is the number-one trap of this chapter.
 
 **Commit.**
 
@@ -228,15 +227,15 @@ git add A1-premier-controleur/src/sante/sante.controller.ts
 git commit -m "feat(a1): add health controller"
 ```
 
-#### Étape 3 — Brancher le module de santé
+#### Step 3 — Wire up the health module
 
-**But.** Déclarer le contrôleur dans un module, puis importer ce module dans le
-module racine pour que Nest le découvre.
+**Goal.** Declare the controller in a module, then import that module into the
+root module so that Nest discovers it.
 
-**Ce qui change.** Création de `src/sante/sante.module.ts` et ajout de
-`SanteModule` dans `imports` de `src/app.module.ts`.
+**What changes.** Creation of `src/sante/sante.module.ts` and addition of
+`SanteModule` in `imports` of `src/app.module.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl -sI http://localhost:3000/sante
@@ -257,14 +256,14 @@ git add A1-premier-controleur/src/sante/sante.module.ts A1-premier-controleur/sr
 git commit -m "feat(a1): register health module"
 ```
 
-#### Étape 4 — Tester le contrôleur en unitaire
+#### Step 4 — Unit test the controller
 
-**But.** Prouver le comportement de la méthode `verifier()` sans démarrer HTTP.
+**Goal.** Prove the behavior of the `verifier()` method without starting HTTP.
 
-**Ce qui change.** Création de `src/sante/sante.controller.spec.ts`. Le test
-instancie directement le contrôleur : c'est rapide et isolé.
+**What changes.** Creation of `src/sante/sante.controller.spec.ts`. The test
+instantiates the controller directly: it is fast and isolated.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -275,7 +274,8 @@ Test Files  2 passed (2)
      Tests  2 passed (2)
 ```
 
-Deux fichiers : le test de l'exemple généré et le test du contrôleur de santé.
+Two files: the test of the generated example and the test of the health
+controller.
 
 **Commit.**
 
@@ -284,16 +284,16 @@ git add A1-premier-controleur/src/sante/sante.controller.spec.ts
 git commit -m "test(a1): cover health controller"
 ```
 
-#### Étape 5 — Tester la route en e2e
+#### Step 5 — E2e test the route
 
-**But.** Prouver que la route HTTP existe vraiment, que le module est branché et
-que la réponse a le bon code et le bon corps.
+**Goal.** Prove that the HTTP route really exists, that the module is wired and
+that the response has the right code and the right body.
 
-**Ce qui change.** Création de `test/sante.e2e-spec.ts`. Le test monte
-l'application complète avec `Test.createTestingModule`, puis utilise `supertest`
-pour appeler `GET /sante`.
+**What changes.** Creation of `test/sante.e2e-spec.ts`. The test mounts the full
+application with `Test.createTestingModule`, then uses `supertest` to call
+`GET /sante`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -301,10 +301,10 @@ npm test
 
 ```text
 Test Files  2 passed (2)
-     Tests  2 passed (2)      (tests unitaires)
+     Tests  2 passed (2)      (unit tests)
 
 Test Files  2 passed (2)
-     Tests  3 passed (3)      (tests e2e)
+     Tests  3 passed (3)      (e2e tests)
 ```
 
 **Commit.**
@@ -314,15 +314,14 @@ git add A1-premier-controleur/test/sante.e2e-spec.ts
 git commit -m "test(a1): cover health route"
 ```
 
-#### Étape 6 — Écrire le README et ce guide
+#### Step 6 — Write the README and this guide
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu
-NestJS : démarrage en trois commandes, explication des fichiers, erreurs
-fréquentes et exercice.
+**Goal.** Make the chapter usable by someone who has never seen NestJS: start in
+three commands, explain the files, common errors and exercise.
 
-**Ce qui change.** Création de `README.md` et `GUIDE.md`.
+**What changes.** Creation of `README.md` and `GUIDE.md`.
 
-**Vérification.** Les trois commandes de sortie doivent passer :
+**Verification.** The three exit commands must pass:
 
 ```bash
 npm run lint
@@ -337,67 +336,67 @@ git add A1-premier-controleur/README.md A1-premier-controleur/GUIDE.md
 git commit -m "docs(a1): add chapter guide"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le cycle d'une requête
+### 4.1 The lifecycle of a request
 
-Avant de lire le code, garde cette image : une requête HTTP traverse toujours
-NestJS dans le même ordre. Les étapes qui ne sont pas encore utilisées dans ce
-chapitre existent quand même ; elles ne font simplement rien.
+Before reading the code, keep this picture: an HTTP request always goes through
+NestJS in the same order. The steps that are not used yet in this chapter still
+exist; they simply do nothing.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant C as Client
-    participant H as Serveur HTTP (Express)
+    participant H as HTTP server (Express)
     participant N as NestJS
     participant M as Middleware
     participant G as Guards
     participant I as Interceptors
     participant P as Pipes
-    participant Ctl as Contrôleur
+    participant Ctl as Controller
     participant S as Service
 
     C->>H: GET /sante
-    H->>N: requête HTTP
+    H->>N: HTTP request
     N->>M: middleware
-    M->>G: guards (autorisation)
-    G->>I: interceptors (avant)
+    M->>G: guards (authorization)
+    G->>I: interceptors (before)
     I->>P: pipes (validation, transformation)
-    P->>Ctl: méthode du contrôleur
-    Ctl->>S: appel éventuel d'un service
-    S-->>Ctl: résultat
-    Ctl-->>I: valeur de retour
-    I-->>N: interceptors (après)
-    N-->>H: réponse HTTP
+    P->>Ctl: controller method
+    Ctl->>S: optional service call
+    S-->>Ctl: result
+    Ctl-->>I: return value
+    I-->>N: interceptors (after)
+    N-->>H: HTTP response
     H-->>C: 200 + JSON
 
-    Note over N: En cas d'erreur, un exception filter transforme<br/>l'exception en réponse HTTP.
+    Note over N: On error, an exception filter turns<br/>the exception into an HTTP response.
 ```
 
-Ce qui est vraiment actif dans A1 :
+What is actually active in A1:
 
-1. le **serveur HTTP** (Express, via `@nestjs/platform-express`) reçoit la
-   requête ;
-2. NestJS trouve la route grâce au décorateur `@Get()` du contrôleur ;
-3. le **contrôleur** exécute `verifier()` et renvoie un objet JavaScript ;
-4. NestJS sérialise cet objet en JSON et renvoie `200 OK`.
+1. the **HTTP server** (Express, via `@nestjs/platform-express`) receives the
+   request;
+2. NestJS finds the route thanks to the controller's `@Get()` decorator;
+3. the **controller** runs `verifier()` and returns a JavaScript object;
+4. NestJS serializes this object to JSON and returns `200 OK`.
 
-Les guards, pipes et interceptors seront ajoutés dans les chapitres suivants.
-La documentation officielle du cycle complet est ici :
+Guards, pipes and interceptors will be added in the following chapters. The
+official documentation of the full lifecycle is here:
 <https://docs.nestjs.com/faq/request-lifecycle>.
 
 ### `src/main.ts`
 
-**Rôle.** Point d'entrée du programme. Il crée l'application Nest et démarre le
-serveur HTTP.
+**Role.** Entry point of the program. It creates the Nest application and starts
+the HTTP server.
 
 ```ts
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 
-// NestFactory crée l'application à partir du module racine.
-// On écoute sur 3000 par défaut, et sur PORT si la variable existe.
+// NestFactory creates the application from the root module.
+// We listen on 3000 by default, and on PORT if the variable exists.
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   await app.listen(process.env.PORT ?? 3000);
@@ -406,24 +405,24 @@ async function bootstrap(): Promise<void> {
 await bootstrap();
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `NestFactory.create(AppModule)` : Nest lit le module racine et construit le
-   graphe de modules, de contrôleurs et de services.
-2. `app.listen(process.env.PORT ?? 3000)` : démarre l'écoute HTTP. `??` choisit
-   `3000` si `PORT` n'est pas défini.
-3. `await bootstrap()` : lance la fonction asynchrone. Sans `await`, une erreur
-   au démarrage ne serait pas correctement remontée.
+1. `NestFactory.create(AppModule)`: Nest reads the root module and builds the
+   graph of modules, controllers and services.
+2. `app.listen(process.env.PORT ?? 3000)`: starts the HTTP listening. `??` picks
+   `3000` if `PORT` is not defined.
+3. `await bootstrap()`: runs the asynchronous function. Without `await`, an error
+   at startup would not be reported correctly.
 
-**À retenir.** `main.ts` ne contient pas de route. Il démarre l'application.
+**Remember.** `main.ts` does not contain a route. It starts the application.
 
-**Piège.** Le nom du fichier importé doit finir par `.js` en ESM, même si le
-fichier source est `app.module.ts`. C'est la règle des imports Node.js en mode
-`nodenext`.
+**Trap.** The name of the imported file must end with `.js` in ESM, even if the
+source file is `app.module.ts`. This is the rule for Node.js imports in
+`nodenext` mode.
 
 ### `src/app.module.ts`
 
-**Rôle.** Module racine. Il déclare les modules que l'application utilise.
+**Role.** Root module. It declares the modules the application uses.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -431,9 +430,9 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { SanteModule } from './sante/sante.module.js';
 
-// Le module racine est le point de départ de l'application.
-// Un module n'est actif que s'il est importé ici : c'est le piège classique
-// quand une route renvoie 404 alors que le contrôleur existe.
+// The root module is the starting point of the application.
+// A module is only active if it is imported here: this is the classic trap
+// when a route returns 404 even though the controller exists.
 @Module({
   imports: [SanteModule],
   controllers: [AppController],
@@ -442,34 +441,35 @@ import { SanteModule } from './sante/sante.module.js';
 export class AppModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `imports: [SanteModule]` : rend le module de santé visible pour Nest.
-2. `controllers: [AppController]` : garde l'exemple généré, qui répond sur `/`.
-3. `providers: [AppService]` : déclare le service que `AppController` reçoit.
+1. `imports: [SanteModule]`: makes the health module visible to Nest.
+2. `controllers: [AppController]`: keeps the generated example, which answers on
+   `/`.
+3. `providers: [AppService]`: declares the service that `AppController` receives.
 
-**À retenir.** Un module est une frontière. Un contrôleur déclaré dans un module
-non importé n'est jamais enregistré.
+**Remember.** A module is a boundary. A controller declared in a module that is
+not imported is never registered.
 
-**Piège.** Ajouter `SanteController` directement dans `AppModule` fonctionnerait,
-mais casserait le découpage : le module `SanteModule` ne servirait plus à rien.
-On préfère un module par sujet.
+**Trap.** Adding `SanteController` directly in `AppModule` would work, but would
+break the split: the `SanteModule` module would no longer serve any purpose. We
+prefer one module per subject.
 
-### `src/app.controller.ts` et `src/app.service.ts`
+### `src/app.controller.ts` and `src/app.service.ts`
 
-**Rôle.** Exemple fourni par `nest new`, conservé comme repère. Il montre une
-route `GET /` dont la réponse vient d'un service.
+**Role.** Example provided by `nest new`, kept as a landmark. It shows a route
+`GET /` whose response comes from a service.
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service.js';
 
-// Exemple fourni par `nest new`. Il montre le chemin minimal :
-// une route GET / dont la réponse vient d'un service injecté.
+// Example provided by `nest new`. It shows the minimal path:
+// a GET / route whose response comes from an injected service.
 @Controller()
 export class AppController {
-  // Nest crée AppService et le passe au constructeur.
-  // L'injection de dépendances sera expliquée en détail au chapitre A4.
+  // Nest creates AppService and passes it to the constructor.
+  // Dependency injection will be explained in detail in chapter A4.
   constructor(private readonly appService: AppService) {}
 
   @Get()
@@ -482,8 +482,8 @@ export class AppController {
 ```ts
 import { Injectable } from '@nestjs/common';
 
-// Un service contient du code réutilisable.
-// Ici, la règle est triviale : renvoyer un texte fixe.
+// A service contains reusable code.
+// Here, the rule is trivial: return a fixed text.
 @Injectable()
 export class AppService {
   getHello(): string {
@@ -492,62 +492,62 @@ export class AppService {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Controller()` sans argument : la route de base est `/`.
-2. `@Get()` : la méthode répond à une requête `GET`.
-3. `constructor(private readonly appService: AppService)` : Nest injecte le
-   service. On reverra ce mécanisme au chapitre A4.
-4. `@Injectable()` : indique que la classe peut être fournie par le conteneur
-   d'injection de Nest.
+1. `@Controller()` without an argument: the base route is `/`.
+2. `@Get()`: the method answers a `GET` request.
+3. `constructor(private readonly appService: AppService)`: Nest injects the
+   service. We will see this mechanism again in chapter A4.
+4. `@Injectable()`: indicates that the class can be provided by Nest's injection
+   container.
 
-**À retenir.** Un contrôleur traduit HTTP en appel de code. Un service contient
-le code réutilisable. Ici, la séparation est volontairement minuscule.
+**Remember.** A controller translates HTTP into a code call. A service contains
+the reusable code. Here, the separation is deliberately tiny.
 
-**Piège.** Ne mets pas de règle métier dans un contrôleur. Même pour un exemple,
-la méthode délègue au service.
+**Trap.** Do not put business rules in a controller. Even for an example, the
+method delegates to the service.
 
 ### `src/sante/sante.module.ts`
 
-**Rôle.** Regrouper le contrôleur de santé dans un module dédié.
+**Role.** Group the health controller in a dedicated module.
 
 ```ts
 import { Module } from '@nestjs/common';
 import { SanteController } from './sante.controller.js';
 
-// Un module regroupe ce qui va ensemble : ici, le contrôleur de santé.
-// Plus tard, il contiendra aussi les services et les dépôts du même domaine.
+// A module groups what belongs together: here, the health controller.
+// Later, it will also contain the services and repositories of the same domain.
 @Module({
   controllers: [SanteController],
 })
 export class SanteModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `controllers: [SanteController]` : enregistre le contrôleur quand le module
-   est importé.
-2. `export class SanteModule {}` : la classe est vide pour l'instant, mais elle
-   porte la frontière du domaine « santé ».
+1. `controllers: [SanteController]`: registers the controller when the module is
+   imported.
+2. `export class SanteModule {}`: the class is empty for now, but it carries the
+   boundary of the "health" domain.
 
-**À retenir.** Un module peut être petit. Son rôle est de rendre explicite ce
-qui va ensemble.
+**Remember.** A module can be small. Its role is to make explicit what belongs
+together.
 
-**Piège.** Oublier d'importer `SanteModule` dans `AppModule` donne un `404`,
-même si le contrôleur est parfait.
+**Trap.** Forgetting to import `SanteModule` in `AppModule` gives a `404`, even if
+the controller is perfect.
 
 ### `src/sante/sante.controller.ts`
 
-**Rôle.** Répondre à `GET /sante`.
+**Role.** Answer `GET /sante`.
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
 
-// Un contrôleur traduit une requête HTTP en appel de code.
-// Il ne contient pas de règle métier : ici, la règle est volontairement triviale.
+// A controller translates an HTTP request into a code call.
+// It does not contain business rules: here, the rule is deliberately trivial.
 @Controller('sante')
 export class SanteController {
-  // GET /sante : le chemin vient de @Controller, la méthode vient de @Get.
+  // GET /sante: the path comes from @Controller, the method comes from @Get.
   @Get()
   verifier(): { statut: string } {
     return { statut: 'ok' };
@@ -555,30 +555,30 @@ export class SanteController {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Controller('sante')` : préfixe commun à toutes les routes du contrôleur.
-2. `@Get()` : méthode appelée pour `GET /sante`.
-3. `return { statut: 'ok' }` : NestJS transforme cet objet en JSON.
-4. `: { statut: string }` : le type de retour est explicite, donc le compilateur
-   vérifie la forme de la réponse.
+1. `@Controller('sante')`: common prefix for all the routes of the controller.
+2. `@Get()`: method called for `GET /sante`.
+3. `return { statut: 'ok' }`: NestJS turns this object into JSON.
+4. `: { statut: string }`: the return type is explicit, so the compiler checks
+   the shape of the response.
 
-**À retenir.** Le chemin final est la concaténation du préfixe du contrôleur et
-du chemin de la méthode. `@Controller('sante')` + `@Get()` donne `/sante`.
-`@Get('heure')` donnerait `/sante/heure`.
+**Remember.** The final path is the concatenation of the controller prefix and
+the method path. `@Controller('sante')` + `@Get()` gives `/sante`.
+`@Get('heure')` would give `/sante/heure`.
 
-**Piège.** Deux `@Get()` identiques dans le même contrôleur créent une route en
-double. NestJS démarre mais le comportement n'est pas celui attendu.
+**Trap.** Two identical `@Get()` in the same controller create a duplicate route.
+NestJS starts but the behavior is not the expected one.
 
 ### `src/sante/sante.controller.spec.ts`
 
-**Rôle.** Test unitaire du contrôleur, sans HTTP.
+**Role.** Unit test of the controller, without HTTP.
 
 ```ts
 import { SanteController } from './sante.controller.js';
 
-// Test unitaire : on teste le contrôleur seul, sans HTTP et sans Nest.
-// C'est rapide, mais cela ne prouve pas que la route est bien branchée.
+// Unit test: we test the controller alone, without HTTP and without Nest.
+// It is fast, but it does not prove that the route is wired.
 describe('SanteController', () => {
   it('retourne le statut ok', () => {
     const controleur = new SanteController();
@@ -588,21 +588,21 @@ describe('SanteController', () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `new SanteController()` : aucune dépendance à injecter, donc l'instanciation
-   directe suffit.
-2. `expect(...).toEqual(...)` : compare la structure complète de l'objet.
+1. `new SanteController()`: no dependency to inject, so direct instantiation is
+   enough.
+2. `expect(...).toEqual(...)`: compares the complete structure of the object.
 
-**À retenir.** Un test unitaire vérifie une règle isolée. Il ne remplace pas un
-test e2e : il ne prouve pas que la route est branchée.
+**Remember.** A unit test checks an isolated rule. It does not replace an e2e
+test: it does not prove that the route is wired.
 
-**Piège.** Un test unitaire vert ne garantit pas que `/sante` répond. C'est
-exactement pour cela que l'étape 5 ajoute un test e2e.
+**Trap.** A green unit test does not guarantee that `/sante` answers. That is
+exactly why step 5 adds an e2e test.
 
 ### `test/sante.e2e-spec.ts`
 
-**Rôle.** Test e2e : monte la vraie application et appelle la route HTTP.
+**Role.** E2e test: mounts the real application and calls the HTTP route.
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -612,8 +612,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 
-// Test e2e : la vraie application est montée en mémoire, puis appelée en HTTP.
-// Il prouve que la route existe et que le module est bien branché.
+// E2e test: the real application is mounted in memory, then called over HTTP.
+// It proves that the route exists and that the module is properly wired.
 describe('GET /sante (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -648,199 +648,196 @@ describe('GET /sante (e2e)', () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Test.createTestingModule({ imports: [AppModule] })` : construit
-   l'application complète, comme `main.ts`, mais sans ouvrir de port réseau.
-2. `app.init()` : initialise les modules, contrôleurs et services.
-3. `request(app.getHttpServer()).get('/sante')` : `supertest` appelle la route en
-   mémoire. Aucun serveur séparé n'est nécessaire.
-4. `afterAll` ferme l'application pour libérer les ressources.
+1. `Test.createTestingModule({ imports: [AppModule] })`: builds the full
+   application, like `main.ts`, but without opening a network port.
+2. `app.init()`: initializes the modules, controllers and services.
+3. `request(app.getHttpServer()).get('/sante')`: `supertest` calls the route in
+   memory. No separate server is needed.
+4. `afterAll` closes the application to release resources.
 
-**À retenir.** Un test e2e vérifie le contrat HTTP : code de statut, en-têtes et
-corps. C'est le test qui prouve qu'un utilisateur peut réellement appeler la
-route.
+**Remember.** An e2e test checks the HTTP contract: status code, headers and
+body. It is the test that proves a user can really call the route.
 
-**Piège.** Si tu oublies `SanteModule` dans `AppModule`, ce test renvoie `404`.
-C'est volontaire : le test attrape exactement l'erreur de branchement.
+**Trap.** If you forget `SanteModule` in `AppModule`, this test returns `404`.
+This is deliberate: the test catches exactly the wiring error.
 
 ### `test/app.e2e-spec.ts`
 
-**Rôle.** Test e2e de l'exemple généré. Il vérifie que `GET /` répond
-`Hello World!`. Il est conservé pour montrer qu'un projet peut avoir plusieurs
-tests e2e, chacun avec son propre fichier.
+**Role.** E2e test of the generated example. It checks that `GET /` answers
+`Hello World!`. It is kept to show that a project can have several e2e tests,
+each in its own file.
 
 ### `package.json`
 
-**Rôle.** Décrit le projet, les scripts et les versions exactes des dépendances.
+**Role.** Describes the project, the scripts and the exact versions of the
+dependencies.
 
-Les scripts importants :
+The important scripts:
 
-| Script | Ce qu'il fait |
+| Script | What it does |
 |---|---|
-| `npm run start:dev` | démarre Nest en mode développement avec rechargement |
-| `npm run build` | compile TypeScript dans `dist/` |
-| `npm run lint` | analyse le code avec oxlint |
-| `npm test` | lance les tests unitaires puis les tests e2e |
-| `npm run test:unit` | lance seulement les tests unitaires |
-| `npm run test:e2e` | lance seulement les tests e2e |
-| `npm run typecheck` | vérifie les types sans produire de fichiers |
+| `npm run start:dev` | starts Nest in development mode with reload |
+| `npm run build` | compiles TypeScript into `dist/` |
+| `npm run lint` | analyzes the code with oxlint |
+| `npm test` | runs the unit tests then the e2e tests |
+| `npm run test:unit` | runs only the unit tests |
+| `npm run test:e2e` | runs only the e2e tests |
+| `npm run typecheck` | checks the types without producing files |
 
-**À retenir.** Les versions sont écrites sans `^` ni `latest`. C'est une règle
-du socle : un chapitre doit être reproductible.
+**Remember.** Versions are written without `^` or `latest`. It is a rule of the
+foundation: a chapter must be reproducible.
 
-**Piège.** Modifier `package.json` sans regénérer `package-lock.json` casse
-`npm ci` en CI. Après une modification de dépendance, lance `npm install`, puis
-commit les deux fichiers ensemble.
+**Trap.** Modifying `package.json` without regenerating `package-lock.json`
+breaks `npm ci` in CI. After a dependency change, run `npm install`, then commit
+both files together.
 
-### `tsconfig.json` et `tsconfig.build.json`
+### `tsconfig.json` and `tsconfig.build.json`
 
-**Rôle.** `tsconfig.json` configure TypeScript pour tout le projet ;
-`tsconfig.build.json` restreint le build au dossier `src/`.
+**Role.** `tsconfig.json` configures TypeScript for the whole project;
+`tsconfig.build.json` restricts the build to the `src/` folder.
 
-Points importants :
+Important points:
 
-1. `module` et `moduleResolution` valent `nodenext` : le projet est en ESM, donc
-   les imports relatifs finissent par `.js`.
-2. `experimentalDecorators` et `emitDecoratorMetadata` sont activés : NestJS
-   repose sur les décorateurs (`@Controller`, `@Get`, `@Module`).
-3. `strict` est activé : TypeScript refuse les types implicites dangereux.
-4. `tsconfig.build.json` exclut `test/` et les fichiers `*.spec.ts` du build de
-   production.
+1. `module` and `moduleResolution` are `nodenext`: the project is in ESM, so the
+   relative imports end with `.js`.
+2. `experimentalDecorators` and `emitDecoratorMetadata` are enabled: NestJS relies
+   on decorators (`@Controller`, `@Get`, `@Module`).
+3. `strict` is enabled: TypeScript rejects dangerous implicit types.
+4. `tsconfig.build.json` excludes `test/` and the `*.spec.ts` files from the
+   production build.
 
-**Piège.** Si tu enlèves `.js` d'un import relatif, le build peut passer mais
-Node échoue au démarrage avec `ERR_MODULE_NOT_FOUND`.
+**Trap.** If you remove `.js` from a relative import, the build may pass but Node
+fails at startup with `ERR_MODULE_NOT_FOUND`.
 
-### `vitest.config.ts` et `vitest.config.e2e.ts`
+### `vitest.config.ts` and `vitest.config.e2e.ts`
 
-**Rôle.** Les tests unitaires et les tests e2e n'ont pas le même périmètre.
+**Role.** Unit tests and e2e tests do not have the same scope.
 
-1. `vitest.config.ts` ne prend que `src/**/*.spec.ts`.
-2. `vitest.config.e2e.ts` ne prend que `test/**/*.e2e-spec.ts` et laisse plus de
-   temps aux hooks (`15 000 ms`).
+1. `vitest.config.ts` only takes `src/**/*.spec.ts`.
+2. `vitest.config.e2e.ts` only takes `test/**/*.e2e-spec.ts` and leaves more time
+   to the hooks (`15 000 ms`).
 
-**À retenir.** Séparer les deux configurations permet de lancer les tests e2e
-seulement quand l'application complète est nécessaire.
+**Remember.** Separating the two configurations lets you run the e2e tests only
+when the complete application is needed.
 
-### `.oxlintrc.json`, `.prettierrc` et la CI
+### `.oxlintrc.json`, `.prettierrc` and CI
 
-**Rôle.** Garder un style homogène et attraper les erreurs simples.
+**Role.** Keep a homogeneous style and catch simple errors.
 
-- oxlint vérifie le code. La règle `typescript/no-floating-promises` interdit
-  d'oublier `await` sur une promesse.
-- Prettier formate les fichiers TypeScript.
-- `.github/workflows/ci.yml` lance `npm ci`, `npm run lint`, `npm test` et
-  `npm run build` sur Node 22, 24 et 26.
+- oxlint checks the code. The `typescript/no-floating-promises` rule forbids
+  forgetting `await` on a promise.
+- Prettier formats the TypeScript files.
+- `.github/workflows/ci.yml` runs `npm ci`, `npm run lint`, `npm test` and
+  `npm run build` on Node 22, 24 and 26.
 
-**À retenir.** La CI ne fait rien de magique : elle rejoue les commandes que tu
-dois lancer en local.
+**Remember.** CI does nothing magic: it replays the commands you must run
+locally.
 
-### `.gitignore` et les secrets
+### `.gitignore` and secrets
 
-**Rôle.** Empêcher de commiter `node_modules/`, `dist/`, les logs et les
-fichiers `.env`.
+**Role.** Prevent committing `node_modules/`, `dist/`, logs and `.env` files.
 
-Ce chapitre n'a besoin d'aucune variable secrète. `PORT` est facultatif et a une
-valeur par défaut. Aucun fichier `.env` réel ne doit être créé ni commité.
+This chapter does not need any secret variable. `PORT` is optional and has a
+default value. No real `.env` file must be created or committed.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `{"message":"Cannot GET /sante","error":"Not Found","statusCode":404}` | `SanteModule` n'est pas dans `imports` de `AppModule` | ajouter `SanteModule` dans `imports` |
-| `Error: listen EADDRINUSE: address already in use :::3000` | un autre processus écoute déjà sur le port 3000 | lancer avec `PORT=3001 npm run start:dev` ou arrêter l'autre processus |
-| `nest: command not found` | la CLI Nest n'est pas installée ou n'est pas dans le `PATH` | `npm install --global @nestjs/cli@12.0.15`, ou utiliser `npx @nestjs/cli@12.0.15` |
-| `Error [ERR_MODULE_NOT_FOUND]: Cannot find module ...` | un import relatif n'a pas l'extension `.js`, ou le chemin est faux | écrire `./sante/sante.module.js` et vérifier le chemin |
-| `TS2307: Cannot find module './sante.controller.js'` | fichier absent, mauvais dossier ou mauvaise casse | vérifier l'arborescence et la casse du nom |
-| `npm ci` échoue avec `npm ci can only install packages when your package.json and package-lock.json are in sync` | `package-lock.json` absent ou périmé | lancer `npm install`, puis commiter `package.json` et `package-lock.json` |
-| Le test e2e renvoie `404` alors que le test unitaire passe | le module n'est pas branché dans `AppModule` | ajouter `SanteModule` dans `imports`, puis relancer `npm test` |
+| `{"message":"Cannot GET /sante","error":"Not Found","statusCode":404}` | `SanteModule` is not in `imports` of `AppModule` | add `SanteModule` in `imports` |
+| `Error: listen EADDRINUSE: address already in use :::3000` | another process is already listening on port 3000 | run with `PORT=3001 npm run start:dev` or stop the other process |
+| `nest: command not found` | the Nest CLI is not installed or is not in the `PATH` | `npm install --global @nestjs/cli@12.0.15`, or use `npx @nestjs/cli@12.0.15` |
+| `Error [ERR_MODULE_NOT_FOUND]: Cannot find module ...` | a relative import has no `.js` extension, or the path is wrong | write `./sante/sante.module.js` and check the path |
+| `TS2307: Cannot find module './sante.controller.js'` | missing file, wrong folder or wrong case | check the file tree and the case of the name |
+| `npm ci` fails with `npm ci can only install packages when your package.json and package-lock.json are in sync` | `package-lock.json` is missing or stale | run `npm install`, then commit `package.json` and `package-lock.json` |
+| The e2e test returns `404` while the unit test passes | the module is not wired in `AppModule` | add `SanteModule` in `imports`, then rerun `npm test` |
 
-### Le `404` sur une route qui existe
+### The `404` on a route that exists
 
-C'est l'erreur la plus fréquente de ce chapitre. Le message exact est :
+This is the most frequent error of this chapter. The exact message is:
 
 ```json
 {"message":"Cannot GET /sante","error":"Not Found","statusCode":404}
 ```
 
-La cause est presque toujours la même : le module n'est pas importé. Vérifie
-`src/app.module.ts` :
+The cause is almost always the same: the module is not imported. Check
+`src/app.module.ts`:
 
 ```ts
 imports: [SanteModule],
 ```
 
-Puis relance le serveur et vérifie :
+Then restart the server and check:
 
 ```bash
 curl -s http://localhost:3000/sante
 ```
 
-Tu dois obtenir `{"statut":"ok"}`.
+You should get `{"statut":"ok"}`.
 
-### Le port 3000 est déjà utilisé
+### Port 3000 is already in use
 
-Message :
+Message:
 
 ```text
 Error: listen EADDRINUSE: address already in use :::3000
 ```
 
-Deux solutions :
+Two solutions:
 
 ```bash
 PORT=3001 npm run start:dev
 ```
 
-ou arrêter le programme qui utilise le port 3000. Pour vérifier que le nouveau
-port répond :
+or stop the program using port 3000. To check that the new port answers:
 
 ```bash
 curl -s http://localhost:3001/sante
 ```
 
-### L'import sans `.js` en ESM
+### The import without `.js` in ESM
 
-Le projet est en mode ESM (`"type": "module"`). Un import relatif doit désigner
-le fichier compilé avec son extension :
+The project is in ESM mode (`"type": "module"`). A relative import must point to
+the compiled file with its extension:
 
 ```ts
 import { SanteModule } from './sante/sante.module.js';
 ```
 
-Si tu écris `'./sante/sante.module'`, TypeScript peut compiler, mais Node échoue
-au démarrage avec `ERR_MODULE_NOT_FOUND`. Vérifie ensuite avec :
+If you write `'./sante/sante.module'`, TypeScript may compile, but Node fails at
+startup with `ERR_MODULE_NOT_FOUND`. Then check with:
 
 ```bash
 npm run start
 ```
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajouter une route `GET /sante/heure` qui renvoie l'heure courante au format
-ISO 8601 :
+Add a route `GET /sante/heure` that returns the current time in ISO 8601 format:
 
 ```json
 { "heure": "2026-12-04T07:15:00.000Z" }
 ```
 
-### Contraintes
+### Constraints
 
-- [ ] la route doit être testée en e2e ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] le contrôleur reste mince : une ligne de retour, pas de logique lourde ;
-- [ ] la route existante `GET /sante` doit continuer à fonctionner.
+- [ ] the route must be tested in e2e;
+- [ ] no new dependency;
+- [ ] the controller stays thin: one return line, no heavy logic;
+- [ ] the existing route `GET /sante` must keep working.
 
-### Indice
+### Hint
 
-`@Get('heure')` ajoute un segment après le préfixe `sante`. Pour produire une
-date ISO 8601, `new Date().toISOString()` suffit.
+`@Get('heure')` adds a segment after the `sante` prefix. To produce an ISO 8601
+date, `new Date().toISOString()` is enough.
 
-### Correction
+### Solution
 
-`src/sante/sante.controller.ts` :
+`src/sante/sante.controller.ts`:
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
@@ -852,8 +849,8 @@ export class SanteController {
     return { statut: 'ok' };
   }
 
-  // Une route plus précise peut cohabiter avec la route racine du contrôleur.
-  // On renvoie une chaîne ISO 8601, facile à parser côté client.
+  // A more specific route can coexist with the root route of the controller.
+  // We return an ISO 8601 string, easy to parse on the client side.
   @Get('heure')
   heure(): { heure: string } {
     return { heure: new Date().toISOString() };
@@ -861,7 +858,7 @@ export class SanteController {
 }
 ```
 
-`test/sante-heure.e2e-spec.ts` :
+`test/sante-heure.e2e-spec.ts`:
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -898,55 +895,55 @@ describe('GET /sante/heure (e2e)', () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run test:e2e
 ```
 
-Résultat attendu : tous les tests e2e passent, y compris les trois tests
-existants. Tu peux aussi vérifier à la main :
+Expected result: all the e2e tests pass, including the three existing tests. You
+can also check by hand:
 
 ```bash
 npm run start:dev
 curl -s http://localhost:3000/sante/heure
 ```
 
-Exemple de sortie réelle :
+Example of real output:
 
 ```json
 {"heure":"2026-12-04T07:16:15.982Z"}
 ```
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Le chemin d'une route est composé par le préfixe du contrôleur et le chemin de
-la méthode. Ajouter une route ne demande pas un nouveau module : tant que le
-contrôleur est déjà branché, la nouvelle méthode est découverte automatiquement
-par Nest. Et un test e2e vérifie le contrat HTTP, pas seulement la méthode.
+The path of a route is composed from the controller prefix and the method path.
+Adding a route does not require a new module: as long as the controller is
+already wired, the new method is discovered automatically by Nest. And an e2e
+test checks the HTTP contract, not only the method.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — First steps** — <https://docs.nestjs.com/first-steps> — la page
-  officielle qui reprend l'installation, la structure et le premier lancement.
-- **NestJS — Controllers** — <https://docs.nestjs.com/controllers> — les
-  décorateurs `@Controller`, `@Get`, `@Post` et la composition des chemins.
+- **NestJS — First steps** — <https://docs.nestjs.com/first-steps> — the official
+  page that covers installation, structure and the first run.
+- **NestJS — Controllers** — <https://docs.nestjs.com/controllers> — the
+  `@Controller`, `@Get`, `@Post` decorators and path composition.
 - **NestJS — Request lifecycle** — <https://docs.nestjs.com/faq/request-lifecycle>
-  — l'ordre exact de middleware, guards, interceptors, pipes, contrôleur et
-  filters, pour comprendre le schéma de la section 4.1.
+  — the exact order of middleware, guards, interceptors, pipes, controller and
+  filters, to understand the diagram in section 4.1.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] Les tests e2e passent, car le chapitre ajoute des routes.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] The e2e tests pass, because the chapter adds routes.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.

@@ -1,206 +1,205 @@
-# Dossier de conception complet — [Nom du projet]
+# Complete design dossier — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-1 à C-9]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-1 to C-9]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 >
-> Ce modèle regroupe tous les livrables de la phase « concevoir avant de coder ».
-> Il se remplit dans l'ordre. Si une section ne s'applique pas, écris pourquoi
-> au lieu de la supprimer.
+> This template gathers all the deliverables of the "design before coding" phase.
+> It is filled in in order. If a section does not apply, write why
+> instead of deleting it.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis dans l'ordre : projet, étude, exigences, données, diagrammes, DDD,
-  base, sécurité, architecture, organisation, observabilité, montée en charge.
-- Supprime les crochets `[...]` : ils ne doivent pas rester dans un dossier fini.
-- Garde les identifiants stables : `F-xx`, `RG-xx`, `NF-xx`, `T-xx`, `C-xx`,
+- Fill in in order: project, preliminary study, requirements, data, diagrams, DDD,
+  database, security, architecture, organization, observability, scaling.
+- Delete the brackets `[...]`: they must not remain in a finished dossier.
+- Keep the identifiers stable: `F-xx`, `RG-xx`, `NF-xx`, `T-xx`, `C-xx`,
   `US-xx`, `AC-xx`, `E-xx`, `R-xx`, `H-xx`, `Q-xx`, `ADR-xxxx`.
-- Distingue toujours trois statuts : **mesuré**, **hypothèse**, **à décider**.
-- N'invente aucun chiffre. Écris `[à mesurer]` ou `[à définir]`.
-- Aucun nom de ville ni de pays dans les exemples.
-- Ne présente jamais une décision comme prise : écris « proposé, à valider par
-  toi ».
-- Aucun secret : ni mot de passe, ni jeton, ni clé.
+- Always distinguish three statuses: **measured**, **assumption**, **to be decided**.
+- Do not invent any figure. Write `[to be measured]` or `[to be defined]`.
+- No city or country names in the examples.
+- Never present a decision as made: write "proposed, for you to validate".
+- No secret: no password, no token, no key.
 
 ---
 
-## 1. Fiche projet
+## 1. Project sheet
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Nom | [nom] |
-| Palier | [0 / 1 / 2 / 3] |
-| But | [résultat attendu en une phrase] |
-| Durée prévue | [fourchette] |
-| Périmètre inclus | [ce que le système fait] |
-| Hors périmètre | [ce que le système ne fait pas] |
-| Critères de réussite | [observables] |
-| Étapes à approfondir | [1 à 10] |
-| Risques connus | [liste courte] |
+| Name | [name] |
+| Load step | [0 / 1 / 2 / 3] |
+| Goal | [expected result in one sentence] |
+| Planned duration | [range] |
+| In-scope | [what the system does] |
+| Out of scope | [what the system does not do] |
+| Success criteria | [observable] |
+| Steps to deepen | [1 to 10] |
+| Known risks | [short list] |
 
 ---
 
-## 2. Étude préalable
+## 2. Preliminary study
 
-### 2.1 Cadrage
+### 2.1 Framing
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Commanditaire | [qui porte le projet] |
-| Problème | [sans nommer la technologie] |
-| Résultat attendu | [ ] |
-| Critère de succès | [ ] |
-| Contraintes | [temps, budget, droit, hébergement] |
+| Sponsor | [who owns the project] |
+| Problem | [without naming the technology] |
+| Expected result | [ ] |
+| Success criterion | [ ] |
+| Constraints | [time, budget, law, hosting] |
 
-### 2.2 Acteurs et cas d'usage
+### 2.2 Actors and use cases
 
-| Acteur | Cas d'usage | Droits | Interdits |
+| Actor | Use case | Permissions | Prohibitions |
 |---|---|---|---|
-| [acteur] | [ ] | [ ] | [ ] |
-| [acteur] | [ ] | [ ] | [ ] |
-| [acteur] | [ ] | [ ] | [ ] |
+| [actor] | [ ] | [ ] | [ ] |
+| [actor] | [ ] | [ ] | [ ] |
+| [actor] | [ ] | [ ] | [ ] |
 
-### 2.3 Existant
+### 2.3 Existing situation
 
-- Situation actuelle : [ ]
-- Irritant principal : [ ]
-- Preuve ou exemple anonymisé : [ ]
+- Current situation: [ ]
+- Main pain point: [ ]
+- Anonymized evidence or example: [ ]
 
 ### 2.4 Alternatives
 
-| Option | Force | Faiblesse | Verdict |
+| Option | Strength | Weakness | Verdict |
 |---|---|---|---|
-| Ne rien faire | [ ] | [ ] | [ ] |
+| Do nothing | [ ] | [ ] | [ ] |
 | [option] | [ ] | [ ] | [ ] |
-| Construire | [ ] | [ ] | [ ] |
+| Build | [ ] | [ ] | [ ] |
 
-### 2.5 Faisabilité
+### 2.5 Feasibility
 
-| Famille | Réponse | Preuve ou hypothèse |
+| Family | Answer | Evidence or assumption |
 |---|---|---|
-| Technique | [ ] | [ ] |
-| Économique | [ ] | [ ] |
-| Légale | [ ] | [ ] |
-| Opérationnelle | [ ] | [ ] |
-| Planning | [ ] | [ ] |
+| Technical | [ ] | [ ] |
+| Economic | [ ] | [ ] |
+| Legal | [ ] | [ ] |
+| Operational | [ ] | [ ] |
+| Schedule | [ ] | [ ] |
 
-### 2.6 Risques
+### 2.6 Risks
 
-| ID | Risque | Cause | Effet | Probabilité | Impact | Traitement |
+| ID | Risk | Cause | Effect | Probability | Impact | Treatment |
 |---|---|---|---|---|---|---|
 | R-01 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | R-02 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | R-03 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 2.7 Recommandation
+### 2.7 Recommendation
 
-[POC, GO conditionnel, ou abandon. Écrire les conditions et ce qui ferait
-changer d'avis. **Proposé, à valider par toi.**]
+[POC, conditional GO, or abandon. Write the conditions and what would make the
+decision change. **Proposed, for you to validate.**]
 
 ---
 
-## 3. Cahier des charges
+## 3. Specifications
 
-### 3.1 Contexte et périmètre
+### 3.1 Context and scope
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Problème | [ ] |
-| Objectif | [ ] |
-| Utilisateurs | [ ] |
-| Périmètre inclus | [ ] |
-| Hors périmètre | [ ] |
-| Contraintes majeures | [ ] |
+| Problem | [ ] |
+| Objective | [ ] |
+| Users | [ ] |
+| In-scope | [ ] |
+| Out of scope | [ ] |
+| Major constraints | [ ] |
 
-### 3.2 Acteurs et droits
+### 3.2 Actors and permissions
 
-| Acteur | Cas d'usage | Droits | Interdits |
+| Actor | Use case | Permissions | Prohibitions |
 |---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] |
 
-### 3.3 Exigences fonctionnelles
+### 3.3 Functional requirements
 
-| ID | Exigence | Acteur | Règle | Priorité | Critère |
+| ID | Requirement | Actor | Rule | Priority | Criterion |
 |---|---|---|---|---|---|
 | F-01 | [ ] | [ ] | [ ] | [ ] | [AC-xx] |
 | F-02 | [ ] | [ ] | [ ] | [ ] | [AC-xx] |
 | F-03 | [ ] | [ ] | [ ] | [ ] | [AC-xx] |
 
-### 3.4 Règles de gestion
+### 3.4 Business rules
 
-| ID | Règle | Justification | Protection prévue | Test prévu |
+| ID | Rule | Justification | Planned protection | Planned test |
 |---|---|---|---|---|
-| RG-01 | [ ] | [ ] | [contrainte / code / trigger] | [ ] |
+| RG-01 | [ ] | [ ] | [constraint / code / trigger] | [ ] |
 | RG-02 | [ ] | [ ] | [ ] | [ ] |
 | RG-03 | [ ] | [ ] | [ ] | [ ] |
 
-### 3.5 Exigences non fonctionnelles
+### 3.5 Non-functional requirements
 
-| ID | Exigence | Cible | Mesure | Priorité |
+| ID | Requirement | Target | Measurement | Priority |
 |---|---|---|---|---|
-| NF-01 | [ ] | [à définir / à mesurer] | [ ] | [ ] |
+| NF-01 | [ ] | [to be defined / to be measured] | [ ] | [ ] |
 | NF-02 | [ ] | [ ] | [ ] | [ ] |
 | NF-03 | [ ] | [ ] | [ ] | [ ] |
 
-### 3.6 Exigences techniques et contraintes
+### 3.6 Technical requirements and constraints
 
-| ID | Élément | Critère de vérification |
+| ID | Element | Verification criterion |
 |---|---|---|
 | T-01 | [ ] | [ ] |
 | T-02 | [ ] | [ ] |
-| C-01 | [contrainte] | [conséquence] |
-| C-02 | [contrainte] | [conséquence] |
+| C-01 | [constraint] | [consequence] |
+| C-02 | [constraint] | [consequence] |
 
 ### 3.7 User stories
 
-| ID | Story | Acteur | Priorité |
+| ID | Story | Actor | Priority |
 |---|---|---|---|
-| US-01 | En tant que [acteur], je veux [action], afin de [valeur]. | [ ] | [ ] |
+| US-01 | As a [actor], I want [action], so that [value]. | [ ] | [ ] |
 | US-02 | [ ] | [ ] | [ ] |
 | US-03 | [ ] | [ ] | [ ] |
 
-### 3.8 Critères d'acceptation
+### 3.8 Acceptance criteria
 
 ```gherkin
-Feature: [fonctionnalité]
-  Scenario: [cas heureux]
-    Given [contexte]
+Feature: [feature]
+  Scenario: [happy path]
+    Given [context]
     When [action]
-    Then [résultat observable]
+    Then [observable result]
 
-  Scenario: [cas d'erreur]
-    Given [contexte]
-    When [action invalide]
-    Then [refus attendu]
+  Scenario: [error case]
+    Given [context]
+    When [invalid action]
+    Then [expected denial]
 ```
 
-| ID | Story | Scénario | Résultat attendu | Niveau |
+| ID | Story | Scenario | Expected result | Level |
 |---|---|---|---|---|
 | AC-01 | [ ] | [ ] | [ ] | [ ] |
 | AC-02 | [ ] | [ ] | [ ] | [ ] |
 
-### 3.9 Priorisation MoSCoW
+### 3.9 MoSCoW prioritization
 
-| Niveau | Éléments |
+| Level | Items |
 |---|---|
 | Must | [ ] |
 | Should | [ ] |
 | Could | [ ] |
-| Won't cette fois | [ ] |
+| Won't this time | [ ] |
 
-### 3.10 Hypothèses et questions ouvertes
+### 3.10 Assumptions and open questions
 
-| ID | Hypothèse | Impact si fausse |
+| ID | Assumption | Impact if wrong |
 |---|---|---|
 | H-01 | [ ] | [ ] |
 | H-02 | [ ] | [ ] |
 
-| ID | Question | À qui | Échéance |
+| ID | Question | To whom | Due date |
 |---|---|---|---|
 | Q-01 | [ ] | [ ] | [ ] |
 | Q-02 | [ ] | [ ] | [ ] |
@@ -209,225 +208,225 @@ Feature: [fonctionnalité]
 
 ## 4. Merise
 
-### 4.1 Dictionnaire de données
+### 4.1 Data dictionary
 
-| Donnée | Sens | Type | Longueur | Obligatoire | Contrainte | Exemple |
+| Data | Meaning | Type | Length | Mandatory | Constraint | Example |
 |---|---|---|---|---|---|---|
-| `[table.champ]` | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| `[table.champ]` | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| `[table.field]` | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| `[table.field]` | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 4.2 MCD
-
-```mermaid
-erDiagram
-    ENTITE_A ||--o{ ENTITE_B : "relation"
-    ENTITE_B ||--o{ ENTITE_C : "relation"
-
-    ENTITE_A {
-        bigint id PK
-        text nom
-    }
-    ENTITE_B {
-        bigint id PK
-        bigint entite_a_id FK
-        text valeur
-    }
-```
-
-### 4.3 MLD
+### 4.2 Conceptual data model (MCD)
 
 ```mermaid
 erDiagram
-    ENTITE_A ||--o{ ENTITE_B : "possede"
+    ENTITY_A ||--o{ ENTITY_B : "relation"
+    ENTITY_B ||--o{ ENTITY_C : "relation"
 
-    ENTITE_A {
+    ENTITY_A {
         bigint id PK
-        text nom UK
+        text name
     }
-    ENTITE_B {
+    ENTITY_B {
         bigint id PK
-        bigint entite_a_id FK
-        text valeur
+        bigint entity_a_id FK
+        text value
     }
 ```
 
-### 4.4 Normalisation
+### 4.3 Logical data model (MLD)
 
-- 1NF : [ ]
-- 2NF : [ ]
-- 3NF : [ ]
+```mermaid
+erDiagram
+    ENTITY_A ||--o{ ENTITY_B : "owns"
 
-### 4.5 MPD (PostgreSQL)
+    ENTITY_A {
+        bigint id PK
+        text name UK
+    }
+    ENTITY_B {
+        bigint id PK
+        bigint entity_a_id FK
+        text value
+    }
+```
+
+### 4.4 Normalization
+
+- 1NF: [ ]
+- 2NF: [ ]
+- 3NF: [ ]
+
+### 4.5 Physical data model (MPD, PostgreSQL)
 
 ```sql
-CREATE TABLE [nom] (
+CREATE TABLE [name] (
     id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    [champ] TEXT NOT NULL,
-    cree_le TIMESTAMPTZ NOT NULL DEFAULT now()
+    [field] TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```
 
-### 4.6 Ce que la base protège
+### 4.6 What the database protects
 
-| Règle | Protection |
+| Rule | Protection |
 |---|---|
-| [RG-xx] | [contrainte] |
-| [RG-xx] | [contrôle applicatif + test] |
+| [RG-xx] | [constraint] |
+| [RG-xx] | [application control + test] |
 
-### 4.7 Index
+### 4.7 Indexes
 
-| Table | Colonnes | Type | Requête visée |
+| Table | Columns | Type | Target query |
 |---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 5. UML et C4
+## 5. UML and C4
 
-### 5.1 Cas d'utilisation
+### 5.1 Use cases
 
 ```mermaid
 flowchart LR
-    A["Acteur"] --> UC1["Cas d'usage 1"]
-    A --> UC2["Cas d'usage 2"]
+    A["Actor"] --> UC1["Use case 1"]
+    A --> UC2["Use case 2"]
 ```
 
-### 5.2 Diagramme de classes
+### 5.2 Class diagram
 
 ```mermaid
 classDiagram
-    class EntiteA {
+    class EntityA {
       +id
-      +nom
+      +name
     }
-    class EntiteB {
+    class EntityB {
       +id
-      +valeur
+      +value
     }
-    EntiteA "1" --> "0..*" EntiteB : possède
+    EntityA "1" --> "0..*" EntityB : owns
 ```
 
-### 5.3 Séquence — cas heureux
+### 5.3 Sequence — happy path
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor C as Client
     participant API as API
-    participant DB as Base
-    C->>API: [requête]
-    API->>DB: [opération]
-    DB-->>API: [résultat]
-    API-->>C: [réponse]
+    participant DB as Database
+    C->>API: [request]
+    API->>DB: [operation]
+    DB-->>API: [result]
+    API-->>C: [response]
 ```
 
-### 5.4 Séquence — cas d'erreur
+### 5.4 Sequence — error case
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor C as Client
     participant API as API
-    participant DB as Base
-    C->>API: [requête]
-    API->>DB: [opération]
-    DB-->>API: [erreur]
+    participant DB as Database
+    C->>API: [request]
+    API->>DB: [operation]
+    DB-->>API: [error]
     API-->>C: [code + problem+json]
 ```
 
-### 5.5 États
+### 5.5 States
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Etat1
-    Etat1 --> Etat2: [transition]
-    Etat2 --> [*]
+    [*] --> State1
+    State1 --> State2: [transition]
+    State2 --> [*]
 ```
 
-### 5.6 Activité
+### 5.6 Activity
 
 ```mermaid
 flowchart TD
-    A["Début"] --> B{"Décision"}
-    B -->|oui| C["Action"]
-    B -->|non| D["Erreur"]
+    A["Start"] --> B{"Decision"}
+    B -->|yes| C["Action"]
+    B -->|no| D["Error"]
 ```
 
-### 5.7 C4 — contexte
+### 5.7 C4 — context
 
 ```mermaid
 C4Context
-    title Contexte — [projet]
-    Person(acteur, "[Acteur]", "[rôle]")
-    System(app, "[Système]", "[but]")
-    System_Ext(ext, "[Externe]", "[service]")
-    Rel(acteur, app, "Utilise", "HTTPS")
-    Rel(app, ext, "Appelle", "[protocole]")
+    title Context — [project]
+    Person(actor, "[Actor]", "[role]")
+    System(app, "[System]", "[goal]")
+    System_Ext(ext, "[External]", "[service]")
+    Rel(actor, app, "Uses", "HTTPS")
+    Rel(app, ext, "Calls", "[protocol]")
 ```
 
-### 5.8 C4 — conteneurs
+### 5.8 C4 — containers
 
 ```mermaid
 C4Container
-    title Conteneurs — [projet]
-    Person(acteur, "[Acteur]", "[rôle]")
-    Container(api, "API", "[techno]", "[rôle]")
-    ContainerDb(db, "Base", "[techno]", "[rôle]")
-    Rel(acteur, api, "Appelle", "HTTPS")
-    Rel(api, db, "Lit et écrit", "SQL")
+    title Containers — [project]
+    Person(actor, "[Actor]", "[role]")
+    Container(api, "API", "[tech]", "[role]")
+    ContainerDb(db, "Database", "[tech]", "[role]")
+    Rel(actor, api, "Calls", "HTTPS")
+    Rel(api, db, "Reads and writes", "SQL")
 ```
 
-### 5.9 C4 — composants
+### 5.9 C4 — components
 
 ```mermaid
 C4Component
-    title Composants — [conteneur]
-    Container_Boundary(api, "[conteneur]") {
-        Component(ctrl, "Contrôleur", "[techno]", "[rôle]")
-        Component(svc, "Service", "[techno]", "[rôle]")
-        Component(repo, "Repository", "[techno]", "[rôle]")
+    title Components — [container]
+    Container_Boundary(api, "[container]") {
+        Component(ctrl, "Controller", "[tech]", "[role]")
+        Component(svc, "Service", "[tech]", "[role]")
+        Component(repo, "Repository", "[tech]", "[role]")
     }
-    Rel(ctrl, svc, "Appelle")
-    Rel(svc, repo, "Utilise")
+    Rel(ctrl, svc, "Calls")
+    Rel(svc, repo, "Uses")
 ```
 
-### 5.10 Déploiement
+### 5.10 Deployment
 
 ```mermaid
 flowchart LR
     U["Clients"] -->|"HTTPS"| P["Reverse proxy"]
     P --> API["API"]
-    API --> DB[("Base")]
+    API --> DB[("Database")]
 ```
 
 ---
 
-## 6. DDD et event storming
+## 6. DDD and event storming
 
-### 6.1 Langage ubiquitaire
+### 6.1 Ubiquitous language
 
-| Terme | Définition | Contexte |
+| Term | Definition | Context |
 |---|---|---|
 | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] |
 
-### 6.2 Sous-domaines
+### 6.2 Subdomains
 
-| Sous-domaine | Type (cœur / soutien / générique) | Pourquoi |
+| Subdomain | Type (core / supporting / generic) | Why |
 |---|---|---|
 | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] |
 
-### 6.3 Agrégats et invariants
+### 6.3 Aggregates and invariants
 
-| Agrégat | Invariants | Protection |
+| Aggregate | Invariants | Protection |
 |---|---|---|
 | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] |
 
-### 6.4 Commandes et événements
+### 6.4 Commands and events
 
-| Commande | Acteur | Agrégat | Événement |
+| Command | Actor | Aggregate | Event |
 |---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] |
@@ -436,81 +435,81 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["Contexte A"] -->|"relation"| B["Contexte B"]
-    B -->|"événement"| C["Contexte C"]
+    A["Context A"] -->|"relationship"| B["Context B"]
+    B -->|"event"| C["Context C"]
 ```
 
 ---
 
-## 7. Choix de la base
+## 7. Database choice
 
-### 7.1 Profils d'accès
+### 7.1 Access profiles
 
-| Donnée | Lecture | Écriture | Transaction | Volume | Rétention |
+| Data | Read | Write | Transaction | Volume | Retention |
 |---|---|---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 7.2 Décision proposée
+### 7.2 Proposed decision
 
-| Donnée | Famille | Justification | Statut |
+| Data | Family | Justification | Status |
 |---|---|---|---|
-| [ ] | [ ] | [ ] | proposé, à valider par toi |
-| [ ] | [ ] | [ ] | proposé, à valider par toi |
+| [ ] | [ ] | [ ] | proposed, for you to validate |
+| [ ] | [ ] | [ ] | proposed, for you to validate |
 
-### 7.3 Ce qu'on refuse
+### 7.3 What we refuse
 
-| Option refusée | Raison | Quand la réévaluer |
+| Rejected option | Reason | When to re-evaluate it |
 |---|---|---|
 | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] |
 
-### 7.4 Exploitation
+### 7.4 Operations
 
-| Sujet | Question | Réponse |
+| Topic | Question | Answer |
 |---|---|---|
-| Sauvegarde | [ ] | [ ] |
-| Restauration | [ ] | [ ] |
-| Supervision | [ ] | [ ] |
+| Backup | [ ] | [ ] |
+| Restore | [ ] | [ ] |
+| Monitoring | [ ] | [ ] |
 | Migration | [ ] | [ ] |
-| Chiffrement | [ ] | [ ] |
+| Encryption | [ ] | [ ] |
 
 ---
 
-## 8. Sécurité dès la conception
+## 8. Security by design
 
-### 8.1 Actifs
+### 8.1 Assets
 
-- [ ] [actif]
-- [ ] [actif]
+- [ ] [asset]
+- [ ] [asset]
 
-### 8.2 Frontières de confiance
+### 8.2 Trust boundaries
 
 1. [ ] → [ ]
 2. [ ] → [ ]
 3. [ ] → [ ]
 
-### 8.3 Menaces STRIDE
+### 8.3 STRIDE threats
 
-| Élément | Usurpation | Altération | Répudiation | Divulgation | Déni | Élévation |
+| Element | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
 |---|---|---|---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 8.4 Réponses proposées
+### 8.4 Proposed responses
 
-- [ ] authentification : [ ]
-- [ ] session : [ ]
-- [ ] autorisation : [ ]
-- [ ] validation des entrées : [ ]
-- [ ] fichiers : [ ]
-- [ ] journal d'audit : [ ]
-- [ ] erreurs : [ ]
-- [ ] secrets : [ ]
+- [ ] authentication: [ ]
+- [ ] session: [ ]
+- [ ] authorization: [ ]
+- [ ] input validation: [ ]
+- [ ] files: [ ]
+- [ ] audit log: [ ]
+- [ ] errors: [ ]
+- [ ] secrets: [ ]
 
-### 8.5 Correspondance OWASP
+### 8.5 OWASP mapping
 
-| Risque | Réponse dans le projet |
+| Risk | Response in the project |
 |---|---|
 | A01 | [ ] |
 | A02 | [ ] |
@@ -518,143 +517,142 @@ flowchart LR
 | A05 | [ ] |
 | A07 | [ ] |
 
-### 8.6 Données personnelles
+### 8.6 Personal data
 
-| Donnée | Finalité | Base | Conservation | Accès |
+| Data | Purpose | Basis | Retention | Access |
 |---|---|---|---|---|
-| [ ] | [ ] | [ ] | [à décider] | [ ] |
-| [ ] | [ ] | [ ] | [à décider] | [ ] |
+| [ ] | [ ] | [ ] | [to be decided] | [ ] |
+| [ ] | [ ] | [ ] | [to be decided] | [ ] |
 
 ---
 
-## 9. Architecture et hébergement
+## 9. Architecture and hosting
 
-### 9.1 Caractéristiques qualité
+### 9.1 Quality characteristics
 
-| Caractéristique | Pourquoi | Cible |
+| Characteristic | Why | Target |
 |---|---|---|
-| [ ] | [ ] | [à mesurer / à définir] |
+| [ ] | [ ] | [to be measured / to be defined] |
 | [ ] | [ ] | [ ] |
 
-### 9.2 Style proposé
+### 9.2 Proposed style
 
-[Monolithe modulaire, services, autre. Justifier. **Proposé, à valider par
-toi.**]
+[Modular monolith, services, other. Justify. **Proposed, for you to validate.**]
 
 ```mermaid
 flowchart LR
     U["Clients"] -->|"HTTPS"| RP["Reverse proxy"]
     RP --> API["API"]
-    API --> DB[("Base")]
-    API --> OBJ[("Stockage objet")]
+    API --> DB[("Database")]
+    API --> OBJ[("Object storage")]
 ```
 
-### 9.3 Ce qu'on refuse
+### 9.3 What we refuse
 
-| Option refusée | Raison | Quand la réévaluer |
+| Rejected option | Reason | When to re-evaluate it |
 |---|---|---|
 | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] |
 
-### 9.4 Coûts
+### 9.4 Costs
 
-| Poste | Unité | Prix unitaire | Quantité | Total mensuel |
+| Item | Unit | Unit price | Quantity | Monthly total |
 |---|---|---|---|---|
-| [ ] | [ ] | [à remplir] | [ ] | [à calculer] |
+| [ ] | [ ] | [to be filled in] | [ ] | [to be calculated] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ### 9.5 ADR
 
 ```markdown
-# ADR-0001 — [Titre]
+# ADR-0001 — [Title]
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
+- **Status**: proposed, for you to validate
+- **Date**: [YYYY-MM-DD]
 
-## Contexte
+## Context
 [ ]
 
-## Décision
+## Decision
 [ ]
 
-## Alternatives considérées
-1. [ ] — [pourquoi refusée]
-2. [ ] — [pourquoi refusée]
+## Alternatives considered
+1. [ ] — [why rejected]
+2. [ ] — [why rejected]
 
-## Conséquences
-- **Positives** : [ ]
-- **Négatives** : [ ]
-- **Actions** : [ ]
+## Consequences
+- **Positive**: [ ]
+- **Negative**: [ ]
+- **Actions**: [ ]
 ```
 
 ---
 
-## 10. Organisation et tests
+## 10. Organization and tests
 
-### 10.1 Épopées et stories
+### 10.1 Epics and stories
 
-| ID | Épopée | Valeur |
+| ID | Epic | Value |
 |---|---|---|
 | E-01 | [ ] | [ ] |
 | E-02 | [ ] | [ ] |
 
-| ID | Story | Estimation (fourchette) | Tranche verticale ? |
+| ID | Story | Estimate (range) | Vertical slice? |
 |---|---|---|---|
-| S-01 | [ ] | [ ] | [oui/non] |
+| S-01 | [ ] | [ ] | [yes/no] |
 | S-02 | [ ] | [ ] | [ ] |
 
-### 10.2 Stratégie de tests
+### 10.2 Test strategy
 
-| Niveau | Ce qu'on teste | Outil | Commande |
+| Level | What we test | Tool | Command |
 |---|---|---|---|
-| Unitaire | [ ] | [ ] | `npm test` |
-| Intégration | [ ] | [ ] | [ ] |
-| Contrat | [ ] | [ ] | `npm run lint:api` |
+| Unit | [ ] | [ ] | `npm test` |
+| Integration | [ ] | [ ] | [ ] |
+| Contract | [ ] | [ ] | `npm run lint:api` |
 | E2E | [ ] | [ ] | `npm run test:e2e` |
-| Sécurité | [ ] | [ ] | [ ] |
-| Charge | [ ] | k6 | `k6 run ...` |
+| Security | [ ] | [ ] | [ ] |
+| Load | [ ] | k6 | `k6 run ...` |
 
-### 10.3 Cas négatifs
+### 10.3 Negative cases
 
-| ID | Cas | Attendu |
+| ID | Case | Expected |
 |---|---|---|
 | N-01 | [ ] | [401 / 403 / 400 / 404 / 409] |
 | N-02 | [ ] | [ ] |
 
 ### 10.4 Definition of Done
 
-- [ ] Code relu, style respecté, aucun secret.
-- [ ] Tests unitaires, intégration et e2e verts.
-- [ ] Cas d'erreur couvert.
-- [ ] Contrat OpenAPI à jour.
-- [ ] Migration versionnée et réversible.
-- [ ] Autorisation testée en négatif.
-- [ ] Logs sans donnée sensible.
-- [ ] Story démontrée.
+- [ ] Code reviewed, style followed, no secret.
+- [ ] Unit, integration and e2e tests green.
+- [ ] Error case covered.
+- [ ] OpenAPI contract up to date.
+- [ ] Migration versioned and reversible.
+- [ ] Authorization tested negatively.
+- [ ] Logs without sensitive data.
+- [ ] Story demonstrated.
 
 ---
 
-## 11. Contrat d'API (OpenAPI 3.1)
+## 11. API contract (OpenAPI 3.1)
 
 ```yaml
 openapi: 3.1.0
 info:
-  title: "[Nom de l'API]"
+  title: "[API name]"
   version: "0.1.0"
 paths:
-  /[ressources]:
+  /[resources]:
     get:
-      summary: "[Lister]"
+      summary: "[List]"
       responses:
         "200":
-          description: "Liste"
+          description: "List"
         "400":
           $ref: "#/components/responses/Problem"
     post:
-      summary: "[Créer]"
+      summary: "[Create]"
       responses:
         "201":
-          description: "Créé"
+          description: "Created"
         "400":
           $ref: "#/components/responses/Problem"
         "409":
@@ -672,7 +670,7 @@ components:
         instance: { type: "string", format: "uri-reference" }
   responses:
     Problem:
-      description: "Erreur RFC 9457"
+      description: "RFC 9457 error"
       content:
         application/problem+json:
           schema:
@@ -681,120 +679,120 @@ components:
 
 ---
 
-## 12. Observabilité
+## 12. Observability
 
 ### 12.1 Logs
 
-| Champ | Exemple | Rôle |
+| Field | Example | Role |
 |---|---|---|
-| timestamp | [ ] | date et heure |
-| level | [ ] | gravité |
-| request_id | [ ] | corrélation |
+| timestamp | [ ] | date and time |
+| level | [ ] | severity |
+| request_id | [ ] | correlation |
 | route | [ ] | route |
-| status | [ ] | code HTTP |
-| duration_ms | [ ] | durée |
+| status | [ ] | HTTP code |
+| duration_ms | [ ] | duration |
 
-### 12.2 Métriques
+### 12.2 Metrics
 
-| Métrique | Type | Labels | Alerte |
+| Metric | Type | Labels | Alert |
 |---|---|---|---|
-| [ ] | [ ] | [ ] | [à définir] |
+| [ ] | [ ] | [ ] | [to be defined] |
 | [ ] | [ ] | [ ] | [ ] |
 
 ### 12.3 Traces
 
-- Outil : [OpenTelemetry]
-- Un `trace_id` par requête : [oui/non]
-- Données personnelles interdites dans les spans : [oui]
+- Tool: [OpenTelemetry]
+- One `trace_id` per request: [yes/no]
+- Personal data forbidden in spans: [yes]
 
-### 12.4 Alertes
+### 12.4 Alerts
 
-| Alerte | Condition | Action |
+| Alert | Condition | Action |
 |---|---|---|
-| [ ] | [à définir] | [ ] |
+| [ ] | [to be defined] | [ ] |
 | [ ] | [ ] | [ ] |
 
 ---
 
-## 13. Montée en charge
+## 13. Scaling
 
-### 13.1 Mesures de départ
+### 13.1 Baseline measurements
 
-| Scénario | RPS | p50 | p95 | p99 | Erreurs | CPU | Mémoire | Connexions DB |
+| Scenario | RPS | p50 | p95 | p99 | Errors | CPU | Memory | DB connections |
 |---|---|---|---|---|---|---|---|---|
-| [ ] | [à mesurer] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| [ ] | [to be measured] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 13.2 Goulots
+### 13.2 Bottlenecks
 
-| Goulot | Preuve | Impact | Priorité |
+| Bottleneck | Evidence | Impact | Priority |
 |---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] |
 
-### 13.3 Leviers
+### 13.3 Levers
 
-| Levier | Changement | Gain mesuré | Coût / risque |
+| Lever | Change | Measured gain | Cost / risk |
 |---|---|---|---|
 | [ ] | [ ] | [ ] | [ ] |
 
-### 13.4 Décision
+### 13.4 Decision
 
-- On garde : [ ]
-- On refuse : [ ]
-- On surveille : [ ]
-- Plan de retour arrière : [ ]
+- We keep: [ ]
+- We refuse: [ ]
+- We monitor: [ ]
+- Rollback plan: [ ]
 
 ---
 
-## 14. Matrice de traçabilité
+## 14. Traceability matrix
 
-| Besoin | Exigence | Règle | Story | Critère | Test | Décision |
+| Need | Requirement | Rule | Story | Criterion | Test | Decision |
 |---|---|---|---|---|---|---|
 | [ ] | [F-xx] | [RG-xx] | [US-xx] | [AC-xx] | [test] | [ADR-xxxx] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-**Vérifie les trous** : besoin sans exigence, exigence sans test, test sans
-besoin, règle sans protection.
+**Check for gaps**: need without requirement, requirement without test, test without
+need, rule without protection.
 
 ---
 
 ## 15. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
 | [ ] | [URL] | [section] |
 | [ ] | [URL] | [section] |
 
-Rappel : sources officielles ou reconnues, avec un lien vérifié. Voir
+Reminder: official or recognized sources, with a verified link. See
 `SOURCES.md`.
 
 ---
 
-## 16. Checklist de sortie
+## 16. Exit checklist
 
-- [ ] La fiche projet tient en une page.
-- [ ] Chaque acteur a des droits et des interdits.
-- [ ] Chaque exigence a un identifiant, une priorité et un critère.
-- [ ] Chaque règle a une protection ou un test.
-- [ ] Chaque cible non mesurée est marquée « à définir ».
-- [ ] Le dictionnaire, le MCD, le MLD et le MPD sont cohérents.
-- [ ] Chaque relation ER a une clé étrangère réelle.
-- [ ] Chaque diagramme répond à une question.
-- [ ] Chaque flux critique a un cas d'erreur.
-- [ ] Les sous-domaines, agrégats et événements sont nommés.
-- [ ] Le choix de base est justifié par les profils d'accès.
-- [ ] Le modèle de menaces couvre les actifs et les frontières.
-- [ ] Les données personnelles ont une finalité et une durée (ou « à décider »).
-- [ ] Chaque décision structurante a un ADR.
-- [ ] Le backlog contient des tranches verticales.
-- [ ] La stratégie de tests couvre les cas négatifs.
-- [ ] La Definition of Done est courte et vérifiable.
-- [ ] Chaque route a un cas heureux et un cas d'erreur.
-- [ ] Les erreurs utilisent `application/problem+json`.
-- [ ] Logs, métriques et traces sont prévus.
-- [ ] La montée en charge commence par une mesure.
-- [ ] La matrice de traçabilité ne contient pas de trou non justifié.
-- [ ] Aucune décision n'est présentée comme déjà prise.
-- [ ] Aucun nom de ville ni de pays n'apparaît.
-- [ ] Aucun secret n'apparaît.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] The project sheet fits on one page.
+- [ ] Each actor has permissions and prohibitions.
+- [ ] Each requirement has an identifier, a priority and a criterion.
+- [ ] Each rule has a protection or a test.
+- [ ] Each unmeasured target is marked "to be defined".
+- [ ] The dictionary, the MCD, the MLD and the MPD are consistent.
+- [ ] Each ER relationship has a real foreign key.
+- [ ] Each diagram answers a question.
+- [ ] Each critical flow has an error case.
+- [ ] The subdomains, aggregates and events are named.
+- [ ] The database choice is justified by the access profiles.
+- [ ] The threat model covers the assets and the boundaries.
+- [ ] Personal data has a purpose and a duration (or "to be decided").
+- [ ] Each structuring decision has an ADR.
+- [ ] The backlog contains vertical slices.
+- [ ] The test strategy covers the negative cases.
+- [ ] The Definition of Done is short and verifiable.
+- [ ] Each route has a happy path and an error case.
+- [ ] Errors use `application/problem+json`.
+- [ ] Logs, metrics and traces are planned.
+- [ ] Scaling starts with a measurement.
+- [ ] The traceability matrix contains no unjustified gap.
+- [ ] No decision is presented as already made.
+- [ ] No city or country name appears.
+- [ ] No secret appears.
+- [ ] The sources are cited and present in `SOURCES.md`.

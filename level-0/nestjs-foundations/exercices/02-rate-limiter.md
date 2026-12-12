@@ -1,169 +1,169 @@
-# 02 — Limiteur de requêtes
+# 02 — Rate limiter
 
-> **Niveau** : facile.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Une API publique commence à recevoir des pics et des abus. On veut un limiteur
-de requêtes qui :
-
-- limite chaque client selon une politique ;
-- autorise un petit pic légitime ;
-- répond `429` avec un délai d'attente clair quand la limite est atteinte ;
-- fonctionne sur plusieurs instances de l'API ;
-- reste disponible même si le composant qui compte tombe ;
-- permet à un administrateur de changer une politique sans redéployer.
-
-Le limiteur est placé devant les routes de l'API. Il ne remplace pas
-l'authentification : il s'appuie sur une identité déjà connue (compte, clé
-d'API, adresse IP).
-
-**Hors périmètre** : facturation à l'usage, classement des clients, liste de
-blocage de pays, pare-feu réseau.
+> **Level**: easy.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+A public API is starting to receive peaks and abuse. We want a rate limiter
+that:
 
-| Question | Pourquoi elle compte |
+- limits each client according to a policy;
+- allows a small legitimate burst;
+- responds `429` with a clear wait time when the limit is reached;
+- works across several API instances;
+- stays available even if the counting component goes down;
+- lets an administrator change a policy without redeploying.
+
+The rate limiter is placed in front of the API routes. It does not replace
+authentication: it relies on an identity that is already known (account, API
+key, IP address).
+
+**Out of scope**: usage-based billing, customer ranking, country blocklist,
+network firewall.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui est limité : un compte, une clé, une IP, une route ? | La clé choisie change tout le reste |
-| Quels abus veut-on arrêter ? | Rafale, force brute, scraping, coût |
-| Quels clients légitimes font des pics ? | Il faut autoriser un petit pic |
-| Que se passe-t-il si le limiteur tombe ? | Disponibilité contre protection |
-| Quelle est la fenêtre utile ? | Seconde, minute, heure, jour |
-| Comment prévenir le client ? | En-têtes, `Retry-After`, documentation |
-| Qui change les politiques ? | Administrateur, pas développeur |
-| Quelles données personnelles sont stockées ? | Une clé d'API ou une IP sont sensibles |
+| Who is limited: an account, a key, an IP, a route? | The chosen key changes everything else |
+| What abuse do we want to stop? | Burst, brute force, scraping, cost |
+| Which legitimate clients make peaks? | We must allow a small burst |
+| What happens if the rate limiter goes down? | Availability versus protection |
+| What is the useful window? | Second, minute, hour, day |
+| How do we warn the client? | Headers, `Retry-After`, documentation |
+| Who changes the policies? | Administrator, not developer |
+| What personal data is stored? | An API key or an IP are sensitive |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Exemple de réponse attendue |
+| Question | Example of expected answer |
 |---|---|
-| Fonction obligatoire | refuser au-delà du quota, avec `429` |
-| Fonction obligatoire | compter de façon atomique sur plusieurs instances |
-| Fonction optionnelle | quota différent par route |
-| Critère d'acceptation | 101e requête d'une fenêtre de 100 refusée |
-| Critère d'acceptation | deux instances voient le même compteur |
-| Contrainte | ajout de latence inférieur à 2 ms (hypothèse à mesurer) |
-| Contrainte | pas de perte de service si Redis tombe |
-| Refus | pas de compteur local seul, sinon la limite est fausse |
+| Mandatory function | refuse beyond the quota, with `429` |
+| Mandatory function | count atomically across several instances |
+| Optional function | different quota per route |
+| Acceptance criterion | the 101st request of a 100-request window is refused |
+| Acceptance criterion | two instances see the same counter |
+| Constraint | added latency below 2 ms (assumption to measure) |
+| Constraint | no loss of service if Redis goes down |
+| Refusal | no local counter alone, otherwise the limit is wrong |
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**. Elles servent à dimensionner et
-à poser les calculs, pas à décrire un système réel.
+The values are **working assumptions**. They are used to size and to set up the
+calculations, not to describe a real system.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Débit de pointe de l'API | 50 000 requêtes/s | test de charge |
-| H-02 | Nombre d'instances devant l'API | 4 | inventaire |
-| H-03 | Politique par défaut | 100 requêtes/min | décision produit |
-| H-04 | Petit pic autorisé | 20 requêtes | décision produit |
-| H-05 | Clés actives | 2 000 000 | mesure |
-| H-06 | Taille d'un état de compteur | 100 octets | mesure Redis |
-| H-07 | Réplicas par partition Redis | 2 | décision d'exploitation |
-| H-08 | Part de requêtes refusées au pic | 5 % | mesure |
+| H-01 | Peak API throughput | 50,000 requests/s | load test |
+| H-02 | Number of instances in front of the API | 4 | inventory |
+| H-03 | Default policy | 100 requests/min | product decision |
+| H-04 | Allowed small burst | 20 requests | product decision |
+| H-05 | Active keys | 2,000,000 | measurement |
+| H-06 | Size of a counter state | 100 bytes | Redis measurement |
+| H-07 | Replicas per Redis partition | 2 | operations decision |
+| H-08 | Share of requests refused at peak | 5% | measurement |
 
-### 3.2 Débit par instance
-
-```text
-requêtes au pic        = 50 000 /s
-instances              = 4
-requêtes par instance  = 50 000 / 4
-                       = 12 500 requêtes/s
-```
-
-Chaque instance doit donc interroger le compteur partagé environ 12 500 fois par
-seconde. Ce n'est pas gratuit : chaque appel réseau a un coût.
-
-### 3.3 Rythme du seau à jetons
-
-Politique : 100 requêtes par minute, avec un pic de 20.
+### 3.2 Throughput per instance
 
 ```text
-débit de remplissage = 100 / 60
-                     ≈ 1,67 jeton par seconde
-temps pour un jeton  = 1 / 1,67
-                     ≈ 0,6 seconde
+requests at peak        = 50,000 /s
+instances               = 4
+requests per instance   = 50,000 / 4
+                        = 12,500 requests/s
 ```
 
-Le seau peut donc être vide puis se remplir d'un jeton toutes les 0,6 seconde.
-Quand il est vide, `Retry-After` peut être arrondi à 1 seconde.
+Each instance must therefore query the shared counter about 12,500 times per
+second. That is not free: every network call has a cost.
 
-### 3.4 Mémoire des compteurs
+### 3.3 Token bucket rate
+
+Policy: 100 requests per minute, with a burst of 20.
 
 ```text
-états = 2 000 000
-mémoire = 2 000 000 × 100 octets
-        = 200 000 000 octets
-        ≈ 200 Mo
-avec 2 réplicas = 400 Mo
+fill rate            = 100 / 60
+                     ≈ 1.67 tokens per second
+time for one token   = 1 / 1.67
+                     ≈ 0.6 second
 ```
 
-Si le nombre de clés atteint 10 000 000 :
+The bucket can therefore be empty and then refill one token every 0.6 seconds.
+When it is empty, `Retry-After` can be rounded to 1 second.
+
+### 3.4 Counter memory
 
 ```text
-mémoire = 10 000 000 × 100 octets = 1 000 000 000 octets ≈ 1 Go
-avec 2 réplicas ≈ 2 Go
+states = 2,000,000
+memory = 2,000,000 × 100 bytes
+       = 200,000,000 bytes
+       ≈ 200 MB
+with 2 replicas = 400 MB
 ```
 
-### 3.5 Charge sur Redis
+If the number of keys reaches 10,000,000:
 
 ```text
-opérations au pic = 50 000 /s
-partitions         = 3
-opérations/partition = 50 000 / 3
-                     ≈ 16 700 opérations/s
+memory = 10,000,000 × 100 bytes = 1,000,000,000 bytes ≈ 1 GB
+with 2 replicas ≈ 2 GB
 ```
 
-Hypothèse de capacité à mesurer : une instance Redis bien dimensionnée peut
-servir environ 100 000 opérations simples par seconde. Avec 16 700 opérations/s,
-on garde de la marge. Ce chiffre doit être confirmé par un banc d'essai sur le
-matériel réel ; il ne se déduit pas d'un article.
-
-### 3.6 Refus au pic
+### 3.5 Load on Redis
 
 ```text
-requêtes refusées = 50 000 × 5 %
-                  = 2 500 réponses 429/s
+operations at peak   = 50,000 /s
+partitions           = 3
+operations/partition = 50,000 / 3
+                     ≈ 16,700 operations/s
 ```
 
-Ces réponses doivent être produites vite et sans toucher la base de données.
-Elles ne doivent pas elles-mêmes provoquer une tempête de nouvelles tentatives.
+Capacity assumption to measure: a well-sized Redis instance can serve about
+100,000 simple operations per second. With 16,700 operations/s, we keep margin.
+This figure must be confirmed by a benchmark on the real hardware; it cannot be
+deduced from an article.
 
-### 3.7 Ce qu'il faut mesurer ensuite
+### 3.6 Refusals at peak
 
-| Mesure | Pourquoi |
+```text
+requests refused = 50,000 × 5%
+                 = 2,500 429 responses/s
+```
+
+These responses must be produced quickly and without touching the database.
+They must not themselves trigger a storm of new attempts.
+
+### 3.7 What to measure next
+
+| Measurement | Why |
 |---|---|
-| latence ajoutée par le limiteur (p95, p99) | vérifier le budget |
-| opérations Redis par seconde | dimensionner les partitions |
-| taux de 429 par route | détecter une politique trop stricte |
-| taux d'erreur Redis | déclencher le mode dégradé |
-| nombre de clés actives | prévoir la mémoire |
-| répartition des clés | détecter une clé chaude |
+| latency added by the rate limiter (p95, p99) | verify the budget |
+| Redis operations per second | size the partitions |
+| 429 rate per route | detect an overly strict policy |
+| Redis error rate | trigger degraded mode |
+| number of active keys | predict memory |
+| key distribution | detect a hot key |
 
 ---
 
 ## 4. API
 
-Le limiteur n'a pas nécessairement de route publique. Il s'applique à toutes
-les routes. On ajoute seulement une petite API d'administration.
+The rate limiter does not necessarily have a public route. It applies to all
+routes. We only add a small administration API.
 
-### 4.1 En-têtes de réponse
+### 4.1 Response headers
 
-Sur chaque réponse :
+On each response:
 
 ```http
 RateLimit-Limit: 100
@@ -171,12 +171,12 @@ RateLimit-Remaining: 37
 RateLimit-Reset: 60
 ```
 
-Ces en-têtes sont lisibles par le client, mais ils ne sont pas encore un
-standard stable à la date de vérification. Le code `429` et l'en-tête
-`Retry-After` sont, eux, définis par les RFC HTTP. On documente donc le
-comportement et on ne prétend pas qu'il est universel.
+These headers are readable by the client, but they are not yet a stable standard
+at the date of verification. The `429` code and the `Retry-After` header are,
+however, defined by the HTTP RFCs. We therefore document the behavior and do not
+claim that it is universal.
 
-### 4.2 Réponse de refus
+### 4.2 Refusal response
 
 ```http
 HTTP/1.1 429 Too Many Requests
@@ -184,79 +184,79 @@ Content-Type: application/problem+json
 Retry-After: 1
 
 {
-  "type": "https://exemple.test/problem/trop-de-requetes",
-  "title": "Trop de requêtes",
+  "type": "https://example.test/problem/too-many-requests",
+  "title": "Too many requests",
   "status": 429,
-  "detail": "La limite de 100 requêtes par minute est atteinte.",
+  "detail": "The limit of 100 requests per minute has been reached.",
   "instance": "/v1/articles",
-  "retry_after_secondes": 1
+  "retry_after_seconds": 1
 }
 ```
 
 ### 4.3 Administration
 
-| Méthode | Route | Rôle | Droits |
+| Method | Route | Role | Permissions |
 |---|---|---|---|
-| `GET` | `/v1/limits/{scope}/{subject}` | lire une politique | administrateur |
-| `PUT` | `/v1/limits/{scope}/{subject}` | changer une politique | administrateur |
-| `DELETE` | `/v1/limits/{scope}/{subject}` | revenir au défaut | administrateur |
+| `GET` | `/v1/limits/{scope}/{subject}` | read a policy | administrator |
+| `PUT` | `/v1/limits/{scope}/{subject}` | change a policy | administrator |
+| `DELETE` | `/v1/limits/{scope}/{subject}` | return to the default | administrator |
 
 ```json
 {
   "scope": "api_key",
-  "subject": "cle_123",
+  "subject": "key_123",
   "limit_count": 100,
   "burst": 20,
   "window_seconds": 60
 }
 ```
 
-L'administration doit être elle-même limitée et journalisée : sinon un
-administrateur compromis peut augmenter tous les quotas.
+Administration must itself be limited and logged: otherwise a compromised
+administrator can raise all the quotas.
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 État chaud dans Redis
+### 5.1 Hot state in Redis
 
-Une clé par sujet :
+One key per subject:
 
 ```text
 rl:{scope}:{subject}
 ```
 
-Valeur : un petit hachage avec les jetons restants et l'horodatage du dernier
-remplissage.
+Value: a small hash with the remaining tokens and the timestamp of the last
+refill.
 
 ```text
 tokens      = 7.4
 last_refill = 1764931200000
 ```
 
-Le calcul doit être atomique. On utilise un script Lua exécuté par Redis :
-lecture de l'heure Redis, calcul des jetons, écriture, puis réponse. Une
-opération `GET` suivie d'une opération `SET` côté application crée une course
-entre deux instances et laisse passer trop de requêtes.
+The calculation must be atomic. We use a Lua script executed by Redis:
+read the Redis time, compute the tokens, write, then respond. A `GET` followed
+by a `SET` on the application side creates a race between two instances and lets
+too many requests through.
 
-Pseudo-script :
+Pseudo-script:
 
 ```text
-lire tokens et last_refill
-maintenant = heure de Redis
-écoulé = maintenant - last_refill
-tokens = min(burst, tokens + écoulé × débit)
-si tokens >= 1 alors
+read tokens and last_refill
+now = Redis time
+elapsed = now - last_refill
+tokens = min(burst, tokens + elapsed × rate)
+if tokens >= 1 then
   tokens = tokens - 1
-  autoriser
-sinon
-  refuser
-fin
-écrire tokens et maintenant
-retourner tokens et délai
+  allow
+else
+  refuse
+end
+write tokens and now
+return tokens and delay
 ```
 
-### 5.2 Configuration dans PostgreSQL
+### 5.2 Configuration in PostgreSQL
 
 ```sql
 CREATE TABLE rate_limit_policies (
@@ -272,281 +272,274 @@ CREATE TABLE rate_limit_policies (
 );
 ```
 
-La base garde la vérité des politiques. Les instances gardent une copie locale
-avec un TTL court, ou Redis garde une copie, pour éviter une lecture PostgreSQL
-à chaque requête.
+The database holds the truth of the policies. The instances keep a local copy
+with a short TTL, or Redis keeps a copy, to avoid a PostgreSQL read on every
+request.
 
-### 5.3 Ce qu'on ne stocke pas
+### 5.3 What we do not store
 
-- Pas de journal de chaque requête refusée : trop cher et trop personnel.
-- Pas de mot de passe, de jeton ou d'adresse complète dans une clé Redis.
-- Pas d'adresse IP brute si une empreinte suffit ; mais une empreinte d'IP peut
-  empêcher de retrouver l'attaquant. Le choix doit être écrit.
+- No log of each refused request: too expensive and too personal.
+- No password, token, or full address in a Redis key.
+- No raw IP address if a fingerprint is enough; but an IP fingerprint can make
+  it impossible to find the attacker again. The choice must be written down.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    C["Client"] --> LB["Répartiteur de charge"]
-    LB --> G1["Passerelle 1<br/>limiteur"]
-    LB --> G2["Passerelle 2<br/>limiteur"]
-    G1 -->|"script Lua"| R[("Redis<br/>3 partitions<br/>2 réplicas")]
-    G2 -->|"script Lua"| R
+    C["Client"] --> LB["Load balancer"]
+    LB --> G1["Gateway 1<br/>rate limiter"]
+    LB --> G2["Gateway 2<br/>rate limiter"]
+    G1 -->|"Lua script"| R[("Redis<br/>3 partitions<br/>2 replicas")]
+    G2 -->|"Lua script"| R
     G1 --> API1["API"]
     G2 --> API2["API"]
-    G1 -.->|"cache local des politiques"| P[("PostgreSQL<br/>politiques")]
+    G1 -.->|"local policy cache"| P[("PostgreSQL<br/>policies")]
     G2 -.-> P
-    ADMIN["Administrateur"] -->|"PUT /v1/limits"| API1
-    API1 -->|"écrire la politique"| P
+    ADMIN["Administrator"] -->|"PUT /v1/limits"| API1
+    API1 -->|"write the policy"| P
 ```
 
-### 6.1 Chemin d'une requête
+### 6.1 Request path
 
-1. Le client appelle une route.
-2. La passerelle identifie le sujet : compte, clé d'API ou IP.
-3. Elle lit la politique dans son cache local.
-4. Elle exécute le script Lua sur la partition Redis du sujet.
-5. Si la requête est autorisée, elle ajoute les en-têtes et transmet à l'API.
-6. Sinon, elle répond `429` avec `Retry-After`.
+1. The client calls a route.
+2. The gateway identifies the subject: account, API key, or IP.
+3. It reads the policy from its local cache.
+4. It executes the Lua script on the subject's Redis partition.
+5. If the request is allowed, it adds the headers and forwards to the API.
+6. Otherwise, it responds `429` with `Retry-After`.
 
-### 6.2 Panne de Redis
+### 6.2 Redis failure
 
-Trois stratégies possibles :
+Three possible strategies:
 
-| Stratégie | Effet | Risque |
+| Strategy | Effect | Risk |
 |---|---|---|
-| Ouvrir (fail-open) | on laisse passer | un abus passe pendant la panne |
-| Fermer (fail-closed) | on refuse tout | une panne interne devient une panne client |
-| Local dégradé | chaque instance limite avec son compteur local | la limite globale devient approximative |
+| Open (fail-open) | we let requests through | abuse passes during the outage |
+| Closed (fail-closed) | we refuse everything | an internal outage becomes a client outage |
+| Degraded local | each instance limits with its local counter | the global limit becomes approximate |
 
-Le choix dépend du service. Pour une API de lecture publique, on peut ouvrir et
-alerter. Pour une création de compte ou un paiement, on peut fermer ou passer en
-mode très strict. Ce n'est pas une décision technique unique : c'est une
-décision produit et sécurité, à écrire.
+The choice depends on the service. For a public read API, we can open and alert.
+For account creation or a payment, we can close or switch to a very strict mode.
+This is not a single technical decision: it is a product and security decision,
+to be written down.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 Algorithmes
+### 7.1 Algorithms
 
-| Algorithme | Avantage | Défaut | Usage |
+| Algorithm | Advantage | Drawback | Use |
 |---|---|---|---|
-| Fenêtre fixe | simple, peu de mémoire | jusqu'à deux fois la limite à la frontière | premier jet |
-| Journal glissant | précis | mémoire proportionnelle aux requêtes | quotas faibles et précis |
-| Compteur glissant | bon compromis | approximation | API générale |
-| Seau à jetons | autorise un pic, remplit en douceur | deux paramètres à régler | API publique |
-| Seau percé | sortie régulière | peut ajouter de l'attente | protection d'un service aval |
+| Fixed window | simple, low memory | up to twice the limit at the boundary | first draft |
+| Sliding log | precise | memory proportional to requests | low and precise quotas |
+| Sliding counter | good trade-off | approximation | general API |
+| Token bucket | allows a burst, refills smoothly | two parameters to tune | public API |
+| Leaky bucket | regular output | may add waiting | protection of a downstream service |
 
-Choix proposé : **seau à jetons** avec `limit_count` et `burst`. Il autorise le
-pic légitime et garde un débit moyen contrôlé.
+Proposed choice: **token bucket** with `limit_count` and `burst`. It allows the
+legitimate burst and keeps a controlled average throughput.
 
-### 7.2 Comparaison des décisions
+### 7.2 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Emplacement de l'état | Redis partagé | mémoire locale seule | la limite doit être globale |
-| Atomicité | script Lua | `GET` puis `SET` | éviter la course |
-| Identité | clé d'API, sinon compte, sinon IP | IP seule | plusieurs clients derrière une IP |
-| Panne Redis | mode dégradé local + alerte | arrêt total | disponibilité |
-| Politiques | PostgreSQL + cache | fichier de configuration | changement sans redéploiement |
-| En-têtes | `RateLimit-*` + `Retry-After` | rien | aider le client à attendre |
-| Multi-région | non au départ | compteur global multi-région | latence et cohérence |
+| Location of state | shared Redis | local memory only | the limit must be global |
+| Atomicity | Lua script | `GET` then `SET` | avoid the race |
+| Identity | API key, else account, else IP | IP only | several clients behind one IP |
+| Redis failure | local degraded mode + alert | total stop | availability |
+| Policies | PostgreSQL + cache | configuration file | change without redeploying |
+| Headers | `RateLimit-*` + `Retry-After` | nothing | help the client wait |
+| Multi-region | no at first | multi-region global counter | latency and consistency |
 
-### 7.3 Clé chaude
+### 7.3 Hot key
 
-Une seule clé peut recevoir 50 000 requêtes/s. Une partition Redis peut ne pas
-suffire. Mesures :
+A single key can receive 50,000 requests/s. A Redis partition may not be enough.
+Measures:
 
-- découper la clé en sous-compteurs (`rl:key:123:0` à `rl:key:123:9`) et
-  autoriser `limite / 10` par sous-compteur ;
-- autoriser un petit cache local pour les clients très chauds, avec un budget
-  global ;
-- protéger d'abord la ressource aval, par exemple avec une file bornée.
+- split the key into sub-counters (`rl:key:123:0` to `rl:key:123:9`) and allow
+  `limit / 10` per sub-counter;
+- allow a small local cache for very hot clients, with a global budget;
+- protect the downstream resource first, for example with a bounded queue.
 
-Chaque solution rend la limite approximative. Il faut choisir entre exactitude
-et débit.
+Every solution makes the limit approximate. We must choose between accuracy and
+throughput.
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Identité | Usurpation d'une clé | clé longue, rotation, révocation |
-| IP | Fausse IP via un en-tête | ne faire confiance qu'au proxy connu |
-| Compteur | Contournement par plusieurs clés | quota par compte en plus de la clé |
-| Administration | Abus de pouvoir | rôle séparé, journal, MFA |
-| Redis | Accès direct | réseau privé, mot de passe, TLS, ACL |
-| Service | Déni de service | limite globale, file bornée, arrêt propre |
-| Journal | Fuite de données | pas de clé complète, pas d'IP en clair |
-| Client | Tempête de nouvelles tentatives | `Retry-After`, pas de relance immédiate |
+| Identity | Key impersonation | long key, rotation, revocation |
+| IP | Fake IP via a header | trust only the known proxy |
+| Counter | Bypass through several keys | per-account quota in addition to the key |
+| Administration | Abuse of power | separate role, log, MFA |
+| Redis | Direct access | private network, password, TLS, ACL |
+| Service | Denial of service | global limit, bounded queue, graceful shutdown |
+| Log | Data leak | no full key, no plaintext IP |
+| Client | Storm of new attempts | `Retry-After`, no immediate retry |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **IP derrière un proxy** : ne lire `X-Forwarded-For` que si le proxy est connu
-  et configuré pour l'écraser. Sinon un client choisit son IP.
-- **Énumération** : la réponse `429` ne doit pas révéler si un compte existe.
-- **Coût** : refuser une requête doit coûter moins cher que la servir.
-- **Clé d'API** : ne jamais la journaliser en clair ; stocker une empreinte.
-- **Redis** : ne pas l'exposer sur Internet ; désactiver ou renommer les
-  commandes dangereuses ; utiliser ACL et TLS si le réseau n'est pas sûr.
-- **Données personnelles** : une IP est une donnée personnelle ; limiter la
-  durée et la finalité.
+- **IP behind a proxy**: read `X-Forwarded-For` only if the proxy is known and
+  configured to overwrite it. Otherwise a client chooses its own IP.
+- **Enumeration**: the `429` response must not reveal whether an account exists.
+- **Cost**: refusing a request must cost less than serving it.
+- **API key**: never log it in plaintext; store a fingerprint.
+- **Redis**: do not expose it on the Internet; disable or rename dangerous
+  commands; use ACL and TLS if the network is not trusted.
+- **Personal data**: an IP is personal data; limit the retention and the purpose.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| 101 requêtes en une minute | la 101e reçoit `429` |
-| Deux instances, même clé | le total ne dépasse pas la limite |
-| Redis arrêté | mode dégradé annoncé, pas de boucle infinie |
-| `X-Forwarded-For` forgé | ignoré si le proxy ne le garantit pas |
-| Politique modifiée | prise en compte sans redéploiement |
-| Clé inconnue | limite par IP ou refus, jamais illimitée |
-| Requête administrateur sans MFA | refus |
-| Script Lua avec un très grand nombre | temps borné |
+| 101 requests in one minute | the 101st receives `429` |
+| Two instances, same key | the total does not exceed the limit |
+| Redis stopped | announced degraded mode, no infinite loop |
+| Forged `X-Forwarded-For` | ignored if the proxy does not guarantee it |
+| Policy modified | taken into account without redeploying |
+| Unknown key | IP limit or refusal, never unlimited |
+| Administrator request without MFA | refusal |
+| Lua script with a very large number | bounded time |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Le projet B5 contient déjà un limiteur simple, dans
+The B5 project already contains a simple rate limiter, in
 [`../nestjs-de-zero/B5-authentification/`](../nestjs-de-zero/B5-authentification/) :
 
-- `src/auth/auth.service.ts:36` définit une fenêtre de 15 minutes ;
-- `src/auth/auth.service.ts:37` définit un maximum de 5 essais ;
-- `src/auth/auth.service.ts:62` calcule le début de la fenêtre ;
-- `src/auth/auth.service.ts:67` compte les échecs récents ;
-- `src/auth/auth.service.ts:69` refuse au-delà du seuil ;
-- `src/auth/auth.service.ts:89` enregistre un échec ;
-- `src/auth/auth.service.ts:93` réinitialise après succès ;
-- `src/auth/auth.service.ts:180` calcule le délai `Retry-After` ;
-- `src/base-de-donnees/entites/tentative-connexion.entity.ts:8` stocke une ligne
-  par échec avec une empreinte d'e-mail ;
-- `src/auth/infrastructure/depot-tentative-connexion.typeorm.ts:17` contient le
-  comptage, l'enregistrement et la réinitialisation.
+- `src/auth/auth.service.ts:36` defines a 15-minute window;
+- `src/auth/auth.service.ts:37` defines a maximum of 5 attempts;
+- `src/auth/auth.service.ts:62` computes the start of the window;
+- `src/auth/auth.service.ts:67` counts recent failures;
+- `src/auth/auth.service.ts:69` refuses beyond the threshold;
+- `src/auth/auth.service.ts:89` records a failure;
+- `src/auth/auth.service.ts:93` resets after success;
+- `src/auth/auth.service.ts:180` computes the `Retry-After` delay;
+- `src/base-de-donnees/entites/tentative-connexion.entity.ts:8` stores one row
+  per failure with an email fingerprint;
+- `src/auth/infrastructure/depot-tentative-connexion.typeorm.ts:17` contains the
+  counting, the recording, and the reset.
 
-Ce limiteur est une **fenêtre fixe par e-mail haché, stockée dans PostgreSQL**.
-Il est adapté à la connexion : le volume est faible, l'exactitude compte, et on
-ne veut pas ajouter Redis pour cette fonction. Ses limites sont écrites dans
-`docs/06-authentication.md:218` : pas de limite par IP, et le stockage grossit
-avec les échecs.
+This rate limiter is a **fixed window per hashed email, stored in PostgreSQL**.
+It is suited to login: the volume is low, accuracy matters, and we do not want to
+add Redis for this function. Its limits are written in
+`docs/06-authentication.md:218`: no per-IP limit, and storage grows with failures.
 
-L'exercice généralise ce limiteur :
+The exercise generalizes this rate limiter:
 
-| Point | B5 aujourd'hui | Exercice 02 |
+| Point | B5 today | Exercise 02 |
 |---|---|---|
-| Sujet | e-mail haché | clé d'API, compte ou IP |
-| Stockage | PostgreSQL | Redis + PostgreSQL pour les politiques |
-| Algorithme | fenêtre fixe | seau à jetons |
-| Atomicité | requêtes SQL | script Lua |
-| Panne | la base est déjà nécessaire | mode dégradé à décider |
+| Subject | hashed email | API key, account, or IP |
+| Storage | PostgreSQL | Redis + PostgreSQL for policies |
+| Algorithm | fixed window | token bucket |
+| Atomicity | SQL queries | Lua script |
+| Failure | the database is already required | degraded mode to decide |
 
-Un autre dépôt, `certifstudio`, montre un envoi par lots :
-`lib/certs/send-limits.ts` fixe `SEND_CHUNK = 5`, et `lib/certs/send.ts` envoie
-ces lots puis enregistre le statut. Ce n'est pas un limiteur de requêtes : c'est
-un contrôle de débit pour rester sous la limite de temps d'une fonction. On ne
-confond pas les deux.
+Another repository, `certifstudio`, shows batch sending:
+`lib/certs/send-limits.ts` sets `SEND_CHUNK = 5`, and `lib/certs/send.ts` sends
+these batches then records the status. This is not a rate limiter: it is a
+throughput control to stay under a function's time limit. We do not confuse the
+two.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : protéger l'API des rafales et des abus, avec une limite globale
-   sur plusieurs instances.
-2. **Échelle** : 50 000 requêtes/s au pic, 4 instances, donc 12 500/s par
-   instance. Un seau de 100 requêtes par minute et un pic de 20 se remplit à
-   1,67 jeton/s.
-3. **État** : 2 000 000 de clés × 100 octets = 200 Mo, 400 Mo avec deux réplicas.
-4. **Algorithme** : seau à jetons, car il autorise un pic légitime et garde un
-   débit moyen.
-5. **Atomicité** : script Lua dans Redis, une seule aller-retour, heure lue côté
-   Redis pour éviter les dérives d'horloge.
-6. **API** : en-têtes `RateLimit-*`, `Retry-After`, erreur RFC 9457, API
-   d'administration protégée.
-7. **Données** : Redis pour l'état chaud, PostgreSQL pour les politiques ;
-   aucun journal de requête.
-8. **Panne** : mode dégradé local avec alerte, ou fail-closed pour les routes
-   sensibles. La décision est écrite par route.
-9. **Sécurité** : IP de confiance, clé non journalisée, Redis isolé, quota par
-   compte en plus de la clé.
-10. **Mesure** : latence ajoutée, opérations Redis, taux de 429, clés chaudes.
+1. **Need**: protect the API from bursts and abuse, with a global limit across
+   several instances.
+2. **Scale**: 50,000 requests/s at peak, 4 instances, so 12,500/s per instance. A
+   bucket of 100 requests per minute and a burst of 20 refills at 1.67 tokens/s.
+3. **State**: 2,000,000 keys × 100 bytes = 200 MB, 400 MB with two replicas.
+4. **Algorithm**: token bucket, because it allows a legitimate burst and keeps an
+   average throughput.
+5. **Atomicity**: Lua script in Redis, a single round trip, time read on the Redis
+   side to avoid clock drift.
+6. **API**: `RateLimit-*` headers, `Retry-After`, RFC 9457 error, protected
+   administration API.
+7. **Data**: Redis for the hot state, PostgreSQL for policies; no request log.
+8. **Failure**: local degraded mode with alert, or fail-closed for sensitive
+   routes. The decision is written per route.
+9. **Security**: trusted IP, key not logged, isolated Redis, per-account quota in
+   addition to the key.
+10. **Measurement**: added latency, Redis operations, 429 rate, hot keys.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle ne compte pas dans la mémoire de chaque instance sans le dire.
-- Elle explique la course entre `GET` et `SET`.
-- Elle distingue le limiteur de la protection contre la surcharge : un limiteur
-  par client ne remplace pas une file bornée.
-- Elle choisit un comportement en panne, au lieu de laisser « ça dépend ».
-- Elle nomme la clé chaude.
+- It does not count in each instance's memory without saying so.
+- It explains the race between `GET` and `SET`.
+- It distinguishes the rate limiter from overload protection: a per-client rate
+  limiter does not replace a bounded queue.
+- It chooses a failure behavior, instead of leaving "it depends".
+- It names the hot key.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Compteur local seul | la limite globale devient fausse |
-| `INCR` puis `EXPIRE` en deux commandes | course et clé sans expiration ; script Lua |
-| Fenêtre fixe sans parler du double pic | expliquer la frontière |
-| Limiter par IP seulement | plusieurs clients partagent une IP |
-| Répondre `429` sans `Retry-After` | le client revient tout de suite |
-| Faire confiance à `X-Forwarded-For` | usurpation d'IP |
-| Oublier la panne Redis | soit panne totale, soit abus total |
+| Local counter alone | the global limit becomes wrong |
+| `INCR` then `EXPIRE` in two commands | race and key without expiration; Lua script |
+| Fixed window without mentioning the double burst | explain the boundary |
+| Limiting by IP only | several clients share an IP |
+| Responding `429` without `Retry-After` | the client comes back immediately |
+| Trusting `X-Forwarded-For` | IP spoofing |
+| Forgetting the Redis outage | either total outage or total abuse |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Fenêtre fixe ou seau à jetons ?
+### Question 1 — Fixed window or token bucket?
 
-**Réponse.** La fenêtre fixe est simple et peu coûteuse, mais elle autorise
-jusqu'à deux fois la limite à la frontière entre deux fenêtres : 100 requêtes
-juste avant la fin, puis 100 juste après. Le journal glissant est précis mais
-coûteux en mémoire. Le compteur glissant est un bon compromis. Le seau à jetons
-autorise un pic borné et remplit en douceur ; il demande deux paramètres, la
-limite moyenne et le pic. Pour une API publique, je choisis le seau à jetons.
-Pour une connexion, une fenêtre fixe simple comme dans B5 suffit.
+**Answer.** The fixed window is simple and cheap, but it allows up to twice the
+limit at the boundary between two windows: 100 requests just before the end, then
+100 just after. The sliding log is precise but expensive in memory. The sliding
+counter is a good compromise. The token bucket allows a bounded burst and refills
+smoothly; it requires two parameters, the average limit and the burst. For a
+public API, I choose the token bucket. For a login, a simple fixed window like
+the one in B5 is enough.
 
-### Question 2 — Comment rends-tu le comptage atomique sur plusieurs instances ?
+### Question 2 — How do you make the counting atomic across several instances?
 
-**Réponse.** Je ne fais pas `GET` puis `SET` côté application : deux instances
-pourraient lire la même valeur et laisser passer deux requêtes. J'exécute un
-script Lua dans Redis. Le script lit l'heure de Redis, calcule les jetons,
-décide, écrit et renvoie le résultat en une seule opération atomique. Cela évite
-aussi de dépendre de l'horloge des machines. Je borne le temps du script et je
-surveille son coût.
+**Answer.** I do not do `GET` then `SET` on the application side: two instances
+could read the same value and let two requests through. I execute a Lua script
+in Redis. The script reads the Redis time, computes the tokens, decides, writes,
+and returns the result in a single atomic operation. This also avoids depending
+on the machines' clock. I bound the script's time and monitor its cost.
 
-### Question 3 — Que fais-tu si Redis tombe ?
+### Question 3 — What do you do if Redis goes down?
 
-**Réponse.** Je décide par route. Pour une lecture publique, je peux laisser
-passer et alerter, pour ne pas transformer une panne interne en panne totale.
-Pour une création de compte ou un paiement, je préfère refuser ou appliquer une
-limite locale très stricte. Dans les deux cas, j'évite la boucle de nouvelles
-tentatives : le client reçoit un `Retry-After` raisonnable. Je prévois un
-disjoncteur pour ne pas interroger Redis en boucle quand il est déjà en panne.
-Je teste ce mode dégradé, sinon il n'existe que sur le papier.
+**Answer.** I decide per route. For a public read, I can let requests through
+and alert, so as not to turn an internal outage into a total outage. For account
+creation or a payment, I prefer to refuse or apply a very strict local limit. In
+both cases, I avoid the retry loop: the client receives a reasonable
+`Retry-After`. I provide a circuit breaker to avoid querying Redis in a loop when
+it is already down. I test this degraded mode, otherwise it exists only on paper.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| Stripe — Scaling your API with rate limiters | <https://stripe.com/blog/rate-limiters> | cas réel, plusieurs algorithmes |
-| Cloudflare — rate limiting à grande échelle | <https://blog.cloudflare.com/counting-things-a-lot-of-different-things/> | comptage distribué |
-| Redis — INCR | <https://redis.io/docs/latest/commands/incr/> | compteur simple et limites |
-| Redis — Scripting with Lua | <https://redis.io/docs/latest/develop/programmability/eval-intro/> | atomicité |
-| RFC 6585 — Additional HTTP Status Codes | <https://www.rfc-editor.org/rfc/rfc6585.html> | code 429 |
-| MDN — 429 Too Many Requests | <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429> | usage pratique |
-| AWS — Timeouts, retries, and backoff with jitter | <https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter> | éviter la tempête de reprises |
-| AWS — Using load shedding to avoid overload | <https://builder.aws.com/content/3Eun1EEyX6p2e3VYNyRLSJzLuMV/using-load-shedding-to-avoid-overload> | délestage et surcharge |
-| OWASP — Denial of Service | <https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html> | menaces de disponibilité |
-| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | consommation non limitée |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
+| Stripe — Scaling your API with rate limiters | <https://stripe.com/blog/rate-limiters> | real-world case, several algorithms |
+| Cloudflare — rate limiting at scale | <https://blog.cloudflare.com/counting-things-a-lot-of-different-things/> | distributed counting |
+| Redis — INCR | <https://redis.io/docs/latest/commands/incr/> | simple counter and limits |
+| Redis — Scripting with Lua | <https://redis.io/docs/latest/develop/programmability/eval-intro/> | atomicity |
+| RFC 6585 — Additional HTTP Status Codes | <https://www.rfc-editor.org/rfc/rfc6585.html> | 429 code |
+| MDN — 429 Too Many Requests | <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429> | practical usage |
+| AWS — Timeouts, retries, and backoff with jitter | <https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter> | avoid the retry storm |
+| AWS — Using load shedding to avoid overload | <https://builder.aws.com/content/3Eun1EEyX6p2e3VYNyRLSJzLuMV/using-load-shedding-to-avoid-overload> | shedding and overload |
+| OWASP — Denial of Service | <https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html> | availability threats |
+| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | unrestricted consumption |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |

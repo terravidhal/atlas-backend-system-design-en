@@ -1,283 +1,283 @@
-# Dossier « Sécurité dès la conception » — [Nom du projet]
+# Design dossier "Security by design" — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-1, C-2, C-4]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-1, C-2, C-4]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis dans l'ordre : périmètre, actifs, flux, frontières, STRIDE, ASVS,
-  données personnelles, secrets, authentification, tests.
-- Supprime les crochets `[...]` et les lignes d'aide.
-- Aucun nom de ville ni de pays dans les exemples.
-- Chaque menace retenue doit avoir une réponse et une preuve.
-- Les choix sont marqués « proposé, à valider par toi ».
+- Fill in in order: scope, assets, flows, boundaries, STRIDE, ASVS,
+  personal data, secrets, authentication, tests.
+- Delete the brackets `[...]` and the help lines.
+- No city or country names in the examples.
+- Each retained threat must have a response and evidence.
+- The choices are marked "proposed, for you to validate".
 
 ---
 
-## 1. Périmètre et niveau visé
+## 1. Scope and target level
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Projet | [nom] |
-| Ce qui est dans le périmètre | [API, base, stockage, email, admin] |
-| Ce qui est hors périmètre | [réseau, poste client, fournisseur] |
-| Niveau ASVS visé | [L1 / L2 / L3] |
-| Justification du niveau | [actifs, menaces, obligations] |
-| Responsable sécurité | [rôle] |
-| Date | [AAAA-MM-JJ] |
+| Project | [name] |
+| What is in scope | [API, database, storage, email, admin] |
+| What is out of scope | [network, client workstation, provider] |
+| Target ASVS level | [L1 / L2 / L3] |
+| Level justification | [assets, threats, obligations] |
+| Security owner | [role] |
+| Date | [YYYY-MM-DD] |
 
 ---
 
-## 2. Actifs
+## 2. Assets
 
-| ID | Actif | Pourquoi il compte | Sensibilité | Propriétaire |
+| ID | Asset | Why it matters | Sensitivity | Owner |
 |---|---|---|---|---|
-| A-01 | [comptes] | [accès au service] | [élevée] | [rôle] |
-| A-02 | [données personnelles] | [vie privée] | [élevée] | [rôle] |
-| A-03 | [données métier] | [intégrité] | [moyenne] | [rôle] |
-| A-04 | [secrets] | [accès technique] | [élevée] | [rôle] |
-| A-05 | [disponibilité] | [service rendu] | [moyenne] | [rôle] |
+| A-01 | [accounts] | [access to the service] | [high] | [role] |
+| A-02 | [personal data] | [privacy] | [high] | [role] |
+| A-03 | [business data] | [integrity] | [medium] | [role] |
+| A-04 | [secrets] | [technical access] | [high] | [role] |
+| A-05 | [availability] | [service delivered] | [medium] | [role] |
 
-### Ce qu'on refuse de stocker
+### What we refuse to store
 
-| Donnée | Raison du refus | Conséquence |
+| Data | Reason for refusal | Consequence |
 |---|---|---|
-| [donnée] | [pas nécessaire] | [fonctionnalité adaptée] |
-| [donnée] | [risque trop élevé] | [sous-traitance ou absence] |
+| [data] | [not necessary] | [adapted feature] |
+| [data] | [risk too high] | [outsourcing or absence] |
 
 ---
 
-## 3. Diagramme de flux et frontières de confiance
+## 3. Flow diagram and trust boundaries
 
 ```mermaid
 flowchart LR
-    U["[Acteur]"] -->|"[protocole]"| API["[API]"]
-    API -->|"[protocole]"| DB[(" [Base] ")]
-    API -->|"[protocole]"| EXT["[Service externe]"]
-    ADM["[Administrateur]"] -->|"[protocole + MFA]"| API
+    U["[Actor]"] -->|"[protocol]"| API["[API]"]
+    API -->|"[protocol]"| DB[(" [Database] ")]
+    API -->|"[protocol]"| EXT["[External service]"]
+    ADM["[Administrator]"] -->|"[protocol + MFA]"| API
 
-    subgraph Z1["[Zone non fiable]"]
+    subgraph Z1["[Untrusted zone]"]
         U
     end
-    subgraph Z2["[Zone applicative]"]
+    subgraph Z2["[Application zone]"]
         API
     end
-    subgraph Z3["[Zone de données]"]
+    subgraph Z3["[Data zone]"]
         DB
     end
 ```
 
-### Frontières
+### Boundaries
 
-| ID | Frontière | De | Vers | Ce qui la protège |
+| ID | Boundary | From | To | What protects it |
 |---|---|---|---|---|
-| F-01 | [Internet → API] | [navigateur] | [API] | [TLS, authentification, validation] |
-| F-02 | [API → base] | [API] | [base] | [compte dédié, moindre privilège] |
-| F-03 | [API → stockage] | [API] | [stockage] | [jeton court, type de fichier] |
-| F-04 | [membre → admin] | [membre] | [admin] | [rôle, MFA, journal] |
+| F-01 | [Internet → API] | [browser] | [API] | [TLS, authentication, validation] |
+| F-02 | [API → database] | [API] | [database] | [dedicated account, least privilege] |
+| F-03 | [API → storage] | [API] | [storage] | [short-lived token, file type] |
+| F-04 | [member → admin] | [member] | [admin] | [role, MFA, log] |
 
 ---
 
-## 4. Modèle de menaces STRIDE
+## 4. STRIDE threat model
 
-| Élément | S | T | R | I | D | E |
+| Element | S | T | R | I | D | E |
 |---|---|---|---|---|---|---|
-| [connexion] | [menace] | [menace] | [menace] | [menace] | [menace] | [menace] |
-| [emprunt] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| [fichier] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| [login] | [threat] | [threat] | [threat] | [threat] | [threat] | [threat] |
+| [borrowing] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| [file] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [administration] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Menaces retenues
+### Retained threats
 
-| ID | Menace | STRIDE | Scénario | Impact | Réponse | Preuve |
+| ID | Threat | STRIDE | Scenario | Impact | Response | Evidence |
 |---|---|---|---|---|---|---|
-| M-01 | [menace] | [S/T/R/I/D/E] | [scénario] | [faible/moyen/élevé] | [mesure] | [test/revue] |
+| M-01 | [threat] | [S/T/R/I/D/E] | [scenario] | [low/medium/high] | [measure] | [test/review] |
 | M-02 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | M-03 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | M-04 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | M-05 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Risques acceptés
+### Accepted risks
 
-| ID | Risque | Pourquoi on l'accepte | Qui décide | Date de réexamen |
+| ID | Risk | Why we accept it | Who decides | Review date |
 |---|---|---|---|---|
-| R-01 | [risque] | [raison] | [rôle] | [date] |
+| R-01 | [risk] | [reason] | [role] | [date] |
 | R-02 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 5. Exigences ASVS
+## 5. ASVS requirements
 
-| ID | Identifiant ASVS | Exigence | Niveau | Applicable | Preuve |
+| ID | ASVS identifier | Requirement | Level | Applicable | Evidence |
 |---|---|---|---|---|---|
-| S-01 | [v5.0.0-...] | [exigence] | [L1/L2/L3] | [oui/non] | [test/revue] |
+| S-01 | [v5.0.0-...] | [requirement] | [L1/L2/L3] | [yes/no] | [test/review] |
 | S-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-03 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-04 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-05 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Exigences non applicables
+### Non-applicable requirements
 
-| Identifiant ASVS | Raison | Remplacée par |
+| ASVS identifier | Reason | Replaced by |
 |---|---|---|
-| [v5.0.0-...] | [hors périmètre / sans objet] | [mesure équivalente] |
+| [v5.0.0-...] | [out of scope / not applicable] | [equivalent measure] |
 | [ ] | [ ] | [ ] |
 
 ---
 
-## 6. Données personnelles
+## 6. Personal data
 
-| Donnée | Finalité | Base légale | Accès | Durée | Suppression | Sensible ? |
+| Data | Purpose | Legal basis | Access | Duration | Deletion | Sensitive? |
 |---|---|---|---|---|---|---|
-| [donnée] | [finalité] | [contrat/consentement/intérêt légitime] | [rôles] | [durée] | [mécanisme] | [oui/non] |
+| [data] | [purpose] | [contract/consent/legitimate interest] | [roles] | [duration] | [mechanism] | [yes/no] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Droits des personnes
+### Individuals' rights
 
-| Droit | Comment on l'exerce | Délai | Preuve |
+| Right | How it is exercised | Timeframe | Evidence |
 |---|---|---|---|
-| Accès | [procédure] | [délai] | [trace] |
-| Rectification | [procédure] | [délai] | [trace] |
-| Effacement | [procédure] | [délai] | [trace] |
-| Portabilité | [procédure] | [délai] | [trace] |
+| Access | [procedure] | [timeframe] | [trace] |
+| Rectification | [procedure] | [timeframe] | [trace] |
+| Erasure | [procedure] | [timeframe] | [trace] |
+| Portability | [procedure] | [timeframe] | [trace] |
 
-### Analyse d'impact
+### Impact assessment
 
-| Question | Réponse |
+| Question | Answer |
 |---|---|
-| Traitement à risque élevé ? | [oui / non / à évaluer] |
-| AIPD nécessaire ? | [oui / non] |
-| Mesures prévues | [mesures] |
+| High-risk processing? | [yes / no / to be assessed] |
+| DPIA required? | [yes / no] |
+| Planned measures | [measures] |
 
 ---
 
 ## 7. Secrets
 
-| Secret | Où il est stocké | Qui y accède | Rotation | Preuve |
+| Secret | Where it is stored | Who accesses it | Rotation | Evidence |
 |---|---|---|---|---|
-| [accès base] | [gestionnaire] | [service] | [durée] | [revue] |
-| [clé de session] | [gestionnaire] | [API] | [durée] | [revue] |
-| [accès email] | [gestionnaire] | [service email] | [durée] | [revue] |
+| [database access] | [manager] | [service] | [duration] | [review] |
+| [session key] | [manager] | [API] | [duration] | [review] |
+| [email access] | [manager] | [email service] | [duration] | [review] |
 
-### Règles
+### Rules
 
-- [ ] Aucun secret dans le code ou dans Git.
-- [ ] `.env.example` ne contient que des noms de variables.
-- [ ] Les secrets de développement et de production sont séparés.
-- [ ] Les logs ne contiennent aucun secret.
-- [ ] Un plan de révocation existe.
+- [ ] No secret in the code or in Git.
+- [ ] `.env.example` contains only variable names.
+- [ ] Development and production secrets are separated.
+- [ ] Logs contain no secrets.
+- [ ] A revocation plan exists.
 
-### Plan en cas de fuite
+### Leak response plan
 
-| Étape | Action | Responsable | Preuve |
+| Step | Action | Owner | Evidence |
 |---|---|---|---|
-| 1 | Révoquer | [rôle] | [journal] |
-| 2 | Remplacer | [rôle] | [journal] |
-| 3 | Chercher l'exposition | [rôle] | [rapport] |
-| 4 | Corriger la cause | [rôle] | [commit] |
-| 5 | Documenter | [rôle] | [fiche incident] |
+| 1 | Revoke | [role] | [log] |
+| 2 | Replace | [role] | [log] |
+| 3 | Look for exposure | [role] | [report] |
+| 4 | Fix the cause | [role] | [commit] |
+| 5 | Document | [role] | [incident sheet] |
 
 ---
 
-## 8. Authentification et autorisation
+## 8. Authentication and authorization
 
-| Sujet | Décision proposée | Preuve |
+| Topic | Proposed decision | Evidence |
 |---|---|---|
-| Méthode de connexion | [email + mot de passe / autre] | [test] |
-| Longueur minimale | [selon NIST] | [test] |
-| Hachage | [Argon2id / scrypt / bcrypt] | [revue] |
-| MFA | [obligatoire admin / recommandée] | [test] |
-| Session | [cookie / jeton, durée] | [test] |
-| Rôles | [liste] | [matrice] |
-| Contrôle d'objet | [règle] | [tests négatifs] |
-| Refus par défaut | [oui] | [revue] |
+| Login method | [email + password / other] | [test] |
+| Minimum length | [per NIST] | [test] |
+| Hashing | [Argon2id / scrypt / bcrypt] | [review] |
+| MFA | [mandatory for admin / recommended] | [test] |
+| Session | [cookie / token, duration] | [test] |
+| Roles | [list] | [matrix] |
+| Object-level control | [rule] | [negative tests] |
+| Deny by default | [yes] | [review] |
 
-### Matrice des droits
+### Permission matrix
 
-| Action | Visiteur | Membre | Modérateur | Admin |
+| Action | Visitor | Member | Moderator | Admin |
 |---|---|---|---|---|
-| Lire une annonce | [oui] | [oui] | [oui] | [oui] |
-| Créer un emprunt | [non] | [oui] | [oui] | [oui] |
-| Modérer | [non] | [non] | [oui] | [oui] |
-| Gérer les rôles | [non] | [non] | [non] | [oui] |
+| Read a listing | [yes] | [yes] | [yes] | [yes] |
+| Create a borrowing | [no] | [yes] | [yes] | [yes] |
+| Moderate | [no] | [no] | [yes] | [yes] |
+| Manage roles | [no] | [no] | [no] | [yes] |
 
 ---
 
-## 9. Journalisation et réponse
+## 9. Logging and response
 
-| Événement | Niveau | Champs | Rétention | Alerte |
+| Event | Level | Fields | Retention | Alert |
 |---|---|---|---|---|
-| Connexion réussie | [info] | [acteur, date, IP] | [durée] | [non] |
-| Connexion échouée | [warn] | [acteur, date, IP] | [durée] | [seuil] |
-| Changement de rôle | [info] | [acteur, cible, date] | [durée] | [oui] |
-| Accès refusé | [warn] | [acteur, objet, route] | [durée] | [seuil] |
-| Erreur serveur | [error] | [route, code, trace] | [durée] | [oui] |
+| Successful login | [info] | [actor, date, IP] | [duration] | [no] |
+| Failed login | [warn] | [actor, date, IP] | [duration] | [threshold] |
+| Role change | [info] | [actor, target, date] | [duration] | [yes] |
+| Access denied | [warn] | [actor, object, route] | [duration] | [threshold] |
+| Server error | [error] | [route, code, trace] | [duration] | [yes] |
 
-**Rappel.** Jamais de mot de passe, de jeton ni de donnée personnelle inutile
-dans un log.
-
----
-
-## 10. Tests de sécurité
-
-| Test | Ce qu'il prouve | Niveau | Commande / méthode |
-|---|---|---|---|
-| Accès sans jeton | refus | e2e | [commande] |
-| Accès à l'objet d'un autre | refus | e2e | [commande] |
-| Rôle insuffisant | refus | e2e | [commande] |
-| Corps invalide | 400 | e2e | [commande] |
-| Injection SQL | requête paramétrée | revue + test | [commande] |
-| Téléversement interdit | refus | e2e | [commande] |
-| Erreur sans détail | pas de fuite | e2e | [commande] |
-| Dépendances | pas de critique | CI | [commande] |
+**Reminder.** Never a password, a token or unnecessary personal data
+in a log.
 
 ---
 
-## 11. Décisions et ADR
+## 10. Security tests
 
-| ADR | Sujet | Statut | Lien |
+| Test | What it proves | Level | Command / method |
 |---|---|---|---|
-| [0001] | [niveau ASVS] | [proposé] | [chemin] |
-| [0002] | [mécanisme d'authentification] | [proposé] | [chemin] |
+| Access without a token | denial | e2e | [command] |
+| Access to someone else's object | denial | e2e | [command] |
+| Insufficient role | denial | e2e | [command] |
+| Invalid body | 400 | e2e | [command] |
+| SQL injection | parameterized query | review + test | [command] |
+| Forbidden upload | denial | e2e | [command] |
+| Error without detail | no leak | e2e | [command] |
+| Dependencies | no critical issue | CI | [command] |
+
+---
+
+## 11. Decisions and ADRs
+
+| ADR | Topic | Status | Link |
+|---|---|---|---|
+| [0001] | [ASVS level] | [proposed] | [path] |
+| [0002] | [authentication mechanism] | [proposed] | [path] |
 
 ---
 
 ## 12. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [OWASP Top 10:2025] | [URL] | [risques] |
-| [OWASP ASVS 5.0.0] | [URL] | [exigences] |
-| [OWASP Threat Modeling] | [URL] | [méthode] |
-| [NIST SP 800-63B-4] | [URL] | [authentification] |
-| [RGPD] | [URL] | [données personnelles] |
-| [CNIL] | [URL] | [principes, durées] |
+| [OWASP Top 10:2025] | [URL] | [risks] |
+| [OWASP ASVS 5.0.0] | [URL] | [requirements] |
+| [OWASP Threat Modeling] | [URL] | [method] |
+| [NIST SP 800-63B-4] | [URL] | [authentication] |
+| [GDPR] | [URL] | [personal data] |
+| [CNIL] | [URL] | [principles, durations] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien
-vérifié. Voir `SOURCES.md`.
+Reminder: sources must be official or recognized, with a verified link.
+See `SOURCES.md`.
 
 ---
 
-## 13. Checklist de sortie
+## 13. Exit checklist
 
-- [ ] Les actifs sont listés et hiérarchisés.
-- [ ] Le diagramme montre les frontières de confiance.
-- [ ] STRIDE est appliqué aux éléments importants.
-- [ ] Chaque menace retenue a une réponse et une preuve.
-- [ ] Le niveau ASVS est choisi et justifié.
-- [ ] Les exigences ASVS applicables sont citées avec leur identifiant exact.
-- [ ] Les exigences non applicables sont justifiées.
-- [ ] Chaque donnée personnelle a une finalité, une durée et une purge.
-- [ ] Les droits des personnes sont couverts par une procédure.
-- [ ] Aucun secret n'est versionné.
-- [ ] Un plan de fuite de secret existe.
-- [ ] L'authentification et l'autorisation sont testées en négatif.
-- [ ] Les erreurs ne révèlent pas de détail interne.
-- [ ] Les dépendances sont analysées.
-- [ ] Les décisions sont marquées « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
+- [ ] Assets are listed and ranked.
+- [ ] The diagram shows the trust boundaries.
+- [ ] STRIDE is applied to the important elements.
+- [ ] Each retained threat has a response and evidence.
+- [ ] The ASVS level is chosen and justified.
+- [ ] The applicable ASVS requirements are cited with their exact identifier.
+- [ ] The non-applicable requirements are justified.
+- [ ] Each personal data item has a purpose, a duration and a purge.
+- [ ] Individuals' rights are covered by a procedure.
+- [ ] No secret is versioned.
+- [ ] A secret-leak plan exists.
+- [ ] Authentication and authorization are tested negatively.
+- [ ] Errors do not reveal internal detail.
+- [ ] Dependencies are analysed.
+- [ ] Decisions are marked "proposed, for you to validate".
+- [ ] No city or country name appears.

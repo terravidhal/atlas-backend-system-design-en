@@ -1,217 +1,211 @@
-# 04 — Système de connexion
+# 04 — Login system
 
-> **Niveau** : moyen.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Une application web a maintenant des comptes utilisateurs. On veut un système
-de connexion qui :
-
-- crée un compte avec un email et un mot de passe ;
-- connecte un utilisateur et garde la session ouverte pendant une journée de
-  travail ;
-- ferme la session à la déconnexion, et permet de fermer toutes les sessions
-  d'un compte ;
-- résiste au vol de mot de passe, au vol de cookie et aux essais en série ;
-- ne révèle pas si un email existe ;
-- permet de réinitialiser un mot de passe oublié ;
-- peut ajouter une seconde vérification (code à usage unique ou clé physique) ;
-- reste utilisable sur plusieurs appareils et plusieurs instances de l'API.
-
-**Hors périmètre** : gestion des rôles détaillée, fédération d'identité par un
-réseau social, facturation, profils publics, messagerie.
-
-C'est le sujet de l'exercice. Ce n'est pas une implémentation prête à copier :
-les choix de sécurité doivent être relus et adaptés au produit.
+> **Level**: medium.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+A web application now has user accounts. We want a login system that:
 
-| Question | Pourquoi elle compte |
+- creates an account with an email and a password;
+- logs a user in and keeps the session open for a working day;
+- closes the session on logout, and lets all sessions of an account be closed;
+- resists password theft, cookie theft, and serial attempts;
+- does not reveal whether an email exists;
+- allows resetting a forgotten password;
+- can add a second verification (one-time code or physical key);
+- stays usable across several devices and several API instances.
+
+**Out of scope**: detailed role management, social-network identity federation,
+billing, public profiles, messaging.
+
+This is the topic of the exercise. It is not an implementation ready to copy:
+the security choices must be reviewed and adapted to the product.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui se connecte : un humain, un service, un appareil ? | Un humain peut utiliser un gestionnaire de mots de passe ; un service utilise une clé |
-| Quel est le pire scénario : compte volé, service indisponible, données fausses ? | Il fixe les priorités de sécurité |
-| Combien de tentatives légitimes par jour ? | Une limite trop basse bloque les vrais utilisateurs |
-| Que fait un utilisateur qui perd son mot de passe ? | La récupération est une porte d'entrée aussi sensible que la connexion |
-| Quels appareils sont utilisés ? | Ordinateur partagé, téléphone personnel, navigateur ancien |
-| Combien de temps une session doit-elle vivre ? | Plus elle vit, plus un jeton volé reste utile |
-| Que doit-on pouvoir révoquer, et en combien de temps ? | Un administrateur doit pouvoir couper un compte |
-| Quelles données personnelles sont conservées ? | Email, adresse IP, en-tête de navigateur, journal de connexion |
-| Quelles obligations légales s'appliquent ? | Durée de conservation, droit d'accès, effacement |
+| Who logs in: a human, a service, a device? | A human can use a password manager; a service uses a key |
+| What is the worst scenario: stolen account, unavailable service, false data? | It sets the security priorities |
+| How many legitimate attempts per day? | A limit that is too low blocks real users |
+| What does a user who loses their password do? | Recovery is an entry point as sensitive as login |
+| What devices are used? | Shared computer, personal phone, old browser |
+| How long should a session live? | The longer it lives, the longer a stolen token stays useful |
+| What must be revocable, and in how long? | An administrator must be able to cut off an account |
+| What personal data is kept? | Email, IP address, browser header, login log |
+| What legal obligations apply? | Retention period, right of access, erasure |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Exemple de réponse attendue |
+| Question | Example of expected answer |
 |---|---|
-| Fonction obligatoire | créer un compte avec un email unique et un mot de passe solide |
-| Fonction obligatoire | ouvrir une session serveur et poser un cookie `HttpOnly` |
-| Fonction obligatoire | fermer la session côté serveur, pas seulement côté navigateur |
-| Fonction obligatoire | limiter les essais de connexion par compte et par origine |
-| Fonction optionnelle | seconde vérification, appareils de confiance |
-| Fonction optionnelle | passkeys, connexion sans mot de passe |
-| Critère d'acceptation | un email inconnu et un mot de passe faux donnent la même réponse et un temps comparable |
-| Critère d'acceptation | un cookie volé ne survit pas à la déconnexion côté serveur |
-| Critère d'acceptation | la 6e tentative en 15 minutes est refusée avec `429` |
-| Contrainte | la vérification d'un mot de passe ne bloque pas la boucle d'événements |
-| Contrainte | aucune donnée de mot de passe en clair, ni en mémoire durable, ni en journal |
-| Refus | un jeton JWT autoporteur impossible à révoquer avant son expiration |
+| Mandatory function | create an account with a unique email and a strong password |
+| Mandatory function | open a server-side session and set an `HttpOnly` cookie |
+| Mandatory function | close the session on the server side, not only in the browser |
+| Mandatory function | limit login attempts per account and per origin |
+| Optional function | second verification, trusted devices |
+| Optional function | passkeys, passwordless login |
+| Acceptance criterion | an unknown email and a wrong password give the same response and a comparable time |
+| Acceptance criterion | a stolen cookie does not survive server-side logout |
+| Acceptance criterion | the 6th attempt in 15 minutes is refused with `429` |
+| Constraint | password verification does not block the event loop |
+| Constraint | no password data in plaintext, neither in durable memory nor in logs |
+| Refusal | a self-contained JWT that cannot be revoked before its expiration |
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**. Elles servent à poser les
-calculs, pas à décrire un système réel. Chaque hypothèse doit être confirmée
-par une mesure ou une décision produit.
+The values are **working assumptions**. They are used to set up the
+calculations, not to describe a real system. Each assumption must be confirmed
+by a measurement or a product decision.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Comptes actifs | 20 000 000 | compter la table |
-| H-02 | Connexions tentées au pic | 200 /s | mesure des journaux |
-| H-03 | Sessions vivantes au pic | 15 000 000 | compter les sessions non expirées |
-| H-04 | Taille d'une ligne de session | 200 octets | mesurer la base |
-| H-05 | Validations de session au pic | 20 000 /s | mesure de l'API |
-| H-06 | Part des validations servies par un cache | 95 % | mesure du cache |
-| H-07 | Appareils moyens par compte | 2 | décision produit |
-| H-08 | Durée d'une session | 8 h | décision de sécurité |
-| H-09 | Temps de vérification Argon2id | 50 ms | banc d'essai sur le matériel réel |
-| H-10 | Mémoire Argon2id | 19 Mio | paramètre de B5, à mesurer |
-| H-11 | Essais autorisés par fenêtre | 5 par 15 min | décision produit |
+| H-01 | Active accounts | 20,000,000 | count the table |
+| H-02 | Login attempts at peak | 200 /s | log measurement |
+| H-03 | Live sessions at peak | 15,000,000 | count unexpired sessions |
+| H-04 | Size of a session row | 200 bytes | measure the database |
+| H-05 | Session validations at peak | 20,000 /s | API measurement |
+| H-06 | Share of validations served by a cache | 95% | cache measurement |
+| H-07 | Average devices per account | 2 | product decision |
+| H-08 | Session duration | 8 h | security decision |
+| H-09 | Argon2id verification time | 50 ms | benchmark on real hardware |
+| H-10 | Argon2id memory | 19 MiB | B5 parameter, to measure |
+| H-11 | Attempts allowed per window | 5 per 15 min | product decision |
 
-### 3.2 Charge de connexion
-
-```text
-connexions tentées au pic = 200 /s
-durée de la fenêtre       = 15 min = 900 s
-essais maximum stockés    = 200 × 900
-                          = 180 000 lignes
-```
-
-Ces 180 000 lignes correspondent au pire cas où toutes les tentatives
-échouent. En pratique, on efface ou on agrège les lignes anciennes.
-
-### 3.3 Coût du hachage de mot de passe
+### 3.2 Login load
 
 ```text
-vérifications au pic = 200 /s
-temps par vérification = 50 ms = 0,05 s
-CPU nécessaire = 200 × 0,05
-               = 10 secondes de CPU par seconde
-               = 10 cœurs
+login attempts at peak = 200 /s
+window duration        = 15 min = 900 s
+maximum attempts stored = 200 × 900
+                        = 180,000 rows
 ```
 
-Conclusion : à 200 connexions par seconde, il faut environ 10 cœurs uniquement
-pour vérifier les mots de passe, en supposant 50 ms par vérification. Ce chiffre
-doit être mesuré. Si le pic est plus élevé, on ne baisse pas les paramètres
-Argon2id sans décision écrite : on met les vérifications en attente, on limite
-les essais, ou on ajoute des machines.
+These 180,000 rows correspond to the worst case where all attempts fail. In
+practice, we erase or aggregate old rows.
 
-### 3.4 Stockage des sessions
+### 3.3 Cost of password hashing
 
 ```text
-sessions vivantes = 15 000 000
-taille brute = 15 000 000 × 200 octets
-             = 3 000 000 000 octets
-             ≈ 3 Go
-avec index et marge × 2 = 6 Go
+verifications at peak = 200 /s
+time per verification = 50 ms = 0.05 s
+CPU needed            = 200 × 0.05
+                      = 10 seconds of CPU per second
+                      = 10 cores
 ```
 
-Avec 2 appareils par compte et 20 000 000 de comptes, le maximum théorique est
-40 000 000 de sessions. Mais toutes ne sont pas vivantes en même temps : la
-durée de 8 h limite le nombre. Il faut mesurer, pas supposer.
+Conclusion: at 200 logins per second, about 10 cores are needed just to verify
+passwords, assuming 50 ms per verification. This figure must be measured. If the
+peak is higher, we do not lower the Argon2id parameters without a written
+decision: we queue the verifications, limit attempts, or add machines.
 
-### 3.5 Validations de session
+### 3.4 Session storage
 
 ```text
-validations au pic = 20 000 /s
-servies par le cache = 20 000 × 95 %
-                     = 19 000 /s
-lectures en base = 20 000 - 19 000
-                 = 1 000 /s
+live sessions = 15,000,000
+raw size      = 15,000,000 × 200 bytes
+              = 3,000,000,000 bytes
+              ≈ 3 GB
+with index and margin × 2 = 6 GB
 ```
 
-Sans cache, la base reçoit 20 000 lectures par seconde. C'est possible avec un
-réplica bien dimensionné, mais c'est un goulot à surveiller. Le cache doit être
-invalidé à la déconnexion ; un cache trop long garde une session fermée
-ouverte.
+With 2 devices per account and 20,000,000 accounts, the theoretical maximum is
+40,000,000 sessions. But not all are live at the same time: the 8 h duration
+limits the number. We must measure, not assume.
 
-### 3.6 Entropie du jeton de session
-
-Un jeton de 32 octets aléatoires fait 256 bits. En base64url, chaque caractère
-porte 6 bits :
+### 3.5 Session validations
 
 ```text
-caractères = 256 / 6
-           ≈ 42,7
-donc 43 caractères
+validations at peak  = 20,000 /s
+served by the cache  = 20,000 × 95%
+                     = 19,000 /s
+database reads       = 20,000 - 19,000
+                     = 1,000 /s
 ```
 
-On stocke seulement l'empreinte SHA-256 du jeton, pas le jeton en clair :
+Without a cache, the database receives 20,000 reads per second. That is possible
+with a well-sized replica, but it is a bottleneck to watch. The cache must be
+invalidated on logout; a cache that is too long keeps a closed session open.
+
+### 3.6 Session token entropy
+
+A 32-byte random token is 256 bits. In base64url, each character carries 6 bits:
 
 ```text
-taille du jeton en clair = 43 caractères
-taille de l'empreinte     = 32 octets (SHA-256)
+characters = 256 / 6
+           ≈ 42.7
+so 43 characters
 ```
 
-Ainsi, une copie de la base ne permet pas de rejouer les sessions.
+We store only the SHA-256 fingerprint of the token, not the token in plaintext:
 
-### 3.7 Ce qu'il faut mesurer ensuite
+```text
+plaintext token size = 43 characters
+fingerprint size     = 32 bytes (SHA-256)
+```
 
-| Mesure | Pourquoi |
+Thus, a copy of the database does not allow sessions to be replayed.
+
+### 3.7 What to measure next
+
+| Measurement | Why |
 |---|---|
-| latence de connexion p50, p95, p99 | expérience utilisateur |
-| temps Argon2id réel | dimensionner les cœurs |
-| taux d'échec par compte et par IP | détecter une attaque |
-| nombre de sessions vivantes | prévoir le stockage |
-| taux de succès du cache de session | régler le TTL |
-| taux de réinitialisations de mot de passe | détecter un abus |
-| nombre de comptes verrouillés | éviter de bloquer les vrais utilisateurs |
+| login latency p50, p95, p99 | user experience |
+| real Argon2id time | size the cores |
+| failure rate per account and per IP | detect an attack |
+| number of live sessions | predict storage |
+| session cache hit rate | tune the TTL |
+| password reset rate | detect abuse |
+| number of locked accounts | avoid blocking real users |
 
 ---
 
 ## 4. API
 
-### 4.1 Routes publiques
+### 4.1 Public routes
 
-| Méthode | Route | Rôle | Codes |
+| Method | Route | Role | Codes |
 |---|---|---|---|
-| `POST` | `/v1/accounts` | créer un compte | `201`, `409`, `422` |
-| `POST` | `/v1/sessions` | se connecter | `201`, `401`, `429` |
-| `DELETE` | `/v1/sessions` | se déconnecter | `204`, `401` |
-| `GET` | `/v1/sessions/moi` | lire la session courante | `200`, `401` |
-| `POST` | `/v1/password-resets` | demander un lien de réinitialisation | `202` |
-| `POST` | `/v1/password-resets/{jeton}` | choisir un nouveau mot de passe | `204`, `400` |
-| `POST` | `/v1/mfa/challenges` | démarrer une seconde vérification | `201`, `401` |
-| `POST` | `/v1/mfa/challenges/{id}` | vérifier un code | `200`, `401`, `429` |
+| `POST` | `/v1/accounts` | create an account | `201`, `409`, `422` |
+| `POST` | `/v1/sessions` | log in | `201`, `401`, `429` |
+| `DELETE` | `/v1/sessions` | log out | `204`, `401` |
+| `GET` | `/v1/sessions/moi` | read the current session | `200`, `401` |
+| `POST` | `/v1/password-resets` | request a reset link | `202` |
+| `POST` | `/v1/password-resets/{jeton}` | choose a new password | `204`, `400` |
+| `POST` | `/v1/mfa/challenges` | start a second verification | `201`, `401` |
+| `POST` | `/v1/mfa/challenges/{id}` | verify a code | `200`, `401`, `429` |
 
-La demande de réinitialisation répond toujours `202`, même si l'email est
-inconnu. Sinon, l'API devient un outil pour tester l'existence des comptes.
+The reset request always responds `202`, even if the email is unknown.
+Otherwise, the API becomes a tool for testing whether accounts exist.
 
-### 4.2 Connexion
+### 4.2 Login
 
-Requête :
+Request:
 
 ```http
 POST /v1/sessions
 Content-Type: application/json
 
 {
-  "email": "voisin@exemple.test",
-  "mot_de_passe": "une phrase longue et facile à retenir"
+  "email": "neighbor@example.test",
+  "mot_de_passe": "a long passphrase that is easy to remember"
 }
 ```
 
-Réponse :
+Response:
 
 ```http
 HTTP/1.1 201 Created
@@ -224,29 +218,28 @@ Content-Type: application/json
 }
 ```
 
-Le corps ne contient jamais le jeton : il part uniquement dans le cookie
-`HttpOnly`.
+The body never contains the token: it goes only in the `HttpOnly` cookie.
 
-### 4.3 Échec de connexion
+### 4.3 Login failure
 
 ```http
 HTTP/1.1 401 Unauthorized
 Content-Type: application/problem+json
 
 {
-  "type": "https://exemple.test/problem/identifiants-invalides",
-  "title": "Identifiants invalides",
+  "type": "https://example.test/problem/invalid-credentials",
+  "title": "Invalid credentials",
   "status": 401,
-  "detail": "Email ou mot de passe incorrect.",
+  "detail": "Incorrect email or password.",
   "instance": "/v1/sessions"
 }
 ```
 
-Le même message part pour un email inconnu, un mot de passe faux et un compte
-suspendu. Le code `401` et le format `problem+json` sont cohérents avec la RFC
-9110 et la RFC 9457.
+The same message is sent for an unknown email, a wrong password, and a suspended
+account. The `401` code and the `problem+json` format are consistent with RFC
+9110 and RFC 9457.
 
-### 4.4 Trop de tentatives
+### 4.4 Too many attempts
 
 ```http
 HTTP/1.1 429 Too Many Requests
@@ -254,29 +247,29 @@ Retry-After: 900
 Content-Type: application/problem+json
 
 {
-  "type": "https://exemple.test/problem/trop-de-tentatives",
-  "title": "Trop de tentatives",
+  "type": "https://example.test/problem/too-many-attempts",
+  "title": "Too many attempts",
   "status": 429,
-  "detail": "Trop d'essais de connexion. Réessaie dans 15 minutes.",
+  "detail": "Too many login attempts. Try again in 15 minutes.",
   "instance": "/v1/sessions",
-  "retry_after_secondes": 900
+  "retry_after_seconds": 900
 }
 ```
 
-### 4.5 Déconnexion de tous les appareils
+### 4.5 Logout from all devices
 
-| Méthode | Route | Rôle | Codes |
+| Method | Route | Role | Codes |
 |---|---|---|---|
-| `DELETE` | `/v1/accounts/moi/sessions` | révoquer toutes les sessions | `204`, `401` |
+| `DELETE` | `/v1/accounts/moi/sessions` | revoke all sessions | `204`, `401` |
 
-Cette route est utile après un vol de téléphone ou un soupçon de compromission.
-Elle exige une session valide et écrit un événement d'audit.
+This route is useful after a phone is stolen or a compromise is suspected. It
+requires a valid session and writes an audit event.
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Comptes
+### 5.1 Accounts
 
 ```sql
 CREATE TABLE utilisateurs (
@@ -293,10 +286,10 @@ CREATE TABLE utilisateurs (
 );
 ```
 
-L'index unique sur l'email normalisé protège la règle « un email, un compte »
-même si deux requêtes arrivent en même temps. L'application ne doit pas se
-contenter d'un `SELECT` avant l'insertion : deux connexions simultanées
-peuvent passer le test et créer deux comptes.
+The unique index on the normalized email protects the "one email, one account"
+rule even if two requests arrive at the same time. The application must not be
+content with a `SELECT` before the insert: two simultaneous logins can pass the
+test and create two accounts.
 
 ### 5.2 Sessions
 
@@ -317,11 +310,10 @@ CREATE INDEX sessions_utilisateur_idx ON sessions (utilisateur_id);
 CREATE INDEX sessions_expire_idx ON sessions (expire_le);
 ```
 
-`ON DELETE CASCADE` est un choix : supprimer un compte doit supprimer ses
-sessions. Si la loi impose une conservation, on préfère l'anonymisation et on
-ne supprime pas la ligne.
+`ON DELETE CASCADE` is a choice: deleting an account must delete its sessions.
+If the law imposes retention, we prefer anonymization and do not delete the row.
 
-### 5.3 Tentatives de connexion
+### 5.3 Login attempts
 
 ```sql
 CREATE TABLE tentatives_connexion (
@@ -338,11 +330,11 @@ CREATE INDEX tentatives_origine_temps_idx
   ON tentatives_connexion (cle_origine, tentative_le);
 ```
 
-On stocke une empreinte de l'email et, si besoin, une empreinte de l'adresse
-IP. Une adresse IP brute est une donnée personnelle : il faut écrire pourquoi
-on la garde et combien de temps.
+We store a fingerprint of the email and, if needed, a fingerprint of the IP
+address. A raw IP address is personal data: we must write why we keep it and for
+how long.
 
-### 5.4 Réinitialisation de mot de passe
+### 5.4 Password reset
 
 ```sql
 CREATE TABLE reinitialisations_mot_de_passe (
@@ -355,10 +347,10 @@ CREATE TABLE reinitialisations_mot_de_passe (
 );
 ```
 
-Le jeton de réinitialisation est à usage unique et de courte durée. Il est
-stocké haché, comme un jeton de session.
+The reset token is single-use and short-lived. It is stored hashed, like a
+session token.
 
-### 5.5 Secondes vérifications
+### 5.5 Second verifications
 
 ```sql
 CREATE TABLE methodes_mfa (
@@ -373,10 +365,10 @@ CREATE TABLE methodes_mfa (
 );
 ```
 
-Un secret TOTP et une clé publique WebAuthn n'ont pas la même sensibilité. Le
-secret TOTP doit être chiffré au repos ; la clé publique peut rester en clair.
+A TOTP secret and a WebAuthn public key do not have the same sensitivity. The
+TOTP secret must be encrypted at rest; the public key can stay in plaintext.
 
-### 5.6 Journal d'audit
+### 5.6 Audit log
 
 ```sql
 CREATE TABLE audit_connexion (
@@ -389,339 +381,332 @@ CREATE TABLE audit_connexion (
 );
 ```
 
-Ce journal répond à « qui a fait quoi, quand ». Il ne contient ni mot de passe,
-ni jeton, ni adresse IP en clair si une empreinte suffit.
+This log answers "who did what, when". It contains no password, no token, and no
+plaintext IP address if a fingerprint is enough.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    C["Navigateur"] -->|"HTTPS"| LB["Répartiteur de charge"]
-    LB --> A1["API session 1"]
-    LB --> A2["API session 2"]
-    A1 -->|"écriture sessions"| PG[("PostgreSQL<br/>source de vérité")]
-    A2 -->|"écriture sessions"| PG
-    A1 -->|"lecture session"| R[("Cache de session<br/>TTL court")]
-    A2 -->|"lecture session"| R
-    A1 -->|"lire comptes"| REP[("Réplica<br/>lecture")]
-    A2 -->|"lire comptes"| REP
-    A1 -->|"lien de réinitialisation"| Q["File de notifications"]
-    A2 -->|"lien de réinitialisation"| Q
-    Q --> MAIL["Service d'e-mail"]
-    A1 -->|"audit"| LOG["Journal d'audit"]
+    C["Browser"] -->|"HTTPS"| LB["Load balancer"]
+    LB --> A1["Session API 1"]
+    LB --> A2["Session API 2"]
+    A1 -->|"session writes"| PG[("PostgreSQL<br/>source of truth")]
+    A2 -->|"session writes"| PG
+    A1 -->|"session read"| R[("Session cache<br/>short TTL")]
+    A2 -->|"session read"| R
+    A1 -->|"read accounts"| REP[("Replica<br/>read")]
+    A2 -->|"read accounts"| REP
+    A1 -->|"reset link"| Q["Notification queue"]
+    A2 -->|"reset link"| Q
+    Q --> MAIL["Email service"]
+    A1 -->|"audit"| LOG["Audit log"]
     A2 -->|"audit"| LOG
 ```
 
-### 6.1 Chemin d'une connexion
+### 6.1 Login path
 
-1. Le navigateur envoie email et mot de passe sur `POST /v1/sessions`.
-2. L'API normalise l'email et vérifie la limite d'essais.
-3. Elle lit le compte. Si le compte n'existe pas, elle vérifie quand même un
-   faux hash pour dépenser un temps comparable.
-4. Elle vérifie le mot de passe avec Argon2id.
-5. En cas de succès, elle crée un jeton aléatoire, stocke son empreinte et la
-   date d'expiration.
-6. Elle pose le cookie `HttpOnly` et renvoie l'identifiant et l'expiration.
-7. En cas d'échec, elle enregistre la tentative et renvoie `401`.
+1. The browser sends email and password on `POST /v1/sessions`.
+2. The API normalizes the email and checks the attempt limit.
+3. It reads the account. If the account does not exist, it still verifies a fake
+   hash to spend a comparable time.
+4. It verifies the password with Argon2id.
+5. On success, it creates a random token, stores its fingerprint and the
+   expiration date.
+6. It sets the `HttpOnly` cookie and returns the identifier and the expiration.
+7. On failure, it records the attempt and returns `401`.
 
-### 6.2 Chemin d'une requête protégée
+### 6.2 Path of a protected request
 
-1. Le navigateur envoie le cookie.
-2. L'API calcule l'empreinte du jeton.
-3. Elle cherche la session dans le cache, puis dans la base si le cache manque.
-4. Elle vérifie que la session n'est pas expirée ni révoquée, et que le compte
-   est actif.
-5. Elle attache l'utilisateur à la requête, puis appelle le contrôleur.
+1. The browser sends the cookie.
+2. The API computes the token fingerprint.
+3. It looks for the session in the cache, then in the database if the cache
+   misses.
+4. It verifies that the session is not expired or revoked, and that the account
+   is active.
+5. It attaches the user to the request, then calls the controller.
 
-### 6.3 Déconnexion
+### 6.3 Logout
 
-1. L'API supprime la session en base.
-2. Elle invalide l'entrée de cache.
-3. Elle efface le cookie avec les mêmes attributs de chemin.
-4. Elle écrit un événement d'audit.
+1. The API deletes the session in the database.
+2. It invalidates the cache entry.
+3. It clears the cookie with the same path attributes.
+4. It writes an audit event.
 
-Si le cache n'est pas invalidé, un cookie volé peut encore être accepté
-pendant la durée du TTL. C'est un compromis à écrire : TTL court, ou
-invalidation active.
+If the cache is not invalidated, a stolen cookie can still be accepted during the
+TTL. This is a trade-off to write down: short TTL, or active invalidation.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 Session serveur ou jeton autoporteur
+### 7.1 Server-side session or self-contained token
 
-| Sujet | Session serveur | Jeton JWT autoporteur |
+| Topic | Server-side session | Self-contained JWT |
 |---|---|---|
-| Révocation | immédiate en supprimant la ligne | difficile avant expiration |
-| Lecture | une lecture par requête, ou cache | vérification locale, sans base |
-| Taille | identifiant opaque | jeton plus gros |
-| Vol | révocable | valable jusqu'à expiration |
-| Multi-service | partage d'une base ou d'un cache | partage d'une clé publique |
+| Revocation | immediate by deleting the row | difficult before expiration |
+| Read | one read per request, or cache | local verification, no database |
+| Size | opaque identifier | larger token |
+| Theft | revocable | valid until expiration |
+| Multi-service | sharing a database or a cache | sharing a public key |
 
-Choix proposé : **session serveur opaque**, car la révocation compte plus que
-la lecture locale pour une application de comptes. Si un service a besoin de
-vérifier sans appeler la base, on ajoute un cache partagé, pas un JWT
-irrévocable.
+Proposed choice: **opaque server-side session**, because revocation matters more
+than local reading for an account application. If a service needs to verify
+without calling the database, we add a shared cache, not an irrevocable JWT.
 
-### 7.2 Argon2id ou bcrypt
+### 7.2 Argon2id or bcrypt
 
-Argon2id est recommandé par l'OWASP pour les nouveaux systèmes. Il résiste aux
-attaques par GPU et par canal auxiliaire. bcrypt reste acceptable, mais il a
-une limite de longueur d'entrée et ne bénéficie pas de la mémoire configurable
-de la même façon. On garde les paramètres de B5 tant qu'une mesure ne montre
-pas un coût trop élevé.
+Argon2id is recommended by OWASP for new systems. It resists GPU and side-channel
+attacks. bcrypt remains acceptable, but it has an input length limit and does not
+benefit from configurable memory in the same way. We keep the B5 parameters as
+long as a measurement does not show an excessive cost.
 
-### 7.3 Cookie ou en-tête `Authorization`
+### 7.3 Cookie or `Authorization` header
 
-| Sujet | Cookie `HttpOnly` | En-tête `Authorization` |
+| Topic | `HttpOnly` cookie | `Authorization` header |
 |---|---|---|
-| Accès JavaScript | non | oui, si le jeton est dans le stockage du navigateur |
-| XSS | le jeton n'est pas lisible | un jeton volé peut être lu |
-| CSRF | risque à traiter | pas de cookie automatique |
-| Applications mobiles | peu pratique | naturel |
-| API tierce | peu pratique | naturel |
+| JavaScript access | no | yes, if the token is in browser storage |
+| XSS | the token is not readable | a stolen token can be read |
+| CSRF | risk to handle | no automatic cookie |
+| Mobile apps | impractical | natural |
+| Third-party API | impractical | natural |
 
-Choix proposé : cookie `HttpOnly`, `Secure`, `SameSite=Lax` pour le navigateur.
-Les applications mobiles et les services utilisent un en-tête avec un jeton
-d'API séparé, pas le cookie.
+Proposed choice: `HttpOnly`, `Secure`, `SameSite=Lax` cookie for the browser.
+Mobile apps and services use a header with a separate API token, not the cookie.
 
-### 7.4 Limite par compte ou par origine
+### 7.4 Limit per account or per origin
 
-| Sujet | Limite par compte | Limite par origine |
+| Topic | Limit per account | Limit per origin |
 |---|---|---|
-| Force brute sur un compte | efficace | dépend de nombreuses origines |
-| Attaque distribuée | moins efficace | efficace si l'origine est fiable |
-| Faux positifs | un utilisateur bloqué | plusieurs utilisateurs derrière une même origine |
+| Brute force on one account | effective | depends on many origins |
+| Distributed attack | less effective | effective if the origin is reliable |
+| False positives | one blocked user | several users behind the same origin |
 
-Choix proposé : **les deux**. Une limite par compte protège un compte ciblé ;
-une limite par origine ralentit une attaque distribuée. Les deux seuils sont
-à mesurer.
+Proposed choice: **both**. A per-account limit protects a targeted account; a
+per-origin limit slows down a distributed attack. Both thresholds are to be
+measured.
 
-### 7.5 Comparaison des décisions
+### 7.5 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Stockage du mot de passe | Argon2id | mot de passe chiffré réversible | un chiffrement réversible fuit si la clé fuit |
-| Stockage du jeton | empreinte SHA-256 | jeton en clair | une copie de la base ne doit pas ouvrir les sessions |
-| Session | serveur, révocable | JWT de 30 jours | révocation immédiate |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` | stockage local | XSS et CSRF |
-| Réinitialisation | jeton court, usage unique | lien permanent | un vieux lien ne doit plus marcher |
-| Message d'erreur | identique pour tous les échecs | message précis | énumération de comptes |
-| Limite | compte + origine | compte seul | attaque distribuée |
-| MFA | optionnel puis obligatoire pour les comptes sensibles | obligatoire pour tous dès le début | adoption progressive |
+| Password storage | Argon2id | reversible encrypted password | reversible encryption leaks if the key leaks |
+| Token storage | SHA-256 fingerprint | plaintext token | a copy of the database must not open sessions |
+| Session | server-side, revocable | 30-day JWT | immediate revocation |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` | local storage | XSS and CSRF |
+| Reset | short token, single use | permanent link | an old link must no longer work |
+| Error message | identical for all failures | precise message | account enumeration |
+| Limit | account + origin | account only | distributed attack |
+| MFA | optional then mandatory for sensitive accounts | mandatory for everyone from the start | gradual adoption |
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Compte | Usurpation par mot de passe volé | Argon2id, MFA, détection d'essais |
-| Session | Usurpation par cookie volé | `HttpOnly`, `Secure`, révocation, rotation |
-| Email | Fausse réinitialisation | jeton court, usage unique, notification |
-| Origine | Fausse IP par un en-tête | ne faire confiance qu'au proxy connu |
-| Connexion | Répudiation d'une action | journal d'audit horodaté |
-| Base | Fuite de données | hash de mot de passe, hash de jeton, chiffrement des secrets |
-| API | Déni de service | limite par compte et par origine, file bornée |
-| Compte | Élévation de privilèges | rôles vérifiés côté serveur, pas dans le cookie |
-| Utilisateur | Énumération | réponse et temps identiques pour tous les échecs |
+| Account | Impersonation through a stolen password | Argon2id, MFA, attempt detection |
+| Session | Impersonation through a stolen cookie | `HttpOnly`, `Secure`, revocation, rotation |
+| Email | Fake reset | short token, single use, notification |
+| Origin | Fake IP through a header | trust only the known proxy |
+| Login | Repudiation of an action | timestamped audit log |
+| Database | Data leak | password hash, token hash, secret encryption |
+| API | Denial of service | per-account and per-origin limit, bounded queue |
+| Account | Privilege escalation | roles verified server-side, not in the cookie |
+| User | Enumeration | identical response and time for all failures |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **Énumération** : la réponse `401` est identique pour un email inconnu et un
-  mot de passe faux. Le temps de réponse doit aussi rester comparable, sinon
-  un attaquant mesure la différence.
-- **Force brute** : la limite par compte et par origine est appliquée avant la
-  vérification du mot de passe. Sinon, chaque essai coûte un hachage.
-- **Credential stuffing** : les listes de mots de passe volés circulent. On
-  peut vérifier un mot de passe contre une liste de mots de passe compromis,
-  sans envoyer le mot de passe complet au service de vérification.
-- **Cookie** : `HttpOnly` empêche la lecture par JavaScript. `SameSite=Lax`
-  réduit le CSRF. `Secure` interdit l'envoi sur une connexion non chiffrée.
-- **CSRF** : pour les routes qui modifient l'état, on ajoute un jeton CSRF ou
-  on vérifie l'origine de la requête. `SameSite=Lax` ne suffit pas toujours.
-- **Fixation de session** : on crée un nouveau jeton à chaque connexion et on
-  invalide l'ancien. On ne réutilise jamais un identifiant fourni par le client.
-- **Vol de session** : on peut lier la session à une empreinte d'appareil, mais
-  cela casse l'usage légitime sur plusieurs appareils. Le choix doit être écrit.
-- **Réinitialisation** : le jeton expire vite, il est à usage unique, et son
-  utilisation ferme les autres sessions. On envoie un email de notification.
-- **Secrets** : la clé de signature, le secret TOTP et les clés du fournisseur
-  d'email ne sont pas dans le code ni dans le dépôt. On les stocke dans un
-  coffre de secrets et on les fait tourner.
-- **Journal** : on ne journalise jamais un mot de passe, un jeton brut ou un
-  cookie. On journalise un identifiant d'événement et une empreinte.
-- **Données personnelles** : on écrit la durée de conservation des tentatives
-  et du journal d'audit. On prévoit l'effacement ou l'anonymisation.
+- **Enumeration**: the `401` response is identical for an unknown email and a
+  wrong password. The response time must also stay comparable, otherwise an
+  attacker measures the difference.
+- **Brute force**: the per-account and per-origin limit is applied before
+  password verification. Otherwise, each attempt costs a hash.
+- **Credential stuffing**: lists of stolen passwords circulate. We can check a
+  password against a list of compromised passwords, without sending the full
+  password to the verification service.
+- **Cookie**: `HttpOnly` prevents reading by JavaScript. `SameSite=Lax` reduces
+  CSRF. `Secure` forbids sending over an unencrypted connection.
+- **CSRF**: for routes that modify state, we add a CSRF token or verify the
+  request origin. `SameSite=Lax` is not always enough.
+- **Session fixation**: we create a new token on each login and invalidate the
+  old one. We never reuse an identifier provided by the client.
+- **Session theft**: we can bind the session to a device fingerprint, but that
+  breaks legitimate use on several devices. The choice must be written down.
+- **Reset**: the token expires quickly, it is single-use, and its use closes the
+  other sessions. We send a notification email.
+- **Secrets**: the signing key, the TOTP secret, and the email provider keys are
+  not in the code or in the repository. We store them in a secret vault and
+  rotate them.
+- **Log**: we never log a password, a raw token, or a cookie. We log an event
+  identifier and a fingerprint.
+- **Personal data**: we write the retention period of attempts and of the audit
+  log. We plan for erasure or anonymization.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| Email inconnu et mot de passe quelconque | `401`, même message, temps comparable |
-| Mot de passe faux sur un compte existant | `401`, même message |
-| 6e tentative en 15 minutes | `429` avec `Retry-After` |
-| 100 tentatives depuis 100 origines | la limite par compte tient |
-| Cookie après déconnexion | `401` |
-| Cookie modifié d'un caractère | `401` |
-| Session expirée | `401`, ligne supprimée |
-| Compte suspendu avec session valide | `401`, session supprimée |
-| Lien de réinitialisation réutilisé | `400` |
-| Lien de réinitialisation expiré | `400` |
-| Connexion avec un mot de passe de 1 caractère | `422` |
-| Injection SQL dans l'email | aucun effet, requête paramétrée |
+| Unknown email and any password | `401`, same message, comparable time |
+| Wrong password on an existing account | `401`, same message |
+| 6th attempt in 15 minutes | `429` with `Retry-After` |
+| 100 attempts from 100 origins | the per-account limit holds |
+| Cookie after logout | `401` |
+| Cookie modified by one character | `401` |
+| Expired session | `401`, row deleted |
+| Suspended account with a valid session | `401`, session deleted |
+| Reused reset link | `400` |
+| Expired reset link | `400` |
+| Login with a 1-character password | `422` |
+| SQL injection in the email | no effect, parameterized query |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Le chapitre B5 de `nestjs-de-zero` contient déjà une bonne partie de ce
-système. On le lit avant de répondre, puis on compare.
+Chapter B5 of `nestjs-de-zero` already contains a good part of this system. We
+read it before answering, then compare.
 
-| Sujet | Fichier | Ce qu'on y trouve |
+| Topic | File | What we find there |
 |---|---|---|
-| Hachage | [`../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts:15`](../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts) | Argon2id, 19 Mio, deux passages |
-| Hash factice | [`.../hacheur-argon2.ts:33`](../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts) | même temps pour un email inconnu |
-| Durée de session | [`../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:33`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | 8 heures |
-| Limite d'essais | [`.../auth.service.ts:36`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | fenêtre de 15 minutes, 5 essais |
-| Comptage avant vérification | [`.../auth.service.ts:67`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | la limite est vérifiée avant Argon2id |
-| Enregistrement d'un échec | [`.../auth.service.ts:89`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | une ligne par échec |
-| Réinitialisation après succès | [`.../auth.service.ts:93`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | le compteur repart à zéro |
-| Validation de session | [`.../auth.service.ts:117`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | lecture de la session à chaque requête |
-| Délai `Retry-After` | [`.../auth.service.ts:180`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | calcul du délai |
-| Jeton de 32 octets | [`.../auth/infrastructure/generateur-jeton.ts:6`](../nestjs-de-zero/B5-authentification/src/auth/infrastructure/generateur-jeton.ts) | 256 bits aléatoires |
-| Cookie | [`.../auth/infrastructure/cookies.ts:54`](../nestjs-de-zero/B5-authentification/src/auth/infrastructure/cookies.ts) | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Table des sessions | [`.../base-de-donnees/entites/session-utilisateur.entity.ts:11`](../nestjs-de-zero/B5-authentification/src/base-de-donnees/entites/session-utilisateur.entity.ts) | empreinte du jeton unique |
-| Table des tentatives | [`.../base-de-donnees/entites/tentative-connexion.entity.ts:12`](../nestjs-de-zero/B5-authentification/src/base-de-donnees/entites/tentative-connexion.entity.ts) | une ligne par échec, email haché |
+| Hashing | [`../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts:15`](../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts) | Argon2id, 19 MiB, two passes |
+| Fake hash | [`.../hacheur-argon2.ts:33`](../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts) | same time for an unknown email |
+| Session duration | [`../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:33`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | 8 hours |
+| Attempt limit | [`.../auth.service.ts:36`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | 15-minute window, 5 attempts |
+| Counting before verification | [`.../auth.service.ts:67`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | the limit is checked before Argon2id |
+| Recording a failure | [`.../auth.service.ts:89`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | one row per failure |
+| Reset after success | [`.../auth.service.ts:93`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | the counter starts from zero |
+| Session validation | [`.../auth.service.ts:117`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | session read on each request |
+| `Retry-After` delay | [`.../auth.service.ts:180`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) | delay computation |
+| 32-byte token | [`.../auth/infrastructure/generateur-jeton.ts:6`](../nestjs-de-zero/B5-authentification/src/auth/infrastructure/generateur-jeton.ts) | 256 random bits |
+| Cookie | [`.../auth/infrastructure/cookies.ts:54`](../nestjs-de-zero/B5-authentification/src/auth/infrastructure/cookies.ts) | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Session table | [`.../base-de-donnees/entites/session-utilisateur.entity.ts:11`](../nestjs-de-zero/B5-authentification/src/base-de-donnees/entites/session-utilisateur.entity.ts) | unique token fingerprint |
+| Attempt table | [`.../base-de-donnees/entites/tentative-connexion.entity.ts:12`](../nestjs-de-zero/B5-authentification/src/base-de-donnees/entites/tentative-connexion.entity.ts) | one row per failure, hashed email |
 
-Ce que B5 ne fait pas encore, et que l'exercice ajoute :
+What B5 does not yet do, and what the exercise adds:
 
-- la limite par adresse IP en plus de la limite par email ;
-- le cache de session et son invalidation à la déconnexion ;
-- la réinitialisation de mot de passe ;
-- la seconde vérification ;
-- la révocation de toutes les sessions ;
-- la rotation de session à la connexion ;
-- le nettoyage planifié des sessions et des tentatives anciennes ;
-- la mesure du temps Argon2id sur le matériel réel.
+- the per-IP-address limit in addition to the per-email limit;
+- the session cache and its invalidation on logout;
+- password reset;
+- the second verification;
+- the revocation of all sessions;
+- session rotation on login;
+- the scheduled cleanup of old sessions and attempts;
+- the measurement of Argon2id time on real hardware.
 
-Le lien avec B5 est volontairement précis : on ne prétend pas qu'un composant
-existe s'il n'existe pas. Les manques sont écrits, pas cachés.
+The link with B5 is deliberately precise: we do not claim that a building block
+exists if it does not. The gaps are written down, not hidden.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : authentifier un humain, garder une session révocable, résister
-   au vol et aux essais en série, sans révéler l'existence d'un compte.
-2. **Échelle** : 200 connexions/s au pic, 15 000 000 de sessions vivantes,
-   20 000 validations/s. Avec 50 ms par vérification, 200 connexions/s coûtent
-   environ 10 cœurs.
-3. **Stockage** : 15 000 000 × 200 octets ≈ 3 Go, 6 Go avec index. Le jeton
-   fait 32 octets, on stocke son empreinte SHA-256.
-4. **Mot de passe** : Argon2id avec les paramètres de B5, sel aléatoire par
-   compte, hash factice pour les emails inconnus.
-5. **Session** : jeton opaque aléatoire, empreinte en base, cookie `HttpOnly`,
-   `Secure`, `SameSite=Lax`, durée de 8 h, révocation immédiate.
-6. **API** : `POST /v1/sessions`, `DELETE /v1/sessions`, `GET /v1/sessions/moi`,
-   réinitialisation, MFA. Erreurs en `problem+json`, `429` avec `Retry-After`.
-7. **Données** : comptes, sessions, tentatives, réinitialisations, méthodes MFA,
-   audit. Contraintes d'unicité et index sur les dates.
-8. **Limite** : par compte et par origine, appliquée avant le hachage. Le
-   stockage des tentatives est purgé après la fenêtre utile.
-9. **Sécurité** : réponses et temps identiques, CSRF, rotation de session,
-   notification de réinitialisation, secrets hors du code, journal sans secret.
-10. **Mesure** : latence, temps Argon2id, taux d'échec, sessions vivantes, taux
-    de succès du cache, réinitialisations.
+1. **Need**: authenticate a human, keep a revocable session, resist theft and
+   serial attempts, without revealing the existence of an account.
+2. **Scale**: 200 logins/s at peak, 15,000,000 live sessions, 20,000
+   validations/s. With 50 ms per verification, 200 logins/s cost about 10 cores.
+3. **Storage**: 15,000,000 × 200 bytes ≈ 3 GB, 6 GB with indexes. The token is
+   32 bytes; we store its SHA-256 fingerprint.
+4. **Password**: Argon2id with the B5 parameters, random salt per account, fake
+   hash for unknown emails.
+5. **Session**: opaque random token, fingerprint in the database, `HttpOnly`,
+   `Secure`, `SameSite=Lax` cookie, 8 h duration, immediate revocation.
+6. **API**: `POST /v1/sessions`, `DELETE /v1/sessions`, `GET /v1/sessions/moi`,
+   reset, MFA. `problem+json` errors, `429` with `Retry-After`.
+7. **Data**: accounts, sessions, attempts, resets, MFA methods, audit. Uniqueness
+   constraints and indexes on dates.
+8. **Limit**: per account and per origin, applied before hashing. Attempt
+   storage is purged after the useful window.
+9. **Security**: identical responses and times, CSRF, session rotation, reset
+   notification, secrets outside the code, log without secrets.
+10. **Measurement**: latency, Argon2id time, failure rate, live sessions, cache
+    hit rate, resets.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle distingue **authentification** (qui es-tu ?) et **session** (comment le
-  prouver à chaque requête ?).
-- Elle explique la révocation, pas seulement la création du jeton.
-- Elle traite l'énumération et le temps de réponse, pas seulement le message.
-- Elle choisit une limite par compte **et** une limite par origine.
-- Elle nomme le coût CPU du hachage.
-- Elle dit ce qui se passe si le cache de session est en retard.
+- It distinguishes **authentication** (who are you?) and **session** (how do you
+  prove it on each request?).
+- It explains revocation, not only token creation.
+- It addresses enumeration and response time, not only the message.
+- It chooses a per-account limit **and** a per-origin limit.
+- It names the CPU cost of hashing.
+- It says what happens if the session cache is behind.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Stocker le mot de passe chiffré | hash Argon2id à sens unique |
-| Stocker le jeton de session en clair | stocker une empreinte |
-| JWT de 30 jours sans révocation | session serveur ou liste de révocation |
-| Message « email inconnu » | message unique pour tous les échecs |
-| Vérifier le mot de passe avant la limite | compter d'abord, hachage ensuite |
-| Cookie sans `HttpOnly` | le jeton devient lisible par XSS |
-| `SameSite=None` sans raison | préférer `Lax` ou `Strict` |
-| Déconnexion qui efface seulement le cookie | supprimer la session en base |
-| Réinitialisation avec un lien permanent | jeton court et usage unique |
-| Limite par email seule | ajouter une limite par origine |
-| Journaliser le cookie ou le mot de passe | journaliser un identifiant d'événement |
+| Storing the encrypted password | one-way Argon2id hash |
+| Storing the session token in plaintext | store a fingerprint |
+| 30-day JWT without revocation | server-side session or revocation list |
+| "Unknown email" message | single message for all failures |
+| Verifying the password before the limit | count first, hash afterwards |
+| Cookie without `HttpOnly` | the token becomes readable by XSS |
+| `SameSite=None` without reason | prefer `Lax` or `Strict` |
+| Logout that only clears the cookie | delete the session in the database |
+| Reset with a permanent link | short, single-use token |
+| Per-email limit only | add a per-origin limit |
+| Logging the cookie or the password | log an event identifier |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Session serveur ou JWT ?
+### Question 1 — Server-side session or JWT?
 
-**Réponse.** Je choisis selon le besoin de révocation. Une session serveur
-stocke un identifiant opaque et permet de fermer un appareil immédiatement :
-la déconnexion supprime la ligne, et la requête suivante est refusée. Un JWT
-autoporteur évite une lecture à chaque requête, mais il reste valable jusqu'à
-son expiration, sauf si j'ajoute une liste de révocation ou des jetons très
-courts avec rafraîchissement. Pour une application de comptes, je préfère une
-session serveur, avec un cache partagé pour la lecture. Si plusieurs services
-doivent vérifier sans appeler la base, j'utilise un cache de session, pas un
-JWT de longue durée.
+**Answer.** I choose according to the need for revocation. A server-side session
+stores an opaque identifier and allows closing a device immediately: logout
+deletes the row, and the next request is refused. A self-contained JWT avoids a
+read on each request, but it stays valid until its expiration, unless I add a
+revocation list or very short tokens with refresh. For an account application, I
+prefer a server-side session, with a shared cache for reading. If several
+services must verify without calling the database, I use a session cache, not a
+long-lived JWT.
 
-### Question 2 — Comment empêches-tu de deviner si un email existe ?
+### Question 2 — How do you prevent guessing whether an email exists?
 
-**Réponse.** Je renvoie le même code et le même message pour un email inconnu,
-un mot de passe faux et un compte suspendu. Je fais aussi attention au temps :
-si le compte n'existe pas, je vérifie un hash factice pour dépenser un temps
-comparable à une vraie vérification. Je limite les essais par compte et par
-origine. Pour la réinitialisation, je réponds toujours `202` et j'envoie un
-email seulement si le compte existe. Enfin, je ne mets pas de différence
-visible dans les en-têtes ou dans la taille de la réponse.
+**Answer.** I return the same code and the same message for an unknown email, a
+wrong password, and a suspended account. I also pay attention to time: if the
+account does not exist, I verify a fake hash to spend a time comparable to a real
+verification. I limit attempts per account and per origin. For reset, I always
+respond `202` and send an email only if the account exists. Finally, I do not put
+a visible difference in the headers or in the response size.
 
-### Question 3 — Que fais-tu si un cookie de session est volé ?
+### Question 3 — What do you do if a session cookie is stolen?
 
-**Réponse.** D'abord, je peux révoquer la session côté serveur : la ligne est
-supprimée ou marquée révoquée, et le cache est invalidé. Ensuite, je prévois
-une rotation de session à chaque connexion et, si possible, à chaque changement
-de privilège. Je limite la durée de vie et j'ajoute une détection d'usage
-anormal, par exemple un changement d'appareil ou d'origine. Pour les comptes
-sensibles, j'exige une seconde vérification. Enfin, je prévois une route
-« fermer toutes mes sessions » et une notification à l'utilisateur. Le cookie
-`HttpOnly` et `Secure` réduit le risque de vol, mais ne l'élimine pas.
+**Answer.** First, I can revoke the session server-side: the row is deleted or
+marked revoked, and the cache is invalidated. Then, I plan for session rotation
+on each login and, if possible, on each privilege change. I limit the lifetime
+and add abnormal-usage detection, for example a change of device or origin. For
+sensitive accounts, I require a second verification. Finally, I provide a "close
+all my sessions" route and a notification to the user. The `HttpOnly` and
+`Secure` cookie reduces the risk of theft, but does not eliminate it.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| OWASP — Authentication Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html> | règles de base d'une connexion |
-| OWASP — Password Storage Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html> | Argon2id et paramètres |
-| OWASP — Session Management Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html> | cookie, expiration, révocation |
-| OWASP — CSRF Prevention Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html> | protéger les routes qui modifient l'état |
-| OWASP — Credential Stuffing Prevention | <https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html> | listes de mots de passe volés |
-| OWASP ASVS | <https://asvs.owasp.org/> | liste de vérification de sécurité |
-| NIST SP 800-63B | <https://pages.nist.gov/800-63-4/sp800-63b.html> | authentification et gestion des secrets |
-| RFC 9106 — Argon2 | <https://www.rfc-editor.org/rfc/rfc9106.html> | fonctionnement d'Argon2 |
+| OWASP — Authentication Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html> | basic login rules |
+| OWASP — Password Storage Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html> | Argon2id and parameters |
+| OWASP — Session Management Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html> | cookie, expiration, revocation |
+| OWASP — CSRF Prevention Cheat Sheet | <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html> | protect routes that modify state |
+| OWASP — Credential Stuffing Prevention | <https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html> | lists of stolen passwords |
+| OWASP ASVS | <https://asvs.owasp.org/> | security verification checklist |
+| NIST SP 800-63B | <https://pages.nist.gov/800-63-4/sp800-63b.html> | authentication and secret management |
+| RFC 9106 — Argon2 | <https://www.rfc-editor.org/rfc/rfc9106.html> | how Argon2 works |
 | RFC 6265 — HTTP State Management | <https://www.rfc-editor.org/rfc/rfc6265.html> | cookies |
-| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | codes `401`, `429` |
-| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | format d'erreur |
-| MDN — Set-Cookie | <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie> | attributs du cookie |
-| W3C — Web Authentication Level 3 | <https://www.w3.org/TR/webauthn-3/> | clés physiques et passkeys |
-| CWE-307 | <https://cwe.mitre.org/data/definitions/307.html> | essais d'authentification excessifs |
-| PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | deux créations simultanées |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
+| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | `401`, `429` codes |
+| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | error format |
+| MDN — Set-Cookie | <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie> | cookie attributes |
+| W3C — Web Authentication Level 3 | <https://www.w3.org/TR/webauthn-3/> | physical keys and passkeys |
+| CWE-307 | <https://cwe.mitre.org/data/definitions/307.html> | excessive authentication attempts |
+| PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | two simultaneous creations |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |

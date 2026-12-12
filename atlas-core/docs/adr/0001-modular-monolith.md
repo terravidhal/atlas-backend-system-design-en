@@ -1,41 +1,41 @@
-# ADR-0001 — Monolithe modulaire plutôt que microservices
+# ADR-0001 — Modular monolith rather than microservices
 
-- **Statut** : accepté
-- **Date** : 2026-12-08
-- **Décideur** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-12-08
+- **Decision maker**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-`atlas-core` démarre avec un seul domaine métier (les tâches) et une seule
-personne. Il n'y a ni équipe séparée, ni besoin de déployer un module
-indépendamment, ni mesure montrant qu'un module sature les autres.
+`atlas-core` starts with a single business domain (tasks) and a single person.
+There is no separate team, no need to deploy a module independently, and no
+measurement showing that one module saturates the others.
 
-Le programme Atlas impose une règle : une brique n'entre que si un problème
-observé la justifie.
+The Atlas curriculum imposes a rule: a building block only enters if an observed
+problem justifies it.
 
-## Décision
+## Decision
 
-On construit un **monolithe modulaire** : un seul processus NestJS, découpé en
-modules (`config`, `database`, `tasks`, `health`) avec des frontières claires.
-Un module possède ses tables ; un autre module passe par son service.
+We build a **modular monolith**: a single NestJS process, split into modules
+(`config`, `database`, `tasks`, `health`) with clear boundaries. A module owns
+its tables; another module goes through its service.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Microservices dès le départ** — rejeté : appels réseau, transactions
-   distribuées, observabilité distribuée et déploiements multiples sans aucun
-   bénéfice mesuré.
-2. **Un seul module fourre-tout** — rejeté : les contrôleurs finiraient par
-   appeler la base directement et les règles se disperseraient.
-3. **Architecture hexagonale complète partout** — rejeté pour l'instant : le
-   domaine et un port de dépôt suffisent ; ajouter des couches partout sans
-   besoin serait de la cérémonie.
+1. **Microservices from the start** — rejected: network calls, distributed
+   transactions, distributed observability and multiple deployments with no
+   measured benefit.
+2. **A single catch-all module** — rejected: controllers would end up calling
+   the database directly and the rules would scatter.
+3. **Full hexagonal architecture everywhere** — rejected for now: the domain
+   and a repository port are enough; adding layers everywhere without need would
+   be ceremony.
 
-## Conséquences
+## Consequences
 
-- **Positives** : démarrage simple, un seul déploiement, tests rapides,
-  frontières lisibles, extraction future possible.
-- **Négatives** : un seul build et un seul déploiement pour tout ; il faudra
-  mesurer avant d'extraire quoi que ce soit.
-- **Conditions de retrait** : extraire un module seulement si une mesure montre
-  un profil de charge, un cycle de déploiement ou une équipe qui le justifient.
+- **Positive**: simple startup, a single deployment, fast tests, readable
+  boundaries, possible future extraction.
+- **Negative**: a single build and a single deployment for everything; you will
+  have to measure before extracting anything.
+- **Exit conditions**: extract a module only if a measurement shows a load
+  profile, a deployment cycle or a team that justifies it.

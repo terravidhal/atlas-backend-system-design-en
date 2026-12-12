@@ -1,380 +1,379 @@
-# Dossier UML et C4 — [Nom du projet]
+# UML and C4 Dossier — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-2 et C-3]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-2 and C-3]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis les sections dans l'ordre : cas d'utilisation, classes, séquences,
-  états, activité, déploiement, C4.
-- Un diagramme = une question = un public. Écris la question sous chaque titre.
-- Supprime les crochets `[...]` et les lignes d'aide.
-- Aucun nom de ville ni de pays dans les exemples.
-- Les choix d'architecture sont marqués « proposé, à valider par toi ».
+- Fill in the sections in order: use cases, classes, sequences,
+  states, activity, deployment, C4.
+- One diagram = one question = one audience. Write the question under each title.
+- Delete the brackets `[...]` and the help lines.
+- No city or country names in the examples.
+- Architecture choices are marked "proposed, for you to validate".
 
 ---
 
-## 1. Périmètre et conventions
+## 1. Scope and conventions
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Domaine modélisé | [ce que les diagrammes couvrent] |
-| Hors périmètre | [ce qui n'est pas dessiné] |
-| Public principal | [métier / développeurs / ops] |
-| Outil de rendu | [Mermaid / PlantUML / autre] |
+| Modelled domain | [what the diagrams cover] |
+| Out of scope | [what is not drawn] |
+| Main audience | [business / developers / ops] |
+| Rendering tool | [Mermaid / PlantUML / other] |
 | Version | [0.1] |
-| Date | [AAAA-MM-JJ] |
+| Date | [YYYY-MM-DD] |
 
-### Légende
+### Legend
 
-| Symbole | Sens dans ce document |
+| Symbol | Meaning in this document |
 |---|---|
-| [acteur] | [personne ou système externe] |
-| [rectangle] | [classe, composant ou conteneur] |
-| [flèche] | [association, appel ou dépendance] |
+| [actor] | [person or external system] |
+| [rectangle] | [class, component or container] |
+| [arrow] | [association, call or dependency] |
 
 ---
 
-## 2. Cas d'utilisation
+## 2. Use cases
 
-**Question :** [qui utilise le système et pour quoi faire ?]
+**Question:** [who uses the system and to do what?]
 
-### 2.1 Acteurs
+### 2.1 Actors
 
-| Acteur | Type | Ce qu'il veut faire | Droits |
+| Actor | Type | What they want to do | Permissions |
 |---|---|---|---|
-| [Acteur] | [humain / système] | [but] | [droits] |
-| [Acteur] | [ ] | [ ] | [ ] |
+| [Actor] | [human / system] | [goal] | [permissions] |
+| [Actor] | [ ] | [ ] | [ ] |
 
-### 2.2 Cas d'utilisation
+### 2.2 Use cases
 
-| ID | Cas d'utilisation | Acteur(s) | Exigence liée | Priorité |
+| ID | Use case | Actor(s) | Related requirement | Priority |
 |---|---|---|---|---|
-| UC-01 | [verbe + objet] | [acteur] | [F-xx] | [Must] |
+| UC-01 | [verb + object] | [actor] | [F-xx] | [Must] |
 | UC-02 | [ ] | [ ] | [ ] | [ ] |
 | UC-03 | [ ] | [ ] | [ ] | [ ] |
 
-### 2.3 Diagramme
+### 2.3 Diagram
 
 ```mermaid
 flowchart LR
-    A["[Acteur A]"]
-    B["[Acteur B]"]
-    subgraph SYS["[Nom du systeme]"]
-        U1([" [Cas d'utilisation 1] "])
-        U2([" [Cas d'utilisation 2] "])
+    A["[Actor A]"]
+    B["[Actor B]"]
+    subgraph SYS["[System name]"]
+        U1([" [Use case 1] "])
+        U2([" [Use case 2] "])
     end
     A --- U1
     B --- U1
     A --- U2
 ```
 
-### 2.4 Relations entre cas
+### 2.4 Relationships between cases
 
-| Cas source | Relation | Cas cible | Justification |
+| Source case | Relationship | Target case | Justification |
 |---|---|---|---|
-| [UC-xx] | [include / extend] | [UC-yy] | [raison] |
+| [UC-xx] | [include / extend] | [UC-yy] | [reason] |
 
 ---
 
-## 3. Diagramme de classes
+## 3. Class diagram
 
-**Question :** [quels objets du métier et quels liens entre eux ?]
+**Question:** [which business objects and which links between them?]
 
 ### 3.1 Classes
 
-| Classe | Genre | Rôle | Attributs principaux | Opérations |
+| Class | Kind | Role | Main attributes | Operations |
 |---|---|---|---|---|
-| [Classe] | [entité / valeur / agrégat] | [rôle] | [attributs] | [opérations] |
-| [Classe] | [ ] | [ ] | [ ] | [ ] |
+| [Class] | [entity / value / aggregate] | [role] | [attributes] | [operations] |
+| [Class] | [ ] | [ ] | [ ] | [ ] |
 
 ### 3.2 Associations
 
-| Association | Classe 1 | Multiplicité 1 | Classe 2 | Multiplicité 2 | Justification |
+| Association | Class 1 | Multiplicity 1 | Class 2 | Multiplicity 2 | Justification |
 |---|---|---|---|---|---|
-| [verbe] | [Classe] | [1 / 0..1 / 0..* / 1..*] | [Classe] | [ ] | [règle] |
+| [verb] | [Class] | [1 / 0..1 / 0..* / 1..*] | [Class] | [ ] | [rule] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 3.3 Diagramme
+### 3.3 Diagram
 
 ```mermaid
 classDiagram
-    class [ClasseA] {
-        +id: Identifiant
-        +[attribut]: [Type]
+    class [ClassA] {
+        +id: Identifier
+        +[attribute]: [Type]
         +[operation]() [Type]
     }
-    class [ClasseB] {
-        +id: Identifiant
-        +[attribut]: [Type]
+    class [ClassB] {
+        +id: Identifier
+        +[attribute]: [Type]
     }
     class [ValueObject] {
         <<Value Object>>
-        +[attribut]: [Type]
+        +[attribute]: [Type]
     }
-    [ClasseA] "1" --> "0..*" [ClasseB] : [verbe]
-    [ClasseB] *-- "1" [ValueObject] : [verbe]
+    [ClassA] "1" --> "0..*" [ClassB] : [verb]
+    [ClassB] *-- "1" [ValueObject] : [verb]
 ```
 
 ### 3.4 Invariants
 
-| Invariant | Classes concernées | Règle de gestion | Protection prévue |
+| Invariant | Classes involved | Business rule | Planned protection |
 |---|---|---|---|
-| [invariant] | [classes] | [RG-xx] | [contrainte / code / test] |
+| [invariant] | [classes] | [RG-xx] | [constraint / code / test] |
 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 4. Diagrammes de séquence
+## 4. Sequence diagrams
 
-**Question :** [dans quel ordre les appels se déroulent-ils ?]
+**Question:** [in what order do the calls take place?]
 
-### 4.1 Cas heureux — [nom du scénario]
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as [Acteur]
-    participant API as [API]
-    participant S as [Service]
-    participant D as [Base]
-    U->>API: [requete]
-    API->>S: [appel]
-    S->>D: [requete]
-    D-->>S: [resultat]
-    S-->>API: [resultat]
-    API-->>U: [reponse]
-```
-
-| Étape | Responsable | Écriture ? | Transaction ? |
-|---|---|---|---|
-| [etape] | [composant] | [oui / non] | [oui / non] |
-
-### 4.2 Cas d'erreur — [nom du scénario]
+### 4.1 Happy path — [scenario name]
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as [Acteur]
+    actor U as [Actor]
     participant API as [API]
     participant S as [Service]
-    participant D as [Base]
-    U->>API: [requete]
-    API->>S: [appel]
-    S->>D: [requete]
-    D-->>S: [erreur ou conflit]
-    S-->>API: [erreur applicative]
-    API-->>U: [code HTTP + problem+json]
+    participant D as [Database]
+    U->>API: [request]
+    API->>S: [call]
+    S->>D: [request]
+    D-->>S: [result]
+    S-->>API: [result]
+    API-->>U: [response]
 ```
 
-### 4.3 Autres scénarios critiques
-
-| Scénario | Type | Fichier ou diagramme | Test prévu |
+| Step | Owner | Write? | Transaction? |
 |---|---|---|---|
-| [scenario] | [heureux / erreur] | [section] | [test] |
+| [step] | [component] | [yes / no] | [yes / no] |
+
+### 4.2 Error case — [scenario name]
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as [Actor]
+    participant API as [API]
+    participant S as [Service]
+    participant D as [Database]
+    U->>API: [request]
+    API->>S: [call]
+    S->>D: [request]
+    D-->>S: [error or conflict]
+    S-->>API: [application error]
+    API-->>U: [HTTP code + problem+json]
+```
+
+### 4.3 Other critical scenarios
+
+| Scenario | Type | File or diagram | Planned test |
+|---|---|---|---|
+| [scenario] | [happy / error] | [section] | [test] |
 
 ---
 
-## 5. Diagramme d'états
+## 5. State diagram
 
-**Question :** [quels statuts et quels passages autorisés ?]
+**Question:** [which statuses and which allowed transitions?]
 
-### 5.1 États
+### 5.1 States
 
-| État | Sens | Événement d'entrée | Événement de sortie |
+| State | Meaning | Entry event | Exit event |
 |---|---|---|---|
-| [Etat] | [sens] | [événement] | [événement] |
-| [Etat] | [ ] | [ ] | [ ] |
+| [State] | [meaning] | [event] | [event] |
+| [State] | [ ] | [ ] | [ ] |
 
-### 5.2 Diagramme
+### 5.2 Diagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> [EtatInitial]
-    [EtatInitial] --> [EtatA]: [evenement]
-    [EtatA] --> [EtatB]: [evenement]
-    [EtatA] --> [EtatC]: [evenement]
-    [EtatB] --> [*]
-    [EtatC] --> [*]
+    [*] --> [InitialState]
+    [InitialState] --> [StateA]: [event]
+    [StateA] --> [StateB]: [event]
+    [StateA] --> [StateC]: [event]
+    [StateB] --> [*]
+    [StateC] --> [*]
 ```
 
-### 5.3 Transitions interdites
+### 5.3 Forbidden transitions
 
-| État source | État cible | Pourquoi c'est interdit | Test prévu |
+| Source state | Target state | Why it is forbidden | Planned test |
 |---|---|---|---|
-| [Etat] | [Etat] | [raison] | [test] |
+| [State] | [State] | [reason] | [test] |
 
 ---
 
-## 6. Diagramme d'activité
+## 6. Activity diagram
 
-**Question :** [quelles étapes et quelles décisions dans un traitement ?]
+**Question:** [which steps and which decisions in a process?]
 
 ```mermaid
 flowchart TD
-    A([" [Debut] "]) --> B{" [Decision 1] ?"}
-    B -- oui --> C[" [Action 1] "]
-    B -- non --> D[" [Action 2] "]
+    A([" [Start] "]) --> B{" [Decision 1] ?"}
+    B -- yes --> C[" [Action 1] "]
+    B -- no --> D[" [Action 2] "]
     C --> E{" [Decision 2] ?"}
     D --> E
-    E -- oui --> F[" [Action 3] "]
-    E -- non --> G[" [Refus] "]
-    F --> H([" [Fin] "])
+    E -- yes --> F[" [Action 3] "]
+    E -- no --> G[" [Refusal] "]
+    F --> H([" [End] "])
     G --> H
 ```
 
-| Décision | Condition vraie | Condition fausse | Règle liée |
+| Decision | True condition | False condition | Related rule |
 |---|---|---|---|
-| [decision] | [sortie] | [sortie] | [RG-xx] |
+| [decision] | [outcome] | [outcome] | [RG-xx] |
 
 ---
 
-## 7. Diagramme de déploiement
+## 7. Deployment diagram
 
-**Question :** [sur quelles machines, avec quels protocoles ?]
+**Question:** [on which machines, with which protocols?]
 
-### 7.1 Nœuds et artefacts
+### 7.1 Nodes and artifacts
 
-| Nœud | Type | Artefact | Rôle | Zone réseau |
+| Node | Type | Artifact | Role | Network zone |
 |---|---|---|---|---|
-| [noeud] | [physique / virtuel / conteneur] | [artefact] | [rôle] | [public / privé / données] |
+| [node] | [physical / virtual / container] | [artifact] | [role] | [public / private / data] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 7.2 Diagramme
+### 7.2 Diagram
 
 ```mermaid
 flowchart LR
-    subgraph CLIENT["[Zone client]"]
+    subgraph CLIENT["[Client zone]"]
         B["[Client]"]
     end
-    subgraph SERVEUR["[Zone serveur]"]
+    subgraph SERVER["[Server zone]"]
         P["[Proxy]"]
         A["[Application]"]
     end
-    subgraph DONNEES["[Zone donnees]"]
-        DB[(" [Base] ")]
+    subgraph DATA["[Data zone]"]
+        DB[(" [Database] ")]
     end
     B -->|"[HTTPS]"| P
-    P -->|"[HTTP interne]"| A
+    P -->|"[internal HTTP]"| A
     A -->|"[SQL/TLS]"| DB
 ```
 
-### 7.3 Points de défaillance
+### 7.3 Failure points
 
-| Panne simulée | Effet attendu | Protection |
+| Simulated failure | Expected effect | Protection |
 |---|---|---|
-| [panne] | [effet] | [timeout / retry / cache / file] |
+| [failure] | [effect] | [timeout / retry / cache / queue] |
 
 ---
 
-## 8. Modèle C4
+## 8. C4 model
 
-### 8.1 Niveau 1 — contexte
+### 8.1 Level 1 — context
 
-**Question :** [qui utilise le système, quels systèmes externes ?]
+**Question:** [who uses the system, which external systems?]
 
 ```mermaid
 C4Context
-    title Contexte — [Nom du systeme]
-    Person(acteur, "[Acteur]", "[role]")
-    System(sys, "[Nom du systeme]", "[role]")
-    System_Ext(ext, "[Systeme externe]", "[role]")
-    Rel(acteur, sys, "Utilise", "[protocole]")
-    Rel(sys, ext, "Appelle", "[protocole]")
+    title Context — [System name]
+    Person(actor, "[Actor]", "[role]")
+    System(sys, "[System name]", "[role]")
+    System_Ext(ext, "[External system]", "[role]")
+    Rel(actor, sys, "Uses", "[protocol]")
+    Rel(sys, ext, "Calls", "[protocol]")
 ```
 
-### 8.2 Niveau 2 — conteneurs
+### 8.2 Level 2 — containers
 
-**Question :** [quelles briques déployables ?]
+**Question:** [which deployable building blocks?]
 
 ```mermaid
 C4Container
-    title Conteneurs — [Nom du systeme]
-    Person(acteur, "[Acteur]", "[role]")
-    Container(api, "[API]", "[technologie]", "[role]")
-    ContainerDb(db, "[Base]", "[technologie]", "[role]")
-    Rel(acteur, api, "Appelle", "[protocole]")
-    Rel(api, db, "Lit et ecrit", "[protocole]")
+    title Containers — [System name]
+    Person(actor, "[Actor]", "[role]")
+    Container(api, "[API]", "[technology]", "[role]")
+    ContainerDb(db, "[Database]", "[technology]", "[role]")
+    Rel(actor, api, "Calls", "[protocol]")
+    Rel(api, db, "Reads and writes", "[protocol]")
 ```
 
-### 8.3 Niveau 3 — composants
+### 8.3 Level 3 — components
 
-**Question :** [comment le conteneur principal est-il découpé ?]
+**Question:** [how is the main container split up?]
 
 ```mermaid
 C4Component
-    title Composants — [Conteneur]
-    Container_Boundary(api, "[Conteneur]") {
-        Component(ctrl, "[Controleur]", "[technologie]", "[role]")
-        Component(svc, "[Service]", "[technologie]", "[role]")
-        Component(dom, "[Domaine]", "[technologie]", "[role]")
-        Component(repo, "[Repository]", "[technologie]", "[role]")
+    title Components — [Container]
+    Container_Boundary(api, "[Container]") {
+        Component(ctrl, "[Controller]", "[technology]", "[role]")
+        Component(svc, "[Service]", "[technology]", "[role]")
+        Component(dom, "[Domain]", "[technology]", "[role]")
+        Component(repo, "[Repository]", "[technology]", "[role]")
     }
-    Rel(ctrl, svc, "Appelle")
-    Rel(svc, dom, "Utilise")
-    Rel(svc, repo, "Utilise")
+    Rel(ctrl, svc, "Calls")
+    Rel(svc, dom, "Uses")
+    Rel(svc, repo, "Uses")
 ```
 
-### 8.4 Niveau 4 — code (facultatif)
+### 8.4 Level 4 — code (optional)
 
-| Question | Diagramme | Pourquoi il est utile (ou non) |
+| Question | Diagram | Why it is useful (or not) |
 |---|---|---|
-| [question] | [oui / non] | [raison] |
+| [question] | [yes / no] | [reason] |
 
 ---
 
-## 9. Traçabilité
+## 9. Traceability
 
-| Diagramme | Exigence ou règle | Test prévu | Statut |
+| Diagram | Requirement or rule | Planned test | Status |
 |---|---|---|---|
-| [diagramme] | [F-xx / RG-xx] | [test] | [à faire / fait] |
-| [diagramme] | [ ] | [ ] | [ ] |
+| [diagram] | [F-xx / RG-xx] | [test] | [to do / done] |
+| [diagram] | [ ] | [ ] | [ ] |
 
-### Ce que chaque diagramme m'a appris
+### What each diagram taught me
 
-| Diagramme | Phrase à retenir |
+| Diagram | Sentence to remember |
 |---|---|
-| [diagramme] | [une phrase] |
+| [diagram] | [one sentence] |
 
 ---
 
-## 10. Décisions et questions ouvertes
+## 10. Decisions and open questions
 
-| ID | Décision ou question | Alternatives | Statut |
+| ID | Decision or question | Alternatives | Status |
 |---|---|---|---|
-| D-01 | [décision] | [alternatives] | proposé, à valider par toi |
-| Q-01 | [question] | [ ] | ouverte |
+| D-01 | [decision] | [alternatives] | proposed, for you to validate |
+| Q-01 | [question] | [ ] | open |
 
 ---
 
 ## 11. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [titre] | [URL] | [section] |
-| [titre] | [URL] | [section] |
+| [title] | [URL] | [section] |
+| [title] | [URL] | [section] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien
-vérifié. Voir `SOURCES.md`.
+Reminder: sources must be official or recognized, with a verified link. See `SOURCES.md`.
 
 ---
 
-## 12. Checklist de sortie
+## 12. Exit checklist
 
-- [ ] Chaque diagramme répond à une question écrite en une phrase.
-- [ ] Chaque acteur a au moins un cas d'utilisation.
-- [ ] Chaque association de classes a un nom et deux multiplicités.
-- [ ] Les objets valeur sont marqués.
-- [ ] Chaque flux critique a un cas heureux et un cas d'erreur.
-- [ ] Chaque décision d'activité a toutes ses sorties.
-- [ ] Chaque transition d'état est déclenchée par un événement nommé.
-- [ ] Le déploiement nomme les nœuds, les artefacts et les protocoles.
-- [ ] Les niveaux C4 ne sont pas mélangés.
-- [ ] Chaque diagramme est tracé vers une exigence ou un test.
-- [ ] Les diagrammes sont versionnés avec le projet.
-- [ ] Les choix d'architecture sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
+- [ ] Each diagram answers a question written in one sentence.
+- [ ] Each actor has at least one use case.
+- [ ] Each class association has a name and two multiplicities.
+- [ ] Value objects are marked.
+- [ ] Each critical flow has a happy path and an error case.
+- [ ] Each activity decision has all its outcomes.
+- [ ] Each state transition is triggered by a named event.
+- [ ] The deployment names the nodes, artifacts and protocols.
+- [ ] C4 levels are not mixed.
+- [ ] Each diagram is traced to a requirement or a test.
+- [ ] The diagrams are versioned with the project.
+- [ ] Architecture choices are marked "proposed, for you to validate".
+- [ ] No city or country name appears.

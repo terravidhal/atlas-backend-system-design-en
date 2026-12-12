@@ -1,220 +1,219 @@
-# 10 — Réservation et billetterie
+# 10 — Reservation and ticketing
 
-> **Niveau** : difficile.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Un lieu organise des ateliers et des spectacles. Il veut vendre des places en
-ligne. Le service doit :
-
-- afficher un événement et le nombre de places restantes ;
-- réserver une ou plusieurs places pendant un temps limité ;
-- transformer une réservation en commande payée ;
-- ne jamais vendre plus de places que la capacité ;
-- libérer les places d'une réservation abandonnée ;
-- encaisser un paiement sans double débit ;
-- gérer une annulation et un remboursement ;
-- absorber l'ouverture des ventes, où tout le monde arrive en même temps ;
-- rester équitable entre les acheteurs ;
-- limiter les robots et la revente abusive.
-
-Deux modèles de places existent : **placement libre** (une catégorie avec un
-nombre de places) et **placement numéroté** (un siège précis).
-
-**Hors périmètre** : recommandation d'événements, programme de fidélité,
-marketplace de revente entre particuliers, billet physique.
+> **Level**: difficult.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+A venue organizes workshops and shows. It wants to sell seats online. The
+service must:
 
-| Question | Pourquoi elle compte |
+- display an event and the number of seats remaining;
+- reserve one or more seats for a limited time;
+- turn a reservation into a paid order;
+- never sell more seats than the capacity;
+- release the seats of an abandoned reservation;
+- charge a payment without double debit;
+- handle a cancellation and a refund;
+- absorb the opening of sales, when everyone arrives at the same time;
+- stay fair between buyers;
+- limit bots and abusive resale.
+
+Two seat models exist: **general admission** (a category with a number of seats)
+and **numbered seating** (a specific seat).
+
+**Out of scope**: event recommendation, loyalty program, peer-to-peer resale
+marketplace, physical ticket.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui achète, qui organise ? | Droits et débit différents |
-| Places libres ou sièges numérotés ? | Le modèle de données change |
-| Combien de temps garder une place ? | Trop court : abandon ; trop long : blocage |
-| Que se passe-t-il si le paiement échoue ? | Il faut libérer la place |
-| Comment prouver qu'un billet est valable ? | Code unique, vérification à l'entrée |
-| Quelles données personnelles ? | Nom, e-mail, moyen de paiement |
-| Quelles obligations de remboursement ? | Délais, frais, preuve |
-| Quel est le risque de revente ? | Bots, files d'attente, prix |
-| Comment définir l'équité ? | Premier arrivé, loterie, file d'attente |
+| Who buys, who organizes? | Different permissions and throughput |
+| General admission or numbered seats? | The data model changes |
+| How long to hold a seat? | Too short: abandonment; too long: blockage |
+| What happens if the payment fails? | We must release the seat |
+| How do we prove a ticket is valid? | Unique code, check at entry |
+| What personal data? | Name, email, payment method |
+| What refund obligations? | Delays, fees, evidence |
+| What is the resale risk? | Bots, queues, price |
+| How do we define fairness? | First come, lottery, queue |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Réponse attendue |
+| Question | Expected answer |
 |---|---|
-| Fonction obligatoire | réserver, payer, annuler, rembourser |
-| Fonction obligatoire | ne jamais dépasser la capacité |
-| Fonction obligatoire | libérer les places après expiration |
-| Fonction obligatoire | empêcher le double débit |
-| Fonction optionnelle | file d'attente équitable |
-| Critère d'acceptation | 0 place vendue au-delà de la capacité |
-| Critère d'acceptation | une place réservée non payée est libérée après 10 min |
-| Critère d'acceptation | un rejeu de paiement ne débite qu'une fois |
-| Contrainte | l'ouverture des ventes ne fait pas tomber le service |
-| Refus | faire confiance au prix envoyé par le client |
+| Mandatory function | reserve, pay, cancel, refund |
+| Mandatory function | never exceed the capacity |
+| Mandatory function | release seats after expiration |
+| Mandatory function | prevent double debit |
+| Optional function | fair queue |
+| Acceptance criterion | 0 seats sold beyond the capacity |
+| Acceptance criterion | an unpaid reserved seat is released after 10 min |
+| Acceptance criterion | a payment replay debits only once |
+| Constraint | the opening of sales does not bring the service down |
+| Refusal | trusting the price sent by the client |
 
-**Règle** : une exigence sans critère observable n'est pas une exigence.
+**Rule**: a requirement without an observable criterion is not a requirement.
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**, pas une mesure réelle. La
-dernière colonne dit comment les remplacer.
+The values are **working assumptions**, not a real measurement. The last column
+says how to replace them.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Billets vendus par jour | 500 000 | compter les commandes |
-| H-02 | Capacité d'un événement populaire | 100 000 | décision de l'organisateur |
-| H-03 | Acheteurs à l'ouverture | 1 000 000 | mesure de la campagne |
-| H-04 | Durée de l'arrivée à l'ouverture | 2 minutes | mesure |
-| H-05 | Débit admis par la salle d'attente | 500 achats/s | réglage mesuré |
-| H-06 | Durée d'une réservation | 10 minutes | décision produit |
-| H-07 | Part des réservations qui deviennent des commandes | 20 % | mesure |
-| H-08 | Lectures de disponibilité par achat | 20 | mesure |
-| H-09 | Taille d'une ligne de réservation | 300 octets | mesurer la table |
-| H-10 | Latence du fournisseur de paiement | 400 ms | mesure |
-| H-11 | Part de webhooks rejoués | 5 % | mesure |
-| H-12 | Événements en vente simultanée | 100 | mesure |
-| H-13 | Taille d'une place dans l'inventaire | 100 octets | mesure |
+| H-01 | Tickets sold per day | 500,000 | count the orders |
+| H-02 | Capacity of a popular event | 100,000 | organizer decision |
+| H-03 | Buyers at the opening | 1,000,000 | campaign measurement |
+| H-04 | Duration of the arrival at the opening | 2 minutes | measurement |
+| H-05 | Throughput admitted by the waiting room | 500 purchases/s | measured setting |
+| H-06 | Duration of a reservation | 10 minutes | product decision |
+| H-07 | Share of reservations that become orders | 20% | measurement |
+| H-08 | Availability reads per purchase | 20 | measurement |
+| H-09 | Size of a reservation row | 300 bytes | measure the table |
+| H-10 | Latency of the payment provider | 400 ms | measurement |
+| H-11 | Share of replayed webhooks | 5% | measurement |
+| H-12 | Events on sale simultaneously | 100 | measurement |
+| H-13 | Size of a seat in the inventory | 100 bytes | measurement |
 
-### 3.2 Débit moyen
-
-```text
-billets par jour = 500 000
-secondes par jour = 86 400
-billets/s en moyenne = 500 000 / 86 400
-                     ≈ 5,8 billets/s
-```
-
-### 3.3 Ouverture des ventes
+### 3.2 Average throughput
 
 ```text
-acheteurs à l'ouverture = 1 000 000
-durée = 2 minutes = 120 secondes
-requêtes d'arrivée = 1 000 000 / 120
-                   ≈ 8 333 requêtes/s
+tickets per day = 500,000
+seconds per day = 86,400
+tickets/s on average = 500,000 / 86,400
+                     ≈ 5.8 tickets/s
 ```
 
-Ce n'est pas le débit de vente : c'est le débit de **connexion**. La salle
-d'attente le réduit avant d'atteindre la billetterie.
-
-### 3.4 Salle d'attente
-
-Avec un débit admis de 500 achats/s :
+### 3.3 Opening of sales
 
 ```text
-temps pour admettre 1 000 000 de personnes = 1 000 000 / 500
-                                           = 2 000 s
-                                           ≈ 33 minutes
+buyers at the opening = 1,000,000
+duration = 2 minutes = 120 seconds
+arrival requests = 1,000,000 / 120
+                 ≈ 8,333 requests/s
 ```
 
-Tout le monde n'achète pas : beaucoup partent avant. Mais ce calcul montre
-qu'une file d'attente doit être dimensionnée et annoncée, pas cachée.
+This is not the sales throughput: it is the **connection** throughput. The waiting
+room reduces it before it reaches the ticketing system.
 
-### 3.5 Réservations actives
+### 3.4 Waiting room
+
+With an admitted throughput of 500 purchases/s:
 
 ```text
-réservations créées/s = 500
-durée de vie = 10 min = 600 s
-réservations actives ≈ 500 × 600
-                     = 300 000
-mémoire ≈ 300 000 × 300 octets
-        = 90 000 000 octets
-        ≈ 90 Mo
+time to admit 1,000,000 people = 1,000,000 / 500
+                               = 2,000 s
+                               ≈ 33 minutes
 ```
 
-### 3.6 Commandes et expirations
+Not everyone buys: many leave before. But this calculation shows that a queue must
+be sized and announced, not hidden.
+
+### 3.5 Active reservations
 
 ```text
-commandes/s = 500 × 20 %
-            = 100 commandes/s
-réservations abandonnées/s = 500 - 100
-                           = 400 libérations/s
+reservations created/s = 500
+lifetime = 10 min = 600 s
+active reservations ≈ 500 × 600
+                    = 300,000
+memory ≈ 300,000 × 300 bytes
+       = 90,000,000 bytes
+       ≈ 90 MB
 ```
 
-Ces 400 libérations par seconde doivent être fiables : une place oubliée est une
-place perdue.
-
-### 3.7 Paiements en cours
+### 3.6 Orders and expirations
 
 ```text
-paiements simultanés = commandes/s × latence
-                     = 100 × 0,4 s
-                     = 40 paiements en cours
+orders/s = 500 × 20%
+         = 100 orders/s
+abandoned reservations/s = 500 - 100
+                         = 400 releases/s
 ```
 
-Le nombre de connexions au fournisseur reste faible. Le point dur n'est pas le
-paiement, c'est la **mise à jour du stock**.
+These 400 releases per second must be reliable: a forgotten seat is a lost seat.
 
-### 3.8 Contention sur une catégorie
-
-Si chaque transaction verrouille la ligne de la catégorie pendant 2 ms :
+### 3.7 Payments in progress
 
 ```text
-débit maximal d'une ligne = 1 / 0,002 s
-                          = 500 transactions/s
+simultaneous payments = orders/s × latency
+                      = 100 × 0.4 s
+                      = 40 payments in progress
 ```
 
-À 500 achats/s, on est exactement à la limite. Ce calcul est une **hypothèse de
-latence** : il faut mesurer. S'il est juste, il faut découper le stock ou passer
-par une file.
+The number of connections to the provider stays low. The hard point is not the
+payment, it is the **inventory update**.
 
-### 3.9 Stockage
+### 3.8 Contention on a category
+
+If each transaction locks the category row for 2 ms:
 
 ```text
-par jour = 500 000 × 300 octets
-         = 150 000 000 octets
-         = 150 Mo
-365 jours = 150 Mo × 365
-          = 54 750 Mo
-          ≈ 54,75 Go
-avec index et marge × 2 ≈ 110 Go par an
+maximum throughput of one row = 1 / 0.002 s
+                              = 500 transactions/s
 ```
 
-### 3.10 Inventaire d'un événement
+At 500 purchases/s, we are exactly at the limit. This calculation is a **latency
+assumption**: it must be measured. If it is correct, we must split the inventory
+or go through a queue.
+
+### 3.9 Storage
 
 ```text
-places = 100 000 × 100 octets
-       = 10 000 000 octets
-       = 10 Mo par événement
-100 événements = 1 000 Mo = 1 Go
+per day = 500,000 × 300 bytes
+        = 150,000,000 bytes
+        = 150 MB
+365 days = 150 MB × 365
+         = 54,750 MB
+         ≈ 54.75 GB
+with index and margin × 2 ≈ 110 GB per year
 ```
 
-### 3.11 Webhooks rejoués
+### 3.10 Inventory of an event
+
+```text
+seats = 100,000 × 100 bytes
+      = 10,000,000 bytes
+      = 10 MB per event
+100 events = 1,000 MB = 1 GB
+```
+
+### 3.11 Replayed webhooks
 
 ```text
 webhooks/s = 100
-doublons = 100 × 5 %
-         = 5/s
+duplicates = 100 × 5%
+           = 5/s
 ```
 
-Cinq doublons par seconde suffisent à débiter deux fois un client si le
-traitement n'est pas idempotent. On ne l'ignore pas.
+Five duplicates per second are enough to debit a client twice if the processing is
+not idempotent. We do not ignore it.
 
-### 3.12 Ce qu'il faut mesurer ensuite
+### 3.12 What to measure next
 
-| Mesure | Pourquoi |
+| Measurement | Why |
 |---|---|
-| places vendues vs capacité | détecter une survente |
-| taux d'expiration des réservations | ajuster la durée |
-| latence de la mise à jour du stock | trouver le goulot |
-| temps d'attente dans la file | équité et expérience |
-| taux d'échec de paiement | support et remboursement |
-| doublons de webhook | vérifier l'idempotence |
-| écart de rapprochement | argent manquant ou en trop |
-| tentatives par acheteur | détecter les bots |
+| seats sold vs capacity | detect overselling |
+| reservation expiration rate | adjust the duration |
+| inventory update latency | find the bottleneck |
+| queue waiting time | fairness and experience |
+| payment failure rate | support and refund |
+| webhook duplicates | verify idempotency |
+| reconciliation discrepancy | missing or extra money |
+| attempts per buyer | detect bots |
 
 ---
 
@@ -222,24 +221,24 @@ traitement n'est pas idempotent. On ne l'ignore pas.
 
 ### 4.1 Routes
 
-| Méthode | Route | Rôle | Accès |
+| Method | Route | Role | Access |
 |---|---|---|---|
-| `GET` | `/v1/evenements/{id}` | détails | publique |
-| `GET` | `/v1/evenements/{id}/disponibilite` | places restantes | publique |
-| `POST` | `/v1/evenements/{id}/file` | entrer dans la salle d'attente | publique |
-| `GET` | `/v1/file/{jeton}` | position et admission | publique |
-| `POST` | `/v1/reservations` | bloquer des places | compte |
-| `DELETE` | `/v1/reservations/{id}` | libérer | propriétaire |
-| `POST` | `/v1/commandes` | payer une réservation | compte |
-| `GET` | `/v1/commandes/{id}` | lire une commande | propriétaire |
-| `POST` | `/v1/commandes/{id}/annulation` | annuler | propriétaire |
-| `POST` | `/v1/webhooks/paiements/{fournisseur}` | retour du paiement | signé |
+| `GET` | `/v1/evenements/{id}` | details | public |
+| `GET` | `/v1/evenements/{id}/disponibilite` | remaining seats | public |
+| `POST` | `/v1/evenements/{id}/file` | enter the waiting room | public |
+| `GET` | `/v1/file/{jeton}` | position and admission | public |
+| `POST` | `/v1/reservations` | hold seats | account |
+| `DELETE` | `/v1/reservations/{id}` | release | owner |
+| `POST` | `/v1/commandes` | pay for a reservation | account |
+| `GET` | `/v1/commandes/{id}` | read an order | owner |
+| `POST` | `/v1/commandes/{id}/annulation` | cancel | owner |
+| `POST` | `/v1/webhooks/paiements/{fournisseur}` | payment feedback | signed |
 
-### 4.2 Réserver
+### 4.2 Reserve
 
 ```http
 POST /v1/reservations
-Authorization: Bearer <jeton>
+Authorization: Bearer <token>
 Idempotency-Key: res-u123-ev456-2026-12-05-01
 Content-Type: application/json
 
@@ -264,20 +263,20 @@ Content-Type: application/json
 }
 ```
 
-Le prix vient du serveur, jamais du client. La clé d'idempotence renvoie la même
-réservation si la requête est rejouée.
+The price comes from the server, never from the client. The idempotency key
+returns the same reservation if the request is replayed.
 
-### 4.3 Payer
+### 4.3 Pay
 
 ```http
 POST /v1/commandes
-Authorization: Bearer <jeton>
+Authorization: Bearer <token>
 Idempotency-Key: cmd-r_01J-2026-12-05-01
 Content-Type: application/json
 
 {
   "reservation_id": "r_01J...",
-  "moyen_paiement": "jeton_fournisseur"
+  "moyen_paiement": "provider_token"
 }
 ```
 
@@ -292,10 +291,10 @@ Content-Type: application/json
 }
 ```
 
-Le paiement peut être asynchrone. La commande n'est confirmée qu'après le
-webhook signé du fournisseur.
+The payment can be asynchronous. The order is confirmed only after the provider's
+signed webhook.
 
-### 4.4 Disponibilité
+### 4.4 Availability
 
 ```http
 GET /v1/evenements/ev456/disponibilite
@@ -304,53 +303,53 @@ GET /v1/evenements/ev456/disponibilite
 ```json
 {
   "billets": [
-    { "id": "b_789", "nom": "Plein tarif", "restantes": 42 },
-    { "id": "b_790", "nom": "Tarif réduit", "restantes": 7 }
+    { "id": "b_789", "nom": "Full price", "restantes": 42 },
+    { "id": "b_790", "nom": "Reduced price", "restantes": 7 }
   ],
   "mis_a_jour_a": "2026-12-05T10:00:00Z",
-  "conseil": "valeur indicative, confirmée à la réservation"
+  "conseil": "indicative value, confirmed at reservation"
 }
 ```
 
-La disponibilité affichée est **indicative**. Elle peut être légèrement fausse
-à cause du cache. Seule la réservation confirme une place.
+The displayed availability is **indicative**. It may be slightly wrong because of
+the cache. Only the reservation confirms a seat.
 
-### 4.5 Webhook de paiement
+### 4.5 Payment webhook
 
 ```http
-POST /v1/webhooks/paiements/prestataire-a
+POST /v1/webhooks/paiements/provider-a
 Content-Type: application/json
 X-Signature: t=1764931200,v1=...
 
 {
   "event_id": "evt_123",
-  "type": "paiement.reussi",
+  "type": "payment.succeeded",
   "commande_id": "c_01J...",
   "montant_cents": 5000,
   "occurred_at": "2026-12-05T10:00:05Z"
 }
 ```
 
-On vérifie la signature, on ignore un `event_id` déjà vu, puis on confirme la
-commande. Un webhook peut arriver deux fois ou dans le désordre.
+We verify the signature, ignore an `event_id` already seen, then confirm the
+order. A webhook can arrive twice or out of order.
 
-### 4.6 Erreurs
+### 4.6 Errors
 
-| Cas | Code | `type` |
+| Case | Code | `type` |
 |---|---:|---|
-| Places insuffisantes | 409 | `.../places-insuffisantes` |
-| Réservation expirée | 409 | `.../reservation-expiree` |
-| Réservation d'un autre compte | 404 | `.../reservation-introuvable` |
-| Prix ou quantité invalide | 422 | `.../demande-invalide` |
-| Trop de tentatives | 429 | `.../trop-de-tentatives` |
-| Paiement refusé | 402 | `.../paiement-refuse` |
-| Webhook non signé | 401 | `.../signature-invalide` |
+| Insufficient seats | 409 | `.../insufficient-seats` |
+| Expired reservation | 409 | `.../reservation-expired` |
+| Reservation from another account | 404 | `.../reservation-not-found` |
+| Invalid price or quantity | 422 | `.../invalid-request` |
+| Too many attempts | 429 | `.../too-many-attempts` |
+| Payment refused | 402 | `.../payment-refused` |
+| Unsigned webhook | 401 | `.../invalid-signature` |
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Événements et catégories
+### 5.1 Events and categories
 
 ```sql
 CREATE TABLE evenements (
@@ -373,10 +372,10 @@ CREATE TABLE categories_billet (
 );
 ```
 
-La dernière contrainte est la garantie ultime : même si le code se trompe, la
-base refuse de dépasser la capacité.
+The last constraint is the ultimate guarantee: even if the code makes a mistake,
+the database refuses to exceed the capacity.
 
-### 5.2 Réservations
+### 5.2 Reservations
 
 ```sql
 CREATE TABLE reservations (
@@ -398,7 +397,7 @@ CREATE INDEX reservations_a_expirer_idx
   WHERE statut = 'en_attente';
 ```
 
-### 5.3 Commandes et paiements
+### 5.3 Orders and payments
 
 ```sql
 CREATE TABLE commandes (
@@ -437,13 +436,13 @@ CREATE TABLE webhooks_paiement (
 );
 ```
 
-La contrainte `UNIQUE (fournisseur, event_id)` rend le webhook idempotent : le
-même événement reçu deux fois n'est traité qu'une fois.
+The `UNIQUE (fournisseur, event_id)` constraint makes the webhook idempotent: the
+same event received twice is processed only once.
 
-### 5.4 Réservation atomique
+### 5.4 Atomic reservation
 
-Pour une catégorie à placement libre, on ne lit pas puis n'écrit pas en deux
-temps. On fait une seule mise à jour conditionnelle :
+For a general-admission category, we do not read then write in two steps. We do a
+single conditional update:
 
 ```sql
 UPDATE categories_billet
@@ -453,11 +452,10 @@ WHERE id = $2
 RETURNING id;
 ```
 
-Si la requête ne renvoie aucune ligne, il n'y a pas assez de places. Deux
-acheteurs ne peuvent pas réserver la même dernière place, car la base sérialise
-la mise à jour de la ligne.
+If the query returns no row, there are not enough seats. Two buyers cannot reserve
+the same last seat, because the database serializes the row update.
 
-Quand la commande est payée :
+When the order is paid:
 
 ```sql
 UPDATE categories_billet
@@ -466,7 +464,7 @@ SET reserves = reserves - $1,
 WHERE id = $2;
 ```
 
-Quand la réservation expire ou est annulée :
+When the reservation expires or is cancelled:
 
 ```sql
 UPDATE categories_billet
@@ -474,12 +472,11 @@ SET reserves = reserves - $1
 WHERE id = $2;
 ```
 
-Les deux mises à jour doivent être dans la même transaction que le changement
-de statut de la réservation.
+Both updates must be in the same transaction as the reservation status change.
 
-### 5.5 Sièges numérotés
+### 5.5 Numbered seats
 
-Pour un siège précis, une place ne peut pas être réservée deux fois.
+For a specific seat, a seat cannot be reserved twice.
 
 ```sql
 CREATE TABLE sieges (
@@ -503,13 +500,13 @@ CREATE UNIQUE INDEX un_siege_une_place_active
   WHERE statut IN ('reserve', 'vendu');
 ```
 
-Cet index partiel est la version « billetterie » de la règle de non-chevauchement
-du projet B, mais sur une place et non sur une période.
+This partial index is the "ticketing" version of the non-overlap rule of project
+B, but on a seat and not on a period.
 
-### 5.6 Expiration fiable
+### 5.6 Reliable expiration
 
-Une tâche lit un petit lot de réservations expirées et les traite dans une
-transaction :
+A job reads a small batch of expired reservations and processes them in a
+transaction:
 
 ```sql
 SELECT id
@@ -520,11 +517,11 @@ LIMIT 100
 FOR UPDATE SKIP LOCKED;
 ```
 
-`FOR UPDATE SKIP LOCKED` permet à plusieurs workers de traiter des lots
-différents sans se bloquer. Chaque ligne traitée libère ses places et change de
-statut dans la même transaction.
+`FOR UPDATE SKIP LOCKED` lets several workers process different batches without
+blocking each other. Each processed row releases its seats and changes status in
+the same transaction.
 
-### 5.7 Boîte de sortie
+### 5.7 Outbox
 
 ```sql
 CREATE TABLE outbox_billetterie (
@@ -536,352 +533,347 @@ CREATE TABLE outbox_billetterie (
 );
 ```
 
-On y écrit les événements métier : réservation créée, commande payée, billet
-émis, remboursement. Un relais les envoie aux notifications et à l'audit.
+We write the business events there: reservation created, order paid, ticket
+issued, refund. A relay sends them to notifications and to audit.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    C["Acheteur"] -->|"1. entrer"| WR["Salle d'attente"]
-    WR -->|"jeton admis"| API["API billetterie"]
-    C -->|"2. réserver"| API
-    API -->|"UPDATE conditionnel"| PG[("PostgreSQL<br/>stock<br/>réservations<br/>commandes")]
-    C -->|"3. payer"| API
-    API -->|"créer paiement"| PAY["Fournisseur de paiement"]
-    PAY -->|"webhook signé"| WH["API webhooks"]
+    C["Buyer"] -->|"1. enter"| WR["Waiting room"]
+    WR -->|"admitted token"| API["Ticketing API"]
+    C -->|"2. reserve"| API
+    API -->|"conditional UPDATE"| PG[("PostgreSQL<br/>inventory<br/>reservations<br/>orders")]
+    C -->|"3. pay"| API
+    API -->|"create payment"| PAY["Payment provider"]
+    PAY -->|"signed webhook"| WH["Webhook API"]
     WH -->|"idempotent"| PG
-    EXP["Workers d'expiration"] -->|"SKIP LOCKED"| PG
-    PG -->|"relais outbox"| Q["File d'événements"]
+    EXP["Expiration workers"] -->|"SKIP LOCKED"| PG
+    PG -->|"outbox relay"| Q["Event queue"]
     Q --> NOTIF["Notifications"]
     Q --> AUDIT["Audit"]
-    API -->|"disponibilité indicative"| CACHE[("Cache court")]
-    CACHE -.->|"lecture"| PG
+    API -->|"indicative availability"| CACHE[("Short cache")]
+    CACHE -.->|"read"| PG
 ```
 
-### 6.1 Chemin d'achat
+### 6.1 Purchase path
 
-1. L'acheteur entre dans la salle d'attente et reçoit un jeton.
-2. Quand il est admis, il peut réserver.
-3. La réservation fait une mise à jour conditionnelle du stock.
-4. La réservation a une date d'expiration, par exemple 10 minutes.
-5. L'acheteur paie. La commande passe en attente de paiement.
-6. Le fournisseur envoie un webhook signé.
-7. Le webhook, traité une seule fois, confirme la commande et transforme les
-   places réservées en places vendues.
-8. Un événement sort par l'outbox pour envoyer le billet.
+1. The buyer enters the waiting room and receives a token.
+2. When admitted, they can reserve.
+3. The reservation performs a conditional update of the inventory.
+4. The reservation has an expiration date, for example 10 minutes.
+5. The buyer pays. The order becomes pending payment.
+6. The provider sends a signed webhook.
+7. The webhook, processed once, confirms the order and turns the reserved seats
+   into sold seats.
+8. An event goes out through the outbox to send the ticket.
 
-### 6.2 Chemin d'abandon
+### 6.2 Abandonment path
 
-1. La réservation n'est pas payée avant `expire_le`.
-2. Un worker la sélectionne avec `FOR UPDATE SKIP LOCKED`.
-3. Il libère les places et passe la réservation à `expiree`.
-4. Une alerte surveille le nombre de réservations expirées non traitées.
+1. The reservation is not paid before `expire_le`.
+2. A worker selects it with `FOR UPDATE SKIP LOCKED`.
+3. It releases the seats and moves the reservation to `expiree`.
+4. An alert monitors the number of unprocessed expired reservations.
 
-### 6.3 Ouverture des ventes
+### 6.3 Opening of sales
 
-1. Tout le monde arrive en même temps.
-2. La salle d'attente limite le débit admis.
-3. Les acheteurs admis reçoivent un jeton signé, valable peu de temps.
-4. La billetterie ne voit qu'un débit qu'elle peut tenir.
-5. Sans file, la base et le fournisseur de paiement seraient submergés.
+1. Everyone arrives at the same time.
+2. The waiting room limits the admitted throughput.
+3. Admitted buyers receive a signed token, valid for a short time.
+4. The ticketing system sees only a throughput it can sustain.
+5. Without a queue, the database and the payment provider would be overwhelmed.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 Empêcher la survente
+### 7.1 Preventing overselling
 
-| Méthode | Avantage | Défaut |
+| Method | Advantage | Drawback |
 |---|---|---|
-| Lire puis écrire | simple | course entre deux acheteurs |
-| Mise à jour conditionnelle | atomique, exacte | contention sur une ligne chaude |
-| Verrou explicite | contrôle fin | attentes et risques de blocage |
-| Décrément dans Redis | très rapide | à réconcilier avec la base |
-| File d'achat | lisse le débit | attente et complexité |
+| Read then write | simple | race between two buyers |
+| Conditional update | atomic, exact | contention on a hot row |
+| Explicit lock | fine control | waits and risk of deadlock |
+| Decrement in Redis | very fast | to reconcile with the database |
+| Purchase queue | smooths the throughput | waiting and complexity |
 
-Choix proposé : **mise à jour conditionnelle PostgreSQL** au départ, parce
-qu'elle est exacte et simple. On ajoute une file ou un découpage du stock quand
-la mesure montre que la ligne chaude sature.
+Proposed choice: **PostgreSQL conditional update** at first, because it is exact
+and simple. We add a queue or split the inventory when measurement shows that the
+hot row saturates.
 
-### 7.2 Réservation ou achat direct
+### 7.2 Reservation or direct purchase
 
-| Sujet | Réservation temporaire | Achat direct |
+| Topic | Temporary reservation | Direct purchase |
 |---|---|---|
-| Expérience | rassurante | stressante |
-| Places bloquées | oui, si abandon | non |
-| Complexité | expiration à gérer | plus simple |
-| Survente | évitée | à éviter autrement |
+| Experience | reassuring | stressful |
+| Held seats | yes, if abandoned | no |
+| Complexity | expiration to handle | simpler |
+| Overselling | avoided | to avoid otherwise |
 
-Choix proposé : **réservation temporaire**, car le paiement prend du temps et
-l'acheteur doit être rassuré. La durée doit être courte et surveillée.
+Proposed choice: **temporary reservation**, because the payment takes time and the
+buyer must be reassured. The duration must be short and monitored.
 
-### 7.3 Placement libre ou numéroté
+### 7.3 General admission or numbered
 
-Le placement libre est plus simple : une ligne de stock par catégorie. Le
-placement numéroté demande une ligne par siège et un index unique partiel. On
-commence par le placement libre, et on ajoute le numéroté quand le besoin est
-réel.
+General admission is simpler: one inventory row per category. Numbered seating
+requires one row per seat and a partial unique index. We start with general
+admission, and add numbered seating when the need is real.
 
-### 7.4 Salle d'attente
+### 7.4 Waiting room
 
-| Sujet | Sans file | Avec file |
+| Topic | Without a queue | With a queue |
 |---|---|---|
-| Simplicité | forte | moyenne |
-| Équité | dépend du hasard réseau | réglable |
-| Protection | faible | forte |
-| Attente | brutale | annoncée |
+| Simplicity | high | medium |
+| Fairness | depends on network chance | tunable |
+| Protection | weak | strong |
+| Waiting | brutal | announced |
 
-Choix proposé : **salle d'attente** pour les événements populaires, pas pour
-tous. On l'active quand la mesure montre que l'ouverture dépasse la capacité.
+Proposed choice: **waiting room** for popular events, not for all. We enable it
+when measurement shows that the opening exceeds the capacity.
 
-### 7.5 Paiement
+### 7.5 Payment
 
-| Sujet | Synchrone | Asynchrone avec webhook |
+| Topic | Synchronous | Asynchronous with webhook |
 |---|---|---|
-| Simplicité | forte | moyenne |
-| Résilience | dépend de la requête | reprise possible |
-| Confirmation | immédiate | après webhook |
-| Idempotence | à gérer | à gérer aussi |
+| Simplicity | high | medium |
+| Resilience | depends on the request | recovery possible |
+| Confirmation | immediate | after webhook |
+| Idempotency | to handle | to handle too |
 
-Choix proposé : **asynchrone avec webhook signé**, car un paiement peut prendre
-du temps et un webhook peut être rejoué. On ne confirme jamais sur la seule
-réponse du navigateur.
+Proposed choice: **asynchronous with a signed webhook**, because a payment can
+take time and a webhook can be replayed. We never confirm on the browser response
+alone.
 
-### 7.6 Comparaison des décisions
+### 7.6 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Stock | `UPDATE` conditionnel | lire puis écrire | éviter la course |
-| Prix | calculé serveur | prix du client | fraude |
-| Réservation | 10 minutes | 30 minutes | libérer les places |
-| Expiration | workers + `SKIP LOCKED` | un seul balayage | montée en charge |
-| Paiement | webhook idempotent | confiance au retour navigateur | fiabilité |
-| File | salle d'attente conditionnelle | file pour tous | coût et complexité |
-| Cache dispo | indicatif, court | source de vérité | éviter la survente |
-| Sièges | index unique partiel | vérification applicative | garantie base |
+| Inventory | conditional `UPDATE` | read then write | avoid the race |
+| Price | computed server-side | client price | fraud |
+| Reservation | 10 minutes | 30 minutes | release the seats |
+| Expiration | workers + `SKIP LOCKED` | a single sweep | scaling |
+| Payment | idempotent webhook | trust the browser response | reliability |
+| Queue | conditional waiting room | queue for everyone | cost and complexity |
+| Availability cache | indicative, short | source of truth | avoid overselling |
+| Seats | partial unique index | application check | database guarantee |
 
-### 7.7 Quand changer d'avis
+### 7.7 When to change your mind
 
-- Si la ligne de stock sature, on découpe par catégorie ou on met une file.
-- Si les réservations expirent trop souvent, on allonge un peu la durée ou on
-  améliore le paiement.
-- Si les bots dominent, on renforce la file, la vérification et les quotas.
-- Si les remboursements sont trop lents, on automatise le rapprochement.
+- If the inventory row saturates, we split by category or add a queue.
+- If reservations expire too often, we lengthen the duration a little or improve
+  the payment.
+- If bots dominate, we strengthen the queue, the verification, and the quotas.
+- If refunds are too slow, we automate the reconciliation.
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| File | Jeton d'admission forgé | jeton signé, courte durée |
-| Achat | Robot qui vide le stock | quotas, vérification, file |
-| Prix | Prix modifié par le client | prix recalculé serveur |
-| Commande | Accès à la commande d'un autre | contrôle du propriétaire |
-| Paiement | Double débit | clé d'idempotence, webhook unique |
-| Webhook | Faux paiement réussi | signature, horodatage, rejeu borné |
-| Stock | Survente par course | mise à jour conditionnelle |
-| Remboursement | Demande répétée | idempotence, statut vérifié |
-| Réservation | Blocage abusif de places | quota par compte, expiration courte |
-| Service | Déni de service à l'ouverture | salle d'attente, limite de débit |
-| Données | Fuite de données personnelles | minimisation, accès restreint |
-| Paiement | Stockage de carte interdit | jamais de numéro de carte chez nous |
+| Queue | Forged admission token | signed token, short duration |
+| Purchase | Bot that empties the inventory | quotas, verification, queue |
+| Price | Price modified by the client | price recomputed server-side |
+| Order | Access to another's order | owner check |
+| Payment | Double debit | idempotency key, unique webhook |
+| Webhook | Fake successful payment | signature, timestamp, bounded replay |
+| Inventory | Overselling through a race | conditional update |
+| Refund | Repeated request | idempotency, checked status |
+| Reservation | Abusive holding of seats | quota per account, short expiration |
+| Service | Denial of service at the opening | waiting room, rate limit |
+| Data | Personal data leak | minimization, restricted access |
+| Payment | Forbidden card storage | never a card number at our site |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **Prix** : le client envoie un identifiant de billet, pas un prix. Le serveur
-  lit le prix en base. Sinon, un client paie un centime.
-- **Survente** : la garantie est dans la base, pas dans l'interface. La
-  contrainte `vendus + reserves <= capacite` et la mise à jour conditionnelle
-  protègent même en cas de bug applicatif.
-- **Double débit** : la clé d'idempotence est unique par utilisateur et par
-  intention. Le webhook a un `event_id` unique. On vérifie l'état avant de
-  changer.
-- **Webhook** : on vérifie la signature avec le secret du fournisseur, on borne
-  l'âge de l'horodatage et on ignore un événement déjà traité.
-- **Bots** : une salle d'attente, une limite par compte et par adresse, une
-  vérification du compte, et une détection des achats massifs. On ne bloque pas
-  une famille qui achète quatre places.
-- **Cartes** : on ne stocke jamais le numéro de carte. On utilise la
-  tokenisation du fournisseur et on respecte son périmètre de conformité.
-- **Remboursement** : une demande de remboursement est idempotente. On vérifie
-  le statut de la commande avant d'appeler le fournisseur.
-- **Données personnelles** : nom, e-mail et historique d'achat sont sensibles.
-  On limite la conservation et l'accès. On ne met pas ces données dans les
-  journaux.
-- **CSRF** : les actions qui modifient une commande sont authentifiées et
-  protégées par un jeton ou un cookie `SameSite`.
-- **Audit** : chaque changement de statut d'une commande laisse une trace, sans
-  donnée de paiement sensible.
+- **Price**: the client sends a ticket identifier, not a price. The server reads
+  the price from the database. Otherwise, a client pays one cent.
+- **Overselling**: the guarantee is in the database, not in the interface. The
+  `vendus + reserves <= capacite` constraint and the conditional update protect
+  even in case of an application bug.
+- **Double debit**: the idempotency key is unique per user and per intent. The
+  webhook has a unique `event_id`. We check the state before changing it.
+- **Webhook**: we verify the signature with the provider's secret, bound the age
+  of the timestamp, and ignore an event already processed.
+- **Bots**: a waiting room, a limit per account and per address, account
+  verification, and detection of mass purchases. We do not block a family that
+  buys four seats.
+- **Cards**: we never store the card number. We use the provider's tokenization
+  and respect its compliance scope.
+- **Refund**: a refund request is idempotent. We check the order status before
+  calling the provider.
+- **Personal data**: name, email, and purchase history are sensitive. We limit
+  retention and access. We do not put this data in the logs.
+- **CSRF**: actions that modify an order are authenticated and protected by a
+  token or a `SameSite` cookie.
+- **Audit**: each order status change leaves a trace, without sensitive payment
+  data.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| 101 réservations pour 100 places | la 101e reçoit `409` |
-| Deux achats simultanés sur la dernière place | un seul réussit |
-| Prix modifié côté client | ignoré, prix serveur |
-| Commande d'un autre compte | `404` |
-| Webhook rejoué | aucun double débit |
-| Webhook sans signature | `401` |
-| Webhook avec montant différent | refusé et alerté |
-| Réservation non payée après 10 min | places libérées |
-| Deux workers d'expiration | aucun double traitement |
-| 1 000 réservations par minute | `429` |
-| Jeton de file forgé | refusé |
-| Remboursement demandé deux fois | un seul remboursement |
+| 101 reservations for 100 seats | the 101st receives `409` |
+| Two simultaneous purchases on the last seat | only one succeeds |
+| Price modified on the client side | ignored, server price |
+| Order from another account | `404` |
+| Replayed webhook | no double debit |
+| Webhook without signature | `401` |
+| Webhook with a different amount | refused and alerted |
+| Reservation unpaid after 10 min | seats released |
+| Two expiration workers | no double processing |
+| 1,000 reservations per minute | `429` |
+| Forged queue token | refused |
+| Refund requested twice | a single refund |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-La règle la plus proche existe déjà dans le projet B « Prêt de matériel ». Elle
-empêche deux emprunts actifs de se chevaucher sur le même matériel.
+The closest rule already exists in project B "Equipment lending". It prevents two
+active loans from overlapping on the same equipment.
 
 - `../nestjs-de-zero/B2-base-de-donnees-orm/migrations/1764850100000-AjouterContraintesEtIndex.ts:17`
-  à `:22` : contrainte `pas_de_chevauchement`, `EXCLUDE USING gist` sur
-  `daterange(debut_le, retour_prevu_le, '[]') WITH &&`, limitée aux statuts
-  actifs.
+  to `:22`: constraint `pas_de_chevauchement`, `EXCLUDE USING gist` on
+  `daterange(debut_le, retour_prevu_le, '[]') WITH &&`, limited to active
+  statuses.
 - `../nestjs-de-zero/B2-base-de-donnees-orm/docs/00-data-model.md:109`
-  à `:114` : la même règle expliquée.
+  to `:114`: the same rule explained.
 
-Cette contrainte répond à la même question que la billetterie : **deux
-réservations actives ne peuvent pas occuper la même ressource**. Ici, la
-ressource est un matériel sur une période. En billetterie, la ressource est une
-place, sans période, ou un siège précis.
+This constraint answers the same question as ticketing: **two active reservations
+cannot occupy the same resource**. Here, the resource is an equipment item over a
+period. In ticketing, the resource is a seat, without a period, or a specific
+seat.
 
-| Sujet | Projet B (emprunt) | Exercice 10 (billetterie) |
+| Topic | Project B (loan) | Exercise 10 (ticketing) |
 |---|---|---|
-| Ressource | un matériel | une catégorie de places ou un siège |
-| Conflit | deux périodes qui se chevauchent | deux réservations actives |
-| Garantie | `EXCLUDE USING gist` | `CHECK` + `UPDATE` conditionnel, index unique partiel |
-| Expiration | date de retour prévue | `expire_le` + workers |
-| Paiement | aucun | commande, webhook, remboursement |
+| Resource | an equipment item | a seat category or a seat |
+| Conflict | two overlapping periods | two active reservations |
+| Guarantee | `EXCLUDE USING gist` | `CHECK` + conditional `UPDATE`, partial unique index |
+| Expiration | expected return date | `expire_le` + workers |
+| Payment | none | order, webhook, refund |
 
-Autres briques réutilisables :
+Other reusable building blocks:
 
-- l'expiration des réservations reprend l'idée de la file de tâches datées de
-  l'[exercice 06](06-scheduled-job-queue.md) ;
-- l'idempotence du paiement et des webhooks reprend l'[exercice 07](07-payment.md) ;
-- la pagination et les erreurs RFC 9457 viennent de
+- the expiration of reservations reuses the idea of the dated job queue of
+  [exercise 06](06-scheduled-job-queue.md) ;
+- payment and webhook idempotency reuses [exercise 07](07-payment.md) ;
+- pagination and RFC 9457 errors come from
   [`../nestjs-de-zero/B4-reponses-serialisation/`](../nestjs-de-zero/B4-reponses-serialisation/) ;
-- l'identité et le contrôle du propriétaire viennent de
+- identity and ownership control come from
   [`../nestjs-de-zero/B5-authentification/`](../nestjs-de-zero/B5-authentification/).
 
-Ce qui manque et qu'il faudrait écrire : le stock atomique, la salle d'attente,
-les réservations expirantes, les commandes, les webhooks de paiement, le
-rapprochement et les remboursements.
+What is missing and should be written: the atomic inventory, the waiting room,
+the expiring reservations, the orders, the payment webhooks, the reconciliation,
+and the refunds.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : réserver, payer, annuler, rembourser, sans jamais dépasser la
-   capacité et sans double débit.
-2. **Échelle** : 500 000 billets par jour en moyenne, 1 000 000 d'acheteurs à
-   l'ouverture en 2 minutes, soit 8 333 requêtes d'arrivée/s, réduites par une
-   file à 500 achats/s.
-3. **Réservations** : 500 par seconde pendant 10 minutes donnent environ 300 000
-   réservations actives, soit 90 Mo.
-4. **Conversion** : 20 % donnent 100 commandes/s et 400 libérations/s. Les
-   libérations doivent être fiables.
-5. **Stock** : mise à jour conditionnelle atomique, contrainte
-   `vendus + reserves <= capacite`, index unique partiel pour les sièges.
-6. **Expiration** : workers avec `FOR UPDATE SKIP LOCKED`, lots bornés,
-   transaction unique par lot.
-7. **Paiement** : asynchrone, webhook signé, `event_id` unique, clé
-   d'idempotence côté commande.
-8. **Équité** : salle d'attente pour les événements populaires, jeton signé et
-   courte durée, débit admis mesuré.
-9. **Sécurité** : prix serveur, contrôle du propriétaire, signature des
-   webhooks, quotas anti-bots, aucune carte stockée, audit des statuts.
-10. **Mesure** : survente, expirations, contention, temps d'attente, échecs de
-    paiement, doublons, rapprochement.
+1. **Need**: reserve, pay, cancel, refund, without ever exceeding the capacity and
+   without double debit.
+2. **Scale**: 500,000 tickets per day on average, 1,000,000 buyers at the opening
+   in 2 minutes, or 8,333 arrival requests/s, reduced by a queue to 500
+   purchases/s.
+3. **Reservations**: 500 per second for 10 minutes give about 300,000 active
+   reservations, or 90 MB.
+4. **Conversion**: 20% give 100 orders/s and 400 releases/s. The releases must be
+   reliable.
+5. **Inventory**: atomic conditional update, `vendus + reserves <= capacite`
+   constraint, partial unique index for the seats.
+6. **Expiration**: workers with `FOR UPDATE SKIP LOCKED`, bounded batches, a single
+   transaction per batch.
+7. **Payment**: asynchronous, signed webhook, unique `event_id`, idempotency key
+   on the order side.
+8. **Fairness**: waiting room for popular events, signed token and short duration,
+   measured admitted throughput.
+9. **Security**: server price, owner check, webhook signatures, anti-bot quotas, no
+   stored card, status audit.
+10. **Measurement**: overselling, expirations, contention, waiting time, payment
+    failures, duplicates, reconciliation.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle empêche la survente **dans la base**, pas seulement dans le code.
-- Elle distingue réservation, commande et paiement.
-- Elle explique l'expiration avec `SKIP LOCKED`.
-- Elle rend le paiement idempotent des deux côtés : commande et webhook.
-- Elle traite la salle d'attente comme une protection mesurée.
-- Elle ne stocke jamais de numéro de carte.
+- It prevents overselling **in the database**, not only in the code.
+- It distinguishes reservation, order, and payment.
+- It explains expiration with `SKIP LOCKED`.
+- It makes the payment idempotent on both sides: order and webhook.
+- It treats the waiting room as a measured protection.
+- It never stores a card number.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Lire le stock puis écrire | `UPDATE` conditionnel |
-| Faire confiance au prix du client | prix serveur |
-| Confirmer sur le retour du navigateur | webhook signé |
-| Oublier de libérer les places expirées | workers + alerte |
-| Webhook sans contrainte d'unicité | `event_id` unique |
-| Un seul worker d'expiration | `SKIP LOCKED` et plusieurs workers |
-| Mettre la dispo en cache comme vérité | cache indicatif, réservation tranche |
-| Autoriser 50 places par compte | quota et expiration courte |
-| Stocker le numéro de carte | tokenisation du fournisseur |
-| Rembourser sans vérifier le statut | idempotence et état |
+| Reading the inventory then writing | conditional `UPDATE` |
+| Trusting the client's price | server price |
+| Confirming on the browser response | signed webhook |
+| Forgetting to release expired seats | workers + alert |
+| Webhook without a uniqueness constraint | unique `event_id` |
+| A single expiration worker | `SKIP LOCKED` and several workers |
+| Caching availability as truth | indicative cache, the reservation decides |
+| Allowing 50 seats per account | quota and short expiration |
+| Storing the card number | provider tokenization |
+| Refunding without checking the status | idempotency and state |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Comment empêches-tu la survente quand 1 000 personnes visent la dernière place ?
+### Question 1 — How do you prevent overselling when 1,000 people target the last seat?
 
-**Réponse.** Je ne lis pas le stock puis je n'écris pas : deux transactions
-pourraient lire la même valeur. Je fais une mise à jour conditionnelle en une
-seule instruction : j'ajoute la quantité réservée seulement si la capacité moins
-les ventes et les réserves le permet. La base sérialise la mise à jour de la
-ligne, donc une seule transaction réussit. J'ajoute aussi une contrainte
-`vendus + reserves <= capacite`, qui protège même en cas de bug. Si la ligne
-devient un goulot, je découpe le stock par catégorie ou j'ajoute une file. La
-garantie reste dans la base, pas dans l'interface.
+**Answer.** I do not read the inventory then write: two transactions could read
+the same value. I do a conditional update in a single statement: I add the
+reserved quantity only if the capacity minus the sales and the reservations allows
+it. The database serializes the row update, so only one transaction succeeds. I
+also add a `vendus + reserves <= capacite` constraint, which protects even in case
+of a bug. If the row becomes a bottleneck, I split the inventory by category or
+add a queue. The guarantee stays in the database, not in the interface.
 
-### Question 2 — Comment gères-tu les réservations abandonnées sans perdre de places ?
+### Question 2 — How do you handle abandoned reservations without losing seats?
 
-**Réponse.** Chaque réservation a une date d'expiration courte, par exemple 10
-minutes. Des workers lisent un petit lot de réservations expirées avec
-`FOR UPDATE SKIP LOCKED`, ce qui permet à plusieurs workers de traiter des lots
-différents sans se bloquer. Dans une même transaction, ils rendent les places et
-changent le statut. Je surveille le nombre de réservations expirées non traitées
-et l'âge de la plus ancienne. Je rends l'opération idempotente : si un worker
-meurt après avoir libéré les places mais avant de valider, la transaction est
-annulée, donc rien n'est perdu. Si elle est validée, le statut empêche un second
-traitement.
+**Answer.** Each reservation has a short expiration date, for example 10 minutes.
+Workers read a small batch of expired reservations with `FOR UPDATE SKIP LOCKED`,
+which lets several workers process different batches without blocking each other.
+In the same transaction, they return the seats and change the status. I monitor the
+number of unprocessed expired reservations and the age of the oldest. I make the
+operation idempotent: if a worker dies after releasing the seats but before
+committing, the transaction is rolled back, so nothing is lost. If it commits, the
+status prevents a second processing.
 
-### Question 3 — Comment rends-tu le paiement idempotent et comment le rapproches-tu ?
+### Question 3 — How do you make the payment idempotent and how do you reconcile it?
 
-**Réponse.** Côté client, la création de commande porte une clé d'idempotence
-unique : un rejeu renvoie la même commande. Côté fournisseur, le webhook porte un
-`event_id` unique : un rejeu est ignoré. Je vérifie la signature et l'âge de
-l'horodatage, puis je compare le montant attendu au montant reçu. La commande
-n'est confirmée qu'après ce contrôle. Pour le rapprochement, je compare
-régulièrement les paiements de notre base avec le relevé du fournisseur, et
-j'alerte sur tout écart. Un paiement réussi sans commande confirmée est un
-incident, pas un détail. Je ne me fie jamais au seul retour du navigateur.
+**Answer.** On the client side, the order creation carries a unique idempotency
+key: a replay returns the same order. On the provider side, the webhook carries a
+unique `event_id`: a replay is ignored. I verify the signature and the age of the
+timestamp, then compare the expected amount with the received amount. The order is
+confirmed only after this check. For reconciliation, I regularly compare the
+payments in our database with the provider statement, and I alert on any
+discrepancy. A successful payment without a confirmed order is an incident, not a
+detail. I never trust the browser response alone.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | niveaux d'isolation et anomalies |
-| PostgreSQL — Explicit Locking | <https://www.postgresql.org/docs/current/explicit-locking.html> | verrous, `FOR UPDATE`, `SKIP LOCKED` |
-| PostgreSQL — Constraints | <https://www.postgresql.org/docs/current/ddl-constraints.html> | `CHECK`, unicité, exclusion |
-| Stripe — Idempotent requests | <https://stripe.com/docs/api/idempotent_requests> | clé d'idempotence côté paiement |
-| Microservices.io — Transactional outbox | <https://microservices.io/patterns/data/transactional-outbox.html> | écrire et publier sans perdre |
-| Queue-it — Blog | <https://queue-it.com/blog/> | salle d'attente et pics de vente |
-| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | flux métier et ressources |
-| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | méthodes, codes, idempotence |
-| SeatGeek — ChairNerd | <https://chairnerd.seatgeek.com/> | billetterie et inventaire |
-| Booking.com Tech Blog | <https://blog.booking.com/> | réservation et concurrence |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
-| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulaire et estimations |
+| PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | isolation levels and anomalies |
+| PostgreSQL — Explicit Locking | <https://www.postgresql.org/docs/current/explicit-locking.html> | locks, `FOR UPDATE`, `SKIP LOCKED` |
+| PostgreSQL — Constraints | <https://www.postgresql.org/docs/current/ddl-constraints.html> | `CHECK`, uniqueness, exclusion |
+| Stripe — Idempotent requests | <https://stripe.com/docs/api/idempotent_requests> | idempotency key on the payment side |
+| Microservices.io — Transactional outbox | <https://microservices.io/patterns/data/transactional-outbox.html> | write and publish without losing |
+| Queue-it — Blog | <https://queue-it.com/blog/> | waiting room and sales peaks |
+| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | business flows and resources |
+| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | methods, codes, idempotency |
+| SeatGeek — ChairNerd | <https://chairnerd.seatgeek.com/> | ticketing and inventory |
+| Booking.com Tech Blog | <https://blog.booking.com/> | reservation and concurrency |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary and estimates |

@@ -1,1133 +1,1129 @@
-# Sources — dossier « Concevoir avant de coder »
+# Sources — "Design before coding" dossier
 
-> **Date de vérification** : 4 décembre 2026.
+> **Verification date**: 4 December 2026.
 >
-> **Règle** : aucune source, aucun titre, aucun auteur, aucune édition et aucun chiffre
-> ne sont inventés. Chaque entrée a été ouverte ou retrouvée via sa page officielle, sa
-> notice de bibliothèque ou son éditeur. Quand une page a bloqué la vérification, c'est
-> écrit.
+> **Rule**: no source, no title, no author, no edition and no figure is invented. Each entry
+> was opened or found through its official page, its library record or its publisher. When a
+> page blocked verification, this is written.
 >
-> **Usage** : les guides C-1 à C-10 citent ces sources. Les liens sont regroupés ici
-> pour être revérifiés avant publication.
+> **Use**: guides C-1 to C-10 cite these sources. The links are gathered here to be
+> re-verified before publication.
 
 ---
 
-## Comment lire ce dossier
+## How to read this dossier
 
-| Statut | Sens |
+| Status | Meaning |
 |---|---|
-| **Vérifié** | page ouverte et contenu lu, ou page officielle consultée |
-| **Vérifié (métadonnées)** | titre, auteur, édition ou date retrouvés via une page officielle, un catalogue ou un éditeur |
-| **Vérifié indirectement** | la page directe a bloqué, mais les métadonnées ont été retrouvées ailleurs |
-| **Non vérifié** | la page a échoué ou n'existe pas ; ne pas s'appuyer dessus sans re-vérifier |
+| **Verified** | page opened and content read, or official page consulted |
+| **Verified (metadata)** | title, author, edition or date found through an official page, a catalog or a publisher |
+| **Verified indirectly** | the direct page blocked, but the metadata was found elsewhere |
+| **Not verified** | the page failed or does not exist; do not rely on it without re-verifying |
 
-Les dates de publication et les versions bougent. Avant de publier un module, rouvre le
-lien et vérifie que la page répond toujours.
+Publication dates and versions move. Before publishing a module, reopen the link and check
+that the page still responds.
 
 ---
 
-## 1. Normes et référentiels
+## 1. Standards and references
 
-### ISO/IEC/IEEE 29148:2018 — Ingénierie des exigences
+### ISO/IEC/IEEE 29148:2018 — Requirements engineering
 
-- **Titre** : *Systems and software engineering — Life cycle processes — Requirements
+- **Title**: *Systems and software engineering — Life cycle processes — Requirements
   engineering*.
-- **Édition** : 2e édition, novembre 2018. Confirmée en 2024 ; révision en cours.
-- **Lien** : <https://www.iso.org/standard/72089.html>
-- **Statut** : vérifié (métadonnées de la page officielle ISO lues le 4 décembre 2026).
-- **Utilisée pour** : C-1 (besoin, parties prenantes, exigences) et C-2 (caractéristiques
-  d'une exigence, gestion des exigences).
-- **Ce qu'elle apporte** : un cadre commun pour transformer un besoin en exigences
-  vérifiables, avec des critères de qualité et des informations à produire.
+- **Edition**: 2nd edition, November 2018. Confirmed in 2024; revision in progress.
+- **Link**: <https://www.iso.org/standard/72089.html>
+- **Status**: verified (metadata of the official ISO page read on 4 December 2026).
+- **Used for**: C-1 (need, stakeholders, requirements) and C-2 (characteristics of a
+  requirement, requirements management).
+- **What it provides**: a common framework for turning a need into verifiable
+  requirements, with quality criteria and information to produce.
 
-### ISO 31000:2018 — Management du risque
+### ISO 31000:2018 — Risk management
 
-- **Titre** : *Risk management — Guidelines*.
-- **Édition** : 2e édition, février 2018. Confirmée en 2023.
-- **Lien** : <https://www.iso.org/standard/31000>
-- **Statut** : vérifié indirectement (page officielle bloquée aux robots, HTTP 403 ; métadonnées confirmées via la page du comité ISO/TC 262 et le moteur de recherche).
-- **Utilisée pour** : C-1, registre des risques.
-- **Ce qu'elle apporte** : les principes et le processus de gestion du risque :
-  identification, analyse, évaluation, traitement, surveillance.
+- **Title**: *Risk management — Guidelines*.
+- **Edition**: 2nd edition, February 2018. Confirmed in 2023.
+- **Link**: <https://www.iso.org/standard/31000>
+- **Status**: verified indirectly (official page blocked to robots, HTTP 403; metadata
+  confirmed through the ISO/TC 262 committee page and the search engine).
+- **Used for**: C-1, risk register.
+- **What it provides**: the principles and the process of risk management:
+  identification, analysis, evaluation, treatment, monitoring.
 
-### ISO/IEC 25010:2023 — Modèle de qualité du produit
+### ISO/IEC 25010:2023 — Product quality model
 
-- **Titre** : *Systems and software engineering — Systems and software Quality
+- **Title**: *Systems and software engineering — Systems and software Quality
   Requirements and Evaluation (SQuaRE) — Product quality model*.
-- **Édition** : 2e édition, novembre 2023.
-- **Lien** : <https://www.iso.org/standard/78176.html>
-- **Statut** : vérifié (métadonnées de la page officielle ISO lues le 4 décembre 2026).
-- **Utilisée pour** : C-2, exigences non fonctionnelles.
-- **Ce qu'elle apporte** : un modèle de référence pour décrire, mesurer et évaluer la
-  qualité d'un produit logiciel.
+- **Edition**: 2nd edition, November 2023.
+- **Link**: <https://www.iso.org/standard/78176.html>
+- **Status**: verified (metadata of the official ISO page read on 4 December 2026).
+- **Used for**: C-2, non-functional requirements.
+- **What it provides**: a reference model for describing, measuring and evaluating the
+  quality of a software product.
 
-### IIBA BABOK Guide v3 — Analyse métier
+### IIBA BABOK Guide v3 — Business analysis
 
-- **Titre** : *A Guide to the Business Analysis Body of Knowledge (BABOK Guide)*,
+- **Title**: *A Guide to the Business Analysis Body of Knowledge (BABOK Guide)*,
   version 3.
-- **Éditeur** : International Institute of Business Analysis (IIBA).
-- **Lien** : <https://www.iiba.org/knowledgehub/business-analysis-body-of-knowledge-babok-guide/>
-- **Statut** : vérifié (page officielle IIBA).
-- **Utilisée pour** : C-1 et C-2.
-- **Ce qu'elle apporte** : les techniques d'analyse de l'état actuel, d'évaluation des
-  risques, de comparaison d'options, de critères d'acceptation, de user stories, de
-  dictionnaire de données et de matrice de rôles.
+- **Publisher**: International Institute of Business Analysis (IIBA).
+- **Link**: <https://www.iiba.org/knowledgehub/business-analysis-body-of-knowledge-babok-guide/>
+- **Status**: verified (official IIBA page).
+- **Used for**: C-1 and C-2.
+- **What it provides**: the techniques for analyzing the current state, evaluating
+  risks, comparing options, acceptance criteria, user stories, data dictionary and role
+  matrix.
 
-### OWASP ASVS 5.0.0 — Vérification de la sécurité applicative
+### OWASP ASVS 5.0.0 — Application security verification
 
-- **Titre** : *OWASP Application Security Verification Standard*.
-- **Version** : 5.0.0, publiée le 30 mai 2025.
-- **Lien** : <https://asvs.owasp.org/>
-- **Statut** : vérifié (site officiel OWASP ASVS).
-- **Utilisée pour** : C-1 (faisabilité sécurité) et C-2 (exigences de sécurité).
-- **Ce qu'elle apporte** : une liste de vérifications de sécurité classées, utilisable
-  pour formuler des exigences et des critères d'acceptation.
+- **Title**: *OWASP Application Security Verification Standard*.
+- **Version**: 5.0.0, published on 30 May 2025.
+- **Link**: <https://asvs.owasp.org/>
+- **Status**: verified (official OWASP ASVS site).
+- **Used for**: C-1 (security feasibility) and C-2 (security requirements).
+- **What it provides**: a list of classified security verifications, usable
+  to formulate requirements and acceptance criteria.
 
 ### OWASP Top 10:2025
 
-- **Titre** : *OWASP Top 10:2025*.
-- **Version** : 2025 (la version 2021 est remplacée).
-- **Lien** : <https://owasp.org/Top10/>
-- **Statut** : vérifié (site officiel OWASP, version 2025 consultée le 4 décembre 2026).
-- **Utilisée pour** : C-1 (faisabilité sécurité), C-2 (exigences de sécurité) et C-7
-  (sensibilisation aux risques web).
-- **Ce qu'elle apporte** : les dix grandes familles de risques de sécurité des
-  applications web. Ce n'est pas une méthode d'audit complète. La version 2025 ajoute
-  la chaîne d'approvisionnement logicielle et la mauvaise gestion des conditions
-  exceptionnelles.
+- **Title**: *OWASP Top 10:2025*.
+- **Version**: 2025 (the 2021 version is replaced).
+- **Link**: <https://owasp.org/Top10/>
+- **Status**: verified (official OWASP site, 2025 version consulted on 4 December 2026).
+- **Used for**: C-1 (security feasibility), C-2 (security requirements) and C-7
+  (awareness of web risks).
+- **What it provides**: the ten major security risk families of web applications. It is
+  not a complete audit method. The 2025 version adds the software supply chain and the
+  mishandling of exceptional conditions.
 
 ### RFC 9457 — Problem Details for HTTP APIs
 
-- **Titre** : *Problem Details for HTTP APIs*.
-- **Date** : juillet 2023.
-- **Lien** : <https://www.rfc-editor.org/rfc/rfc9457.html>
-- **Statut** : vérifié (RFC Editor).
-- **Utilisée pour** : C-2, quand un critère d'acceptation touche une réponse d'erreur.
-- **Ce qu'elle apporte** : un format stable pour les erreurs d'API (`type`, `title`,
+- **Title**: *Problem Details for HTTP APIs*.
+- **Date**: July 2023.
+- **Link**: <https://www.rfc-editor.org/rfc/rfc9457.html>
+- **Status**: verified (RFC Editor).
+- **Used for**: C-2, when an acceptance criterion touches an error response.
+- **What it provides**: a stable format for API errors (`type`, `title`,
   `status`, `detail`, `instance`).
 
 ### OpenAPI Specification v3.1.0
 
-- **Titre** : *OpenAPI Specification v3.1.0*.
-- **Éditeur** : OpenAPI Initiative.
-- **Date** : 15 février 2021.
-- **Lien** : <https://spec.openapis.org/oas/v3.1.0.html>
-- **Statut** : vérifié (page officielle de la spécification).
-- **Utilisée pour** : C-2, exigence technique T-01 (contrat d'API).
-- **Ce qu'elle apporte** : le standard de description d'une API HTTP, indépendant du
-  langage et des outils.
+- **Title**: *OpenAPI Specification v3.1.0*.
+- **Publisher**: OpenAPI Initiative.
+- **Date**: 15 February 2021.
+- **Link**: <https://spec.openapis.org/oas/v3.1.0.html>
+- **Status**: verified (official page of the specification).
+- **Used for**: C-2, technical requirement T-01 (API contract).
+- **What it provides**: the standard for describing an HTTP API, independent of the
+  language and the tools.
 
 ### OMG UML 2.5.1 — Unified Modeling Language
 
-- **Titre** : *Unified Modeling Language (UML), version 2.5.1*.
-- **Éditeur** : Object Management Group (OMG).
-- **Date** : décembre 2017 (document formel `formal/17-12-05`).
-- **Lien** : <https://www.omg.org/spec/UML/2.5.1/>
-- **Statut** : vérifié (page officielle OMG ouverte le 4 décembre 2026).
-- **Utilisée pour** : C-4 (cas d'utilisation, classes, séquence, activité, états,
-  déploiement).
-- **Ce qu'elle apporte** : la spécification officielle des diagrammes UML et de leur
+- **Title**: *Unified Modeling Language (UML), version 2.5.1*.
+- **Publisher**: Object Management Group (OMG).
+- **Date**: December 2017 (formal document `formal/17-12-05`).
+- **Link**: <https://www.omg.org/spec/UML/2.5.1/>
+- **Status**: verified (official OMG page opened on 4 December 2026).
+- **Used for**: C-4 (use cases, classes, sequence, activity, states,
+  deployment).
+- **What it provides**: the official specification of UML diagrams and their
   notation.
 
 ---
 
-## 2. Livres de référence
+## 2. Reference books
 
-### Software Requirements — Karl Wiegers et Joy Beatty
+### Software Requirements — Karl Wiegers and Joy Beatty
 
-- **Titre** : *Software Requirements*.
-- **Auteurs** : Karl Wiegers, Joy Beatty.
-- **Édition** : 3e édition, Microsoft Press, 2013. ISBN 978-0-7356-7966-5.
-- **Lien** : <https://www.microsoftpressstore.com/store/software-requirements-9780735679665>
-- **Statut** : vérifié (page de l'éditeur Microsoft Press).
-- **Utilisée pour** : C-1 et C-2.
-- **Ce qu'elle apporte** : les bonnes pratiques de développement et de gestion des
-  exigences : exigences métier, élicitation, rédaction, priorisation, validation,
-  gestion des changements et des risques.
+- **Title**: *Software Requirements*.
+- **Authors**: Karl Wiegers, Joy Beatty.
+- **Edition**: 3rd edition, Microsoft Press, 2013. ISBN 978-0-7356-7966-5.
+- **Link**: <https://www.microsoftpressstore.com/store/software-requirements-9780735679665>
+- **Status**: verified (Microsoft Press publisher page).
+- **Used for**: C-1 and C-2.
+- **What it provides**: the good practices of requirements development and management:
+  business requirements, elicitation, writing, prioritization, validation, change and risk
+  management.
 
 ### User Stories Applied — Mike Cohn
 
-- **Titre** : *User Stories Applied: For Agile Software Development*.
-- **Auteur** : Mike Cohn.
-- **Édition** : Addison-Wesley Professional, 2004. ISBN 978-0-321-20568-1.
-- **Lien** : <https://www.pearson.com/en-us/subject-catalog/p/user-stories-applied-for-agile-software-development/P200000009116/9780321205681>
-- **Statut** : vérifié (page de l'éditeur Pearson).
-- **Utilisée pour** : C-2, user stories.
-- **Ce qu'elle apporte** : le format, les usages et les limites des user stories dans un
-  développement agile.
+- **Title**: *User Stories Applied: For Agile Software Development*.
+- **Author**: Mike Cohn.
+- **Edition**: Addison-Wesley Professional, 2004. ISBN 978-0-321-20568-1.
+- **Link**: <https://www.pearson.com/en-us/subject-catalog/p/user-stories-applied-for-agile-software-development/P200000009116/9780321205681>
+- **Status**: verified (Pearson publisher page).
+- **Used for**: C-2, user stories.
+- **What it provides**: the format, the uses and the limits of user stories in agile
+  development.
 
 ### La méthode Merise — Tardieu, Rochfeld, Colletti
 
-- **Titre** : *La méthode Merise*, tome 1 : *Principes et outils*.
-- **Auteurs** : Hubert Tardieu, Arnold Rochfeld, René Colletti.
-- **Édition** : Éditions d'Organisation, 1983. ISBN 2-7081-0551-5.
-- **Lien** : <https://www.sudoc.fr/01849692X>
-- **Statut** : vérifié (notice Sudoc, catalogue bibliographique universitaire).
-- **Utilisée pour** : C-3.
-- **Ce qu'elle apporte** : l'ouvrage fondateur de la méthode Merise, avec les niveaux
-  conceptuel, logique et physique.
+- **Title**: *La méthode Merise*, volume 1: *Principes et outils*.
+- **Authors**: Hubert Tardieu, Arnold Rochfeld, René Colletti.
+- **Edition**: Éditions d'Organisation, 1983. ISBN 2-7081-0551-5.
+- **Link**: <https://www.sudoc.fr/01849692X>
+- **Status**: verified (Sudoc record, university bibliographic catalog).
+- **Used for**: C-3.
+- **What it provides**: the founding work of the Merise method, with the conceptual,
+  logical and physical levels.
 
 ### Ingénierie des systèmes d'information : Merise deuxième génération
 
-- **Titre** : *Ingénierie des systèmes d'information : Merise deuxième génération*.
-- **Auteurs** : Dominique Nanci, Bernard Espinasse, avec Bernard Cohen, J.-C.
-  Asselborn et Henri Heckenroth.
-- **Édition** : 4e édition, Vuibert, 2001. ISBN 2-7117-8674-9.
-- **Lien** : <https://pageperso.lis-lab.fr/bernard.espinasse/index.php/livre-merise/>
-- **PDF libre** : <https://pageperso.lis-lab.fr/bernard.espinasse/wp-content/uploads/2021/12/LivreMerisePDF-total-12sept14.pdf>
-- **Statut** : vérifié (page de l'auteur et du laboratoire LIS).
-- **Utilisée pour** : C-3.
-- **Ce qu'elle apporte** : une présentation complète et actualisée de Merise, avec la
-  modélisation conceptuelle, logique et physique des données. Les auteurs ont récupéré
-  leurs droits et proposent le téléchargement gratuit.
+- **Title**: *Ingénierie des systèmes d'information : Merise deuxième génération*.
+- **Authors**: Dominique Nanci, Bernard Espinasse, with Bernard Cohen, J.-C.
+  Asselborn and Henri Heckenroth.
+- **Edition**: 4th edition, Vuibert, 2001. ISBN 2-7117-8674-9.
+- **Link**: <https://pageperso.lis-lab.fr/bernard.espinasse/index.php/livre-merise/>
+- **Free PDF**: <https://pageperso.lis-lab.fr/bernard.espinasse/wp-content/uploads/2021/12/LivreMerisePDF-total-12sept14.pdf>
+- **Status**: verified (author and LIS laboratory page).
+- **Used for**: C-3.
+- **What it provides**: a complete and updated presentation of Merise, with conceptual,
+  logical and physical data modeling. The authors have recovered their rights and offer
+  the free download.
 
 ### A Relational Model of Data for Large Shared Data Banks — E. F. Codd
 
-- **Titre** : *A Relational Model of Data for Large Shared Data Banks*.
-- **Auteur** : Edgar F. Codd.
-- **Publication** : *Communications of the ACM*, vol. 13, no 6, juin 1970, p. 377-387.
-- **DOI** : <https://doi.org/10.1145/362384.362685>
-- **Statut** : vérifié (DOI et notice ACM).
-- **Utilisée pour** : C-3, origine du modèle relationnel.
-- **Ce qu'elle apporte** : la définition du modèle relationnel, des relations et de la
-  normalisation à l'origine des bases relationnelles.
+- **Title**: *A Relational Model of Data for Large Shared Data Banks*.
+- **Author**: Edgar F. Codd.
+- **Publication**: *Communications of the ACM*, vol. 13, no. 6, June 1970, p. 377-387.
+- **DOI**: <https://doi.org/10.1145/362384.362685>
+- **Status**: verified (DOI and ACM record).
+- **Used for**: C-3, origin of the relational model.
+- **What it provides**: the definition of the relational model, of relations and of
+  normalization at the origin of relational databases.
 
 ### UML Distilled — Martin Fowler
 
-- **Titre** : *UML Distilled: A Brief Guide to the Standard Object Modeling Language*.
-- **Auteur** : Martin Fowler.
-- **Édition** : 3e édition, Addison-Wesley Professional, 2003 (copyright 2004).
+- **Title**: *UML Distilled: A Brief Guide to the Standard Object Modeling Language*.
+- **Author**: Martin Fowler.
+- **Edition**: 3rd edition, Addison-Wesley Professional, 2003 (copyright 2004).
   ISBN 978-0-321-19368-1.
-- **Lien** : <https://www.informit.com/store/uml-distilled-a-brief-guide-to-the-standard-object-9780321193681>
-  et page de l'auteur : <https://martinfowler.com/books/uml.html>
-- **Statut** : vérifié (page de l'éditeur InformIT et page de l'auteur).
-- **Utilisée pour** : C-4.
-- **Ce qu'elle apporte** : une présentation courte et pratique des principaux
-  diagrammes UML et de leur usage.
+- **Link**: <https://www.informit.com/store/uml-distilled-a-brief-guide-to-the-standard-object-9780321193681>
+  and author's page: <https://martinfowler.com/books/uml.html>
+- **Status**: verified (InformIT publisher page and author's page).
+- **Used for**: C-4.
+- **What it provides**: a short and practical presentation of the main UML diagrams and
+  their uses.
 
 ### Domain-Driven Design — Eric Evans
 
-- **Titre** : *Domain-Driven Design: Tackling Complexity in the Heart of Software*.
-- **Auteur** : Eric Evans.
-- **Édition** : Addison-Wesley, 2003. ISBN 978-0-321-12521-7.
-- **Lien** : <https://openlibrary.org/isbn/9780321125217>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : l'ouvrage fondateur du DDD : langage ubiquitaire, entités,
-  objets valeur, agrégats, repositories, contextes et context map.
+- **Title**: *Domain-Driven Design: Tackling Complexity in the Heart of Software*.
+- **Author**: Eric Evans.
+- **Edition**: Addison-Wesley, 2003. ISBN 978-0-321-12521-7.
+- **Link**: <https://openlibrary.org/isbn/9780321125217>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-5.
+- **What it provides**: the founding work of DDD: ubiquitous language, entities,
+  value objects, aggregates, repositories, contexts and context map.
 
 ### Implementing Domain-Driven Design — Vaughn Vernon
 
-- **Titre** : *Implementing Domain-Driven Design*.
-- **Auteur** : Vaughn Vernon.
-- **Édition** : Addison-Wesley, 2013. ISBN 978-0-321-83457-7.
-- **Lien** : <https://www.google.com/books/edition/Implementing_Domain_driven_Design/aVJsAQAAQBAJ>
-- **Statut** : vérifié (notice Google Books et extrait de l'éditeur Pearson).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : la mise en pratique du DDD : sous-domaines, contextes,
-  agrégats, événements de domaine, architectures hexagonales.
+- **Title**: *Implementing Domain-Driven Design*.
+- **Author**: Vaughn Vernon.
+- **Edition**: Addison-Wesley, 2013. ISBN 978-0-321-83457-7.
+- **Link**: <https://www.google.com/books/edition/Implementing_Domain_driven_Design/aVJsAQAAQBAJ>
+- **Status**: verified (Google Books record and Pearson publisher excerpt).
+- **Used for**: C-5.
+- **What it provides**: putting DDD into practice: subdomains, contexts,
+  aggregates, domain events, hexagonal architectures.
 
 ### Learning Domain-Driven Design — Vlad Khononov
 
-- **Titre** : *Learning Domain-Driven Design*.
-- **Auteur** : Vlad Khononov.
-- **Édition** : O'Reilly Media, 2021. ISBN 978-1-0981-0013-1.
-- **Lien** : <https://openlibrary.org/isbn/9781098100131>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : un point d'entrée moderne au DDD, avec les cas où il ne faut
-  pas l'appliquer.
+- **Title**: *Learning Domain-Driven Design*.
+- **Author**: Vlad Khononov.
+- **Edition**: O'Reilly Media, 2021. ISBN 978-1-0981-0013-1.
+- **Link**: <https://openlibrary.org/isbn/9781098100131>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-5.
+- **What it provides**: a modern entry point to DDD, with the cases where it must not
+  be applied.
 
-### NoSQL Distilled — Sadalage et Fowler
+### NoSQL Distilled — Sadalage and Fowler
 
-- **Titre** : *NoSQL Distilled: A Brief Guide to the Emerging World of Polyglot
+- **Title**: *NoSQL Distilled: A Brief Guide to the Emerging World of Polyglot
   Persistence*.
-- **Auteurs** : Pramod J. Sadalage, Martin Fowler.
-- **Édition** : Addison-Wesley Professional, 2012. ISBN 978-0-321-82662-6.
-- **Lien** : <https://www.informit.com/store/nosql-distilled-a-brief-guide-to-the-emerging-world-9780321826626>
-- **Statut** : vérifié (page de l'éditeur InformIT).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : les modèles NoSQL, le théorème CAP et la notion de polyglot
+- **Authors**: Pramod J. Sadalage, Martin Fowler.
+- **Edition**: Addison-Wesley Professional, 2012. ISBN 978-0-321-82662-6.
+- **Link**: <https://www.informit.com/store/nosql-distilled-a-brief-guide-to-the-emerging-world-9780321826626>
+- **Status**: verified (InformIT publisher page).
+- **Used for**: C-6.
+- **What it provides**: the NoSQL models, the CAP theorem and the notion of polyglot
   persistence.
 
-### Designing Data-Intensive Applications, 2e édition
+### Designing Data-Intensive Applications, 2nd edition
 
-- **Titre** : *Designing Data-Intensive Applications*.
-- **Auteurs** : Martin Kleppmann, Chris Riccomini.
-- **Édition** : O'Reilly Media, mars 2026. ISBN 978-1-0981-1906-5 (broché).
-- **Lien** : <https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html>
-- **Statut** : vérifié (page officielle de l'auteur, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : les compromis des systèmes de données : modèles, réplication,
-  partitionnement, transactions, cohérence.
+- **Title**: *Designing Data-Intensive Applications*.
+- **Authors**: Martin Kleppmann, Chris Riccomini.
+- **Edition**: O'Reilly Media, March 2026. ISBN 978-1-0981-1906-5 (paperback).
+- **Link**: <https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html>
+- **Status**: verified (official author's page, taken from `atlas/SOURCES.md`).
+- **Used for**: C-6.
+- **What it provides**: the trade-offs of data systems: models, replication,
+  partitioning, transactions, consistency.
 
 ### Database Internals — Alex Petrov
 
-- **Titre** : *Database Internals*.
-- **Auteur** : Alex Petrov.
-- **Édition** : O'Reilly Media, 2019. ISBN 978-1-4920-4034-7.
-- **Lien** : <https://openlibrary.org/isbn/9781492040347>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : le fonctionnement interne des bases : stockage, index,
-  journaux, réplication, consensus.
+- **Title**: *Database Internals*.
+- **Author**: Alex Petrov.
+- **Edition**: O'Reilly Media, 2019. ISBN 978-1-4920-4034-7.
+- **Link**: <https://openlibrary.org/isbn/9781492040347>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-6.
+- **What it provides**: the internal operation of databases: storage, indexes,
+  logs, replication, consensus.
 
 ---
 
-## 3. Articles et documentation officielle
+## 3. Articles and official documentation
 
 ### Bill Wake — INVEST in Good Stories, and SMART Tasks
 
-- **Titre** : « INVEST in Good Stories, and SMART Tasks ».
-- **Auteur** : Bill Wake.
-- **Date** : 17 août 2003.
-- **Lien** : <https://xp123.com/invest-in-good-stories-and-smart-tasks/>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-2, qualité d'une user story.
-- **Ce qu'elle apporte** : les six critères INVEST : Independent, Negotiable, Valuable,
+- **Title**: "INVEST in Good Stories, and SMART Tasks".
+- **Author**: Bill Wake.
+- **Date**: 17 August 2003.
+- **Link**: <https://xp123.com/invest-in-good-stories-and-smart-tasks/>
+- **Status**: verified (author's article).
+- **Used for**: C-2, quality of a user story.
+- **What it provides**: the six INVEST criteria: Independent, Negotiable, Valuable,
   Estimable, Small, Testable.
 
 ### Ron Jeffries — Card, Conversation, Confirmation
 
-- **Titre** : « Essential XP: Card, Conversation, Confirmation ».
-- **Auteur** : Ron Jeffries.
-- **Lien** : <https://ronjeffries.com/xprog/articles/expcardconversationconfirmation/>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-2, les trois composantes d'une story.
-- **Ce qu'elle apporte** : une story n'est pas un document complet ; elle est une carte,
-  une conversation et une confirmation par des exemples ou des tests.
+- **Title**: "Essential XP: Card, Conversation, Confirmation".
+- **Author**: Ron Jeffries.
+- **Link**: <https://ronjeffries.com/xprog/articles/expcardconversationconfirmation/>
+- **Status**: verified (author's article).
+- **Used for**: C-2, the three components of a story.
+- **What it provides**: a story is not a complete document; it is a card,
+  a conversation and a confirmation through examples or tests.
 
 ### Cucumber — Gherkin Reference
 
-- **Titre** : *Gherkin Reference*.
-- **Éditeur** : Cucumber.
-- **Lien** : <https://cucumber.io/docs/gherkin/reference/>
-- **Statut** : vérifié (documentation officielle).
-- **Utilisée pour** : C-2, critères d'acceptation.
-- **Ce qu'elle apporte** : la syntaxe `Feature`, `Scenario`, `Given`, `When`, `Then`,
-  `And`, `But`, et les exemples exécutables.
+- **Title**: *Gherkin Reference*.
+- **Publisher**: Cucumber.
+- **Link**: <https://cucumber.io/docs/gherkin/reference/>
+- **Status**: verified (official documentation).
+- **Used for**: C-2, acceptance criteria.
+- **What it provides**: the `Feature`, `Scenario`, `Given`, `When`, `Then`,
+  `And`, `But` syntax, and the executable examples.
 
 ### Agile Business Consortium — MoSCoW Prioritization
 
-- **Titre** : « What is MoSCoW Prioritization? ».
-- **Éditeur** : Agile Business Consortium.
-- **Lien** : <https://www.agilebusiness.org/resource/what-is-moscow-prioritization/>
-- **Statut** : vérifié (page officielle).
-- **Utilisée pour** : C-2, priorisation.
-- **Ce qu'elle apporte** : la définition des niveaux Must, Should, Could, Won't et les
-  règles de priorisation.
+- **Title**: "What is MoSCoW Prioritization?".
+- **Publisher**: Agile Business Consortium.
+- **Link**: <https://www.agilebusiness.org/resource/what-is-moscow-prioritization/>
+- **Status**: verified (official page).
+- **Used for**: C-2, prioritization.
+- **What it provides**: the definition of the Must, Should, Could, Won't levels and the
+  prioritization rules.
 
 ### Scrum Guides — The Scrum Guide 2020
 
-- **Titre** : *The Scrum Guide*.
-- **Auteurs** : Ken Schwaber, Jeff Sutherland.
-- **Date** : novembre 2020.
-- **Lien** : <https://scrumguides.org/scrum-guide.html>
-- **Statut** : vérifié (site officiel).
-- **Utilisée pour** : C-2, Definition of Done et notion d'incrément.
-- **Ce qu'elle apporte** : une définition formelle de « terminé » et de l'incrément
-  utilisable par une équipe.
+- **Title**: *The Scrum Guide*.
+- **Authors**: Ken Schwaber, Jeff Sutherland.
+- **Date**: November 2020.
+- **Link**: <https://scrumguides.org/scrum-guide.html>
+- **Status**: verified (official site).
+- **Used for**: C-2, Definition of Done and the notion of increment.
+- **What it provides**: a formal definition of "done" and of the increment, usable by a
+  team.
 
 ### PostgreSQL — Documentation 19
 
-- **Pages utilisées** :
-  - *Constraints* : <https://www.postgresql.org/docs/current/ddl-constraints.html>
-  - *CREATE TABLE* : <https://www.postgresql.org/docs/current/sql-createtable.html>
-  - *Partial Indexes* : <https://www.postgresql.org/docs/current/indexes-partial.html>
-- **Statut** : vérifié (documentation officielle PostgreSQL).
-- **Utilisée pour** : C-3, MPD et contraintes.
-- **Ce qu'elle apporte** : la syntaxe et le comportement des contraintes `CHECK`,
-  `NOT NULL`, `UNIQUE`, clés primaires, clés étrangères et index partiels.
+- **Pages used**:
+  - *Constraints*: <https://www.postgresql.org/docs/current/ddl-constraints.html>
+  - *CREATE TABLE*: <https://www.postgresql.org/docs/current/sql-createtable.html>
+  - *Partial Indexes*: <https://www.postgresql.org/docs/current/indexes-partial.html>
+- **Status**: verified (official PostgreSQL documentation).
+- **Used for**: C-3, PDM and constraints.
+- **What it provides**: the syntax and behavior of `CHECK`,
+  `NOT NULL`, `UNIQUE` constraints, primary keys, foreign keys and partial indexes.
 
-### Wikipédia en français — Merise (informatique)
+### French Wikipedia — Merise (informatique)
 
-- **Titre** : « Merise (informatique) ».
-- **Lien** : <https://fr.wikipedia.org/wiki/Merise_(informatique)>
-- **Statut** : vérifié (page consultée), mais l'article signale lui-même un manque de
+- **Title**: "Merise (informatique)".
+- **Link**: <https://fr.wikipedia.org/wiki/Merise_(informatique)>
+- **Status**: verified (page consulted), but the article itself flags a lack of
   sources.
-- **Utilisée pour** : C-3, vue d'ensemble des niveaux conceptuel, logique et physique.
-- **Ce qu'elle apporte** : un point d'entrée rapide. Les ouvrages de Tardieu et de
-  Nanci/Espinasse restent les références principales.
+- **Used for**: C-3, overview of the conceptual, logical and physical levels.
+- **What it provides**: a quick entry point. The works of Tardieu and of
+  Nanci/Espinasse remain the main references.
 
 ### C4 model — Simon Brown
 
-- **Titre** : *The C4 model for visualising software architecture*.
-- **Auteur** : Simon Brown.
-- **Lien** : <https://c4model.com/>
-- **Statut** : vérifié (site officiel ouvert le 4 décembre 2026).
-- **Utilisée pour** : C-4, niveaux contexte, conteneurs, composants et code.
-- **Ce qu'elle apporte** : la définition des quatre niveaux, des diagrammes de
-  déploiement et dynamiques, et des conseils de notation.
+- **Title**: *The C4 model for visualising software architecture*.
+- **Author**: Simon Brown.
+- **Link**: <https://c4model.com/>
+- **Status**: verified (official site opened on 4 December 2026).
+- **Used for**: C-4, context, container, component and code levels.
+- **What it provides**: the definition of the four levels, the deployment and dynamic
+  diagrams, and notation advice.
 
 ### InfoQ — The C4 Model for Software Architecture
 
-- **Titre** : « The C4 Model for Software Architecture ».
-- **Auteur** : Simon Brown.
-- **Date** : 25 juin 2018.
-- **Lien** : <https://www.infoq.com/articles/C4-architecture-model/>
-- **Statut** : vérifié (article ouvert le 4 décembre 2026).
-- **Utilisée pour** : C-4.
-- **Ce qu'elle apporte** : une présentation synthétique des quatre niveaux et de la
-  notation C4.
+- **Title**: "The C4 Model for Software Architecture".
+- **Author**: Simon Brown.
+- **Date**: 25 June 2018.
+- **Link**: <https://www.infoq.com/articles/C4-architecture-model/>
+- **Status**: verified (article opened on 4 December 2026).
+- **Used for**: C-4.
+- **What it provides**: a synthetic presentation of the four levels and the C4
+  notation.
 
-### Mermaid — documentation des diagrammes
+### Mermaid — diagram documentation
 
-- **Titre** : *Diagram syntax*.
-- **Éditeur** : Mermaid.
-- **Liens** : <https://mermaid.js.org/syntax/classDiagram.html> et pages voisines
-  (séquence, états, flux, C4, entité-relation).
-- **Statut** : vérifié (documentation officielle ouverte le 4 décembre 2026).
-- **Utilisée pour** : C-4 et tous les diagrammes Mermaid du dossier.
-- **Ce qu'elle apporte** : la syntaxe exacte des diagrammes rendus dans les guides.
+- **Title**: *Diagram syntax*.
+- **Publisher**: Mermaid.
+- **Links**: <https://mermaid.js.org/syntax/classDiagram.html> and neighboring pages
+  (sequence, states, flow, C4, entity-relationship).
+- **Status**: verified (official documentation opened on 4 December 2026).
+- **Used for**: C-4 and all the Mermaid diagrams of the dossier.
+- **What it provides**: the exact syntax of the diagrams rendered in the guides.
 
-### PlantUML — référence du langage
+### PlantUML — language reference
 
-- **Titre** : *PlantUML Language Reference Guide*.
-- **Éditeur** : PlantUML.
-- **Lien** : <https://plantuml.com/>
-- **Statut** : vérifié (site officiel).
-- **Utilisée pour** : C-4, notation UML complète (cas d'utilisation, déploiement).
-- **Ce qu'elle apporte** : la syntaxe des diagrammes UML que Mermaid ne couvre pas
-  entièrement.
+- **Title**: *PlantUML Language Reference Guide*.
+- **Publisher**: PlantUML.
+- **Link**: <https://plantuml.com/>
+- **Status**: verified (official site).
+- **Used for**: C-4, full UML notation (use cases, deployment).
+- **What it provides**: the syntax of the UML diagrams that Mermaid does not cover
+  entirely.
 
-### EventStorming — site officiel
+### EventStorming — official site
 
-- **Titre** : *EventStorming*.
-- **Éditeur** : Avanscoperta / Alberto Brandolini.
-- **Lien** : <https://www.eventstorming.com/>
-- **Statut** : vérifié (site officiel ouvert le 4 décembre 2026).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : la présentation des formats d'atelier et des ressources.
+- **Title**: *EventStorming*.
+- **Publisher**: Avanscoperta / Alberto Brandolini.
+- **Link**: <https://www.eventstorming.com/>
+- **Status**: verified (official site opened on 4 December 2026).
+- **Used for**: C-5.
+- **What it provides**: the presentation of the workshop formats and the resources.
 
 ### Introducing EventStorming — Alberto Brandolini
 
-- **Titre** : *Introducing EventStorming: An act of Deliberate Collective Learning*.
-- **Auteur** : Alberto Brandolini.
-- **Édition** : Leanpub, version du 26 août 2021 (livre en cours de rédaction).
-- **Lien** : <https://leanpub.com/introducing_eventstorming>
-- **Statut** : vérifié (page Leanpub et page de l'auteur).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : la méthode d'atelier, les briques et le déroulé.
+- **Title**: *Introducing EventStorming: An act of Deliberate Collective Learning*.
+- **Author**: Alberto Brandolini.
+- **Edition**: Leanpub, version of 26 August 2021 (book in progress).
+- **Link**: <https://leanpub.com/introducing_eventstorming>
+- **Status**: verified (Leanpub page and author's page).
+- **Used for**: C-5.
+- **What it provides**: the workshop method, the building blocks and the running order.
 
 ### Martin Fowler — Ubiquitous Language
 
-- **Titre** : « Ubiquitous Language ».
-- **Auteur** : Martin Fowler.
-- **Date** : 31 octobre 2006.
-- **Lien** : <https://martinfowler.com/bliki/UbiquitousLanguage.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : la définition du langage ubiquitaire et son lien avec le
-  modèle du domaine.
+- **Title**: "Ubiquitous Language".
+- **Author**: Martin Fowler.
+- **Date**: 31 October 2006.
+- **Link**: <https://martinfowler.com/bliki/UbiquitousLanguage.html>
+- **Status**: verified (author's article).
+- **Used for**: C-5.
+- **What it provides**: the definition of the ubiquitous language and its link with the
+  domain model.
 
 ### Martin Fowler — Bounded Context
 
-- **Titre** : « Bounded Context ».
-- **Auteur** : Martin Fowler.
-- **Date** : 15 janvier 2014.
-- **Lien** : <https://martinfowler.com/bliki/BoundedContext.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : une explication courte et précise de la frontière la plus
-  importante du DDD.
+- **Title**: "Bounded Context".
+- **Author**: Martin Fowler.
+- **Date**: 15 January 2014.
+- **Link**: <https://martinfowler.com/bliki/BoundedContext.html>
+- **Status**: verified (author's article).
+- **Used for**: C-5.
+- **What it provides**: a short and precise explanation of the most
+  important boundary of DDD.
 
 ### Microsoft Learn — Use Domain Analysis to Model Microservices
 
-- **Titre** : *Use Domain Analysis to Model Microservices*.
-- **Éditeur** : Microsoft Learn (Azure Architecture Center).
-- **Date** : mis à jour le 30 mai 2026.
-- **Lien** : <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis>
-- **Statut** : vérifié (page ouverte le 4 décembre 2026).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : sous-domaines cœur, soutien, génériques, contextes et context
-  map, relations entre contextes.
+- **Title**: *Use Domain Analysis to Model Microservices*.
+- **Publisher**: Microsoft Learn (Azure Architecture Center).
+- **Date**: updated on 30 May 2026.
+- **Link**: <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis>
+- **Status**: verified (page opened on 4 December 2026).
+- **Used for**: C-5.
+- **What it provides**: core, supporting and generic subdomains, contexts and context
+  map, relations between contexts.
 
 ### Microsoft Learn — Tactical Domain-Driven Design
 
-- **Titre** : *Tactical Domain-Driven Design*.
-- **Éditeur** : Microsoft Learn (Azure Architecture Center).
-- **Lien** : <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-domain-driven-design>
-- **Statut** : vérifié (page ouverte le 4 décembre 2026).
-- **Utilisée pour** : C-5.
-- **Ce qu'elle apporte** : entités, agrégats et services de domaine.
+- **Title**: *Tactical Domain-Driven Design*.
+- **Publisher**: Microsoft Learn (Azure Architecture Center).
+- **Link**: <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-domain-driven-design>
+- **Status**: verified (page opened on 4 December 2026).
+- **Used for**: C-5.
+- **What it provides**: entities, aggregates and domain services.
 
 ### Microsoft Learn — Understand Data Models
 
-- **Titre** : *Understand Data Models*.
-- **Éditeur** : Microsoft Learn (Azure Architecture Center).
-- **Date** : mis à jour le 25 novembre 2026.
-- **Lien** : <https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview>
-- **Statut** : vérifié (page ouverte le 4 décembre 2026).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : définitions et comparaison des modèles relationnel, document,
-  clé-valeur, colonnes, graphe, séries temporelles et vecteurs, avec des heuristiques de
-  choix.
+- **Title**: *Understand Data Models*.
+- **Publisher**: Microsoft Learn (Azure Architecture Center).
+- **Date**: updated on 25 November 2026.
+- **Link**: <https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview>
+- **Status**: verified (page opened on 4 December 2026).
+- **Used for**: C-6.
+- **What it provides**: definitions and comparison of the relational, document,
+  key-value, columns, graph, time series and vector models, with choice heuristics.
 
 ### PostgreSQL — JSON Types
 
-- **Titre** : *Documentation : JSON Types*.
-- **Lien** : <https://www.postgresql.org/docs/current/datatype-json.html>
-- **Statut** : vérifié (documentation officielle PostgreSQL).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : types `json` et `jsonb`, index GIN, conception de documents.
+- **Title**: *Documentation: JSON Types*.
+- **Link**: <https://www.postgresql.org/docs/current/datatype-json.html>
+- **Status**: verified (official PostgreSQL documentation).
+- **Used for**: C-6.
+- **What it provides**: the `json` and `jsonb` types, GIN index, document design.
 
 ### PostgreSQL — Index Types
 
-- **Titre** : *Documentation : Index Types*.
-- **Lien** : <https://www.postgresql.org/docs/current/indexes-types.html>
-- **Statut** : vérifié (documentation officielle PostgreSQL).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : index B-tree, GIN, GiST et leurs usages.
+- **Title**: *Documentation: Index Types*.
+- **Link**: <https://www.postgresql.org/docs/current/indexes-types.html>
+- **Status**: verified (official PostgreSQL documentation).
+- **Used for**: C-6.
+- **What it provides**: B-tree, GIN, GiST indexes and their uses.
 
 ### PostgreSQL — Full Text Search
 
-- **Titre** : *Documentation : Full Text Search*.
-- **Lien** : <https://www.postgresql.org/docs/current/textsearch.html>
-- **Statut** : vérifié (documentation officielle PostgreSQL).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : recherche texte native avec `tsvector` et `tsquery`, sans
-  moteur séparé.
+- **Title**: *Documentation: Full Text Search*.
+- **Link**: <https://www.postgresql.org/docs/current/textsearch.html>
+- **Status**: verified (official PostgreSQL documentation).
+- **Used for**: C-6.
+- **What it provides**: native text search with `tsvector` and `tsquery`, without a
+  separate engine.
 
 ### PostGIS — Documentation
 
-- **Titre** : *PostGIS Documentation*.
-- **Lien** : <https://postgis.net/docs/>
-- **Statut** : vérifié (documentation officielle PostGIS, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : types géographiques, index spatiaux et requêtes de distance
-  dans PostgreSQL.
+- **Title**: *PostGIS Documentation*.
+- **Link**: <https://postgis.net/docs/>
+- **Status**: verified (official PostGIS documentation, taken from `atlas/SOURCES.md`).
+- **Used for**: C-6.
+- **What it provides**: geographic types, spatial indexes and distance queries
+  in PostgreSQL.
 
-### Redis — dépôt officiel
+### Redis — official repository
 
-- **Titre** : *redis/redis*.
-- **Lien** : <https://github.com/redis/redis>
-- **Statut** : vérifié (dépôt GitHub officiel, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : exemple de base clé-valeur en mémoire, utilisée pour le cache
-  et les sessions.
+- **Title**: *redis/redis*.
+- **Link**: <https://github.com/redis/redis>
+- **Status**: verified (official GitHub repository, taken from `atlas/SOURCES.md`).
+- **Used for**: C-6.
+- **What it provides**: example of an in-memory key-value database, used for cache
+  and sessions.
 
 ### MongoDB — Data Modeling
 
-- **Titre** : *Data Modeling in MongoDB*.
-- **Lien** : <https://www.mongodb.com/docs/manual/data-modeling/>
-- **Statut** : vérifié (documentation officielle MongoDB).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : modèle document, imbrication, référencement, principe « les
-  données accédées ensemble sont stockées ensemble ».
+- **Title**: *Data Modeling in MongoDB*.
+- **Link**: <https://www.mongodb.com/docs/manual/data-modeling/>
+- **Status**: verified (official MongoDB documentation).
+- **Used for**: C-6.
+- **What it provides**: document model, embedding, referencing, the "data
+  accessed together is stored together" principle.
 
 ### Apache Cassandra — Documentation
 
-- **Titre** : *Cassandra Documentation*.
-- **Lien** : <https://cassandra.apache.org/doc/latest/>
-- **Statut** : vérifié (documentation officielle Apache Cassandra).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : modèle en colonnes, modélisation à partir des requêtes,
-  architecture distribuée.
+- **Title**: *Cassandra Documentation*.
+- **Link**: <https://cassandra.apache.org/doc/latest/>
+- **Status**: verified (official Apache Cassandra documentation).
+- **Used for**: C-6.
+- **What it provides**: column model, query-driven modeling, distributed
+  architecture.
 
 ### Neo4j — Graph database concepts
 
-- **Titre** : *Graph database concepts*.
-- **Lien** : <https://neo4j.com/docs/getting-started/appendix/graphdb-concepts/>
-- **Statut** : vérifié (documentation officielle Neo4j).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : nœuds, relations, propriétés, parcours.
+- **Title**: *Graph database concepts*.
+- **Link**: <https://neo4j.com/docs/getting-started/appendix/graphdb-concepts/>
+- **Status**: verified (official Neo4j documentation).
+- **Used for**: C-6.
+- **What it provides**: nodes, relations, properties, traversal.
 
 ### TimescaleDB — Documentation
 
-- **Titre** : *TimescaleDB Documentation*.
-- **Lien** : <https://docs.timescale.com/>
-- **Statut** : vérifié (documentation officielle).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : extension PostgreSQL pour les séries temporelles : hypertables,
-  agrégats continus, compression, rétention.
+- **Title**: *TimescaleDB Documentation*.
+- **Link**: <https://docs.timescale.com/>
+- **Status**: verified (official documentation).
+- **Used for**: C-6.
+- **What it provides**: PostgreSQL extension for time series: hypertables, continuous
+  aggregates, compression, retention.
 
-### pgvector — recherche vectorielle pour PostgreSQL
+### pgvector — vector search for PostgreSQL
 
-- **Titre** : *Open-source vector similarity search for Postgres*.
-- **Lien** : <https://github.com/pgvector/pgvector>
-- **Statut** : vérifié (dépôt officiel).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : recherche exacte et approximative, index HNSW et IVFFlat.
+- **Title**: *Open-source vector similarity search for Postgres*.
+- **Link**: <https://github.com/pgvector/pgvector>
+- **Status**: verified (official repository).
+- **Used for**: C-6.
+- **What it provides**: exact and approximate search, HNSW and IVFFlat indexes.
 
 ### Milvus — What is Milvus
 
-- **Titre** : *What is Milvus*.
-- **Lien** : <https://milvus.io/docs/overview.md>
-- **Statut** : vérifié (documentation officielle Milvus).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : base vectorielle, recherche ANN, filtrage et recherche
-  hybride.
+- **Title**: *What is Milvus*.
+- **Link**: <https://milvus.io/docs/overview.md>
+- **Status**: verified (official Milvus documentation).
+- **Used for**: C-6.
+- **What it provides**: vector database, ANN search, filtering and hybrid search.
 
-### Gilbert et Lynch — Brewer's conjecture (CAP)
+### Gilbert and Lynch — Brewer's conjecture (CAP)
 
-- **Titre** : « Brewer's conjecture and the feasibility of consistent, available,
-  partition-tolerant web services ».
-- **Auteurs** : Seth Gilbert, Nancy Lynch.
-- **Publication** : *ACM SIGACT News*, vol. 33, no 2, juin 2002, p. 51-59.
-- **DOI** : <https://doi.org/10.1145/564585.564601>
-- **Statut** : vérifié (DOI et notice ACM).
-- **Utilisée pour** : C-6.
-- **Ce qu'elle apporte** : l'énoncé formel du théorème CAP et ses conséquences.
+- **Title**: "Brewer's conjecture and the feasibility of consistent, available,
+  partition-tolerant web services".
+- **Authors**: Seth Gilbert, Nancy Lynch.
+- **Publication**: *ACM SIGACT News*, vol. 33, no. 2, June 2002, p. 51-59.
+- **DOI**: <https://doi.org/10.1145/564585.564601>
+- **Status**: verified (DOI and ACM record).
+- **Used for**: C-6.
+- **What it provides**: the formal statement of the CAP theorem and its consequences.
 
 ---
 
-## 3 bis. Sources ajoutées pour C-7, C-8 et C-9
+## 3 bis. Sources added for C-7, C-8 and C-9
 
-### NIST SP 800-63B-4 — Authentification et gestion des authentificateurs
+### NIST SP 800-63B-4 — Authentication and authenticator management
 
-- **Titre** : *Digital Identity Guidelines: Authentication and Authenticator Management*.
-- **Édition** : NIST Special Publication 800-63B-4, juillet 2025.
-- **Lien** : <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b-4.pdf>
-- **Statut** : vérifié (page officielle NIST, PDF consulté le 4 décembre 2026).
-- **Utilisée pour** : C-7, authentification et mots de passe.
-- **Ce qu'elle apporte** : longueur minimale des mots de passe, blocage des mots de passe
-  compromis, suppression des règles de composition et du changement périodique, MFA,
-  gestion des sessions.
+- **Title**: *Digital Identity Guidelines: Authentication and Authenticator Management*.
+- **Edition**: NIST Special Publication 800-63B-4, July 2025.
+- **Link**: <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b-4.pdf>
+- **Status**: verified (official NIST page, PDF consulted on 4 December 2026).
+- **Used for**: C-7, authentication and passwords.
+- **What it provides**: minimum password length, blocking of compromised passwords,
+  removal of composition rules and periodic change, MFA, session management.
 
 ### NIST SP 800-218 — Secure Software Development Framework (SSDF) 1.1
 
-- **Titre** : *Secure Software Development Framework (SSDF) Version 1.1: Recommendations
+- **Title**: *Secure Software Development Framework (SSDF) Version 1.1: Recommendations
   for Mitigating the Risk of Software Vulnerabilities*.
-- **Édition** : NIST Special Publication 800-218, février 2022.
-- **Lien** : <https://csrc.nist.gov/pubs/sp/800/218/final>
-- **Statut** : vérifié (page officielle NIST CSRC).
-- **Utilisée pour** : C-7 et C-9, pratiques de développement sûr.
-- **Ce qu'elle apporte** : quatre groupes de pratiques (préparer l'organisation, protéger
-  le logiciel, produire un logiciel sûr, répondre aux vulnérabilités) utilisables avec
-  n'importe quel cycle de vie.
+- **Edition**: NIST Special Publication 800-218, February 2022.
+- **Link**: <https://csrc.nist.gov/pubs/sp/800/218/final>
+- **Status**: verified (official NIST CSRC page).
+- **Used for**: C-7 and C-9, secure development practices.
+- **What it provides**: four groups of practices (prepare the organization, protect
+  the software, produce well-secured software, respond to vulnerabilities) usable with
+  any life cycle.
 
-### Règlement (UE) 2016/679 — RGPD
+### Regulation (EU) 2016/679 — GDPR
 
-- **Titre** : *Règlement (UE) 2016/679 du Parlement européen et du Conseil du 27 avril
+- **Title**: *Règlement (UE) 2016/679 du Parlement européen et du Conseil du 27 avril
   2016 relatif à la protection des personnes physiques à l'égard du traitement des
-  données à caractère personnel* (RGPD).
-- **Date** : 27 avril 2016 ; applicable depuis le 25 mai 2018.
-- **Lien** : <https://eur-lex.europa.eu/eli/reg/2016/679/oj>
-- **Statut** : vérifié (EUR-Lex, texte officiel).
-- **Utilisée pour** : C-7, données personnelles.
-- **Ce qu'elle apporte** : principes de l'article 5, protection dès la conception et par
-  défaut (article 25), sécurité du traitement (article 32), violation de données
-  (articles 33 et 34), analyse d'impact (article 35).
+  données à caractère personnel* (GDPR).
+- **Date**: 27 April 2016; applicable since 25 May 2018.
+- **Link**: <https://eur-lex.europa.eu/eli/reg/2016/679/oj>
+- **Status**: verified (EUR-Lex, official text).
+- **Used for**: C-7, personal data.
+- **What it provides**: the principles of article 5, protection by design and by
+  default (article 25), security of processing (article 32), data breach
+  (articles 33 and 34), impact assessment (article 35).
 
 ### CNIL — Les six grands principes du RGPD
 
-- **Titre** : *Les six grands principes du RGPD*.
-- **Éditeur** : CNIL.
-- **Lien** : <https://www.cnil.fr/fr/comprendre-le-rgpd/les-six-grands-principes-du-rgpd>
-- **Statut** : vérifié (page officielle CNIL, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-7, pédagogie des principes.
-- **Ce qu'elle apporte** : finalité, minimisation, droits des personnes, durée de
-  conservation, sécurité et responsabilité, expliqués simplement.
+- **Title**: *Les six grands principes du RGPD*.
+- **Publisher**: CNIL.
+- **Link**: <https://www.cnil.fr/fr/comprendre-le-rgpd/les-six-grands-principes-du-rgpd>
+- **Status**: verified (official CNIL page, consulted on 4 December 2026).
+- **Used for**: C-7, teaching of the principles.
+- **What it provides**: purpose, minimization, rights of individuals, retention
+  period, security and accountability, explained simply.
 
 ### CNIL — Les durées de conservation des données
 
-- **Titre** : *Les durées de conservation des données*.
-- **Éditeur** : CNIL.
-- **Lien** : <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>
-- **Statut** : vérifié (page officielle CNIL, mise à jour du 2 avril 2026).
-- **Utilisée pour** : C-7, cycle de vie et purge.
-- **Ce qu'elle apporte** : base active, archivage intermédiaire, archivage définitif,
-  méthodes pour fixer une durée et effacer ou anonymiser.
+- **Title**: *Les durées de conservation des données*.
+- **Publisher**: CNIL.
+- **Link**: <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>
+- **Status**: verified (official CNIL page, updated on 2 April 2026).
+- **Used for**: C-7, lifecycle and purge.
+- **What it provides**: active base, intermediate archiving, definitive archiving,
+  methods for setting a duration and erasing or anonymizing.
 
 ### OWASP — Threat Modeling Cheat Sheet
 
-- **Titre** : *Threat Modeling Cheat Sheet*.
-- **Éditeur** : OWASP Cheat Sheet Series.
-- **Lien** : <https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html>
-- **Statut** : vérifié (documentation officielle OWASP, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-7, méthode de modélisation des menaces.
-- **Ce qu'elle apporte** : les quatre questions, la modélisation par flux de données, le
-  choix d'une technique, STRIDE, les réponses et la validation.
+- **Title**: *Threat Modeling Cheat Sheet*.
+- **Publisher**: OWASP Cheat Sheet Series.
+- **Link**: <https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html>
+- **Status**: verified (official OWASP documentation, consulted on 4 December 2026).
+- **Used for**: C-7, threat modeling method.
+- **What it provides**: the four questions, data flow modeling, the
+  choice of a technique, STRIDE, the responses and the validation.
 
 ### OWASP — Secrets Management Cheat Sheet
 
-- **Titre** : *Secrets Management Cheat Sheet*.
-- **Éditeur** : OWASP Cheat Sheet Series.
-- **Lien** : <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>
-- **Statut** : vérifié (documentation officielle OWASP, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-7, secrets.
-- **Ce qu'elle apporte** : cycle de vie, centralisation, moindre privilège, rotation,
-  audit, intégration CI/CD et stockage chiffré.
+- **Title**: *Secrets Management Cheat Sheet*.
+- **Publisher**: OWASP Cheat Sheet Series.
+- **Link**: <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>
+- **Status**: verified (official OWASP documentation, consulted on 4 December 2026).
+- **Used for**: C-7, secrets.
+- **What it provides**: lifecycle, centralization, least privilege, rotation,
+  audit, CI/CD integration and encrypted storage.
 
 ### OWASP — Password Storage Cheat Sheet
 
-- **Titre** : *Password Storage Cheat Sheet*.
-- **Éditeur** : OWASP Cheat Sheet Series.
-- **Lien** : <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
-- **Statut** : vérifié (documentation officielle OWASP, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-7, stockage des mots de passe.
-- **Ce qu'elle apporte** : Argon2id en premier choix, scrypt, bcrypt pour l'existant,
-  PBKDF2 si nécessaire, sel unique et paramètres minimaux.
+- **Title**: *Password Storage Cheat Sheet*.
+- **Publisher**: OWASP Cheat Sheet Series.
+- **Link**: <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
+- **Status**: verified (official OWASP documentation, consulted on 4 December 2026).
+- **Used for**: C-7, password storage.
+- **What it provides**: Argon2id as the first choice, scrypt, bcrypt for existing
+  systems, PBKDF2 if necessary, a unique salt and minimal parameters.
 
 ### Microsoft Learn — STRIDE
 
-- **Titre** : *Threats - Microsoft Threat Modeling Tool*.
-- **Éditeur** : Microsoft Learn.
-- **Lien** : <https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats>
-- **Statut** : vérifié (page officielle Microsoft, mise à jour du 25 août 2022).
-- **Utilisée pour** : C-7, STRIDE.
-- **Ce qu'elle apporte** : la description officielle des six catégories STRIDE et leur
-  lien avec les propriétés de sécurité.
+- **Title**: *Threats - Microsoft Threat Modeling Tool*.
+- **Publisher**: Microsoft Learn.
+- **Link**: <https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats>
+- **Status**: verified (official Microsoft page, updated on 25 August 2022).
+- **Used for**: C-7, STRIDE.
+- **What it provides**: the official description of the six STRIDE categories and their
+  link with the security properties.
 
-### Saltzer et Schroeder — The Protection of Information in Computer Systems
+### Saltzer and Schroeder — The Protection of Information in Computer Systems
 
-- **Titre** : « The Protection of Information in Computer Systems ».
-- **Auteurs** : Jerome H. Saltzer, Michael D. Schroeder.
-- **Publication** : *Proceedings of the IEEE*, vol. 63, no 9, septembre 1975,
+- **Title**: "The Protection of Information in Computer Systems".
+- **Authors**: Jerome H. Saltzer, Michael D. Schroeder.
+- **Publication**: *Proceedings of the IEEE*, vol. 63, no. 9, September 1975,
   p. 1278-1308.
-- **DOI** : <https://doi.org/10.1109/PROC.1975.9939>
-- **Version lisible** : <https://web.mit.edu/Saltzer/www/publications/protection>
-- **Statut** : vérifié (DOI IEEE et page de l'auteur au MIT).
-- **Utilisée pour** : C-7, principes de conception sûre.
-- **Ce qu'elle apporte** : moindre privilège, défense en profondeur, échec sûr, médiation
-  complète, économie de mécanisme, séparation des privilèges et ouverture du design.
+- **DOI**: <https://doi.org/10.1109/PROC.1975.9939>
+- **Readable version**: <https://web.mit.edu/Saltzer/www/publications/protection>
+- **Status**: verified (IEEE DOI and author's page at MIT).
+- **Used for**: C-7, secure design principles.
+- **What it provides**: least privilege, defense in depth, fail safe, complete
+  mediation, economy of mechanism, separation of privileges and open design.
 
 ### Martin Fowler — Monolith First
 
-- **Titre** : « Monolith First ».
-- **Auteur** : Martin Fowler.
-- **Date** : 3 juin 2015.
-- **Lien** : <https://martinfowler.com/bliki/MonolithFirst.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-8, choix du monolithe au démarrage.
-- **Ce qu'elle apporte** : l'observation que les réussites en microservices partent
-  souvent d'un monolithe, et l'argument du découpage progressif.
+- **Title**: "Monolith First".
+- **Author**: Martin Fowler.
+- **Date**: 3 June 2015.
+- **Link**: <https://martinfowler.com/bliki/MonolithFirst.html>
+- **Status**: verified (author's article).
+- **Used for**: C-8, choice of the monolith at the start.
+- **What it provides**: the observation that successful microservices often start
+  from a monolith, and the argument for progressive splitting.
 
 ### Martin Fowler — Microservice Premium
 
-- **Titre** : « Microservice Premium ».
-- **Auteur** : Martin Fowler.
-- **Date** : 13 mai 2015.
-- **Lien** : <https://martinfowler.com/bliki/MicroservicePremium.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-8, coût des services.
-- **Ce qu'elle apporte** : le coût de productivité des microservices et la règle « ne pas
-  les envisager sans un système trop complexe pour un monolithe ».
+- **Title**: "Microservice Premium".
+- **Author**: Martin Fowler.
+- **Date**: 13 May 2015.
+- **Link**: <https://martinfowler.com/bliki/MicroservicePremium.html>
+- **Status**: verified (author's article).
+- **Used for**: C-8, cost of services.
+- **What it provides**: the productivity cost of microservices and the rule "do not
+  consider them without a system too complex for a monolith".
 
 ### Martin Fowler — Microservice Trade-Offs
 
-- **Titre** : « Microservice Trade-Offs ».
-- **Auteur** : Martin Fowler.
-- **Date** : 1er juillet 2015.
-- **Lien** : <https://martinfowler.com/articles/microservice-trade-offs.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-8, compromis.
-- **Ce qu'elle apporte** : bénéfices, coûts et conditions d'un découpage en services.
+- **Title**: "Microservice Trade-Offs".
+- **Author**: Martin Fowler.
+- **Date**: 1 July 2015.
+- **Link**: <https://martinfowler.com/articles/microservice-trade-offs.html>
+- **Status**: verified (author's article).
+- **Used for**: C-8, trade-offs.
+- **What it provides**: benefits, costs and conditions of a split into services.
 
 ### Microsoft Learn — Architecture Styles
 
-- **Titre** : *Architecture Styles*.
-- **Éditeur** : Microsoft Learn (Azure Architecture Center).
-- **Lien** : <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/>
-- **Statut** : vérifié (page officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, comparaison des styles.
-- **Ce qu'elle apporte** : N-tiers, web-queue-worker, microservices, event-driven, big
-  data et big compute, avec dépendances et domaines adaptés.
+- **Title**: *Architecture Styles*.
+- **Publisher**: Microsoft Learn (Azure Architecture Center).
+- **Link**: <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/>
+- **Status**: verified (official page, consulted on 4 December 2026).
+- **Used for**: C-8, comparison of the styles.
+- **What it provides**: N-tier, web-queue-worker, microservices, event-driven, big
+  data and big compute, with dependencies and suited domains.
 
 ### Microsoft Learn — Microservices Architecture Style
 
-- **Titre** : *Microservices Architecture Style*.
-- **Éditeur** : Microsoft Learn (Azure Architecture Center).
-- **Lien** : <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices>
-- **Statut** : vérifié (page officielle, mise à jour du 30 juin 2025).
-- **Utilisée pour** : C-8, composants et défis des microservices.
-- **Ce qu'elle apporte** : services autonomes, contexte borné, orchestration,
-  observabilité, anti-patterns.
+- **Title**: *Microservices Architecture Style*.
+- **Publisher**: Microsoft Learn (Azure Architecture Center).
+- **Link**: <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices>
+- **Status**: verified (official page, updated on 30 June 2025).
+- **Used for**: C-8, components and challenges of microservices.
+- **What it provides**: autonomous services, bounded context, orchestration,
+  observability, anti-patterns.
 
 ### Microsoft Learn — Cost Optimization
 
-- **Titre** : *Design review checklist for Cost Optimization*.
-- **Éditeur** : Microsoft Learn (Azure Well-Architected Framework).
-- **Lien** : <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/checklist>
-- **Statut** : vérifié (page officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, modèle de coût.
-- **Ce qu'elle apporte** : culture de responsabilité financière, modèle de coût, collecte
-  des coûts, alertes, optimisation des composants et des environnements.
+- **Title**: *Design review checklist for Cost Optimization*.
+- **Publisher**: Microsoft Learn (Azure Well-Architected Framework).
+- **Link**: <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/checklist>
+- **Status**: verified (official page, consulted on 4 December 2026).
+- **Used for**: C-8, cost model.
+- **What it provides**: a culture of financial responsibility, cost model, cost
+  collection, alerts, optimization of components and environments.
 
 ### Microsoft Learn — Get the best rates from providers
 
-- **Titre** : *Architecture strategies for getting the best rates from providers*.
-- **Éditeur** : Microsoft Learn (Azure Well-Architected Framework).
-- **Lien** : <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/get-best-rates>
-- **Statut** : vérifié (page officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, engagement et modèles de facturation.
-- **Ce qu'elle apporte** : consommation, engagement, réservations, licences et remises.
+- **Title**: *Architecture strategies for getting the best rates from providers*.
+- **Publisher**: Microsoft Learn (Azure Well-Architected Framework).
+- **Link**: <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/get-best-rates>
+- **Status**: verified (official page, consulted on 4 December 2026).
+- **Used for**: C-8, commitment and billing models.
+- **What it provides**: consumption, commitment, reservations, licenses and discounts.
 
 ### AWS — Savings Plans
 
-- **Titre** : *What are Savings Plans?*.
-- **Éditeur** : Amazon Web Services.
-- **Lien** : <https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html>
-- **Statut** : vérifié (documentation officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, engagement.
-- **Ce qu'elle apporte** : engagement de 1 ou 3 ans, remises, options de paiement,
-  absence d'annulation pendant la durée.
+- **Title**: *What are Savings Plans?*.
+- **Publisher**: Amazon Web Services.
+- **Link**: <https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html>
+- **Status**: verified (official documentation, consulted on 4 December 2026).
+- **Used for**: C-8, commitment.
+- **What it provides**: 1- or 3-year commitment, discounts, payment options,
+  no cancellation during the duration.
 
 ### AWS — Reserved Instances
 
-- **Titre** : *Reserved Instances for Amazon EC2 overview*.
-- **Éditeur** : Amazon Web Services.
-- **Lien** : <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html>
-- **Statut** : vérifié (documentation officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, renouvellement et expiration.
-- **Ce qu'elle apporte** : engagement de 1 ou 3 ans, absence de renouvellement
-  automatique, retour au prix à l'usage à l'expiration.
+- **Title**: *Reserved Instances for Amazon EC2 overview*.
+- **Publisher**: Amazon Web Services.
+- **Link**: <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html>
+- **Status**: verified (official documentation, consulted on 4 December 2026).
+- **Used for**: C-8, renewal and expiry.
+- **What it provides**: 1- or 3-year commitment, no automatic renewal,
+  return to the pay-as-you-go price on expiry.
 
 ### AWS — Data Transfer
 
-- **Titre** : *Amazon EC2 On-Demand Pricing — Data Transfer*.
-- **Éditeur** : Amazon Web Services.
-- **Lien** : <https://aws.amazon.com/ec2/pricing/on-demand/>
-- **Statut** : vérifié (page officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, coûts cachés.
-- **Ce qu'elle apporte** : trafic entrant gratuit, trafic sortant facturé, transferts
-  entre zones et régions, franchise mensuelle.
+- **Title**: *Amazon EC2 On-Demand Pricing — Data Transfer*.
+- **Publisher**: Amazon Web Services.
+- **Link**: <https://aws.amazon.com/ec2/pricing/on-demand/>
+- **Status**: verified (official page, consulted on 4 December 2026).
+- **Used for**: C-8, hidden costs.
+- **What it provides**: free inbound traffic, billed outbound traffic, transfers
+  between zones and regions, monthly allowance.
 
 ### OVHcloud — Domain names
 
-- **Titre** : *Domain name: Choose, buy a domain name*.
-- **Éditeur** : OVHcloud.
-- **Lien** : <https://www.ovhcloud.com/en/domains/>
-- **Statut** : vérifié (page officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, prix d'appel et prix de renouvellement.
-- **Ce qu'elle apporte** : affichage du prix de création, du prix de renouvellement et des
-  frais de restauration selon l'extension.
+- **Title**: *Domain name: Choose, buy a domain name*.
+- **Publisher**: OVHcloud.
+- **Link**: <https://www.ovhcloud.com/en/domains/>
+- **Status**: verified (official page, consulted on 4 December 2026).
+- **Used for**: C-8, introductory price and renewal price.
+- **What it provides**: display of the creation price, the renewal price and the
+  restoration fees depending on the extension.
 
 ### Hetzner — Cloud pricing
 
-- **Titre** : *Cloud pricing*.
-- **Éditeur** : Hetzner.
-- **Lien** : <https://www.hetzner.com/cloud/prices/>
-- **Statut** : vérifié (page officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-8, facturation horaire et plafond mensuel.
-- **Ce qu'elle apporte** : prix horaire, prix mensuel plafond, trafic inclus, absence de
-  durée minimale, facturation des serveurs arrêtés.
+- **Title**: *Cloud pricing*.
+- **Publisher**: Hetzner.
+- **Link**: <https://www.hetzner.com/cloud/prices/>
+- **Status**: verified (official page, consulted on 4 December 2026).
+- **Used for**: C-8, hourly billing and monthly ceiling.
+- **What it provides**: hourly price, monthly ceiling price, included traffic, no
+  minimum duration, billing of stopped servers.
 
 ### HashiCorp — Vault Documentation
 
-- **Titre** : *Vault Documentation*.
-- **Éditeur** : HashiCorp.
-- **Lien** : <https://developer.hashicorp.com/vault/docs>
-- **Statut** : vérifié (documentation officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-7 et C-8, gestion des secrets.
-- **Ce qu'elle apporte** : stockage centralisé, contrôle d'accès, rotation, audit,
-  génération de credentials à la demande.
+- **Title**: *Vault Documentation*.
+- **Publisher**: HashiCorp.
+- **Link**: <https://developer.hashicorp.com/vault/docs>
+- **Status**: verified (official documentation, consulted on 4 December 2026).
+- **Used for**: C-7 and C-8, secret management.
+- **What it provides**: centralized storage, access control, rotation, audit,
+  on-demand credential generation.
 
 ### The Twelve-Factor App
 
-- **Titre** : *The Twelve-Factor App*.
-- **Auteur** : Adam Wiggins.
-- **Dernière mise à jour** : 2017.
-- **Lien** : <https://12factor.net/>
-- **Statut** : vérifié (site officiel, consulté le 4 décembre 2026).
-- **Utilisée pour** : C-8, configuration, processus sans état, parité dev/prod.
-- **Ce qu'elle apporte** : douze facteurs pour une application déployable et scalable.
+- **Title**: *The Twelve-Factor App*.
+- **Author**: Adam Wiggins.
+- **Last update**: 2017.
+- **Link**: <https://12factor.net/>
+- **Status**: verified (official site, consulted on 4 December 2026).
+- **Used for**: C-8, configuration, stateless processes, dev/prod parity.
+- **What it provides**: twelve factors for a deployable and scalable application.
 
-### Agile Alliance — Manifeste agile et principes
+### Agile Alliance — Agile manifesto and principles
 
-- **Titre** : *Manifesto for Agile Software Development* et *12 Principles Behind the
+- **Title**: *Manifesto for Agile Software Development* and *12 Principles Behind the
   Agile Manifesto*.
-- **Date** : 2001.
-- **Liens** : <https://agilealliance.org/agile101/the-agile-manifesto/> et
+- **Date**: 2001.
+- **Links**: <https://agilealliance.org/agile101/the-agile-manifesto/> and
   <https://agilealliance.org/agile101/12-principles-behind-the-agile-manifesto>
-- **Statut** : vérifié (pages officielles, consultées le 4 décembre 2026).
-- **Utilisée pour** : C-9, valeurs et principes.
-- **Ce qu'elle apporte** : les quatre valeurs et les douze principes.
+- **Status**: verified (official pages, consulted on 4 December 2026).
+- **Used for**: C-9, values and principles.
+- **What it provides**: the four values and the twelve principles.
 
 ### Martin Fowler — Test Pyramid
 
-- **Titre** : « Test Pyramid ».
-- **Auteur** : Martin Fowler.
-- **Date** : 1er mai 2012.
-- **Lien** : <https://martinfowler.com/bliki/TestPyramid.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-9, stratégie de tests.
-- **Ce qu'elle apporte** : beaucoup de tests unitaires, quelques tests de service, peu de
-  tests d'interface, et la notion de tests sous-cutanés.
+- **Title**: "Test Pyramid".
+- **Author**: Martin Fowler.
+- **Date**: 1 May 2012.
+- **Link**: <https://martinfowler.com/bliki/TestPyramid.html>
+- **Status**: verified (author's article).
+- **Used for**: C-9, test strategy.
+- **What it provides**: many unit tests, some service tests, few interface tests, and
+  the notion of subcutaneous tests.
 
 ### Ham Vocke / Martin Fowler — The Practical Test Pyramid
 
-- **Titre** : « The Practical Test Pyramid ».
-- **Auteur** : Ham Vocke.
-- **Date** : 26 février 2018.
-- **Lien** : <https://martinfowler.com/articles/practical-test-pyramid.html>
-- **Statut** : vérifié (article publié sur martinfowler.com).
-- **Utilisée pour** : C-9, mise en pratique.
-- **Ce qu'elle apporte** : niveaux de test, tests de contrat, anti-pattern « glace »,
-  équilibre entre rapidité et confiance.
+- **Title**: "The Practical Test Pyramid".
+- **Author**: Ham Vocke.
+- **Date**: 26 February 2018.
+- **Link**: <https://martinfowler.com/articles/practical-test-pyramid.html>
+- **Status**: verified (article published on martinfowler.com).
+- **Used for**: C-9, putting it into practice.
+- **What it provides**: test levels, contract tests, the "ice-cream" anti-pattern,
+  balance between speed and trust.
 
 ### Martin Fowler — On the Diverse And Fantastical Shapes of Testing
 
-- **Titre** : « On the Diverse And Fantastical Shapes of Testing ».
-- **Auteur** : Martin Fowler.
-- **Date** : 2 juin 2021.
-- **Lien** : <https://martinfowler.com/articles/2021-test-shapes.html>
-- **Statut** : vérifié (article de l'auteur).
-- **Utilisée pour** : C-9, limites de la pyramide.
-- **Ce qu'elle apporte** : comparaison pyramide, honeycomb et trophy, et critique des
-  catégories floues.
+- **Title**: "On the Diverse And Fantastical Shapes of Testing".
+- **Author**: Martin Fowler.
+- **Date**: 2 June 2021.
+- **Link**: <https://martinfowler.com/articles/2021-test-shapes.html>
+- **Status**: verified (author's article).
+- **Used for**: C-9, limits of the pyramid.
+- **What it provides**: comparison of pyramid, honeycomb and trophy, and critique of
+  blurred categories.
 
-### ISO/IEC/IEEE 29119-1:2022 — Concepts généraux du test
+### ISO/IEC/IEEE 29119-1:2022 — General testing concepts
 
-- **Titre** : *Software and systems engineering — Software testing — Part 1: General
+- **Title**: *Software and systems engineering — Software testing — Part 1: General
   concepts*.
-- **Édition** : 2e édition, janvier 2022.
-- **Lien** : <https://www.iso.org/standard/81291.html>
-- **Statut** : vérifié (page officielle ISO, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-9, concepts de test.
-- **Ce qu'elle apporte** : vocabulaire et concepts communs de la série 29119.
+- **Edition**: 2nd edition, January 2022.
+- **Link**: <https://www.iso.org/standard/81291.html>
+- **Status**: verified (official ISO page, consulted on 4 December 2026).
+- **Used for**: C-9, testing concepts.
+- **What it provides**: common vocabulary and concepts of the 29119 series.
 
-### ISO/IEC/IEEE 29119-2:2021 — Processus de test
+### ISO/IEC/IEEE 29119-2:2021 — Test processes
 
-- **Titre** : *Software and systems engineering — Software testing — Part 2: Test
+- **Title**: *Software and systems engineering — Software testing — Part 2: Test
   processes*.
-- **Édition** : 2e édition, octobre 2021.
-- **Lien** : <https://www.iso.org/standard/79428.html>
-- **Statut** : vérifié (page officielle ISO, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-9, processus et approche fondée sur le risque.
-- **Ce qu'elle apporte** : processus de gouvernance, de management et de test dynamique,
-  utilisables avec tout cycle de vie.
+- **Edition**: 2nd edition, October 2021.
+- **Link**: <https://www.iso.org/standard/79428.html>
+- **Status**: verified (official ISO page, consulted on 4 December 2026).
+- **Used for**: C-9, process and risk-based approach.
+- **What it provides**: governance, management and dynamic test processes,
+  usable with any life cycle.
 
-### ISO/IEC/IEEE 29119-3:2021 — Documentation de test
+### ISO/IEC/IEEE 29119-3:2021 — Test documentation
 
-- **Titre** : *Software and systems engineering — Software testing — Part 3: Test
+- **Title**: *Software and systems engineering — Software testing — Part 3: Test
   documentation*.
-- **Édition** : 2e édition, octobre 2021.
-- **Lien** : <https://www.iso.org/standard/79429.html>
-- **Statut** : vérifié (page officielle ISO, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-9, documents de test.
-- **Ce qu'elle apporte** : modèles de documentation produits par les processus de test.
+- **Edition**: 2nd edition, October 2021.
+- **Link**: <https://www.iso.org/standard/79429.html>
+- **Status**: verified (official ISO page, consulted on 4 December 2026).
+- **Used for**: C-9, test documents.
+- **What it provides**: documentation templates produced by the test processes.
 
 ### Adam Shostack — Threat Modeling: Designing for Security
 
-- **Titre** : *Threat Modeling: Designing for Security*.
-- **Auteur** : Adam Shostack.
-- **Édition** : Wiley, 2014. ISBN 978-1-118-80999-0.
-- **Lien** : <https://openlibrary.org/isbn/9781118809990>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-7.
-- **Ce qu'elle apporte** : méthode concrète de modélisation des menaces, STRIDE, arbres
-  d'attaque, priorisation et remédiation.
+- **Title**: *Threat Modeling: Designing for Security*.
+- **Author**: Adam Shostack.
+- **Edition**: Wiley, 2014. ISBN 978-1-118-80999-0.
+- **Link**: <https://openlibrary.org/isbn/9781118809990>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-7.
+- **What it provides**: a concrete threat modeling method, STRIDE, attack trees,
+  prioritization and remediation.
 
-### Ross Anderson — Security Engineering, 3e édition
+### Ross Anderson — Security Engineering, 3rd edition
 
-- **Titre** : *Security Engineering: A Guide to Building Dependable Distributed Systems*.
-- **Auteur** : Ross J. Anderson.
-- **Édition** : 3e édition, Wiley, 2020. ISBN 978-1-119-64278-7.
-- **Lien** : <https://openlibrary.org/isbn/9781119642787>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-7.
-- **Ce qu'elle apporte** : modèles de menace, contrôle d'accès, cryptographie, sécurité
-  réseau et système, facteur humain.
+- **Title**: *Security Engineering: A Guide to Building Dependable Distributed Systems*.
+- **Author**: Ross J. Anderson.
+- **Edition**: 3rd edition, Wiley, 2020. ISBN 978-1-119-64278-7.
+- **Link**: <https://openlibrary.org/isbn/9781119642787>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-7.
+- **What it provides**: threat models, access control, cryptography, network and system
+  security, the human factor.
 
-### Sam Newman — Building Microservices, 2e édition
+### Sam Newman — Building Microservices, 2nd edition
 
-- **Titre** : *Building Microservices*.
-- **Auteur** : Sam Newman.
-- **Édition** : 2e édition, O'Reilly Media, 2021. ISBN 978-1-4920-3402-5.
-- **Lien** : <https://samnewman.io/books/building_microservices_2nd_edition>
-- **Statut** : vérifié (page de l'auteur, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-8.
-- **Ce qu'elle apporte** : découpage, communication, workflows, tests, déploiement,
-  observabilité, sécurité, résilience.
+- **Title**: *Building Microservices*.
+- **Author**: Sam Newman.
+- **Edition**: 2nd edition, O'Reilly Media, 2021. ISBN 978-1-4920-3402-5.
+- **Link**: <https://samnewman.io/books/building_microservices_2nd_edition>
+- **Status**: verified (author's page, taken from `atlas/SOURCES.md`).
+- **Used for**: C-8.
+- **What it provides**: splitting, communication, workflows, tests, deployment,
+  observability, security, resilience.
 
 ### Sam Newman — Monolith to Microservices
 
-- **Titre** : *Monolith to Microservices*.
-- **Auteur** : Sam Newman.
-- **Édition** : O'Reilly Media, 2019. ISBN 978-1-4920-4784-1.
-- **Lien** : <https://openlibrary.org/isbn/9781492047841>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-8.
-- **Ce qu'elle apporte** : migration progressive, seams, strangler fig, migration des
-  données et signaux d'arrêt.
+- **Title**: *Monolith to Microservices*.
+- **Author**: Sam Newman.
+- **Edition**: O'Reilly Media, 2019. ISBN 978-1-4920-4784-1.
+- **Link**: <https://openlibrary.org/isbn/9781492047841>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-8.
+- **What it provides**: progressive migration, seams, strangler fig, data migration
+  and stop signals.
 
 ### Neal Ford, Mark Richards, Pramod Sadalage, Zhamak Dehghani — Software Architecture: The Hard Parts
 
-- **Titre** : *Software Architecture: The Hard Parts*.
-- **Auteurs** : Neal Ford, Mark Richards, Pramod Sadalage, Zhamak Dehghani.
-- **Édition** : O'Reilly Media, 2021. ISBN 978-1-4920-8689-5.
-- **Lien** : <https://openlibrary.org/isbn/9781492086895>
-- **Statut** : vérifié (notice Open Library, reprise de `atlas/SOURCES.md`).
-- **Utilisée pour** : C-8.
-- **Ce qu'elle apporte** : compromis de découpage, propriété des données, contrats,
-  workflows et transactions distribuées.
+- **Title**: *Software Architecture: The Hard Parts*.
+- **Authors**: Neal Ford, Mark Richards, Pramod Sadalage, Zhamak Dehghani.
+- **Edition**: O'Reilly Media, 2021. ISBN 978-1-4920-8689-5.
+- **Link**: <https://openlibrary.org/isbn/9781492086895>
+- **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
+- **Used for**: C-8.
+- **What it provides**: splitting trade-offs, data ownership, contracts,
+  workflows and distributed transactions.
 
 ---
 
-## 3 ter. Sources ajoutées pour C-10
+## 3 ter. Sources added for C-10
 
-Ces références complètent les sections précédentes pour le dossier complet : format des
-dates, sémantique HTTP, contraintes PostgreSQL et risques propres aux API.
+These references complete the previous sections for the complete dossier: date format,
+HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 
 ### RFC 3339 — Date and Time on the Internet: Timestamps
 
-- **Titre** : *Date and Time on the Internet: Timestamps*.
-- **Auteurs** : G. Klyne, C. Newman.
-- **Date** : juillet 2002. Standard proposé ; mis à jour par la RFC 9557.
-- **Lien** : <https://www.rfc-editor.org/rfc/rfc3339.html>
-- **Statut** : vérifié (RFC Editor, page ouverte le 4 décembre 2026 ; date de publication
-  24 juillet 2002).
-- **Utilisée pour** : C-10, format `date-time` du contrat OpenAPI et horodatages des
-  logs.
-- **Ce qu'elle apporte** : un profil d'ISO 8601 pour les horodatages Internet, avec un
-  fuseau explicite. JSON Schema et OpenAPI s'appuient sur ce format pour `date-time`.
+- **Title**: *Date and Time on the Internet: Timestamps*.
+- **Authors**: G. Klyne, C. Newman.
+- **Date**: July 2002. Proposed standard; updated by RFC 9557.
+- **Link**: <https://www.rfc-editor.org/rfc/rfc3339.html>
+- **Status**: verified (RFC Editor, page opened on 4 December 2026; publication date
+  24 July 2002).
+- **Used for**: C-10, `date-time` format of the OpenAPI contract and timestamps of
+  the logs.
+- **What it provides**: a profile of ISO 8601 for Internet timestamps, with an
+  explicit time zone. JSON Schema and OpenAPI rely on this format for `date-time`.
 
 ### RFC 9110 — HTTP Semantics
 
-- **Titre** : *HTTP Semantics* (STD 97).
-- **Auteurs** : R. Fielding (éd.), M. Nottingham (éd.), J. Reschke (éd.).
-- **Date** : juin 2022.
-- **Lien** : <https://www.rfc-editor.org/rfc/rfc9110.html>
-- **Statut** : vérifié (RFC Editor, page ouverte le 4 décembre 2026 ; publication
-  6 juin 2022).
-- **Utilisée pour** : C-10, méthodes, codes de statut et sémantique des réponses.
-- **Ce qu'elle apporte** : la définition de référence des méthodes HTTP, des codes de
-  statut et des en-têtes communs. Elle remplace plusieurs RFC antérieures (7230 à 7235).
+- **Title**: *HTTP Semantics* (STD 97).
+- **Authors**: R. Fielding (ed.), M. Nottingham (ed.), J. Reschke (ed.).
+- **Date**: June 2022.
+- **Link**: <https://www.rfc-editor.org/rfc/rfc9110.html>
+- **Status**: verified (RFC Editor, page opened on 4 December 2026; publication
+  6 June 2022).
+- **Used for**: C-10, methods, status codes and response semantics.
+- **What it provides**: the reference definition of HTTP methods, status codes and
+  common headers. It replaces several earlier RFCs (7230 to 7235).
 
-### ISO 8601-1:2019 — Représentation des dates et heures
+### ISO 8601-1:2019 — Representation of dates and times
 
-- **Titre** : *Date and time — Representations for information interchange — Part 1:
+- **Title**: *Date and time — Representations for information interchange — Part 1:
   Basic rules*.
-- **Édition** : 1re édition, février 2019 ; confirmée en 2024 ; amendement 1 en 2022.
-- **Lien** : <https://www.iso.org/standard/70907.html>
-- **Statut** : vérifié (métadonnées de la page officielle ISO lues le 4 décembre 2026).
-- **Utilisée pour** : C-10, choix du format des dates et des horodatages.
-- **Ce qu'elle apporte** : les règles de base pour représenter dates, heures, durées et
-  intervalles de façon non ambiguë.
+- **Edition**: 1st edition, February 2019; confirmed in 2024; amendment 1 in 2022.
+- **Link**: <https://www.iso.org/standard/70907.html>
+- **Status**: verified (metadata of the official ISO page read on 4 December 2026).
+- **Used for**: C-10, choice of the format of dates and timestamps.
+- **What it provides**: the basic rules for representing dates, times, durations and
+  intervals unambiguously.
 
 ### OWASP API Security Top 10:2023
 
-- **Titre** : *OWASP API Security Top 10 — 2023*.
-- **Édition** : deuxième édition, publiée en 2023.
-- **Lien** : <https://owasp.org/API-Security/editions/2023/en/0x11-t10>
-- **Statut** : vérifié (site officiel OWASP, page ouverte le 4 décembre 2026).
-- **Utilisée pour** : C-10, revue des risques propres aux API.
-- **Ce qu'elle apporte** : dix catégories de risques API, dont l'autorisation au niveau
-  de l'objet (API1) et la consommation non maîtrisée des ressources (API4). C'est un
-  document de sensibilisation, pas une méthode d'audit complète ; l'ASVS reste la
-  référence pour les exigences vérifiables.
+- **Title**: *OWASP API Security Top 10 — 2023*.
+- **Edition**: second edition, published in 2023.
+- **Link**: <https://owasp.org/API-Security/editions/2023/en/0x11-t10>
+- **Status**: verified (official OWASP site, page opened on 4 December 2026).
+- **Used for**: C-10, review of the risks specific to APIs.
+- **What it provides**: ten API risk categories, including object-level authorization
+  (API1) and uncontrolled consumption of resources (API4). It is an awareness
+  document, not a complete audit method; ASVS remains the reference for verifiable
+  requirements.
 
 ### PostgreSQL 19 — Constraints
 
-- **Titre** : *PostgreSQL 19 Documentation — 5.5. Constraints*.
-- **Édition** : documentation de PostgreSQL 19, consultée le 4 décembre 2026.
-- **Lien** : <https://www.postgresql.org/docs/current/ddl-constraints.html>
-- **Statut** : vérifié (page officielle PostgreSQL, section 5.5).
-- **Utilisée pour** : C-10, contraintes `CHECK`, `UNIQUE`, clés étrangères et contraintes
-  d'exclusion.
-- **Ce qu'elle apporte** : le comportement réel des contraintes PostgreSQL, notamment
-  l'impossibilité pour un `CHECK` de lire une autre table et l'usage des contraintes
-  d'exclusion pour empêcher un chevauchement de périodes.
+- **Title**: *PostgreSQL 19 Documentation — 5.5. Constraints*.
+- **Edition**: PostgreSQL 19 documentation, consulted on 4 December 2026.
+- **Link**: <https://www.postgresql.org/docs/current/ddl-constraints.html>
+- **Status**: verified (official PostgreSQL page, section 5.5).
+- **Used for**: C-10, `CHECK`, `UNIQUE` constraints, foreign keys and exclusion
+  constraints.
+- **What it provides**: the real behavior of PostgreSQL constraints, notably
+  the impossibility for a `CHECK` to read another table and the use of exclusion
+  constraints to prevent overlapping periods.
 
 ### OWASP Cheat Sheet Series — index
 
-- **Titre** : *OWASP Cheat Sheet Series*.
-- **Éditeur** : OWASP Foundation.
-- **Lien** : <https://cheatsheetseries.owasp.org/>
-- **Statut** : vérifié (site officiel OWASP, consulté le 4 décembre 2026).
-- **Utilisée pour** : C-10, politiques de mots de passe, sessions et secrets.
-- **Ce qu'elle apporte** : l'index des fiches pratiques, dont *Password Storage*,
-  *Session Management* et *Secrets Management*, déjà citées dans la section 3 bis.
+- **Title**: *OWASP Cheat Sheet Series*.
+- **Publisher**: OWASP Foundation.
+- **Link**: <https://cheatsheetseries.owasp.org/>
+- **Status**: verified (official OWASP site, consulted on 4 December 2026).
+- **Used for**: C-10, password, session and secret policies.
+- **What it provides**: the index of the practical sheets, including *Password Storage*,
+  *Session Management* and *Secrets Management*, already cited in section 3 bis.
 
 ### Google SRE Book — Site Reliability Engineering
 
-- **Titre** : *Site Reliability Engineering: How Google Runs Production Systems*.
-- **Auteurs** : Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy.
-- **Édition** : O'Reilly Media / Google, 2016. ISBN 978-1-4919-2912-4.
-- **Lien** : <https://sre.google/sre-book/table-of-contents/> (gratuit).
-- **Statut** : vérifié (page officielle Google, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-10, SLI/SLO, alerting et gestion d'incident.
-- **Ce qu'elle apporte** : le vocabulaire de la fiabilité et les pratiques de
-  surveillance, d'astreinte et de budget d'erreur.
+- **Title**: *Site Reliability Engineering: How Google Runs Production Systems*.
+- **Authors**: Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy.
+- **Edition**: O'Reilly Media / Google, 2016. ISBN 978-1-4919-2912-4.
+- **Link**: <https://sre.google/sre-book/table-of-contents/> (free).
+- **Status**: verified (official Google page, consulted on 4 December 2026).
+- **Used for**: C-10, SLI/SLO, alerting and incident management.
+- **What it provides**: the vocabulary of reliability and the practices of
+  monitoring, on-call and error budget.
 
 ### Grafana k6 — Documentation
 
-- **Titre** : *Grafana k6 Documentation*.
-- **Éditeur** : Grafana Labs.
-- **Lien** : <https://grafana.com/docs/k6/latest/>.
-- **Statut** : vérifié (documentation officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-10, tests de charge et mesure avant optimisation.
-- **Ce qu'elle apporte** : l'écriture de scénarios, les seuils et l'interprétation
-  des résultats de charge.
+- **Title**: *Grafana k6 Documentation*.
+- **Publisher**: Grafana Labs.
+- **Link**: <https://grafana.com/docs/k6/latest/>.
+- **Status**: verified (official documentation, consulted on 4 December 2026).
+- **Used for**: C-10, load tests and measurement before optimization.
+- **What it provides**: writing scenarios, thresholds and interpretation
+  of load results.
 
 ### OpenTelemetry — Documentation
 
-- **Titre** : *OpenTelemetry Documentation*.
-- **Éditeur** : OpenTelemetry Authors / CNCF.
-- **Lien** : <https://opentelemetry.io/docs/>.
-- **Statut** : vérifié (documentation officielle, consultée le 4 décembre 2026).
-- **Utilisée pour** : C-10, traces, métriques et logs.
-- **Ce qu'elle apporte** : les concepts d'API, de SDK, de collecteur et de
-  propagation de contexte.
+- **Title**: *OpenTelemetry Documentation*.
+- **Publisher**: OpenTelemetry Authors / CNCF.
+- **Link**: <https://opentelemetry.io/docs/>.
+- **Status**: verified (official documentation, consulted on 4 December 2026).
+- **Used for**: C-10, traces, metrics and logs.
+- **What it provides**: the concepts of API, SDK, collector and context
+  propagation.
 
-### Introducing EventStorming — page du livre
+### Introducing EventStorming — book page
 
-- **Titre** : *Introducing EventStorming: An act of Deliberate Collective Learning*.
-- **Auteur** : Alberto Brandolini.
-- **Lien** : <https://www.eventstorming.com/book/>.
-- **Statut** : vérifié (page officielle du site EventStorming, consultée le
-  4 décembre 2026).
-- **Utilisée pour** : C-10, référence du livre en complément de la page Leanpub.
-- **Ce qu'elle apporte** : la présentation du livre et de la méthode d'atelier.
+- **Title**: *Introducing EventStorming: An act of Deliberate Collective Learning*.
+- **Author**: Alberto Brandolini.
+- **Link**: <https://www.eventstorming.com/book/>.
+- **Status**: verified (official page of the EventStorming site, consulted on
+  4 December 2026).
+- **Used for**: C-10, reference of the book in addition to the Leanpub page.
+- **What it provides**: the presentation of the book and of the workshop method.
 
-### Correspondance module → sources principales
+### Module → main sources mapping
 
-| Module | Sources principales |
+| Module | Main sources |
 |---|---|
-| C-1 | ISO/IEC/IEEE 29148 ; ISO 31000 ; IIBA BABOK ; Wiegers et Beatty |
-| C-2 | ISO/IEC/IEEE 29148 ; ISO/IEC 25010 ; OWASP ASVS ; RFC 9457 ; OpenAPI 3.1 ; Cohn |
-| C-3 | Codd ; Tardieu, Rochfeld et Colletti ; Nanci et Espinasse ; PostgreSQL |
-| C-4 | OMG UML 2.5.1 ; Fowler, *UML Distilled* ; C4 model ; Mermaid ; PlantUML |
-| C-5 | Evans ; Vernon ; Khononov ; Brandolini ; Fowler (bounded context, langage ubiquitaire) ; Microsoft Learn |
-| C-6 | DDIA ; *Database Internals* ; *NoSQL Distilled* ; documentation PostgreSQL, MongoDB, Cassandra, Neo4j, TimescaleDB, pgvector, Milvus |
-| C-7 | OWASP ASVS ; OWASP Top 10:2025 ; OWASP API Security Top 10:2023 ; OWASP Cheat Sheets ; NIST SP 800-63B-4 ; NIST SP 800-218 ; RGPD ; CNIL ; Shostack ; Anderson |
-| C-8 | Fowler (*Monolith First*, *Microservice Premium*) ; Microsoft Learn ; *Software Architecture: The Hard Parts* ; Newman ; AWS ; OVHcloud ; Hetzner ; Twelve-Factor |
-| C-9 | Agile Alliance ; Scrum Guide 2020 ; Cohn ; Wake ; Jeffries ; Cucumber ; Fowler (*Test Pyramid*) ; ISO/IEC/IEEE 29119 ; NIST SSDF |
-| C-10 | Toutes les précédentes, plus RFC 3339 ; RFC 9110 ; ISO 8601-1 ; PostgreSQL Constraints ; SRE Book ; OpenTelemetry ; k6 |
+| C-1 | ISO/IEC/IEEE 29148; ISO 31000; IIBA BABOK; Wiegers and Beatty |
+| C-2 | ISO/IEC/IEEE 29148; ISO/IEC 25010; OWASP ASVS; RFC 9457; OpenAPI 3.1; Cohn |
+| C-3 | Codd; Tardieu, Rochfeld and Colletti; Nanci and Espinasse; PostgreSQL |
+| C-4 | OMG UML 2.5.1; Fowler, *UML Distilled*; C4 model; Mermaid; PlantUML |
+| C-5 | Evans; Vernon; Khononov; Brandolini; Fowler (bounded context, ubiquitous language); Microsoft Learn |
+| C-6 | DDIA; *Database Internals*; *NoSQL Distilled*; PostgreSQL, MongoDB, Cassandra, Neo4j, TimescaleDB, pgvector, Milvus documentation |
+| C-7 | OWASP ASVS; OWASP Top 10:2025; OWASP API Security Top 10:2023; OWASP Cheat Sheets; NIST SP 800-63B-4; NIST SP 800-218; GDPR; CNIL; Shostack; Anderson |
+| C-8 | Fowler (*Monolith First*, *Microservice Premium*); Microsoft Learn; *Software Architecture: The Hard Parts*; Newman; AWS; OVHcloud; Hetzner; Twelve-Factor |
+| C-9 | Agile Alliance; Scrum Guide 2020; Cohn; Wake; Jeffries; Cucumber; Fowler (*Test Pyramid*); ISO/IEC/IEEE 29119; NIST SSDF |
+| C-10 | All the previous ones, plus RFC 3339; RFC 9110; ISO 8601-1; PostgreSQL Constraints; SRE Book; OpenTelemetry; k6 |
 
 ---
 
-## 4. Sources non retenues ou non vérifiées
+## 4. Sources not retained or not verified
 
-| Source | Problème constaté | Décision |
+| Source | Observed problem | Decision |
 |---|---|---|
-| Open Library — fiche de *User Stories Applied* | page bloquée par une vérification humaine lors de la consultation | remplacée par la page de l'éditeur Pearson |
-| Pages marchandes de certains livres | contenu et prix changeants | non utilisées comme référence |
-| Articles de blog non datés | impossible de vérifier la fraîcheur | non retenus |
-| Extraits de cours payants | interdits par la règle du projet | non utilisés |
+| Open Library — record for *User Stories Applied* | page blocked by a human verification during consultation | replaced by the Pearson publisher page |
+| Commercial pages of some books | changing content and prices | not used as a reference |
+| Undated blog articles | impossible to verify freshness | not retained |
+| Excerpts from paid courses | forbidden by the project rule | not used |
 
 ---
 
-## 5. Comment re-vérifier une source
+## 5. How to re-verify a source
 
-1. **Norme** : ouvrir la page officielle de l'organisme (ISO, IEEE, RFC Editor) et vérifier
-   le numéro, le titre, l'édition et la date.
-2. **Livre** : vérifier la notice d'une bibliothèque universitaire (Sudoc, Open Library)
-   ou la page de l'éditeur, puis recouper l'ISBN.
-3. **Article** : ouvrir la page, lire le titre, l'auteur et la date. Si la page bloque,
-   chercher une version officielle ou un DOI.
-4. **Documentation** : ouvrir la page de la version utilisée, pas seulement la page
-   « latest ».
-5. **Chiffre** : ne jamais recopier un chiffre sans sa source, sa date et son contexte.
-
----
-
-## 6. Règles de fraîcheur
-
-- Une norme reste valable jusqu'à sa révision : vérifie son statut sur le site officiel.
-- Un livre de plus de cinq ans reste utile pour les concepts, pas pour la syntaxe d'un
-  outil.
-- Une documentation vivante doit être consultée dans la version du projet.
-- Un article de blog doit être daté et relié à un problème réel.
-- Une source non vérifiée ne doit pas devenir la référence principale d'un module.
+1. **Standard**: open the official page of the organization (ISO, IEEE, RFC Editor) and check
+   the number, the title, the edition and the date.
+2. **Book**: check the record of a university library (Sudoc, Open Library)
+   or the publisher's page, then cross-check the ISBN.
+3. **Article**: open the page, read the title, the author and the date. If the page blocks,
+   look for an official version or a DOI.
+4. **Documentation**: open the page of the version used, not only the
+   "latest" page.
+5. **Figure**: never copy a figure without its source, its date and its context.
 
 ---
 
-## 7. Le mot de la fin
+## 6. Freshness rules
 
-Les sources donnent le vocabulaire et les règles. Le projet donne le contexte. La valeur
-vient de la rencontre des deux : un besoin réel, des règles écrites, des données
-modélisées, puis des tests qui prouvent que tout tient.
+- A standard remains valid until its revision: check its status on the official site.
+- A book more than five years old remains useful for concepts, not for the syntax of a
+  tool.
+- Living documentation must be consulted in the version of the project.
+- A blog article must be dated and linked to a real problem.
+- An unverified source must not become the main reference of a module.
 
-Choisis une source, lis-la, applique-la à ton projet, puis vérifie ce que tu as écrit.
+---
+
+## 7. A closing word
+
+Sources provide the vocabulary and the rules. The project provides the context. The value
+comes from the meeting of the two: a real need, written rules, modeled data, then tests
+that prove everything holds.
+
+Choose a source, read it, apply it to your project, then verify what you wrote.

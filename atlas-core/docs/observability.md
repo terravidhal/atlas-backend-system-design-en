@@ -1,83 +1,81 @@
-# Observabilité de base
+# Base observability
 
-> **Bienvenue.** Trois signaux suffisent pour la première baseline : des
-> **logs** pour savoir ce qui s'est passé, des **métriques** pour chiffrer le
-> débit, la latence et les ressources, et des **traces** pour relier une requête
-> à ses lignes de log. Tout est local, sans collecteur ni service externe : le but
-> est de mesurer, pas de monter une plateforme d'observabilité avant d'en avoir
-> besoin.
+> **Welcome.** Three signals are enough for the first baseline: **logs** to
+> know what happened, **metrics** to quantify throughput, latency and resources,
+> and **traces** to link a request to its log lines. Everything is local, with
+> no collector or external service: the goal is to measure, not to stand up an
+> observability platform before needing one.
 
 ---
 
 ## 1. Logs
 
-Format : **une ligne JSON par événement, sur stdout**.
+Format: **one JSON line per event, on stdout**.
 
-Log d'accès (une ligne par requête) :
+Access log (one line per request):
 
-| Champ | Exemple | Rôle |
+| Field | Example | Role |
 |---|---|---|
-| `timestamp` | `2026-12-08T08:44:06.923Z` | date UTC |
-| `level` | `info` / `error` | gravité (5xx = error) |
-| `type` | `access` | nature de la ligne |
-| `requestId` | `a878df8e-...` | corrélation ; aussi renvoyé dans `X-Request-Id` |
-| `traceId` | `4bf92f35...` | identifiant de trace (128 bits) |
-| `spanId` | `00f067aa...` | identifiant du span de cette requête |
-| `method` | `POST` | méthode HTTP |
-| `path` | `/tasks` | chemin sans query string |
-| `status` | `201` | statut final |
-| `durationMs` | `12.56` | durée mesurée |
+| `timestamp` | `2026-12-08T08:44:06.923Z` | UTC date |
+| `level` | `info` / `error` | severity (5xx = error) |
+| `type` | `access` | kind of line |
+| `requestId` | `a878df8e-...` | correlation; also returned in `X-Request-Id` |
+| `traceId` | `4bf92f35...` | trace identifier (128 bits) |
+| `spanId` | `00f067aa...` | span identifier of this request |
+| `method` | `POST` | HTTP method |
+| `path` | `/tasks` | path without query string |
+| `status` | `201` | final status |
+| `durationMs` | `12.56` | measured duration |
 
-Jamais journalisés : corps de requête, en-têtes d'autorisation, cookies,
-mots de passe, jetons.
+Never logged: request bodies, authorization headers, cookies, passwords, tokens.
 
-Les erreurs `500` écrivent en plus une ligne `type: "exception"` avec la pile
-côté serveur, le `requestId` et les identifiants de trace. Le client ne reçoit
-jamais ce détail.
+`500` errors additionally write a `type: "exception"` line with the server-side
+stack, the `requestId` and the trace identifiers. The client never receives this
+detail.
 
-## 2. Sondes
+## 2. Probes
 
-| Route | Vérifie | Usage |
+| Route | Checks | Usage |
 |---|---|---|
-| `GET /health` | le processus écoute | liveness |
-| `GET /health/ready` | `SELECT 1` sur PostgreSQL | readiness |
+| `GET /health` | the process is listening | liveness |
+| `GET /health/ready` | `SELECT 1` on PostgreSQL | readiness |
 
-`/health/ready` renvoie `503` (RFC 9457) si la base ne répond pas, sans exposer
-d'adresse ni message du pilote.
+`/health/ready` returns `503` (RFC 9457) if the database does not respond,
+without exposing any address or driver message.
 
-## 3. Métriques Prometheus — `GET /metrics`
+## 3. Prometheus metrics — `GET /metrics`
 
-`GET /metrics` renvoie le **format texte d'exposition Prometheus**
-(`text/plain; version=0.0.4`). Aucun collecteur n'est nécessaire : un serveur
-Prometheus peut scraper la route directement.
+`GET /metrics` returns the **Prometheus text exposition format**
+(`text/plain; version=0.0.4`). No collector is needed: a Prometheus server can
+scrape the route directly.
 
-| Métrique | Type | Labels | Ce qu'elle répond |
+| Metric | Type | Labels | What it answers |
 |---|---|---|---|
-| `http_requests_total` | counter | `method`, `route`, `status` | débit et taux d'erreur par route |
-| `http_request_duration_seconds` | histogram | `method`, `route` | p50/p95/p99 par route |
-| `http_requests_in_flight` | gauge | — | saturation instantanée |
-| `process_cpu_seconds_total` | counter | — | CPU consommé par le processus |
-| `process_resident_memory_bytes` | gauge | — | mémoire résidente (RSS) |
-| `nodejs_heap_size_used_bytes` | gauge | — | tas JavaScript utilisé |
-| `nodejs_heap_size_total_bytes` | gauge | — | tas JavaScript total |
-| `nodejs_external_memory_bytes` | gauge | — | mémoire des objets C++ |
-| `process_start_time_seconds` | gauge | — | date de démarrage du processus |
+| `http_requests_total` | counter | `method`, `route`, `status` | throughput and error rate per route |
+| `http_request_duration_seconds` | histogram | `method`, `route` | p50/p95/p99 per route |
+| `http_requests_in_flight` | gauge | — | instantaneous saturation |
+| `process_cpu_seconds_total` | counter | — | CPU consumed by the process |
+| `process_resident_memory_bytes` | gauge | — | resident memory (RSS) |
+| `nodejs_heap_size_used_bytes` | gauge | — | used JavaScript heap |
+| `nodejs_heap_size_total_bytes` | gauge | — | total JavaScript heap |
+| `nodejs_external_memory_bytes` | gauge | — | memory of C++ objects |
+| `process_start_time_seconds` | gauge | — | process start time |
 
-Deux choix volontaires :
+Two deliberate choices:
 
-- **le label `route` est le gabarit Express** (`/tasks/:id`), jamais l'URL
-  brute. Un client qui essaie des chemins aléatoires ne fait pas exploser le
-  nombre de séries ; les tests e2e le vérifient ;
-- **aucune bibliothèque cliente Prometheus**. Le format est petit et stable ;
-  ajouter une dépendance avant d'en avoir mesuré le besoin serait une dette.
+- **the `route` label is the Express template** (`/tasks/:id`), never the raw
+  URL. A client trying random paths does not make the number of series explode;
+  the e2e tests verify it;
+- **no Prometheus client library**. The format is small and stable; adding a
+  dependency before having measured the need would be debt.
 
-Les buckets de latence (secondes) sont : `0.005, 0.01, 0.025, 0.05, 0.1, 0.25,
-0.5, 1, 2.5, 5, 10`. Ils couvrent une route en mémoire (< 5 ms) jusqu'à une
-requête SQL saturée (> 5 s).
+The latency buckets (seconds) are: `0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1,
+2.5, 5, 10`. They cover an in-memory route (< 5 ms) up to a saturated SQL query
+(> 5 s).
 
-## 4. Traces simples — `traceparent`
+## 4. Simple traces — `traceparent`
 
-Chaque requête crée un **span HTTP** et écrit une ligne JSON `type: "span"` :
+Each request creates an **HTTP span** and writes a JSON line `type: "span"`:
 
 ```json
 {"timestamp":"2026-12-08T09:32:11.309Z","level":"info","type":"span",
@@ -85,43 +83,42 @@ Chaque requête crée un **span HTTP** et écrit une ligne JSON `type: "span"` :
  "spanId":"c1ffe5e7e4f49894","parentSpanId":null,"durationMs":7.74,"status":200}
 ```
 
-Le middleware :
+The middleware:
 
-1. lit l'en-tête W3C `traceparent` ; s'il est valide, il **rejoint** la trace
-   (même `traceId`, `parentSpanId` = span appelant) ; sinon il démarre une
-   nouvelle trace ;
-2. renvoie un `traceparent` au client avec le nouveau `spanId` ;
-3. écrit une ligne `span` et alimente les métriques HTTP.
+1. reads the W3C `traceparent` header; if it is valid, it **joins** the trace
+   (same `traceId`, `parentSpanId` = calling span); otherwise it starts a new
+   trace;
+2. returns a `traceparent` to the client with the new `spanId`;
+3. writes a `span` line and feeds the HTTP metrics.
 
-Ce n'est pas encore OpenTelemetry : pas de collecteur, pas d'exportateur, pas de
-service global. C'est le plus petit objet qui répond aux deux questions de la
-baseline : **quelle requête est-ce ?** et **combien de temps a pris son span
-HTTP ?** Un SDK OpenTelemetry pourra remplacer ce middleware plus tard sans
-toucher aux contrôleurs.
+This is not yet OpenTelemetry: no collector, no exporter, no global service. It
+is the smallest object that answers the two baseline questions: **which request
+is this?** and **how long did its HTTP span take?** An OpenTelemetry SDK can
+replace this middleware later without touching the controllers.
 
-## 5. Comment regarder
+## 5. How to look
 
 ```bash
-# Métriques brutes
+# Raw metrics
 curl -s http://127.0.0.1:3000/metrics
 
-# Un span et son log d'accès, avec le même traceId
+# A span and its access log, with the same traceId
 curl -s http://127.0.0.1:3000/tasks?page=1\&limit=20 >/dev/null
 ```
 
-Le lanceur de baseline (`load/baseline-runner.mjs`) lit déjà
-`process_cpu_seconds_total` et `process_resident_memory_bytes` avant et après
-la charge, puis calcule le CPU et la mémoire de la mesure.
+The baseline runner (`load/baseline-runner.mjs`) already reads
+`process_cpu_seconds_total` and `process_resident_memory_bytes` before and after
+the load, then computes the CPU and memory of the measurement.
 
-## 6. Ce qui manque encore, volontairement
+## 6. What is still deliberately missing
 
-- export OpenTelemetry et collecteur de traces ;
-- tableaux de bord Grafana et règles d'alerte ;
-- métriques PostgreSQL (connexions, requêtes lentes) et du pool de connexions ;
-- métriques métier (tâches créées, par statut).
+- OpenTelemetry export and trace collector;
+- Grafana dashboards and alerting rules;
+- PostgreSQL metrics (connections, slow queries) and connection pool metrics;
+- business metrics (tasks created, by status).
 
-Ces éléments viendront seulement quand une mesure montrera qu'ils manquent. La
-première baseline (`docs/BASELINE-V0.md`) donne déjà une piste : le CPU est
-loin d'être saturé, mais la queue de latence (p99) est vingt fois le p50. La
-prochaine question est donc le **pool de connexions PostgreSQL** et la
-**latence de la requête de liste**, pas d'ajouter un collecteur.
+These elements will only come when a measurement shows that they are missing.
+The first baseline (`docs/BASELINE-V0.md`) already gives a lead: CPU is far from
+saturated, but the latency tail (p99) is twenty times the p50. The next question
+is therefore the **PostgreSQL connection pool** and the **latency of the list
+query**, not adding a collector.

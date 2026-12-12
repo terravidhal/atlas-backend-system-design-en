@@ -1,186 +1,183 @@
-# C-5 — Modélisation métier : DDD, event storming, contextes
+# C-5 — Business modeling: DDD, event storming, contexts
 
-> **Durée** : 4 h · **Prérequis** : C-2, C-3, C-4 · **Livrable** : un dossier de
-> modélisation métier rempli, copié depuis
+> **Duration**: 4 h · **Prerequisites**: C-2, C-3, C-4 · **Deliverable**: a filled
+> business modeling dossier, copied from
 > `modeles/C-5-ddd-event-storming.md`.
 >
-> **Statut** : ce module est une proposition, à valider par toi.
+> **Status**: this module is a proposal, to be validated by you.
 
 ---
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce module, tu sais :
+At the end of this module, you know how to:
 
-- [ ] construire un **langage ubiquitaire** avec les mots du métier ;
-- [ ] distinguer les **sous-domaines** importants, de soutien et génériques ;
-- [ ] trouver des **bounded contexts** (contextes délimités) ;
-- [ ] dessiner une **context map** et nommer les relations entre contextes ;
-- [ ] mener un **event storming** simple et en tirer des événements, des
-      commandes et des agrégats ;
-- [ ] distinguer **entité**, **objet valeur** et **agrégat** ;
-- [ ] placer les **invariants** au bon endroit ;
-- [ ] relier un contexte délimité à un **module NestJS**, sans découper en
-      microservices trop tôt.
+- [ ] build a **ubiquitous language** with the words of the business;
+- [ ] distinguish the important, supporting and generic **subdomains**;
+- [ ] find **bounded contexts**;
+- [ ] draw a **context map** and name the relations between contexts;
+- [ ] run a simple **event storming** and draw events, commands and aggregates
+      from it;
+- [ ] distinguish **entity**, **value object** and **aggregate**;
+- [ ] place **invariants** in the right spot;
+- [ ] connect a bounded context to a **NestJS module**, without splitting into
+      microservices too early.
 
-**Pourquoi ce module existe.** C-3 a modélisé les données, C-4 a modélisé le
-comportement et l'architecture. Les deux peuvent être justes et pourtant rater
-le vrai métier : si le mot « emprunt » ne veut pas dire la même chose pour le
-prêteur, l'emprunteur et le modérateur, le logiciel parlera une langue que
-personne ne comprend. Le DDD relie le **langage du métier**, les **frontières**
-et le **code**.
+**Why this module exists.** C-3 modeled the data, C-4 modeled the behavior and the
+architecture. Both can be correct and still miss the real business: if the word
+"loan" does not mean the same thing for the lender, the borrower and the moderator,
+the software will speak a language nobody understands. DDD connects the **business
+language**, the **boundaries** and the **code**.
 
-**Ce que l'on ne fait pas encore.** On ne code pas. On ne choisit pas la base
-(C-6) ni la sécurité (C-7). On ne découpe pas encore en services (C-8). On
-modélise le métier et ses frontières.
+**What we do not do yet.** We do not code. We do not choose the database (C-6) nor
+security (C-7). We do not split into services yet (C-8). We model the business and
+its boundaries.
 
 ---
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Mot | Définition simple |
+| Word | Simple definition |
 |---|---|
-| **Domaine** | Le métier que l'on cherche à outiller : ici, le prêt de matériel entre voisins. |
-| **Sous-domaine** | Une partie du domaine : catalogue, emprunt, identité, modération. |
-| **Sous-domaine cœur** | Ce qui donne sa valeur au produit et mérite le plus d'attention. |
-| **Sous-domaine de soutien** | Utile au métier mais sans avantage concurrentiel : facturation interne, par exemple. |
-| **Sous-domaine générique** | Un problème déjà résolu ailleurs : authentification, envoi de courriel. |
-| **Langage ubiquitaire** | Un vocabulaire commun, précis, utilisé par le métier **et** par le code. |
-| **Bounded context** | Une frontière à l'intérieur de laquelle un modèle et un langage s'appliquent. |
-| **Context map** | Le dessin des contextes et de leurs relations. |
-| **Upstream / downstream** | Le contexte qui fournit est en amont ; celui qui dépend est en aval. |
-| **Anti-corruption layer** | Une couche de traduction qui protège un modèle des mots d'un système externe. |
-| **Open host service** | Une API stable qu'un contexte expose aux autres. |
-| **Published language** | Un format documenté et partagé pour communiquer entre contextes. |
-| **Entité** | Un objet dont l'identité compte, même si ses attributs changent. |
-| **Objet valeur** | Un objet défini par ses valeurs, sans identité propre. |
-| **Agrégat** | Un groupe d'objets modifiés ensemble, avec une racine unique. |
-| **Racine d'agrégat** | L'objet par lequel on accède à l'agrégat et qui protège ses invariants. |
-| **Invariant** | Une règle qui doit rester vraie après chaque opération. |
-| **Événement de domaine** | Un fait passé, exprimé au passé : « EmpruntAccepté ». |
-| **Commande** | Une intention : « AccepterEmprunt ». Elle peut échouer. |
-| **Policy** | Une règle du type « quand ceci arrive, alors faire cela ». |
-| **Read model** | Une vue préparée pour une lecture rapide. |
-| **Hotspot** | Un point de désaccord, d'incertitude ou de douleur à discuter. |
-| **Event storming** | Un atelier collaboratif à base de post-its pour explorer un domaine. |
-| **Repository** | Une interface qui donne accès aux agrégats comme à une collection. |
-| **Service de domaine** | Une opération métier qui ne rentre naturellement dans aucun agrégat. |
+| **Domain** | The business we are trying to support: here, lending equipment between neighbors. |
+| **Subdomain** | A part of the domain: catalog, loan, identity, moderation. |
+| **Core subdomain** | What gives the product its value and deserves the most attention. |
+| **Supporting subdomain** | Useful to the business but without competitive advantage: internal billing, for example. |
+| **Generic subdomain** | A problem already solved elsewhere: authentication, sending email. |
+| **Ubiquitous language** | A shared, precise vocabulary, used by the business **and** by the code. |
+| **Bounded context** | A boundary inside which a model and a language apply. |
+| **Context map** | The drawing of the contexts and their relations. |
+| **Upstream / downstream** | The providing context is upstream; the depending one is downstream. |
+| **Anti-corruption layer** | A translation layer that protects a model from the words of an external system. |
+| **Open host service** | A stable API that a context exposes to others. |
+| **Published language** | A documented and shared format for communicating between contexts. |
+| **Entity** | An object whose identity matters, even if its attributes change. |
+| **Value object** | An object defined by its values, without identity of its own. |
+| **Aggregate** | A group of objects modified together, with a single root. |
+| **Aggregate root** | The object through which the aggregate is accessed and that protects its invariants. |
+| **Invariant** | A rule that must remain true after each operation. |
+| **Domain event** | A past fact, expressed in the past tense: "EmpruntAccepté". |
+| **Command** | An intention: "AccepterEmprunt". It can fail. |
+| **Policy** | A rule of the type "when this happens, then do that". |
+| **Read model** | A view prepared for a fast read. |
+| **Hotspot** | A point of disagreement, uncertainty or pain to discuss. |
+| **Event storming** | A collaborative workshop based on post-its to explore a domain. |
+| **Repository** | An interface that gives access to aggregates as if to a collection. |
+| **Domain service** | A business operation that does not naturally fit in any aggregate. |
 
 ---
 
-## 3. DDD stratégique et DDD tactique
+## 3. Strategic DDD and tactical DDD
 
-Le DDD a deux étages. On commence toujours par le haut.
+DDD has two tiers. We always start from the top.
 
 ```mermaid
 flowchart TD
-    S["DDD stratégique<br/>comprendre le métier,<br/>trouver les frontieres"] --> T["DDD tactique<br/>modeliser les objets<br/>a l'interieur d'un contexte"]
-    S --> S1["sous-domaines"]
-    S --> S2["langage ubiquitaire"]
+    S["Strategic DDD<br/>understand the business,<br/>find the boundaries"] --> T["Tactical DDD<br/>model the objects<br/>inside a context"]
+    S --> S1["subdomains"]
+    S --> S2["ubiquitous language"]
     S --> S3["bounded contexts"]
     S --> S4["context map"]
-    T --> T1["entites et objets valeur"]
-    T --> T2["agregats et invariants"]
-    T --> T3["evenements de domaine"]
+    T --> T1["entities and value objects"]
+    T --> T2["aggregates and invariants"]
+    T --> T3["domain events"]
     T --> T4["repositories"]
 ```
 
-| Étage | Question | Sortie |
+| Tier | Question | Output |
 |---|---|---|
-| Stratégique | où sont les frontières, quels mots comptent ? | sous-domaines, contextes, context map |
-| Tactique | comment modéliser un contexte ? | entités, valeurs, agrégats, événements |
+| Strategic | where are the boundaries, which words matter? | subdomains, contexts, context map |
+| Tactical | how to model a context? | entities, values, aggregates, events |
 
-**Erreur classique.** Commencer par les agrégats et les classes avant d'avoir
-compris les frontières. On obtient un modèle techniquement propre qui mélange
-des métiers différents.
+**Classic mistake.** Starting with aggregates and classes before having understood
+the boundaries. You get a technically clean model that mixes different businesses.
 
 ---
 
-## 4. Le langage ubiquitaire
+## 4. The ubiquitous language
 
-### But
+### Purpose
 
-Créer un vocabulaire unique, compris par les experts du métier et utilisé
-**tel quel** dans le code, les tests et la documentation. Martin Fowler
-rappelle que ce langage doit être rigoureux, parce que le logiciel supporte mal
-l'ambiguïté.
+Create a single vocabulary, understood by the business experts and used **as is**
+in the code, the tests and the documentation. Martin Fowler reminds us that this
+language must be rigorous, because software handles ambiguity poorly.
 
-### Comment le construire
+### How to build it
 
-1. Écouter les experts et noter leurs mots exacts.
-2. Repérer les synonymes et les faux amis : « prêt », « emprunt », « location ».
-3. Choisir un mot par notion, et l'écrire dans un glossaire.
-4. Utiliser ce mot dans le code : `Emprunt`, `emprunteur`, `retourPrevuLe`.
-5. Corriger le glossaire dès que le métier change.
+1. Listen to the experts and note their exact words.
+2. Spot the synonyms and the false friends: "loan", "borrowing", "rental".
+3. Choose one word per notion, and write it in a glossary.
+4. Use that word in the code: `Emprunt`, `emprunteur`, `retourPrevuLe`.
+5. Fix the glossary as soon as the business changes.
 
-### Exemple pour le fil rouge
+### Example for the golden thread
 
-| Terme | Définition | Contexte | À ne pas confondre avec |
+| Term | Definition | Context | Not to be confused with |
 |---|---|---|---|
-| Membre | personne inscrite qui peut prêter ou emprunter | Identité | Utilisateur (compte technique) |
-| Prêteur | membre qui met un matériel à disposition | Catalogue | Propriétaire (notion juridique) |
-| Emprunteur | membre qui reçoit un matériel | Emprunt | Prêteur |
-| Matériel | objet concret prêté | Catalogue | Article (ligne de catalogue) |
-| Emprunt | période pendant laquelle un matériel est prêté | Emprunt | Réservation (pas encore commencée) |
-| Retour | fait de rendre le matériel | Emprunt | Annulation (l'emprunt n'a pas eu lieu) |
-| Modération | décision de suspendre ou rétablir un membre | Modération | Administration technique |
+| Membre | registered person who can lend or borrow | Identity | Utilisateur (technical account) |
+| Prêteur | member who makes an item of equipment available | Catalog | Propriétaire (legal notion) |
+| Emprunteur | member who receives an item of equipment | Loan | Prêteur |
+| Matériel | concrete object lent | Catalog | Article (catalog line) |
+| Emprunt | period during which an item of equipment is lent | Loan | Réservation (not started yet) |
+| Retour | act of returning the equipment | Loan | Annulation (the loan did not happen) |
+| Modération | decision to suspend or reinstate a member | Moderation | Technical administration |
 
-### Règles
+### Rules
 
-- Un mot = une notion = un sens par contexte.
-- Le même mot peut avoir **deux sens** dans deux contextes : c'est normal.
-- Un terme métier ne se traduit pas en anglais dans le code si le métier est
-  francophone : on garde `Emprunt`, pas `Loan`.
-- Les noms techniques du framework restent en anglais : `Controller`,
-  `Service`, `Module`.
+- One word = one notion = one meaning per context.
+- The same word can have **two meanings** in two contexts: that is normal.
+- A business term is not translated into English in the code if the business is
+  French-speaking: we keep `Emprunt`, not `Loan`.
+- The technical names of the framework stay in English: `Controller`, `Service`,
+  `Module`.
 
 ---
 
 ## 5. Event storming
 
-### But
+### Purpose
 
-Explorer le domaine **collectivement**, avec des post-its, pour faire apparaître
-les événements, les commandes, les acteurs, les règles et les points de douleur.
-L'event storming a été formalisé par Alberto Brandolini.
+Explore the domain **collectively**, with post-its, to reveal the events, the
+commands, the actors, the rules and the pain points. Event storming was formalized
+by Alberto Brandolini.
 
-### Les briques
+### The building blocks
 
-| Couleur ou rôle | Élément | Exemple |
+| Color or role | Element | Example |
 |---|---|---|
-| orange | événement de domaine (au passé) | `EmpruntAccepté` |
-| bleu | commande (au présent, intention) | `AccepterEmprunt` |
-| jaune | acteur | `Prêteur` |
-| jaune | agrégat | `Emprunt` |
-| violet | policy (« quand… alors… ») | `Quand EmpruntAccepté, alors NotifierPrêteur` |
-| vert | read model | `ListeDesEmpruntsEnCours` |
-| rose | système externe | `ServiceDeCourriel` |
-| rouge | hotspot | `Que faire si le retour est en retard ?` |
+| orange | domain event (past tense) | `EmpruntAccepté` |
+| blue | command (present tense, intention) | `AccepterEmprunt` |
+| yellow | actor | `Prêteur` |
+| yellow | aggregate | `Emprunt` |
+| purple | policy ("when… then…") | `When EmpruntAccepté, then NotifierPrêteur` |
+| green | read model | `ListeDesEmpruntsEnCours` |
+| pink | external system | `ServiceDeCourriel` |
+| red | hotspot | `What to do if the return is late?` |
 
-Les couleurs exactes varient selon les ateliers. Ce qui compte, c'est le
-**rôle** de chaque brique, pas la marque des post-its.
+The exact colors vary from one workshop to another. What matters is the **role** of
+each building block, not the brand of the post-its.
 
-### Déroulé d'un atelier « big picture »
+### Running a "big picture" workshop
 
 ```mermaid
 flowchart TD
-    A["1. Exploration chaotique<br/>tout le monde colle des evenements"] --> B["2. Ligne du temps<br/>remettre les evenements dans l'ordre"]
-    B --> C["3. Acteurs et systemes<br/>qui declenche quoi ?"]
-    C --> D["4. Commandes et politiques<br/>quelle intention, quelle regle ?"]
-    D --> E["5. Hotspots<br/>desaccords et incertitudes"]
-    E --> F["6. Frontieres<br/>regrouper en contextes"]
+    A["1. Chaotic exploration<br/>everyone posts events"] --> B["2. Timeline<br/>put the events back in order"]
+    B --> C["3. Actors and systems<br/>who triggers what?"]
+    C --> D["4. Commands and policies<br/>which intention, which rule?"]
+    D --> E["5. Hotspots<br/>disagreements and uncertainties"]
+    E --> F["6. Boundaries<br/>group into contexts"]
 ```
 
-| Phase | Durée indicative | Ce qu'on produit |
+| Phase | Indicative duration | What we produce |
 |---|---|---|
-| exploration | 20–30 min | un maximum d'événements au passé |
-| ligne du temps | 20 min | l'ordre réel, les doublons, les trous |
-| acteurs et systèmes | 15 min | qui déclenche, qui reçoit |
-| commandes et policies | 20 min | intentions et règles |
-| hotspots | 15 min | questions à trancher |
-| frontières | 20 min | premiers contextes candidats |
+| exploration | 20–30 min | as many past-tense events as possible |
+| timeline | 20 min | the real order, the duplicates, the gaps |
+| actors and systems | 15 min | who triggers, who receives |
+| commands and policies | 20 min | intentions and rules |
+| hotspots | 15 min | questions to settle |
+| boundaries | 20 min | first candidate contexts |
 
-### Exemple de ligne du temps — le fil rouge
+### Example timeline — the golden thread
 
 ```mermaid
 flowchart LR
@@ -196,320 +193,312 @@ flowchart LR
     E4 --> E5["EmpruntTermine"]
 ```
 
-### Ce que l'event storming révèle
+### What event storming reveals
 
-- des mots que le métier utilise et que le code ignore ;
-- des règles cachées : « un membre suspendu ne peut pas emprunter » ;
-- des états oubliés : « en retard », « annulé », « refusé » ;
-- des désaccords : le prêteur et le modérateur ne définissent pas « retard »
-  de la même façon ;
-- des frontières : les mots « membre » et « matériel » ne sont pas définis
-  au même endroit que « emprunt ».
+- words the business uses and the code ignores;
+- hidden rules: "a suspended member cannot borrow";
+- forgotten states: "late", "cancelled", "refused";
+- disagreements: the lender and the moderator do not define "late" the same way;
+- boundaries: the words "member" and "equipment" are not defined in the same place
+  as "loan".
 
-### Limites
+### Limits
 
-- Un atelier a besoin d'**experts du métier** : seul, on invente.
-- Un atelier n'est pas un document final : il produit des notes à retravailler.
-- Toutes les entreprises ne peuvent pas réunir tout le monde : on adapte, mais
-  on garde la conversation.
+- A workshop needs **business experts**: alone, you invent.
+- A workshop is not a final document: it produces notes to be reworked.
+- Not every company can gather everyone: you adapt, but you keep the conversation.
 
 ---
 
-## 6. Les bounded contexts
+## 6. Bounded contexts
 
-### But
+### Purpose
 
-Trouver les **frontières** à l'intérieur desquelles un modèle et un langage sont
-cohérents. Un contexte n'est pas un service ni une base : c'est une frontière de
-**sens**.
+Find the **boundaries** inside which a model and a language are coherent. A
+context is not a service nor a database: it is a boundary of **meaning**.
 
-### Comment les trouver
+### How to find them
 
-Regarde les groupes d'événements, de commandes et de mots :
+Look at the groups of events, commands and words:
 
-- les événements qui parlent du même objet vont souvent ensemble ;
-- un mot qui change de sens signale une frontière ;
-- deux équipes qui se coordonnent mal signalent souvent deux contextes ;
-- une règle qui ne concerne qu'une partie du domaine indique une frontière.
+- events that talk about the same object often go together;
+- a word that changes meaning signals a boundary;
+- two teams that coordinate poorly often signal two contexts;
+- a rule that concerns only one part of the domain indicates a boundary.
 
-### Exemple pour le fil rouge
+### Example for the golden thread
 
-| Contexte | Responsabilité | Mots clés | Événements |
+| Context | Responsibility | Keywords | Events |
 |---|---|---|---|
-| Identité | membres, comptes, statut | Membre, Email, Statut | MembreInscrit, MembreSuspendu |
-| Catalogue | matériels et disponibilité | Matériel, État, Propriétaire | MaterielPublie, MaterielRetire |
-| Emprunt | demandes, prêts, retours | Emprunt, Période, Retour | EmpruntDemande, EmpruntAccepte, MaterielRetourne |
-| Modération | signalements et sanctions | Signalement, Sanction | MembreSuspendu |
-| Notifications | envoi de messages | Message, Destinataire | NotificationEnvoyee |
+| Identity | members, accounts, status | Membre, Email, Statut | MembreInscrit, MembreSuspendu |
+| Catalog | equipment and availability | Matériel, État, Propriétaire | MaterielPublie, MaterielRetire |
+| Loan | requests, loans, returns | Emprunt, Période, Retour | EmpruntDemande, EmpruntAccepte, MaterielRetourne |
+| Moderation | reports and sanctions | Signalement, Sanction | MembreSuspendu |
+| Notifications | sending messages | Message, Destinataire | NotificationEnvoyee |
 
-### Ce qu'un contexte n'est pas
+### What a context is not
 
-- Ce n'est pas forcément un microservice.
-- Ce n'est pas forcément une base de données.
-- Ce n'est pas un dossier par table.
-- Ce n'est pas une équipe : même si les deux se ressemblent souvent.
+- It is not necessarily a microservice.
+- It is not necessarily a database.
+- It is not a folder per table.
+- It is not a team: even though the two often look alike.
 
 ---
 
-## 7. La context map
+## 7. The context map
 
-### But
+### Purpose
 
-Montrer comment les contextes **collaborent** : qui fournit, qui dépend, avec
-quel contrat, et où placer une traduction.
+Show how the contexts **collaborate**: who provides, who depends, with which
+contract, and where to place a translation.
 
-### Exemple pour le fil rouge
+### Example for the golden thread
 
 ```mermaid
 flowchart LR
-    ID["Identité"]
-    CAT["Catalogue"]
-    EMP["Emprunt"]
-    MOD["Modération"]
+    ID["Identity"]
+    CAT["Catalog"]
+    EMP["Loan"]
+    MOD["Moderation"]
     NOT["Notifications"]
 
     ID -->|"Membre (OHS)"| EMP
     CAT -->|"Disponibilité (OHS)"| EMP
-    MOD -->|"Statut du membre (OHS)"| ID
+    MOD -->|"Member status (OHS)"| ID
     EMP -->|"EmpruntAccepté (Published Language)"| NOT
     EMP -->|"Signalement"| MOD
 ```
 
-### Les relations classiques
+### The classic relations
 
-| Relation | Sens | Quand l'utiliser |
+| Relation | Direction | When to use it |
 |---|---|---|
-| **Partnership** | deux équipes coordonnent leurs changements | les deux contextes évoluent ensemble |
-| **Customer / Supplier** | l'aval dépend de l'amont, avec un contrat négocié | dépendance forte mais saine |
-| **Open Host Service** | l'amont expose une API stable à plusieurs clients | plusieurs contextes consomment le même service |
-| **Published Language** | un format documenté circule entre contextes | API ou événements partagés |
-| **Anti-Corruption Layer** | l'aval traduit les mots de l'amont | l'amont est ancien ou hors de contrôle |
-| **Conformist** | l'aval accepte le modèle de l'amont | l'amont impose son modèle |
-| **Separate Ways** | aucun lien | les contextes évoluent séparément |
+| **Partnership** | two teams coordinate their changes | both contexts evolve together |
+| **Customer / Supplier** | the downstream depends on the upstream, with a negotiated contract | strong but healthy dependency |
+| **Open Host Service** | the upstream exposes a stable API to several clients | several contexts consume the same service |
+| **Published Language** | a documented format circulates between contexts | shared API or events |
+| **Anti-Corruption Layer** | the downstream translates the words of the upstream | the upstream is old or out of control |
+| **Conformist** | the downstream accepts the upstream's model | the upstream imposes its model |
+| **Separate Ways** | no link | the contexts evolve separately |
 
-### Choisir une relation
+### Choosing a relation
 
 ```mermaid
 flowchart TD
-    A{"Les deux contextes<br/>dependent-ils l'un de l'autre ?"} -- non --> S["Separate Ways"]
-    A -- oui --> B{"L'amont est-il sous<br/>notre controle ?"}
-    B -- oui --> C{"Plusieurs clients<br/>consomment l'amont ?"}
-    C -- oui --> OHS["Open Host Service<br/>+ Published Language"]
-    C -- non --> CS["Customer / Supplier"]
-    B -- non --> D{"Le modele de l'amont<br/>est-il acceptable ?"}
-    D -- oui --> CONF["Conformist"]
-    D -- non --> ACL["Anti-Corruption Layer"]
+    A{"Do the two contexts<br/>depend on each other?"} -- no --> S["Separate Ways"]
+    A -- yes --> B{"Is the upstream under<br/>our control?"}
+    B -- yes --> C{"Do several clients<br/>consume the upstream?"}
+    C -- yes --> OHS["Open Host Service<br/>+ Published Language"]
+    C -- no --> CS["Customer / Supplier"]
+    B -- no --> D{"Is the upstream model<br/>acceptable?"}
+    D -- yes --> CONF["Conformist"]
+    D -- no --> ACL["Anti-Corruption Layer"]
 ```
 
-### Règles
+### Rules
 
-- Chaque flèche a un **sens** et un **contrat**.
-- Un contexte ne lit pas les tables d'un autre contexte.
-- Si l'amont est ancien, on met une couche de traduction, pas de la logique
-  métier dans l'adaptateur.
-- Une context map se met à jour : une carte fausse est pire qu'une carte
-  absente.
+- Each arrow has a **direction** and a **contract**.
+- A context does not read another context's tables.
+- If the upstream is old, you add a translation layer, not business logic in the
+  adapter.
+- A context map is updated: a wrong map is worse than a missing one.
 
 ---
 
-## 8. Le DDD tactique dans un contexte
+## 8. Tactical DDD inside a context
 
-### Entité ou objet valeur ?
+### Entity or value object?
 
-| Critère | Entité | Objet valeur |
+| Criterion | Entity | Value object |
 |---|---|---|
-| Identité | compte | ne compte pas |
-| Changement | les attributs peuvent changer sans changer l'identité | on remplace l'objet entier |
-| Exemple | Membre, Matériel, Emprunt | Email, Période, Adresse |
-| Égalité | par identifiant | par valeurs |
-| Stockage | ligne avec clé | colonnes ou objet imbriqué |
+| Identity | matters | does not matter |
+| Change | attributes can change without changing identity | the whole object is replaced |
+| Example | Membre, Matériel, Emprunt | Email, Période, Adresse |
+| Equality | by identifier | by values |
+| Storage | row with a key | columns or embedded object |
 
-**Règle.** Si deux objets identiques sont interchangeables, c'est un objet
-valeur. Si leur histoire compte, c'est une entité.
+**Rule.** If two identical objects are interchangeable, it is a value object. If
+their history matters, it is an entity.
 
-### Agrégats et invariants
+### Aggregates and invariants
 
-Un **agrégat** est une frontière de cohérence : tout ce qui doit rester vrai
-ensemble est modifié dans une seule transaction, via une **racine**.
+An **aggregate** is a boundary of consistency: everything that must remain true
+together is modified in a single transaction, through a **root**.
 
-Exemple : `Emprunt` est la racine d'un agrégat qui contient sa `Période` et son
-statut. Les invariants de l'emprunt sont protégés par la racine.
+Example: `Emprunt` is the root of an aggregate that contains its `Période` and its
+status. The invariants of the loan are protected by the root.
 
-| Agrégat | Racine | Invariants | Ce qui est dehors |
+| Aggregate | Root | Invariants | What is outside |
 |---|---|---|---|
-| Emprunt | Emprunt | dates cohérentes, statut valide, pas de réouverture | Membre, Matériel (référencés par identifiant) |
-| Materiel | Materiel | un propriétaire, un état valide | Emprunts (référencés par identifiant) |
-| Membre | Membre | email unique, statut valide | Emprunts |
+| Emprunt | Emprunt | coherent dates, valid status, no reopening | Membre, Matériel (referenced by identifier) |
+| Materiel | Materiel | one owner, a valid state | Emprunts (referenced by identifier) |
+| Membre | Membre | unique email, valid status | Emprunts |
 
-**Règles.**
+**Rules.**
 
-- Un agrégat reste **petit** : on ne charge pas tout le système pour une
-  opération.
-- On référence les autres agrégats par **identifiant**, pas par objet imbriqué.
-- Une transaction ne modifie qu'**un** agrégat à la fois, si possible.
-- Si une règle traverse deux agrégats, on utilise une **policy** ou un
-  **service de domaine**, pas une grosse transaction.
+- An aggregate stays **small**: we do not load the whole system for one operation.
+- Other aggregates are referenced by **identifier**, not by an embedded object.
+- A transaction modifies only **one** aggregate at a time, if possible.
+- If a rule crosses two aggregates, we use a **policy** or a **domain service**,
+  not a big transaction.
 
-### Événements de domaine
+### Domain events
 
-- Au **passé** : `EmpruntAccepté`, `MaterielRetourné`.
-- Ils décrivent un fait qui a eu lieu et ne peut plus échouer.
-- Ils sont nommés avec le langage ubiquitaire.
-- Ils servent à déclencher des policies et à notifier d'autres contextes.
-- Un événement n'est pas une commande : `AccepterEmprunt` peut échouer,
-  `EmpruntAccepté` est un fait.
+- In the **past** tense: `EmpruntAccepté`, `MaterielRetourné`.
+- They describe a fact that happened and can no longer fail.
+- They are named with the ubiquitous language.
+- They are used to trigger policies and to notify other contexts.
+- An event is not a command: `AccepterEmprunt` can fail, `EmpruntAccepté` is a fact.
 
-### Repository et service de domaine
+### Repository and domain service
 
-- Un **repository** donne l'impression d'une collection d'agrégats :
+- A **repository** gives the impression of a collection of aggregates:
   `trouverParId`, `enregistrer`, `supprimer`.
-- Un **service de domaine** porte une opération métier qui ne rentre dans aucun
-  agrégat : par exemple, vérifier la disponibilité d'un matériel sur une
-  période avant de créer un emprunt.
-- Le repository est une **interface** ; l'implémentation (base, cache) est un
-  détail d'infrastructure.
+- A **domain service** carries a business operation that fits in no aggregate: for
+  example, checking the availability of an item of equipment over a period before
+  creating a loan.
+- The repository is an **interface**; the implementation (database, cache) is an
+  infrastructure detail.
 
 ---
 
-## 9. Du contexte au module NestJS
+## 9. From context to NestJS module
 
-Un **bounded context** se traduit souvent par **un module NestJS**. Ce n'est pas
-une obligation, mais c'est un bon point de départ.
+A **bounded context** is often translated into **a NestJS module**. It is not an
+obligation, but it is a good starting point.
 
 ```mermaid
 flowchart LR
-    BC1["Contexte Identité"] --> M1["IdentiteModule"]
-    BC2["Contexte Catalogue"] --> M2["CatalogueModule"]
-    BC3["Contexte Emprunt"] --> M3["EmpruntModule"]
-    BC4["Contexte Modération"] --> M4["ModerationModule"]
-    BC5["Contexte Notifications"] --> M5["NotificationsModule"]
+    BC1["Identity context"] --> M1["IdentiteModule"]
+    BC2["Catalog context"] --> M2["CatalogueModule"]
+    BC3["Loan context"] --> M3["EmpruntModule"]
+    BC4["Moderation context"] --> M4["ModerationModule"]
+    BC5["Notifications context"] --> M5["NotificationsModule"]
 ```
 
-| Contexte | Module NestJS | Dépend de | Ne dépend pas de |
+| Context | NestJS module | Depends on | Does not depend on |
 |---|---|---|---|
-| Identité | `IdentiteModule` | — | Emprunt |
-| Catalogue | `CatalogueModule` | Identité (par API) | Emprunt |
-| Emprunt | `EmpruntModule` | Identité, Catalogue | Modération (directement) |
-| Modération | `ModerationModule` | Identité | Emprunt |
-| Notifications | `NotificationsModule` | — | Emprunt (reçoit des événements) |
+| Identity | `IdentiteModule` | — | Emprunt |
+| Catalog | `CatalogueModule` | Identity (via API) | Emprunt |
+| Loan | `EmpruntModule` | Identity, Catalog | Moderation (directly) |
+| Moderation | `ModerationModule` | Identity | Emprunt |
+| Notifications | `NotificationsModule` | — | Emprunt (receives events) |
 
-### Règles de frontière
+### Boundary rules
 
-- Un module ne lit pas les tables d'un autre module.
-- Un module expose un **contrat** (service ou API), pas ses entrailles.
-- Les échanges asynchrones passent par des **événements**, pas par des appels
-  cachés.
-- Un contexte peut devenir un service plus tard, **si une mesure le justifie**.
-  Ce choix est **proposé, à valider par toi** ; il appartient à C-8.
+- A module does not read another module's tables.
+- A module exposes a **contract** (service or API), not its internals.
+- Asynchronous exchanges go through **events**, not hidden calls.
+- A context can become a service later, **if a measurement justifies it**. This
+  choice is **proposed, to be validated by you**; it belongs to C-8.
 
 ---
 
-## 10. Exemple complet — le fil rouge
+## 10. Complete example — the golden thread
 
-### 10.1 Sous-domaines
+### 10.1 Subdomains
 
-| Sous-domaine | Type | Pourquoi |
+| Subdomain | Type | Why |
 |---|---|---|
-| Emprunt | cœur | c'est la valeur du produit : prêter sans double réservation |
-| Catalogue | cœur | la qualité du catalogue fait la confiance |
-| Identité | soutien | nécessaire mais standard |
-| Modération | soutien | nécessaire à la confiance, mais secondaire |
-| Notifications | générique | problème déjà résolu par un service de courriel |
+| Loan | core | it is the product's value: lending without double reservation |
+| Catalog | core | the quality of the catalog builds trust |
+| Identity | supporting | necessary but standard |
+| Moderation | supporting | necessary for trust, but secondary |
+| Notifications | generic | problem already solved by an email service |
 
-### 10.2 Événements et commandes principales
+### 10.2 Main events and commands
 
-| Commande | Acteur | Agrégat | Événement produit | Policy |
+| Command | Actor | Aggregate | Event produced | Policy |
 |---|---|---|---|---|
-| `DemanderEmprunt` | Emprunteur | Emprunt | `EmpruntDemandé` | notifier le prêteur |
-| `AccepterEmprunt` | Prêteur | Emprunt | `EmpruntAccepté` | réserver le matériel |
-| `RefuserEmprunt` | Prêteur | Emprunt | `EmpruntRefusé` | notifier l'emprunteur |
-| `DeclarerRetour` | Emprunteur | Emprunt | `MaterielRetourné` | libérer le matériel |
-| `SuspendreMembre` | Modérateur | Membre | `MembreSuspendu` | bloquer les nouveaux emprunts |
+| `DemanderEmprunt` | Emprunteur | Emprunt | `EmpruntDemandé` | notify the lender |
+| `AccepterEmprunt` | Prêteur | Emprunt | `EmpruntAccepté` | reserve the equipment |
+| `RefuserEmprunt` | Prêteur | Emprunt | `EmpruntRefusé` | notify the borrower |
+| `DeclarerRetour` | Emprunteur | Emprunt | `MaterielRetourné` | free the equipment |
+| `SuspendreMembre` | Modérateur | Membre | `MembreSuspendu` | block new loans |
 
-### 10.3 Agrégats et invariants
+### 10.3 Aggregates and invariants
 
-| Agrégat | Invariants | Test |
+| Aggregate | Invariants | Test |
 |---|---|---|
-| Emprunt | dates cohérentes ; pas deux emprunts en cours pour le même matériel ; un emprunt terminé ne se rouvre pas | unitaire + intégration |
-| Materiel | un propriétaire ; état valide | intégration |
-| Membre | email unique ; statut valide | intégration |
+| Emprunt | coherent dates; no two active loans for the same equipment; a finished loan does not reopen | unit + integration |
+| Materiel | one owner; valid state | integration |
+| Membre | unique email; valid status | integration |
 
 ### 10.4 Context map
 
-Voir le diagramme de la section 7. Les relations sont **proposées, à valider
-par toi**.
+See the diagram in section 7. The relations are **proposed, to be validated by
+you**.
 
 ---
 
-## 11. Erreurs fréquentes
+## 11. Common mistakes
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Correction |
 |---|---|---|
-| Un seul modèle pour toute l'application | on n'a pas cherché les frontières | découper en contextes |
-| Le même mot a deux sens sans que personne ne le voie | pas de langage ubiquitaire | glossaire et atelier |
-| Les agrégats sont énormes | on met tout dans une seule transaction | réduire l'agrégat, référencer par identifiant |
-| Les événements s'appellent `CreateEmprunt` | on a écrit des commandes au passé | nommer les faits : `EmpruntCréé` |
-| Un contexte = un microservice | on a sauté à la technique | un contexte est une frontière de sens |
-| L'event storming est fait seul | pas d'experts du métier | inviter les bonnes personnes |
-| La context map n'a pas de sens de flèche | on a dessiné des liens « génériques » | indiquer amont, aval et contrat |
-| On fait du DDD partout | on applique un outil coûteux à un problème simple | DDD surtout sur le cœur |
-| L'anti-corruption layer contient de la logique métier | on a mélangé traduction et décision | l'ACL traduit, elle ne décide pas |
+| A single model for the whole application | the boundaries were not sought | split into contexts |
+| The same word has two meanings without anyone seeing it | no ubiquitous language | glossary and workshop |
+| The aggregates are huge | everything is put in a single transaction | shrink the aggregate, reference by identifier |
+| The events are called `CreateEmprunt` | commands were written in the past tense | name the facts: `EmpruntCréé` |
+| One context = one microservice | we jumped to the technical | a context is a boundary of meaning |
+| The event storming is done alone | no business experts | invite the right people |
+| The context map has no arrow direction | "generic" links were drawn | indicate upstream, downstream and contract |
+| DDD is done everywhere | a costly tool is applied to a simple problem | DDD mainly on the core |
+| The anti-corruption layer contains business logic | translation and decision were mixed | the ACL translates, it does not decide |
 
 ---
 
-## 12. Exercice
+## 12. Exercise
 
-### Énoncé
+### Statement
 
-Reprends le club de lecture de l'exercice C-1/C-2 (des membres prêtent des
-livres). Produis :
+Take up the reading club from exercise C-1/C-2 (members lend books). Produce:
 
-1. un glossaire de huit termes avec leur définition et leur contexte ;
-2. trois sous-domaines classés cœur, soutien, générique ;
-3. une ligne du temps d'event storming avec au moins six événements ;
-4. deux bounded contexts et leurs relations dans une context map ;
-5. un agrégat `Prêt` avec ses invariants ;
-6. deux objets valeur ;
-7. trois événements de domaine et deux commandes ;
-8. le lien entre chaque contexte et un module NestJS.
+1. a glossary of eight terms with their definition and their context;
+2. three subdomains classified core, supporting, generic;
+3. an event storming timeline with at least six events;
+4. two bounded contexts and their relations in a context map;
+5. a `Pret` aggregate with its invariants;
+6. two value objects;
+7. three domain events and two commands;
+8. the link between each context and a NestJS module.
 
-### Contraintes
+### Constraints
 
-- [ ] Aucun nom de ville ni de pays.
-- [ ] Chaque événement est au passé.
-- [ ] Chaque commande est à l'infinitif.
-- [ ] Chaque agrégat a une racine et des invariants testables.
-- [ ] Chaque relation de la context map a un sens et un contrat.
-- [ ] Les choix de découpage sont marqués « proposé, à valider par toi ».
+- [ ] No city or country name.
+- [ ] Each event is in the past tense.
+- [ ] Each command is in the infinitive.
+- [ ] Each aggregate has a root and testable invariants.
+- [ ] Each relation of the context map has a direction and a contract.
+- [ ] The splitting choices are marked "proposed, to be validated by you".
 
-### Indice
+### Hint
 
-Le mot « livre » peut avoir deux sens : l'exemplaire physique et l'œuvre. Si
-les deux comptent, tu as peut-être deux contextes ou deux agrégats. Commence par
-le glossaire : il révèle souvent la frontière.
+The word "book" can have two meanings: the physical copy and the work. If both
+matter, you may have two contexts or two aggregates. Start with the glossary: it
+often reveals the boundary.
 
-### Correction — extrait
+### Correction — excerpt
 
 ````markdown
-## Glossaire
+## Glossary
 
-| Terme | Définition | Contexte |
+| Term | Definition | Context |
 |---|---|---|
-| Membre | personne inscrite au club | Identité |
-| Exemplaire | livre physique prêté | Catalogue |
-| Œuvre | titre et auteur, indépendant de l'exemplaire | Catalogue |
-| Prêt | période où un exemplaire est confié à un membre | Prêt |
+| Membre | person registered with the club | Identity |
+| Exemplaire | physical book lent | Catalog |
+| Œuvre | title and author, independent of the copy | Catalog |
+| Prêt | period during which a copy is entrusted to a member | Loan |
 
-## Sous-domaines
+## Subdomains
 
-| Sous-domaine | Type |
+| Subdomain | Type |
 |---|---|
-| Prêt | cœur |
-| Catalogue | cœur |
-| Identité | soutien |
-| Notifications | générique |
+| Loan | core |
+| Catalog | core |
+| Identity | supporting |
+| Notifications | generic |
 
-## Ligne du temps
+## Timeline
 
 ```mermaid
 flowchart LR
@@ -521,72 +510,72 @@ flowchart LR
     E3 --> E4["PretTermine"]
 ```
 
-## Agrégat Prêt
+## Pret aggregate
 
-| Élément | Valeur |
+| Element | Value |
 |---|---|
-| Racine | Pret |
-| Entités internes | aucune |
-| Objets valeur | Periode, IdentifiantExemplaire |
-| Invariants | dates cohérentes ; un exemplaire n'a qu'un prêt en cours ; un prêt terminé ne se rouvre pas |
-| Références externes | membreId, exemplaireId |
+| Root | Pret |
+| Internal entities | none |
+| Value objects | Periode, IdentifiantExemplaire |
+| Invariants | coherent dates; a copy has only one active loan; a finished loan does not reopen |
+| External references | membreId, exemplaireId |
 ````
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Le DDD ne commence pas par les classes : il commence par les **mots** et les
-**frontières**. Un agrégat bien choisi rend les règles faciles à protéger. Un
-agrégat trop gros rend tout lent et fragile.
+DDD does not start with the classes: it starts with the **words** and the
+**boundaries**. A well-chosen aggregate makes the rules easy to protect. An
+aggregate that is too big makes everything slow and fragile.
 
 ---
 
-## 13. Checklist de sortie
+## 13. Exit checklist
 
-- [ ] Le glossaire couvre les mots du périmètre, avec un sens par contexte.
-- [ ] Les sous-domaines sont classés cœur, soutien, générique.
-- [ ] La ligne du temps de l'event storming est ordonnée et lisible.
-- [ ] Chaque événement est au passé et chaque commande à l'infinitif.
-- [ ] Les bounded contexts sont nommés et justifiés.
-- [ ] La context map indique le sens des relations et le contrat.
-- [ ] Chaque agrégat a une racine, des invariants et un test prévu.
-- [ ] Les objets valeur sont identifiés.
-- [ ] Les événements de domaine sont nommés dans le langage ubiquitaire.
-- [ ] Chaque contexte est relié à un module NestJS ou à une décision d'ADR.
-- [ ] Le découpage en services n'est pas décidé sans mesure.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] The glossary covers the words of the scope, with one meaning per context.
+- [ ] The subdomains are classified core, supporting, generic.
+- [ ] The event storming timeline is ordered and readable.
+- [ ] Each event is in the past tense and each command in the infinitive.
+- [ ] The bounded contexts are named and justified.
+- [ ] The context map indicates the direction of the relations and the contract.
+- [ ] Each aggregate has a root, invariants and a planned test.
+- [ ] Value objects are identified.
+- [ ] Domain events are named in the ubiquitous language.
+- [ ] Each context is connected to a NestJS module or to an ADR decision.
+- [ ] The split into services is not decided without measurement.
+- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] No city or country name appears.
+- [ ] The sources are cited and listed in `SOURCES.md`.
 
 ---
 
 ## 14. Sources
 
 - **Eric Evans** — *Domain-Driven Design: Tackling Complexity in the Heart of
-  Software*, Addison-Wesley, 2003, ISBN 978-0-321-12521-7. L'ouvrage fondateur :
-  langage ubiquitaire, entités, objets valeur, agrégats, contextes, context map.
+  Software*, Addison-Wesley, 2003, ISBN 978-0-321-12521-7. The founding work:
+  ubiquitous language, entities, value objects, aggregates, contexts, context map.
 - **Vaughn Vernon** — *Implementing Domain-Driven Design*, Addison-Wesley, 2013,
-  ISBN 978-0-321-83457-7. Mise en pratique : sous-domaines, contextes, agrégats,
-  événements, architectures hexagonales.
+  ISBN 978-0-321-83457-7. Putting it into practice: subdomains, contexts,
+  aggregates, events, hexagonal architectures.
 - **Vlad Khononov** — *Learning Domain-Driven Design*, O'Reilly Media, 2021,
-  ISBN 978-1-0981-0013-1. Point d'entrée moderne, avec les cas où il ne faut
-  **pas** faire du DDD.
-- **Martin Fowler** — « Ubiquitous Language », 31 octobre 2006.
-  <https://martinfowler.com/bliki/UbiquitousLanguage.html>. Définition courte du
-  langage ubiquitaire.
-- **Martin Fowler** — « Bounded Context », 15 janvier 2014.
-  <https://martinfowler.com/bliki/BoundedContext.html>. Définition de la
-  frontière la plus importante du DDD.
+  ISBN 978-1-0981-0013-1. A modern entry point, with the cases where you must
+  **not** do DDD.
+- **Martin Fowler** — "Ubiquitous Language", 31 October 2006.
+  <https://martinfowler.com/bliki/UbiquitousLanguage.html>. A short definition of
+  the ubiquitous language.
+- **Martin Fowler** — "Bounded Context", 15 January 2014.
+  <https://martinfowler.com/bliki/BoundedContext.html>. Definition of the most
+  important boundary in DDD.
 - **Alberto Brandolini** — *Introducing EventStorming: An act of Deliberate
-  Collective Learning*, Leanpub, version du 26 août 2021.
-  <https://leanpub.com/introducing_eventstorming>. Le livre de l'inventeur de
-  l'event storming ; le site officiel est <https://www.eventstorming.com/>.
+  Collective Learning*, Leanpub, version of 26 August 2021.
+  <https://leanpub.com/introducing_eventstorming>. The book by the inventor of
+  event storming; the official site is <https://www.eventstorming.com/>.
 - **Microsoft Learn** — *Use Domain Analysis to Model Microservices*.
   <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis>.
-  Sous-domaines cœur, soutien, génériques ; contextes ; context map ; relations
-  entre contextes.
+  Core, supporting and generic subdomains; contexts; context map; relations
+  between contexts.
 - **Microsoft Learn** — *Tactical Domain-Driven Design*.
   <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-domain-driven-design>.
-  Entités, agrégats, services de domaine.
+  Entities, aggregates, domain services.
 
-Toutes les explications de ce module sont originales. Les sources servent à
-vérifier les concepts, pas à recopier des passages.
+All the explanations in this module are original. The sources are used to verify
+the concepts, not to copy passages.

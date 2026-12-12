@@ -1,255 +1,255 @@
-# Dossier de modélisation métier — [Nom du projet]
+# Business modelling dossier — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-2, C-3, C-4]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-2, C-3, C-4]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis dans l'ordre : glossaire, sous-domaines, event storming, contextes,
-  context map, modèle tactique, mapping vers le code.
-- Un mot = une notion = un sens par contexte.
-- Supprime les crochets `[...]` et les lignes d'aide.
-- Aucun nom de ville ni de pays dans les exemples.
-- Les choix de découpage sont marqués « proposé, à valider par toi ».
+- Fill in in order: glossary, subdomains, event storming, contexts,
+  context map, tactical model, mapping to the code.
+- One word = one notion = one meaning per context.
+- Delete the brackets `[...]` and the help lines.
+- No city or country names in the examples.
+- Boundary choices are marked "proposed, for you to validate".
 
 ---
 
-## 1. Périmètre et participants
+## 1. Scope and participants
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Domaine étudié | [ce que le modèle couvre] |
-| Hors périmètre | [ce qui n'est pas couvert] |
-| Experts du métier consultés | [rôles, pas de noms réels si confidentiel] |
-| Date de l'atelier | [AAAA-MM-JJ] |
-| Durée | [durée] |
+| Domain studied | [what the model covers] |
+| Out of scope | [what is not covered] |
+| Business experts consulted | [roles, no real names if confidential] |
+| Workshop date | [YYYY-MM-DD] |
+| Duration | [duration] |
 | Version | [0.1] |
 
 ---
 
-## 2. Langage ubiquitaire
+## 2. Ubiquitous language
 
-| Terme | Définition | Contexte | Synonymes écartés | À ne pas confondre avec |
+| Term | Definition | Context | Discarded synonyms | Not to be confused with |
 |---|---|---|---|---|
-| [terme] | [définition simple] | [contexte] | [mots rejetés] | [notion voisine] |
-| [terme] | [ ] | [ ] | [ ] | [ ] |
-| [terme] | [ ] | [ ] | [ ] | [ ] |
+| [term] | [simple definition] | [context] | [rejected words] | [neighbouring notion] |
+| [term] | [ ] | [ ] | [ ] | [ ] |
+| [term] | [ ] | [ ] | [ ] | [ ] |
 
-### Décisions de vocabulaire
+### Vocabulary decisions
 
-| ID | Mot choisi | Mot écarté | Raison | Statut |
+| ID | Chosen word | Discarded word | Reason | Status |
 |---|---|---|---|---|
-| V-01 | [terme] | [autre] | [raison] | proposé, à valider par toi |
+| V-01 | [term] | [other] | [reason] | proposed, for you to validate |
 
 ---
 
-## 3. Sous-domaines
+## 3. Subdomains
 
-| Sous-domaine | Type | Responsabilité | Pourquoi ce classement |
+| Subdomain | Type | Responsibility | Why this classification |
 |---|---|---|---|
-| [nom] | [cœur / soutien / générique] | [responsabilité] | [raison] |
-| [nom] | [ ] | [ ] | [ ] |
-| [nom] | [ ] | [ ] | [ ] |
+| [name] | [core / supporting / generic] | [responsibility] | [reason] |
+| [name] | [ ] | [ ] | [ ] |
+| [name] | [ ] | [ ] | [ ] |
 
-### Priorité d'investissement
+### Investment priority
 
-| Sous-domaine | Effort de modélisation | Justification |
+| Subdomain | Modelling effort | Justification |
 |---|---|---|
-| [cœur] | [élevé] | [valeur métier] |
-| [soutien] | [moyen] | [nécessaire mais standard] |
-| [générique] | [faible] | [solution existante] |
+| [core] | [high] | [business value] |
+| [supporting] | [medium] | [necessary but standard] |
+| [generic] | [low] | [existing solution] |
 
 ---
 
 ## 4. Event storming
 
-### 4.1 Ligne du temps
+### 4.1 Timeline
 
-| # | Commande | Acteur | Agrégat | Événement | Policy | Read model | Hotspot |
+| # | Command | Actor | Aggregate | Event | Policy | Read model | Hotspot |
 |---|---|---|---|---|---|---|---|
-| 1 | [Commande] | [acteur] | [agrégat] | [ÉvénementAuPassé] | [quand… alors…] | [vue] | [question] |
+| 1 | [Command] | [actor] | [aggregate] | [PastEvent] | [when… then…] | [view] | [question] |
 | 2 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | 3 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 4.2 Diagramme de la ligne du temps
+### 4.2 Timeline diagram
 
 ```mermaid
 flowchart LR
-    C1["[Commande1]"] --> E1["[Evenement1]"]
-    E1 --> P1{"[Policy ou decision]"}
-    P1 -- oui --> C2["[Commande2]"]
-    C2 --> E2["[Evenement2]"]
-    E2 --> E3["[Evenement3]"]
+    C1["[Command1]"] --> E1["[Event1]"]
+    E1 --> P1{"[Policy or decision]"}
+    P1 -- yes --> C2["[Command2]"]
+    C2 --> E2["[Event2]"]
+    E2 --> E3["[Event3]"]
 ```
 
 ### 4.3 Hotspots
 
-| ID | Hotspot | Désaccord ou incertitude | Décision ou prochaine étape | Statut |
+| ID | Hotspot | Disagreement or uncertainty | Decision or next step | Status |
 |---|---|---|---|---|
-| H-01 | [sujet] | [désaccord] | [action] | [ouvert / tranché] |
+| H-01 | [topic] | [disagreement] | [action] | [open / settled] |
 | H-02 | [ ] | [ ] | [ ] | [ ] |
 
-### 4.4 Systèmes externes
+### 4.4 External systems
 
-| Système externe | Rôle | Événement ou appel | Protocole |
+| External system | Role | Event or call | Protocol |
 |---|---|---|---|
-| [système] | [rôle] | [échange] | [protocole] |
+| [system] | [role] | [exchange] | [protocol] |
 
 ---
 
 ## 5. Bounded contexts
 
-| Contexte | Responsabilité | Mots clés | Événements produits | Équipe ou module |
+| Context | Responsibility | Keywords | Events produced | Team or module |
 |---|---|---|---|---|
-| [Contexte] | [responsabilité] | [mots] | [événements] | [module] |
-| [Contexte] | [ ] | [ ] | [ ] | [ ] |
-| [Contexte] | [ ] | [ ] | [ ] | [ ] |
+| [Context] | [responsibility] | [words] | [events] | [module] |
+| [Context] | [ ] | [ ] | [ ] | [ ] |
+| [Context] | [ ] | [ ] | [ ] | [ ] |
 
-### Ce qui est explicitement dehors
+### What is explicitly outside
 
-| Contexte | Ne fait pas | Raison |
+| Context | Does not do | Reason |
 |---|---|---|
-| [Contexte] | [tâche exclue] | [frontière] |
+| [Context] | [excluded task] | [boundary] |
 
 ---
 
 ## 6. Context map
 
-### 6.1 Diagramme
+### 6.1 Diagram
 
 ```mermaid
 flowchart LR
-    A["[Contexte A]"]
-    B["[Contexte B]"]
-    C["[Contexte C]"]
-    A -->|"[contrat]"| B
-    C -->|"[contrat]"| B
+    A["[Context A]"]
+    B["[Context B]"]
+    C["[Context C]"]
+    A -->|"[contract]"| B
+    C -->|"[contract]"| B
 ```
 
-### 6.2 Relations
+### 6.2 Relationships
 
-| Amont | Aval | Relation | Contrat | Direction | Justification |
+| Upstream | Downstream | Relationship | Contract | Direction | Justification |
 |---|---|---|---|---|---|
-| [Contexte] | [Contexte] | [OHS / Customer-Supplier / ACL / Conformist / Partnership / Separate Ways] | [API / événement / format] | [amont → aval] | [raison] |
+| [Context] | [Context] | [OHS / Customer-Supplier / ACL / Conformist / Partnership / Separate Ways] | [API / event / format] | [upstream → downstream] | [reason] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 6.3 Traductions (anti-corruption layer)
+### 6.3 Translations (anti-corruption layer)
 
-| Amont | Modèle amont | Modèle aval | Traduction | Où |
+| Upstream | Upstream model | Downstream model | Translation | Where |
 |---|---|---|---|---|
-| [système] | [terme amont] | [terme aval] | [règle] | [adaptateur] |
+| [system] | [upstream term] | [downstream term] | [rule] | [adapter] |
 
 ---
 
-## 7. Modèle tactique par contexte
+## 7. Tactical model per context
 
-### 7.1 [Nom du contexte]
+### 7.1 [Context name]
 
-#### Entités et objets valeur
+#### Entities and value objects
 
-| Élément | Genre | Identité | Attributs principaux | Rôle |
+| Element | Kind | Identity | Main attributes | Role |
 |---|---|---|---|---|
-| [Element] | [entité] | [identifiant] | [attributs] | [rôle] |
-| [Element] | [objet valeur] | [aucune] | [attributs] | [rôle] |
+| [Element] | [entity] | [identifier] | [attributes] | [role] |
+| [Element] | [value object] | [none] | [attributes] | [role] |
 
-#### Agrégats
+#### Aggregates
 
-| Agrégat | Racine | Invariants | Références externes | Transaction |
+| Aggregate | Root | Invariants | External references | Transaction |
 |---|---|---|---|---|
-| [Agrégat] | [Racine] | [invariants] | [ids] | [une transaction par opération] |
+| [Aggregate] | [Root] | [invariants] | [ids] | [one transaction per operation] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-#### Événements de domaine
+#### Domain events
 
-| Événement | Déclenché par | Données | Consommateurs | Policy associée |
+| Event | Triggered by | Data | Consumers | Associated policy |
 |---|---|---|---|---|
-| [ÉvénementAuPassé] | [commande] | [champs] | [contexte] | [policy] |
+| [PastEvent] | [command] | [fields] | [context] | [policy] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 #### Repositories
 
-| Repository | Agrégat | Opérations | Implémentation prévue |
+| Repository | Aggregate | Operations | Planned implementation |
 |---|---|---|---|
-| [Repository] | [Agrégat] | [trouverParId, enregistrer, supprimer] | [base / mémoire] |
+| [Repository] | [Aggregate] | [findById, save, delete] | [database / memory] |
 
-#### Services de domaine
+#### Domain services
 
-| Service | Opération | Agrégats impliqués | Pourquoi pas dans un agrégat |
+| Service | Operation | Aggregates involved | Why not in an aggregate |
 |---|---|---|---|
-| [Service] | [opération] | [agrégats] | [raison] |
+| [Service] | [operation] | [aggregates] | [reason] |
 
-### 7.2 [Nom du contexte suivant]
+### 7.2 [Next context name]
 
-[Répète les mêmes tableaux pour chaque contexte.]
+[Repeat the same tables for each context.]
 
 ---
 
-## 8. Mapping vers les modules NestJS
+## 8. Mapping to NestJS modules
 
-| Contexte | Module NestJS | Dépend de | Ne dépend pas de | Contrat exposé |
+| Context | NestJS module | Depends on | Does not depend on | Exposed contract |
 |---|---|---|---|---|
-| [Contexte] | [XModule] | [modules] | [modules] | [service / API / événement] |
+| [Context] | [XModule] | [modules] | [modules] | [service / API / event] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Décisions de découpage
+### Boundary decisions
 
-| ID | Décision | Alternatives | Statut |
+| ID | Decision | Alternatives | Status |
 |---|---|---|---|
-| D-01 | [contexte → module] | [alternative] | proposé, à valider par toi |
-| D-02 | [contexte → service plus tard] | [monolithe modulaire] | proposé, à valider par toi |
+| D-01 | [context → module] | [alternative] | proposed, for you to validate |
+| D-02 | [context → service later] | [modular monolith] | proposed, for you to validate |
 
-**Rappel.** Un contexte n'est pas un microservice. Le découpage en services se
-décide dans C-8, sur une mesure, pas sur une mode.
+**Reminder.** A context is not a microservice. Splitting into services is
+decided in C-8, based on a measurement, not on fashion.
 
 ---
 
-## 9. Traçabilité
+## 9. Traceability
 
-| Élément métier | Exigence | Diagramme C-4 | Test prévu |
+| Business element | Requirement | C-4 diagram | Planned test |
 |---|---|---|---|
-| [agrégat / événement] | [F-xx / RG-xx] | [diagramme] | [test] |
+| [aggregate / event] | [F-xx / RG-xx] | [diagram] | [test] |
 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 10. Questions ouvertes
+## 10. Open questions
 
-| ID | Question | Impact | Qui décide | Statut |
+| ID | Question | Impact | Who decides | Status |
 |---|---|---|---|---|
-| Q-01 | [question] | [impact] | [rôle] | ouverte |
+| Q-01 | [question] | [impact] | [role] | open |
 | Q-02 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
 ## 11. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [titre] | [URL] | [section] |
-| [titre] | [URL] | [section] |
+| [title] | [URL] | [section] |
+| [title] | [URL] | [section] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien
-vérifié. Voir `SOURCES.md`.
+Reminder: sources must be official or recognized, with a verified link.
+See `SOURCES.md`.
 
 ---
 
-## 12. Checklist de sortie
+## 12. Exit checklist
 
-- [ ] Le glossaire couvre les mots du périmètre, avec un sens par contexte.
-- [ ] Les sous-domaines sont classés cœur, soutien, générique.
-- [ ] La ligne du temps est ordonnée et lisible.
-- [ ] Chaque événement est au passé.
-- [ ] Chaque commande est à l'infinitif.
-- [ ] Les hotspots ont une décision ou une prochaine étape.
-- [ ] Les contextes sont nommés et justifiés.
-- [ ] La context map indique le sens et le contrat de chaque relation.
-- [ ] Chaque agrégat a une racine, des invariants et un test prévu.
-- [ ] Les objets valeur sont identifiés.
-- [ ] Chaque contexte est relié à un module NestJS ou à un ADR.
-- [ ] Le découpage en services n'est pas décidé sans mesure.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
+- [ ] The glossary covers the words within scope, with one meaning per context.
+- [ ] The subdomains are classified as core, supporting, generic.
+- [ ] The timeline is ordered and readable.
+- [ ] Each event is in the past tense.
+- [ ] Each command is in the infinitive.
+- [ ] Hotspots have a decision or a next step.
+- [ ] The contexts are named and justified.
+- [ ] The context map states the direction and contract of each relationship.
+- [ ] Each aggregate has a root, invariants and a planned test.
+- [ ] Value objects are identified.
+- [ ] Each context is linked to a NestJS module or an ADR.
+- [ ] Splitting into services is not decided without measurement.
+- [ ] The choices are marked "proposed, for you to validate".
+- [ ] No city or country name appears.

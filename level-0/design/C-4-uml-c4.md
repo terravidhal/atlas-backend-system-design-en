@@ -1,128 +1,128 @@
-# C-4 — UML et C4 : dessiner le système avant de le coder
+# C-4 — UML and C4: drawing the system before coding it
 
-> **Durée** : 4 h · **Prérequis** : C-2 et C-3 · **Livrable** : un dossier de
-> diagrammes rempli, copié depuis `modeles/C-4-uml-c4.md`.
+> **Duration**: 4 h · **Prerequisites**: C-2 and C-3 · **Deliverable**: a filled
+> diagram dossier, copied from `modeles/C-4-uml-c4.md`.
 >
-> **Statut** : ce module est une proposition, à valider par toi.
+> **Status**: this module is a proposal, to be validated by you.
 
 ---
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce module, tu sais :
+At the end of this module, you know how to:
 
-- [ ] choisir **le bon diagramme** pour la question que tu te poses ;
-- [ ] dessiner des **cas d'utilisation** avec des acteurs et un périmètre clair ;
-- [ ] dessiner un **diagramme de classes** avec des multiplicités justifiées ;
-- [ ] dessiner une **séquence** pour un cas heureux **et** un cas d'erreur ;
-- [ ] dessiner une **activité** pour un enchaînement de décisions ;
-- [ ] dessiner un **diagramme d'états** pour un objet qui change de statut ;
-- [ ] dessiner un **déploiement** avec des nœuds, des conteneurs et des protocoles ;
-- [ ] expliquer l'architecture avec les **quatre niveaux du modèle C4** ;
-- [ ] reconnaître un diagramme faux ou inutile et le corriger.
+- [ ] choose **the right diagram** for the question you are asking;
+- [ ] draw **use cases** with actors and a clear scope;
+- [ ] draw a **class diagram** with justified multiplicities;
+- [ ] draw a **sequence** for a happy path **and** an error case;
+- [ ] draw an **activity** for a chain of decisions;
+- [ ] draw a **state diagram** for an object that changes status;
+- [ ] draw a **deployment** with nodes, containers and protocols;
+- [ ] explain the architecture with the **four levels of the C4 model**;
+- [ ] recognize a wrong or useless diagram and correct it.
 
-**Pourquoi ce module existe.** C-3 a modélisé les **données**. C-4 modélise le
-**comportement** et l'**architecture** : qui fait quoi, dans quel ordre, avec
-quels objets, sur quelles machines. Un diagramme bien fait remplace une longue
-réunion. Un diagramme mal fait propage une erreur dans tout le projet.
+**Why this module exists.** C-3 modeled the **data**. C-4 models **behavior** and
+**architecture**: who does what, in which order, with which objects, on which
+machines. A well-made diagram replaces a long meeting. A badly made diagram
+spreads an error throughout the whole project.
 
-**Ce que l'on ne fait pas encore.** On n'écrit pas de code. On ne choisit pas
-encore la base définitive (C-6) ni la sécurité complète (C-7). On dessine pour
-comprendre et pour discuter, pas pour impressionner.
+**What we do not do yet.** We do not write code. We do not yet choose the final
+database (C-6) nor full security (C-7). We draw to understand and to discuss, not
+to impress.
 
 ---
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Mot | Définition simple |
+| Word | Simple definition |
 |---|---|
-| **UML** | *Unified Modeling Language* : un langage normalisé de diagrammes pour décrire un logiciel. Il définit des symboles et leur sens. |
-| **Diagramme** | Un dessin qui répond à **une** question précise. S'il répond à tout, il ne répond à rien. |
-| **Acteur** | Une personne ou un système externe qui interagit avec le système étudié. |
-| **Cas d'utilisation** | Une action utile vue de l'extérieur : « demander un emprunt », « modérer un membre ». |
-| **Périmètre du système** | La frontière entre ce que l'on construit et ce qui existe déjà dehors. |
-| **Classe** | Un type d'objet du domaine, avec des attributs et des opérations. |
-| **Objet** | Une instance concrète d'une classe. |
-| **Association** | Un lien durable entre deux classes. |
-| **Multiplicité** | Combien d'objets peuvent participer au lien : `1`, `0..1`, `0..*`, `1..*`. |
-| **Héritage** | Une classe fille reprend et spécialise une classe mère. |
-| **Composition / agrégation** | Deux formes de « tout contient une partie », avec une durée de vie plus ou moins liée. |
-| **Séquence** | L'ordre des messages échangés entre objets ou composants dans le temps. |
-| **Message** | Un appel, une réponse, ou un événement envoyé d'un participant à un autre. |
-| **Activité** | Un enchaînement d'actions avec des décisions et parfois des branches parallèles. |
-| **État** | Une situation stable d'un objet : `en_cours`, `termine`, `annule`. |
-| **Transition** | Le passage d'un état à un autre, déclenché par un événement. |
-| **Déploiement** | La répartition des logiciels sur des machines ou des nœuds, avec les protocoles réseau. |
-| **Nœud** | Une machine physique ou virtuelle, un conteneur d'exécution. |
-| **Artefact** | Un fichier déployé sur un nœud : un binaire, un conteneur, un script. |
-| **C4** | Un modèle de diagrammes d'architecture en quatre niveaux : contexte, conteneurs, composants, code. |
-| **Système externe** | Un service que l'on n'écrit pas mais que l'on appelle. |
-| **Vue** | Un point de vue sur le système, adapté à un public. |
-| **Stéréotype** | Une étiquette UML qui précise le rôle d'un élément, par exemple `«Value Object»`. |
+| **UML** | *Unified Modeling Language*: a standardized diagram language for describing software. It defines symbols and their meaning. |
+| **Diagram** | A drawing that answers **one** precise question. If it answers everything, it answers nothing. |
+| **Actor** | A person or an external system that interacts with the system under study. |
+| **Use case** | A useful action seen from outside: "request a loan", "moderate a member". |
+| **System scope** | The boundary between what we build and what already exists outside. |
+| **Class** | A type of domain object, with attributes and operations. |
+| **Object** | A concrete instance of a class. |
+| **Association** | A lasting link between two classes. |
+| **Multiplicity** | How many objects can take part in the link: `1`, `0..1`, `0..*`, `1..*`. |
+| **Inheritance** | A child class takes over and specializes a parent class. |
+| **Composition / aggregation** | Two forms of "a whole contains a part", with a more or less linked lifetime. |
+| **Sequence** | The order of messages exchanged between objects or components over time. |
+| **Message** | A call, a response, or an event sent from one participant to another. |
+| **Activity** | A chain of actions with decisions and sometimes parallel branches. |
+| **State** | A stable situation of an object: `en_cours`, `termine`, `annule`. |
+| **Transition** | The move from one state to another, triggered by an event. |
+| **Deployment** | The distribution of software onto machines or nodes, with the network protocols. |
+| **Node** | A physical or virtual machine, an execution container. |
+| **Artifact** | A file deployed on a node: a binary, a container, a script. |
+| **C4** | A model of architecture diagrams in four levels: context, containers, components, code. |
+| **External system** | A service we do not write but that we call. |
+| **View** | A point of view on the system, suited to an audience. |
+| **Stereotype** | A UML label that clarifies the role of an element, for example `«Value Object»`. |
 
 ---
 
-## 3. Quelle question, quel diagramme ?
+## 3. Which question, which diagram?
 
-On ne dessine pas « un UML ». On choisit un diagramme parce qu'on a une
-question. Voici la carte.
+We do not draw "a UML". We choose a diagram because we have a question. Here is
+the map.
 
 ```mermaid
 flowchart TD
-    Q1{"Qui utilise le système<br/>et pour quoi faire ?"} --> UC["Cas d'utilisation"]
-    Q2{"Quels objets du métier<br/>et quels liens entre eux ?"} --> CL["Classes"]
-    Q3{"Dans quel ordre les appels<br/>se déroulent-ils ?"} --> SQ["Séquence"]
-    Q4{"Quelles décisions et quelles<br/>étapes dans un traitement ?"} --> AC["Activité"]
-    Q5{"Quels statuts et quels<br/>passages autorisés ?"} --> ST["États"]
-    Q6{"Sur quelles machines, avec<br/>quels protocoles ?"} --> DP["Déploiement"]
-    Q7{"Quelle est l'architecture<br/>globale, à quel niveau ?"} --> C4["C4 : contexte,<br/>conteneurs, composants"]
+    Q1{"Who uses the system<br/>and for what?"} --> UC["Use cases"]
+    Q2{"Which business objects<br/>and which links between them?"} --> CL["Classes"]
+    Q3{"In which order do<br/>the calls happen?"} --> SQ["Sequence"]
+    Q4{"Which decisions and which<br/>steps in a process?"} --> AC["Activity"]
+    Q5{"Which statuses and which<br/>allowed transitions?"} --> ST["States"]
+    Q6{"On which machines, with<br/>which protocols?"} --> DP["Deployment"]
+    Q7{"What is the overall<br/>architecture, at which level?"} --> C4["C4: context,<br/>containers, components"]
 ```
 
-| Diagramme | Question à laquelle il répond | Public |
+| Diagram | Question it answers | Audience |
 |---|---|---|
-| Cas d'utilisation | qui veut faire quoi ? | métier, chef de projet |
-| Classes | quels objets, quels attributs, quels liens ? | développeurs |
-| Séquence | qui appelle qui, dans quel ordre, avec quelles erreurs ? | développeurs, architectes |
-| Activité | quelles étapes et quelles décisions ? | métier et développeurs |
-| États | quels statuts et quelles transitions ? | métier et développeurs |
-| Déploiement | quelles machines, quels conteneurs, quels protocoles ? | ops, architectes |
-| C4 contexte | qui utilise le système, quels systèmes externes ? | tout le monde |
-| C4 conteneurs | quelles briques déployables ? | architectes, ops |
-| C4 composants | comment un conteneur est découpé ? | développeurs |
+| Use cases | who wants to do what? | business, project manager |
+| Classes | which objects, which attributes, which links? | developers |
+| Sequence | who calls whom, in which order, with which errors? | developers, architects |
+| Activity | which steps and which decisions? | business and developers |
+| States | which statuses and which transitions? | business and developers |
+| Deployment | which machines, which containers, which protocols? | ops, architects |
+| C4 context | who uses the system, which external systems? | everyone |
+| C4 containers | which deployable building blocks? | architects, ops |
+| C4 components | how is a container split up? | developers |
 
-**Règle.** Un diagramme = une question = un public. Si tu ne peux pas dire en
-une phrase à quelle question il répond, ne le dessine pas.
+**Rule.** One diagram = one question = one audience. If you cannot say in one
+sentence which question it answers, do not draw it.
 
 ---
 
-## 4. Les cas d'utilisation
+## 4. Use cases
 
-### But
+### Purpose
 
-Montrer **qui** utilise le système et **quelles actions utiles** il peut
-demander. On reste à l'extérieur : pas de classes, pas de base, pas de code.
+Show **who** uses the system and **which useful actions** they can request. We
+stay outside: no classes, no database, no code.
 
-### Les éléments
+### The elements
 
-- **Acteur** : une personne (prêteur, emprunteur, modérateur) ou un système.
-- **Cas d'utilisation** : une action utile, à l'infinitif.
-- **Périmètre** : un cadre qui contient les cas d'utilisation du système.
-- **Relations** : `«include»` (obligatoire), `«extend»` (optionnel).
+- **Actor**: a person (lender, borrower, moderator) or a system.
+- **Use case**: a useful action, in the infinitive.
+- **Scope**: a frame that contains the system's use cases.
+- **Relations**: `«include»` (mandatory), `«extend»` (optional).
 
-### Exemple pour le fil rouge
+### Example for the golden thread
 
 ```mermaid
 flowchart LR
-    P["Prêteur"]
-    E["Emprunteur"]
-    M["Modérateur"]
+    P["Lender"]
+    E["Borrower"]
+    M["Moderator"]
 
-    subgraph SYS["Application de prêt de matériel"]
-        UC1(["Demander un emprunt"])
-        UC2(["Accepter ou refuser une demande"])
-        UC3(["Déclarer un retour"])
-        UC4(["Consulter le catalogue"])
-        UC5(["Modérer un membre"])
+    subgraph SYS["Equipment lending application"]
+        UC1(["Request a loan"])
+        UC2(["Accept or refuse a request"])
+        UC3(["Declare a return"])
+        UC4(["Browse the catalog"])
+        UC5(["Moderate a member"])
     end
 
     P --- UC2
@@ -134,46 +134,45 @@ flowchart LR
     M --- UC5
 ```
 
-**Note sur le rendu.** Mermaid dessine des boîtes et des liens, pas les
-bonhommes de la notation UML. Le contenu est le même : des acteurs à
-l'extérieur, des cas d'utilisation à l'intérieur du périmètre. Pour la notation
-officielle, on peut utiliser PlantUML (voir la section outils).
+**Note on rendering.** Mermaid draws boxes and links, not the little stick figures
+of the UML notation. The content is the same: actors outside, use cases inside the
+scope. For the official notation, you can use PlantUML (see the tools section).
 
-### À faire et à éviter
+### Do and avoid
 
-- Un acteur **humain** et un acteur **système** ne se dessinent pas pareil.
-- Un cas d'utilisation commence par un **verbe** : « Demander un emprunt ».
-- Ne mets pas « se connecter » partout : c'est souvent un prérequis, pas un but.
-- Un cas d'utilisation ne décrit pas **comment** on l'implémente.
-- Chaque cas d'utilisation doit renvoyer à une exigence du cahier des charges.
+- A **human** actor and a **system** actor are not drawn the same way.
+- A use case starts with a **verb**: "Request a loan".
+- Do not put "log in" everywhere: it is often a prerequisite, not a goal.
+- A use case does not describe **how** it is implemented.
+- Each use case must point back to a requirement in the specifications.
 
-### Vérifier
+### Verify
 
-- [ ] Chaque acteur a au moins un cas d'utilisation.
-- [ ] Chaque cas d'utilisation a au moins un acteur.
-- [ ] Le périmètre est clair : ce qui est dedans, ce qui est dehors.
-- [ ] Chaque cas d'utilisation est tracé vers une exigence (`F1`, `F2`…).
+- [ ] Each actor has at least one use case.
+- [ ] Each use case has at least one actor.
+- [ ] The scope is clear: what is inside, what is outside.
+- [ ] Each use case is traced to a requirement (`F1`, `F2`…).
 
 ---
 
-## 5. Le diagramme de classes
+## 5. The class diagram
 
-### But
+### Purpose
 
-Décrire les objets du métier, leurs données, leurs opérations et leurs liens.
-C'est le pont entre le MCD de C-3 et le code.
+Describe the business objects, their data, their operations and their links. It is
+the bridge between the CDM of C-3 and the code.
 
-### Les éléments
+### The elements
 
-- **Classe** : nom, attributs, opérations.
-- **Visibilité** : `+` public, `-` privé, `#` protégé.
-- **Association** : un lien, avec un nom et des multiplicités.
-- **Héritage** : `Enfant <|-- Parent`.
-- **Composition** : `Tout *-- Partie` (la partie meurt avec le tout).
-- **Agrégation** : `Tout o-- Partie` (la partie peut vivre ailleurs).
-- **Dépendance** : `A ..> B` (A utilise B sans le posséder).
+- **Class**: name, attributes, operations.
+- **Visibility**: `+` public, `-` private, `#` protected.
+- **Association**: a link, with a name and multiplicities.
+- **Inheritance**: `Child <|-- Parent`.
+- **Composition**: `Whole *-- Part` (the part dies with the whole).
+- **Aggregation**: `Whole o-- Part` (the part can live elsewhere).
+- **Dependency**: `A ..> B` (A uses B without owning it).
 
-### Exemple pour le fil rouge
+### Example for the golden thread
 
 ```mermaid
 classDiagram
@@ -214,460 +213,456 @@ classDiagram
     Emprunt *-- "1" Periode : duree
 ```
 
-### Multiplicités : les pièges
+### Multiplicities: the pitfalls
 
-| Écriture | Sens |
+| Notation | Meaning |
 |---|---|
-| `1` | exactement un |
-| `0..1` | zéro ou un |
-| `0..*` | zéro ou plusieurs |
-| `1..*` | un ou plusieurs |
+| `1` | exactly one |
+| `0..1` | zero or one |
+| `0..*` | zero or more |
+| `1..*` | one or more |
 
-Une multiplicité se lit **des deux côtés**. « Un membre possède zéro ou
-plusieurs matériels » et « un matériel a exactement un propriétaire » ne
-s'écrivent pas de la même façon.
+A multiplicity is read **from both sides**. "A member owns zero or more items of
+equipment" and "an item of equipment has exactly one owner" are not written the
+same way.
 
-### Classe, valeur ou agrégat ?
+### Class, value or aggregate?
 
-- Une **entité** a une identité qui compte : `Membre`, `Materiel`, `Emprunt`.
-- Un **objet valeur** n'a pas d'identité propre : `Periode`, `Email`, `Adresse`.
-  Deux périodes identiques sont interchangeables.
-- Un **agrégat** est un groupe d'objets modifiés ensemble, avec une racine.
-  C-5 approfondit cette notion ; ici, retiens qu'un `Emprunt` et sa `Periode`
-  forment un tout cohérent.
+- An **entity** has an identity that matters: `Membre`, `Materiel`, `Emprunt`.
+- A **value object** has no identity of its own: `Periode`, `Email`, `Adresse`.
+  Two identical periods are interchangeable.
+- An **aggregate** is a group of objects modified together, with a root. C-5
+  goes deeper into this notion; here, remember that an `Emprunt` and its `Periode`
+  form a coherent whole.
 
-### Vérifier
+### Verify
 
-- [ ] Chaque classe a un rôle clair en une phrase.
-- [ ] Chaque association a un nom et deux multiplicités.
-- [ ] Chaque multiplicité est justifiée par une règle métier.
-- [ ] Les objets valeur sont marqués `«Value Object»`.
-- [ ] Aucune classe n'est ajoutée « pour faire joli ».
+- [ ] Each class has a clear role in one sentence.
+- [ ] Each association has a name and two multiplicities.
+- [ ] Each multiplicity is justified by a business rule.
+- [ ] Value objects are marked `«Value Object»`.
+- [ ] No class is added "to look pretty".
 
 ---
 
-## 6. Le diagramme de séquence
+## 6. The sequence diagram
 
-### But
+### Purpose
 
-Montrer **l'ordre** des messages pour un scénario précis : qui appelle qui,
-quand, et que se passe-t-il en cas d'erreur.
+Show the **order** of messages for a precise scenario: who calls whom, when, and
+what happens in case of error.
 
-### Les éléments
+### The elements
 
-- **Participant** : un acteur, un service, une base, un système externe.
-- **Ligne de vie** : la durée de vie du participant.
-- **Message synchrone** : `->>` (on attend la réponse).
-- **Réponse** : `-->>`.
-- **Bloc `alt`** : plusieurs cas possibles.
-- **Bloc `opt`** : un cas optionnel.
-- **Note** : une précision utile.
+- **Participant**: an actor, a service, a database, an external system.
+- **Lifeline**: the lifetime of the participant.
+- **Synchronous message**: `->>` (we wait for the response).
+- **Response**: `-->>`.
+- **`alt` block**: several possible cases.
+- **`opt` block**: an optional case.
+- **Note**: a useful clarification.
 
-### Cas heureux — demander un emprunt
+### Happy path — request a loan
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor E as Emprunteur
-    participant API as API NestJS
-    participant S as Service Emprunt
-    participant D as Base PostgreSQL
+    actor E as Borrower
+    participant API as NestJS API
+    participant S as Loan Service
+    participant D as PostgreSQL Database
 
     E->>API: POST /emprunts
-    API->>API: Valider la requête (DTO)
+    API->>API: Validate the request (DTO)
     API->>S: demanderEmprunt(materielId, periode)
-    S->>D: SELECT materiel + emprunts en cours
-    D-->>S: materiel disponible
+    S->>D: SELECT materiel + active loans
+    D-->>S: equipment available
     S->>D: INSERT emprunt (statut = en_cours)
     D-->>S: OK
-    S-->>API: emprunt cree
+    S-->>API: loan created
     API-->>E: 201 Created
 ```
 
-### Cas d'erreur — matériel déjà prêté
+### Error case — equipment already lent
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor E as Emprunteur
-    participant API as API NestJS
-    participant S as Service Emprunt
-    participant D as Base PostgreSQL
+    actor E as Borrower
+    participant API as NestJS API
+    participant S as Loan Service
+    participant D as PostgreSQL Database
 
     E->>API: POST /emprunts
     API->>S: demanderEmprunt(...)
     S->>D: SELECT ... FOR UPDATE
-    D-->>S: emprunt deja en cours
-    S-->>API: Conflit (regle RG-03)
+    D-->>S: loan already active
+    S-->>API: Conflict (rule RG-03)
     API-->>E: 409 Conflict + problem+json
 ```
 
-### Ce qu'un bon diagramme de séquence montre
+### What a good sequence diagram shows
 
-- Le **cas heureux** et au moins un **cas d'erreur**.
-- Les **frontières** : API, service, base, système externe.
-- Les **transactions** : où commence et où finit l'écriture.
-- Les **retries** ou timeouts si le système est distribué.
+- The **happy path** and at least one **error case**.
+- The **boundaries**: API, service, database, external system.
+- The **transactions**: where the write starts and where it ends.
+- The **retries** or timeouts if the system is distributed.
 
-### À éviter
+### Avoid
 
-- Un diagramme avec quinze participants : découpe le scénario.
-- Un diagramme sans retour de message : on ne sait pas ce qui se passe.
-- Un diagramme qui montre du code au lieu d'appels.
-- Un cas d'erreur absent : c'est souvent là que se cache le bug.
+- A diagram with fifteen participants: split the scenario.
+- A diagram without a message return: we do not know what happens.
+- A diagram that shows code instead of calls.
+- A missing error case: that is often where the bug hides.
 
 ---
 
-## 7. Le diagramme d'activité
+## 7. The activity diagram
 
-### But
+### Purpose
 
-Décrire un **enchaînement d'actions** avec des décisions, des branches et des
-traitements parallèles. C'est le diagramme du « comment ça se passe », pas du
-« dans quel état est l'objet ».
+Describe a **chain of actions** with decisions, branches and parallel processing.
+It is the diagram of "how it happens", not of "what state the object is in".
 
-### Exemple — traiter une demande d'emprunt
+### Example — process a loan request
 
 ```mermaid
 flowchart TD
-    A(["Demande d'emprunt"]) --> B{"Materiel disponible ?"}
-    B -- non --> R1["Refuser : 409"]
-    B -- oui --> C{"Emprunteur autorise ?"}
-    C -- non --> R2["Refuser : 403"]
-    C -- oui --> D["Creer l'emprunt (en_cours)"]
-    D --> E["Notifier le preteur"]
-    E --> F(["Emprunt en cours"])
-    R1 --> G(["Fin"])
+    A(["Loan request"]) --> B{"Equipment available?"}
+    B -- no --> R1["Refuse: 409"]
+    B -- yes --> C{"Borrower authorized?"}
+    C -- no --> R2["Refuse: 403"]
+    C -- yes --> D["Create the loan (en_cours)"]
+    D --> E["Notify the lender"]
+    E --> F(["Loan in progress"])
+    R1 --> G(["End"])
     R2 --> G
     F --> G
 ```
 
-### Activité ou séquence ?
+### Activity or sequence?
 
-| Question | Diagramme |
+| Question | Diagram |
 |---|---|
-| qui appelle qui, dans quel ordre technique ? | séquence |
-| quelles étapes métier, quelles décisions ? | activité |
-| quels statuts et quelles transitions autorisées ? | états |
+| who calls whom, in which technical order? | sequence |
+| which business steps, which decisions? | activity |
+| which statuses and which allowed transitions? | states |
 
-Les trois se complètent. Une activité peut être réalisée par plusieurs appels,
-eux-mêmes décrits par une séquence.
+The three complement each other. An activity can be carried out by several calls,
+themselves described by a sequence.
 
 ---
 
-## 8. Le diagramme d'états
+## 8. The state diagram
 
-### But
+### Purpose
 
-Décrire les **statuts** d'un objet et les **transitions autorisées** entre eux.
-C'est indispensable dès qu'un objet a une machine à états : commande, emprunt,
-compte, réservation.
+Describe the **statuses** of an object and the **allowed transitions** between
+them. It is essential as soon as an object has a state machine: order, loan,
+account, reservation.
 
-### Exemple — cycle de vie d'un emprunt
+### Example — life cycle of a loan
 
 ```mermaid
 stateDiagram-v2
     [*] --> Demande
-    Demande --> Acceptee: accepter
-    Demande --> Refusee: refuser
-    Demande --> Annulee: annuler
-    Acceptee --> EnCours: remettre le materiel
-    Acceptee --> Annulee: annuler
-    EnCours --> Terminee: retourner le materiel
-    EnCours --> EnRetard: date de retour depassee
-    EnRetard --> Terminee: retour tardif
+    Demande --> Acceptee: accept
+    Demande --> Refusee: refuse
+    Demande --> Annulee: cancel
+    Acceptee --> EnCours: hand over the equipment
+    Acceptee --> Annulee: cancel
+    EnCours --> Terminee: return the equipment
+    EnCours --> EnRetard: return date passed
+    EnRetard --> Terminee: late return
     Refusee --> [*]
     Annulee --> [*]
     Terminee --> [*]
 ```
 
-### Ce que le diagramme protège
+### What the diagram protects
 
-- Une transition **non dessinée** doit être **refusée** par le code.
-- Il donne directement les tests : chaque flèche est un cas de test.
-- Il révèle les états oubliés : `EnRetard`, `Annulee`, `Refusee`.
+- A transition **not drawn** must be **refused** by the code.
+- It directly gives the tests: each arrow is a test case.
+- It reveals forgotten states: `EnRetard`, `Annulee`, `Refusee`.
 
-### À éviter
+### Avoid
 
-- Confondre état et action : `EnvoyerEmail` est une action, pas un état.
-- Oublier l'état initial `[*]` et l'état final.
-- Dessiner une transition « magique » que rien ne déclenche.
-- Laisser deux transitions contradictoires depuis le même état.
+- Confusing state and action: `EnvoyerEmail` is an action, not a state.
+- Forgetting the initial state `[*]` and the final state.
+- Drawing a "magic" transition that nothing triggers.
+- Leaving two contradictory transitions from the same state.
 
 ---
 
-## 9. Le diagramme de déploiement
+## 9. The deployment diagram
 
-### But
+### Purpose
 
-Montrer **où** tournent les logiciels et **comment** ils communiquent. C'est le
-diagramme qui relie l'application aux machines, aux réseaux et aux protocoles.
+Show **where** the software runs and **how** it communicates. It is the diagram
+that connects the application to machines, networks and protocols.
 
-### Exemple pour le fil rouge
+### Example for the golden thread
 
 ```mermaid
 flowchart LR
-    subgraph CLIENT["Poste utilisateur"]
-        B["Navigateur ou client HTTP"]
+    subgraph CLIENT["User workstation"]
+        B["Browser or HTTP client"]
     end
 
-    subgraph SERVEUR["Serveur applicatif"]
+    subgraph SERVEUR["Application server"]
         P["Reverse proxy (HTTPS)"]
-        A["API NestJS (conteneur)"]
+        A["NestJS API (container)"]
     end
 
-    subgraph DONNEES["Zone donnees"]
+    subgraph DONNEES["Data zone"]
         DB[("PostgreSQL")]
-        R[("Redis (cache et sessions)")]
+        R[("Redis (cache and sessions)")]
     end
 
     B -->|"HTTPS/JSON"| P
-    P -->|"HTTP interne"| A
+    P -->|"internal HTTP"| A
     A -->|"SQL/TLS"| DB
     A -->|"Redis/TLS"| R
 ```
 
-### Ce que le diagramme doit dire
+### What the diagram must say
 
-- Les **nœuds** : poste client, serveur, base, cache.
-- Les **artefacts** : conteneur API, base, cache.
-- Les **protocoles** : HTTPS, SQL, Redis, message broker.
-- Les **zones** : public, privé, données.
-- Les **points de défaillance** : que se passe-t-il si la base tombe ?
+- The **nodes**: client workstation, server, database, cache.
+- The **artifacts**: API container, database, cache.
+- The **protocols**: HTTPS, SQL, Redis, message broker.
+- The **zones**: public, private, data.
+- The **failure points**: what happens if the database goes down?
 
-### Lien avec C4
+### Link with C4
 
-Le diagramme de déploiement de C4 est une variante : il montre les mêmes
-conteneurs, mais placés sur des nœuds d'infrastructure. On peut le dessiner au
-niveau « conteneurs » plutôt que « classes ».
+The C4 deployment diagram is a variant: it shows the same containers, but placed
+on infrastructure nodes. You can draw it at the "containers" level rather than the
+"classes" level.
 
 ---
 
-## 10. Le modèle C4 pour l'architecture
+## 10. The C4 model for architecture
 
-### But
+### Purpose
 
-Montrer l'architecture à **quatre niveaux de zoom**, chacun adapté à un public.
-C4 vient de Simon Brown ; son site officiel est <https://c4model.com/>.
+Show the architecture at **four zoom levels**, each suited to an audience. C4
+comes from Simon Brown; its official site is <https://c4model.com/>.
 
 ```mermaid
 flowchart LR
-    L1["Niveau 1<br/>Contexte"] --> L2["Niveau 2<br/>Conteneurs"]
-    L2 --> L3["Niveau 3<br/>Composants"]
-    L3 --> L4["Niveau 4<br/>Code"]
+    L1["Level 1<br/>Context"] --> L2["Level 2<br/>Containers"]
+    L2 --> L3["Level 3<br/>Components"]
+    L3 --> L4["Level 4<br/>Code"]
 ```
 
-| Niveau | Question | Contenu | Public |
+| Level | Question | Content | Audience |
 |---|---|---|---|
-| 1 — Contexte | qui utilise le système, quels systèmes externes ? | personnes, système, systèmes externes | tout le monde |
-| 2 — Conteneurs | quelles briques déployables ? | API, base, cache, file, worker | architectes, ops |
-| 3 — Composants | comment un conteneur est découpé ? | contrôleurs, services, domaine, repositories | développeurs |
-| 4 — Code | comment une classe est-elle écrite ? | classes, interfaces | développeurs |
+| 1 — Context | who uses the system, which external systems? | people, system, external systems | everyone |
+| 2 — Containers | which deployable building blocks? | API, database, cache, queue, worker | architects, ops |
+| 3 — Components | how is a container split up? | controllers, services, domain, repositories | developers |
+| 4 — Code | how is a class written? | classes, interfaces | developers |
 
-**Attention.** Le niveau 4 est rarement utile : l'IDE le génère à la demande.
-La plupart des projets s'arrêtent au niveau 3.
+**Careful.** Level 4 is rarely useful: the IDE generates it on demand. Most
+projects stop at level 3.
 
-### Niveau 1 — contexte
+### Level 1 — context
 
 ```mermaid
 C4Context
-    title Contexte — Application de pret de materiel
-    Person(preteur, "Preteur", "Prete du materiel")
-    Person(emprunteur, "Emprunteur", "Emprunte du materiel")
-    System(app, "Application de pret", "Gere le catalogue et les emprunts")
-    System_Ext(mail, "Service de courriel", "Envoie les notifications")
-    Rel(preteur, app, "Utilise", "HTTPS")
-    Rel(emprunteur, app, "Utilise", "HTTPS")
-    Rel(app, mail, "Envoie", "HTTPS")
+    title Context — Equipment lending application
+    Person(preteur, "Lender", "Lends equipment")
+    Person(emprunteur, "Borrower", "Borrows equipment")
+    System(app, "Lending application", "Manages the catalog and loans")
+    System_Ext(mail, "Email service", "Sends notifications")
+    Rel(preteur, app, "Uses", "HTTPS")
+    Rel(emprunteur, app, "Uses", "HTTPS")
+    Rel(app, mail, "Sends", "HTTPS")
 ```
 
-### Niveau 2 — conteneurs
+### Level 2 — containers
 
 ```mermaid
 C4Container
-    title Conteneurs — Application de pret de materiel
-    Person(utilisateur, "Utilisateur", "Preteur ou emprunteur")
-    Container(api, "API", "NestJS", "Expose les routes HTTP")
-    ContainerDb(db, "Base", "PostgreSQL", "Stocke les donnees")
-    Container(cache, "Cache", "Redis", "Sessions et lectures repetees")
-    Rel(utilisateur, api, "Appelle", "HTTPS/JSON")
-    Rel(api, db, "Lit et ecrit", "SQL")
-    Rel(api, cache, "Lit et ecrit", "Redis")
+    title Containers — Equipment lending application
+    Person(utilisateur, "User", "Lender or borrower")
+    Container(api, "API", "NestJS", "Exposes the HTTP routes")
+    ContainerDb(db, "Database", "PostgreSQL", "Stores the data")
+    Container(cache, "Cache", "Redis", "Sessions and repeated reads")
+    Rel(utilisateur, api, "Calls", "HTTPS/JSON")
+    Rel(api, db, "Reads and writes", "SQL")
+    Rel(api, cache, "Reads and writes", "Redis")
 ```
 
-### Niveau 3 — composants
+### Level 3 — components
 
 ```mermaid
 C4Component
-    title Composants — API NestJS
-    Container_Boundary(api, "API NestJS") {
-        Component(ctrl, "Controleur", "NestJS", "Valide et route")
-        Component(svc, "Service applicatif", "NestJS", "Orchestre le cas d'usage")
-        Component(dom, "Domaine", "TypeScript", "Regles metier")
-        Component(repo, "Repository", "TypeORM", "Persistance")
+    title Components — NestJS API
+    Container_Boundary(api, "NestJS API") {
+        Component(ctrl, "Controller", "NestJS", "Validates and routes")
+        Component(svc, "Application service", "NestJS", "Orchestrates the use case")
+        Component(dom, "Domain", "TypeScript", "Business rules")
+        Component(repo, "Repository", "TypeORM", "Persistence")
     }
-    Rel(ctrl, svc, "Appelle")
-    Rel(svc, dom, "Utilise")
-    Rel(svc, repo, "Utilise")
+    Rel(ctrl, svc, "Calls")
+    Rel(svc, dom, "Uses")
+    Rel(svc, repo, "Uses")
 ```
 
-### Ce que C4 n'est pas
+### What C4 is not
 
-- Ce n'est pas une notation UML officielle : c'est une méthode de diagrammes.
-- Ce n'est pas un outil : on peut le dessiner avec Mermaid, PlantUML, un
-  tableau blanc ou un outil spécialisé.
-- Ce n'est pas une obligation de tout dessiner : on choisit les niveaux utiles.
+- It is not an official UML notation: it is a method of diagrams.
+- It is not a tool: you can draw it with Mermaid, PlantUML, a whiteboard or a
+  specialized tool.
+- It is not an obligation to draw everything: you choose the useful levels.
 
-### Vérifier un jeu de diagrammes C4
+### Verify a set of C4 diagrams
 
-- [ ] Le contexte nomme les personnes et les systèmes externes.
-- [ ] Les conteneurs portent une technologie et un protocole.
-- [ ] Les composants correspondent à de vrais dossiers ou modules du code.
-- [ ] Chaque flèche a un sens et un protocole.
-- [ ] Un chemin d'erreur est montré quelque part.
-- [ ] Les diagrammes sont datés et versionnés avec le code.
+- [ ] The context names the people and the external systems.
+- [ ] The containers carry a technology and a protocol.
+- [ ] The components match real folders or modules of the code.
+- [ ] Each arrow has a direction and a protocol.
+- [ ] An error path is shown somewhere.
+- [ ] The diagrams are dated and versioned with the code.
 
 ---
 
-## 11. Les outils : texte d'abord
+## 11. Tools: text first
 
-On privilégie les diagrammes **écrits en texte**, pour trois raisons :
+We favor diagrams **written in text**, for three reasons:
 
-1. ils se versionnent avec Git et se relisent en différence ;
-2. ils ne dépendent pas d'un logiciel propriétaire ;
-3. ils peuvent être générés dans la documentation.
+1. they are versioned with Git and reviewed as a diff;
+2. they do not depend on proprietary software;
+3. they can be generated in the documentation.
 
-| Outil | Points forts | Limites |
+| Tool | Strengths | Limits |
 |---|---|---|
-| **Mermaid** | intégré à GitHub et à beaucoup d'éditeurs Markdown ; simple | certains diagrammes UML sont expérimentaux (cas d'utilisation, C4) |
-| **PlantUML** | couverture UML très large ; notation officielle | nécessite un serveur ou une extension pour le rendu |
-| **draw.io / diagrams.net** | libre, glisser-déposer, export | moins pratique à versionner en texte |
-| **tableau blanc** | rapide pour réfléchir | à retranscrire ensuite |
+| **Mermaid** | built into GitHub and many Markdown editors; simple | some UML diagrams are experimental (use cases, C4) |
+| **PlantUML** | very broad UML coverage; official notation | needs a server or an extension for rendering |
+| **draw.io / diagrams.net** | free, drag and drop, export | less convenient to version as text |
+| **whiteboard** | fast for thinking | must be transcribed afterwards |
 
-**Conseil.** Utilise Mermaid pour les diagrammes fréquents (classes, séquence,
-états) et PlantUML quand tu as besoin de la notation UML complète, par exemple
-pour un cas d'utilisation formel.
+**Advice.** Use Mermaid for frequent diagrams (classes, sequence, states) and
+PlantUML when you need the full UML notation, for example for a formal use case.
 
 ---
 
-## 12. La méthode de travail
+## 12. The working method
 
-On dessine dans un ordre qui va du **besoin** vers la **technique**.
+We draw in an order that goes from the **need** to the **technical**.
 
 ```mermaid
 flowchart TD
-    A["1. Cas d'utilisation<br/>qui veut quoi ?"] --> B["2. Classes<br/>quels objets ?"]
-    B --> C["3. Séquences<br/>quels appels ?"]
-    C --> D["4. États<br/>quels statuts ?"]
-    D --> E["5. Activité<br/>quelles étapes ?"]
-    E --> F["6. Déploiement<br/>quelles machines ?"]
-    F --> G["7. C4<br/>quelle architecture ?"]
-    G -.->|"doute ou oubli"| A
+    A["1. Use cases<br/>who wants what?"] --> B["2. Classes<br/>which objects?"]
+    B --> C["3. Sequences<br/>which calls?"]
+    C --> D["4. States<br/>which statuses?"]
+    D --> E["5. Activity<br/>which steps?"]
+    E --> F["6. Deployment<br/>which machines?"]
+    F --> G["7. C4<br/>which architecture?"]
+    G -.->|"doubt or oversight"| A
 ```
 
-| Étape | Livrable | Critère de sortie |
+| Step | Deliverable | Exit criterion |
 |---|---|---|
-| 1 | cas d'utilisation | chaque acteur et chaque but sont couverts |
-| 2 | classes | multiplicités et invariants lisibles |
-| 3 | séquences | un cas heureux et un cas d'erreur par flux critique |
-| 4 | états | chaque transition est déclenchée et testable |
-| 5 | activité | chaque décision a deux sorties |
-| 6 | déploiement | nœuds, protocoles et zones sont nommés |
-| 7 | C4 | contexte, conteneurs et un composant au moins |
+| 1 | use cases | each actor and each goal is covered |
+| 2 | classes | multiplicities and invariants are readable |
+| 3 | sequences | one happy path and one error case per critical flow |
+| 4 | states | each transition is triggered and testable |
+| 5 | activity | each decision has two outputs |
+| 6 | deployment | nodes, protocols and zones are named |
+| 7 | C4 | context, containers and at least one component |
 
-**Règle d'or.** Si un diagramme ne t'a rien appris, supprime-le. S'il t'a appris
-quelque chose, écris ce qu'il t'a appris dans une phrase sous le diagramme.
+**Golden rule.** If a diagram taught you nothing, delete it. If it taught you
+something, write what it taught you in one sentence under the diagram.
 
 ---
 
-## 13. Exemple complet — le fil rouge
+## 13. Complete example — the golden thread
 
-Ce tableau relie les diagrammes du fil rouge aux questions du projet.
+This table connects the diagrams of the golden thread to the project's questions.
 
-| Question | Diagramme | Réponse courte |
+| Question | Diagram | Short answer |
 |---|---|---|
-| qui utilise l'application ? | cas d'utilisation | prêteur, emprunteur, modérateur |
-| quels objets ? | classes | Membre, Materiel, Emprunt, Periode |
-| comment se passe une demande ? | séquence | API → service → base → 201 ou 409 |
-| quels statuts ? | états | Demande → Acceptee → EnCours → Terminee |
-| quelles décisions ? | activité | disponibilité, autorisation, création |
-| où ça tourne ? | déploiement | client, API, PostgreSQL, Redis |
-| quelle architecture ? | C4 | contexte, conteneurs, composants |
+| who uses the application? | use cases | lender, borrower, moderator |
+| which objects? | classes | Membre, Materiel, Emprunt, Periode |
+| how does a request happen? | sequence | API → service → database → 201 or 409 |
+| which statuses? | states | Demande → Acceptee → EnCours → Terminee |
+| which decisions? | activity | availability, authorization, creation |
+| where does it run? | deployment | client, API, PostgreSQL, Redis |
+| which architecture? | C4 | context, containers, components |
 
-### Traçabilité
+### Traceability
 
-| Diagramme | Exigence liée | Test prévu |
+| Diagram | Linked requirement | Planned test |
 |---|---|---|
-| cas d'utilisation « Demander un emprunt » | F-01 | e2e `POST /emprunts` |
-| classe `Emprunt` | RG-03, RG-04 | unitaire et intégration |
-| séquence « matériel déjà prêté » | E-03 | e2e `409` |
-| états `EnCours → Terminee` | RG-05 | unitaire de transition |
-| déploiement | N-01 | revue d'exploitation |
+| use case "Request a loan" | F-01 | e2e `POST /emprunts` |
+| class `Emprunt` | RG-03, RG-04 | unit and integration |
+| sequence "equipment already lent" | E-03 | e2e `409` |
+| states `EnCours → Terminee` | RG-05 | transition unit test |
+| deployment | N-01 | operations review |
 
-**À retenir.** Un diagramme sans lien vers une exigence ou un test est une
-décoration. On le garde seulement s'il aide à comprendre ou à décider.
+**To remember.** A diagram without a link to a requirement or a test is
+decoration. We keep it only if it helps to understand or to decide.
 
 ---
 
-## 14. Erreurs fréquentes
+## 14. Common mistakes
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Correction |
 |---|---|---|
-| Le diagramme montre tout et rien | on a mélangé les questions | découper par question et par public |
-| Aucune multiplicité sur les associations | on a oublié les règles | relire C-3 et justifier chaque cardinalité |
-| Une séquence sans cas d'erreur | on a dessiné le chemin heureux seulement | ajouter un bloc `alt` ou une seconde séquence |
-| Le diagramme d'états contient des actions | on confond état et traitement | déplacer l'action dans l'activité |
-| L'activité n'a qu'une sortie par décision | décision incomplète | ajouter le cas « non » |
-| Le déploiement ne nomme aucun protocole | diagramme trop abstrait | ajouter HTTPS, SQL, Redis, etc. |
-| C4 mélange contexte et composants | on a changé de niveau en cours de route | un diagramme = un niveau |
-| Le diagramme contredit le code | personne ne le met à jour | le versionner et le relire à chaque changement |
-| Les symboles ne veulent rien dire | notation inventée | utiliser UML ou une légende explicite |
+| The diagram shows everything and nothing | the questions were mixed | split by question and by audience |
+| No multiplicity on the associations | the rules were forgotten | reread C-3 and justify each cardinality |
+| A sequence without an error case | only the happy path was drawn | add an `alt` block or a second sequence |
+| The state diagram contains actions | state and processing are confused | move the action into the activity |
+| The activity has only one output per decision | incomplete decision | add the "no" case |
+| The deployment names no protocol | diagram too abstract | add HTTPS, SQL, Redis, etc. |
+| C4 mixes context and components | the level changed along the way | one diagram = one level |
+| The diagram contradicts the code | nobody updates it | version it and reread it on each change |
+| The symbols mean nothing | invented notation | use UML or a clear legend |
 
 ---
 
-## 15. Exercice
+## 15. Exercise
 
-### Énoncé
+### Statement
 
-Reprends le club de lecture de l'exercice C-1/C-2 (des membres prêtent des
-livres). Produis :
+Take up the reading club from exercise C-1/C-2 (members lend books). Produce:
 
-1. un diagramme de cas d'utilisation avec les acteurs et le périmètre ;
-2. un diagramme de classes pour `Membre`, `Livre` et `Pret` ;
-3. une séquence du cas heureux « emprunter un livre » ;
-4. une séquence du cas d'erreur « livre déjà prêté » ;
-5. un diagramme d'états de `Pret` ;
-6. un diagramme de déploiement simple ;
-7. un diagramme C4 de contexte et un de conteneurs.
+1. a use case diagram with the actors and the scope;
+2. a class diagram for `Membre`, `Livre` and `Pret`;
+3. a sequence for the happy path "borrow a book";
+4. a sequence for the error case "book already lent";
+5. a state diagram for `Pret`;
+6. a simple deployment diagram;
+7. a C4 context diagram and a C4 container diagram.
 
-### Contraintes
+### Constraints
 
-- [ ] Aucun nom de ville ni de pays.
-- [ ] Chaque multiplicité est justifiée.
-- [ ] Chaque flux critique a un cas d'erreur.
-- [ ] Chaque transition d'état est déclenchable.
-- [ ] Chaque diagramme renvoie à une exigence ou à une règle.
-- [ ] Les choix d'architecture sont marqués « proposé, à valider par toi ».
+- [ ] No city or country name.
+- [ ] Each multiplicity is justified.
+- [ ] Each critical flow has an error case.
+- [ ] Each state transition can be triggered.
+- [ ] Each diagram points back to a requirement or a rule.
+- [ ] The architecture choices are marked "proposed, to be validated by you".
 
-### Indice
+### Hint
 
-Commence par les cas d'utilisation. Le diagramme de classes en découle : un
-`Pret` relie un `Membre` et un `Livre`, et porte une période. La règle « un
-livre ne peut pas avoir deux prêts en cours » se voit dans la séquence d'erreur
-et dans l'état `EnCours`.
+Start with the use cases. The class diagram follows: a `Pret` links a `Membre` and
+a `Livre`, and carries a period. The rule "a book cannot have two active loans" is
+visible in the error sequence and in the `EnCours` state.
 
-### Correction — extrait
+### Correction — excerpt
 
 ````markdown
-## Cas d'utilisation
+## Use cases
 
 ```mermaid
 flowchart LR
     M["Membre"]
-    subgraph SYS["Club de lecture"]
-        U1(["Emprunter un livre"])
-        U2(["Rendre un livre"])
-        U3(["Consulter le catalogue"])
+    subgraph SYS["Reading club"]
+        U1(["Borrow a book"])
+        U2(["Return a book"])
+        U3(["Browse the catalog"])
     end
     M --- U1
     M --- U2
@@ -698,85 +693,85 @@ classDiagram
     Livre "1" --> "0..*" Pret : concerne
 ```
 
-## États de Pret
+## States of Pret
 
 ```mermaid
 stateDiagram-v2
     [*] --> EnCours
-    EnCours --> Termine: rendre
-    EnCours --> EnRetard: date depassee
-    EnRetard --> Termine: rendre en retard
+    EnCours --> Termine: return
+    EnCours --> EnRetard: date passed
+    EnRetard --> Termine: return late
     Termine --> [*]
 ```
 
-## Séquence d'erreur
+## Error sequence
 
 ```mermaid
 sequenceDiagram
     actor M as Membre
     participant API as API
-    participant B as Base
+    participant B as Database
     M->>API: POST /prets
-    API->>B: verifier les prets en cours
-    B-->>API: pret deja en cours
+    API->>B: check active loans
+    B-->>API: loan already active
     API-->>M: 409 Conflict
 ```
 ````
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un même besoin se décrit avec plusieurs vues. Les cas d'utilisation disent
-**qui** et **quoi**, les classes disent **avec quels objets**, la séquence dit
-**dans quel ordre**, les états disent **ce qui est permis**. Si une vue
-contredit une autre, le modèle n'est pas prêt.
+A single need is described with several views. The use cases say **who** and
+**what**, the classes say **with which objects**, the sequence says **in which
+order**, the states say **what is allowed**. If one view contradicts another, the
+model is not ready.
 
 ---
 
-## 16. Checklist de sortie
+## 16. Exit checklist
 
-- [ ] Chaque diagramme répond à une question écrite en une phrase.
-- [ ] Les acteurs et le périmètre sont explicites.
-- [ ] Chaque cas d'utilisation est tracé vers une exigence.
-- [ ] Chaque association de classes a un nom et deux multiplicités.
-- [ ] Les objets valeur sont identifiés.
-- [ ] Chaque flux critique a une séquence heureuse et une séquence d'erreur.
-- [ ] Chaque décision d'activité a toutes ses sorties.
-- [ ] Chaque transition d'état est déclenchée par un événement nommé.
-- [ ] Le déploiement nomme les nœuds, les artefacts et les protocoles.
-- [ ] Les niveaux C4 ne sont pas mélangés.
-- [ ] Les diagrammes sont versionnés avec le projet.
-- [ ] Les choix d'architecture sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] Each diagram answers a question written in one sentence.
+- [ ] The actors and the scope are explicit.
+- [ ] Each use case is traced to a requirement.
+- [ ] Each class association has a name and two multiplicities.
+- [ ] Value objects are identified.
+- [ ] Each critical flow has a happy sequence and an error sequence.
+- [ ] Each activity decision has all its outputs.
+- [ ] Each state transition is triggered by a named event.
+- [ ] The deployment names the nodes, the artifacts and the protocols.
+- [ ] The C4 levels are not mixed.
+- [ ] The diagrams are versioned with the project.
+- [ ] The architecture choices are marked "proposed, to be validated by you".
+- [ ] No city or country name appears.
+- [ ] The sources are cited and listed in `SOURCES.md`.
 
 ---
 
 ## 17. Sources
 
 - **Object Management Group** — *Unified Modeling Language (UML), version
-  2.5.1*, décembre 2017. <https://www.omg.org/spec/UML/2.5.1/>. Spécification
-  officielle : types de diagrammes, acteurs, classes, séquences, états,
-  activités, déploiement.
+  2.5.1*, December 2017. <https://www.omg.org/spec/UML/2.5.1/>. Official
+  specification: diagram types, actors, classes, sequences, states, activities,
+  deployment.
 - **Martin Fowler** — *UML Distilled: A Brief Guide to the Standard Object
-  Modeling Language*, 3e édition, Addison-Wesley, 2003,
-  ISBN 978-0-321-19368-1. Page de l'auteur :
-  <https://martinfowler.com/books/uml.html>. Vue courte et pratique des
-  diagrammes UML.
+  Modeling Language*, 3rd edition, Addison-Wesley, 2003,
+  ISBN 978-0-321-19368-1. Author's page:
+  <https://martinfowler.com/books/uml.html>. A short and practical view of UML
+  diagrams.
 - **Simon Brown** — *The C4 model for visualising software architecture*.
-  <https://c4model.com/>. Site officiel du modèle C4 : contexte, conteneurs,
-  composants, code, diagrammes de déploiement et dynamiques.
-- **Simon Brown** — « The C4 Model for Software Architecture », InfoQ,
-  25 juin 2018. <https://www.infoq.com/articles/C4-architecture-model/>.
-  Présentation des quatre niveaux et de la notation.
+  <https://c4model.com/>. Official site of the C4 model: context, containers,
+  components, code, deployment and dynamic diagrams.
+- **Simon Brown** — "The C4 Model for Software Architecture", InfoQ,
+  25 June 2018. <https://www.infoq.com/articles/C4-architecture-model/>.
+  Presentation of the four levels and the notation.
 - **Mermaid** — *Diagram syntax*. <https://mermaid.js.org/syntax/classDiagram.html>
-  et pages voisines (séquence, états, flux, C4, ER). Documentation officielle
-  des diagrammes rendus dans ce dossier.
+  and neighboring pages (sequence, states, flow, C4, ER). Official documentation
+  of the diagrams rendered in this dossier.
 - **PlantUML** — *PlantUML Language Reference Guide*. <https://plantuml.com/>.
-  Référence pour la notation UML complète, notamment les cas d'utilisation et
-  le déploiement.
+  Reference for the full UML notation, notably use cases and deployment.
 - **Microsoft Learn** — *Use Domain Analysis to Model Microservices*.
   <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis>.
-  Exemple de découpage par domaine, utile pour relier C4 aux frontières métier.
+  Example of splitting by domain, useful for connecting C4 to business
+  boundaries.
 
-Toutes les explications de ce module sont originales. Les sources servent à
-vérifier les notations et les définitions, pas à recopier des passages.
+All the explanations in this module are original. The sources are used to verify
+the notations and definitions, not to copy passages.

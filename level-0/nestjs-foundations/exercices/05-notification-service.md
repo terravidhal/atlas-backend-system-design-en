@@ -1,217 +1,215 @@
-# 05 — Service de notifications
+# 05 — Notification service
 
-> **Niveau** : moyen.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Plusieurs applications doivent prévenir leurs utilisateurs : un compte créé,
-un mot de passe modifié, un certificat prêt, un paiement reçu, une échéance
-proche. On veut un **service de notifications** commun qui :
-
-- envoie un message par e-mail, notification push ou SMS ;
-- ne double pas un envoi quand le producteur réessaie ;
-- réessaie proprement quand un fournisseur tombe ;
-- respecte les préférences de l'utilisateur et les heures calmes ;
-- garde une trace du statut de chaque envoi ;
-- encaisse un pic sans perdre de messages ;
-- permet d'ajouter un canal ou un fournisseur sans réécrire les applications ;
-- traite les liens de désinscription et les retours des fournisseurs.
-
-**Hors périmètre** : conception des modèles de message, marketing et campagnes,
-recommandation du meilleur canal, messagerie interne entre utilisateurs.
-
-Le service reçoit une **intention** (« prévenir cet utilisateur ») et décide
-comment la réaliser. Les applications ne parlent pas directement au fournisseur
-d'e-mail.
+> **Level**: medium.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+Several applications must notify their users: an account created, a password
+changed, a certificate ready, a payment received, a deadline approaching. We want
+a common **notification service** that:
 
-| Question | Pourquoi elle compte |
+- sends a message by email, push notification, or SMS;
+- does not double a send when the producer retries;
+- retries cleanly when a provider goes down;
+- respects the user's preferences and quiet hours;
+- keeps a trace of the status of each send;
+- absorbs a peak without losing messages;
+- allows adding a channel or a provider without rewriting the applications;
+- handles unsubscribe links and provider feedback.
+
+**Out of scope**: message template design, marketing and campaigns, choosing the
+best channel, internal messaging between users.
+
+The service receives an **intent** ("notify this user") and decides how to carry
+it out. The applications do not talk directly to the email provider.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui déclenche une notification ? | Un service, un administrateur, une tâche planifiée |
-| Quels canaux sont nécessaires au départ ? | Chaque canal a son coût et ses règles |
-| Quelles notifications sont critiques ? | Un code de connexion n'attend pas comme une infolettre |
-| Que se passe-t-il si un fournisseur tombe ? | Faut-il un second fournisseur, ou attendre ? |
-| Combien de temps garder l'historique ? | Stockage, vie privée, support |
-| Quelles préférences l'utilisateur peut-il changer ? | Consentement, heures calmes, canal |
-| Comment savoir qu'un message est arrivé ? | Accusé du fournisseur, webhook, code d'erreur |
-| Quelles données personnelles circulent ? | Email, numéro, jeton de désinscription |
-| Qui peut envoyer à qui ? | Un service compromis ne doit pas envoyer à tous |
+| Who triggers a notification? | A service, an administrator, a scheduled job |
+| Which channels are needed at first? | Each channel has its cost and its rules |
+| Which notifications are critical? | A login code does not wait like a newsletter |
+| What happens if a provider goes down? | Do we need a second provider, or wait? |
+| How long to keep the history? | Storage, privacy, support |
+| Which preferences can the user change? | Consent, quiet hours, channel |
+| How do we know a message arrived? | Provider acknowledgment, webhook, error code |
+| What personal data circulates? | Email, number, unsubscribe token |
+| Who can send to whom? | A compromised service must not send to everyone |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Exemple de réponse attendue |
+| Question | Example of expected answer |
 |---|---|
-| Fonction obligatoire | accepter une demande et répondre sans attendre l'envoi |
-| Fonction obligatoire | envoyer par e-mail, push ou SMS selon le canal demandé |
-| Fonction obligatoire | ne pas doubler un envoi pour une même intention |
-| Fonction obligatoire | réessayer avec un délai croissant en cas d'échec temporaire |
-| Fonction optionnelle | second fournisseur pour un canal |
-| Fonction optionnelle | heures calmes et regroupement des messages |
-| Critère d'acceptation | une demande acceptée est envoyée ou échoue de façon visible |
-| Critère d'acceptation | un producteur qui rejoue la même demande ne crée pas un second message |
-| Contrainte | le pic ne bloque pas l'API du producteur |
-| Contrainte | aucune adresse complète ni secret dans les journaux |
-| Refus | envoi synchrone dans la requête du producteur |
+| Mandatory function | accept a request and respond without waiting for the send |
+| Mandatory function | send by email, push, or SMS according to the requested channel |
+| Mandatory function | do not double a send for the same intent |
+| Mandatory function | retry with increasing delay on temporary failure |
+| Optional function | second provider for a channel |
+| Optional function | quiet hours and message batching |
+| Acceptance criterion | an accepted request is sent or fails visibly |
+| Acceptance criterion | a producer that replays the same request does not create a second message |
+| Constraint | the peak does not block the producer's API |
+| Constraint | no full address or secret in the logs |
+| Refusal | synchronous send in the producer's request |
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**. Elles servent à dimensionner et
-à poser les calculs, pas à décrire un système réel.
+The values are **working assumptions**. They are used to size and to set up the
+calculations, not to describe a real system.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Comptes actifs | 5 000 000 | compter la table |
-| H-02 | Notifications par utilisateur et par jour | 4 | mesure produit |
-| H-03 | Facteur de pic | 5 | mesure des journaux |
-| H-04 | Taille moyenne d'une notification | 500 octets | mesurer la base |
-| H-05 | Durée de conservation | 30 jours | décision produit et légale |
-| H-06 | Part e-mail | 70 % | mesure |
-| H-07 | Part push | 25 % | mesure |
-| H-08 | Part SMS | 5 % | mesure |
-| H-09 | Capacité d'un fournisseur e-mail | 500 /s | contrat et banc d'essai |
-| H-10 | Durée d'un envoi e-mail | 200 ms | mesure |
-| H-11 | Concurrence par worker e-mail | 20 | réglage mesuré |
-| H-12 | Taux d'échec temporaire | 2 % | mesure |
-| H-13 | Durée de vie d'une clé de déduplication | 7 jours | décision produit |
-| H-14 | Taille d'une clé de déduplication | 100 octets | mesure |
+| H-01 | Active accounts | 5,000,000 | count the table |
+| H-02 | Notifications per user per day | 4 | product measurement |
+| H-03 | Peak factor | 5 | log measurement |
+| H-04 | Average size of a notification | 500 bytes | measure the database |
+| H-05 | Retention period | 30 days | product and legal decision |
+| H-06 | Email share | 70% | measurement |
+| H-07 | Push share | 25% | measurement |
+| H-08 | SMS share | 5% | measurement |
+| H-09 | Capacity of an email provider | 500 /s | contract and benchmark |
+| H-10 | Duration of an email send | 200 ms | measurement |
+| H-11 | Concurrency per email worker | 20 | measured setting |
+| H-12 | Temporary failure rate | 2% | measurement |
+| H-13 | Lifetime of a deduplication key | 7 days | product decision |
+| H-14 | Size of a deduplication key | 100 bytes | measurement |
 
-### 3.2 Volume quotidien et débit moyen
-
-```text
-notifications par jour = 5 000 000 × 4
-                       = 20 000 000
-débit moyen = 20 000 000 / 86 400
-            ≈ 231,5 notifications/s
-```
-
-### 3.3 Débit au pic
+### 3.2 Daily volume and average throughput
 
 ```text
-débit au pic = 231,5 × 5
-             ≈ 1 157 notifications/s
+notifications per day = 5,000,000 × 4
+                      = 20,000,000
+average throughput = 20,000,000 / 86,400
+                   ≈ 231.5 notifications/s
 ```
 
-### 3.4 Répartition par canal
+### 3.3 Throughput at peak
 
 ```text
-e-mail = 1 157 × 70 % ≈ 810 /s
-push   = 1 157 × 25 % ≈ 289 /s
-SMS    = 1 157 × 5 %  ≈ 58 /s
+throughput at peak = 231.5 × 5
+                   ≈ 1,157 notifications/s
 ```
 
-### 3.5 Capacité e-mail
-
-Avec un seul fournisseur à 500 envois/s :
+### 3.4 Distribution by channel
 
 ```text
-besoin = 810 /s
-capacité = 500 /s
-manque = 810 - 500 = 310 /s
+email = 1,157 × 70% ≈ 810 /s
+push  = 1,157 × 25% ≈ 289 /s
+SMS   = 1,157 × 5%  ≈  58 /s
 ```
 
-En une minute de pic, le manque représente :
+### 3.5 Email capacity
+
+With a single provider at 500 sends/s:
 
 ```text
-310 × 60 = 18 600 messages en attente
+need     = 810 /s
+capacity = 500 /s
+shortfall = 810 - 500 = 310 /s
 ```
 
-Deux fournisseurs à 500/s donnent 1 000/s, ce qui couvre le pic avec 190/s de
-marge. On peut aussi garder un seul fournisseur et accepter une file qui se
-vide après le pic. Les deux choix ont un coût : contrat, latence, complexité.
-
-### 3.6 Nombre de workers e-mail
+In one minute of peak, the shortfall represents:
 
 ```text
-débit par worker = concurrence / durée d'un envoi
-                 = 20 / 0,2 s
-                 = 100 envois/s
-workers nécessaires = 810 / 100
-                    = 8,1
-donc 9 workers, plus un pour la panne
+310 × 60 = 18,600 messages waiting
 ```
 
-Ce calcul suppose que le fournisseur répond en 200 ms et que le worker passe
-tout son temps à envoyer. Il faut mesurer, car le rendu du modèle et la pièce
-jointe prennent aussi du temps.
+Two providers at 500/s give 1,000/s, which covers the peak with 190/s of margin.
+We can also keep a single provider and accept a queue that drains after the
+peak. Both choices have a cost: contract, latency, complexity.
 
-### 3.7 Stockage de l'historique
+### 3.6 Number of email workers
 
 ```text
-par jour = 20 000 000 × 500 octets
-         = 10 000 000 000 octets
-         ≈ 10 Go
-30 jours = 10 Go × 30
-         = 300 Go
-avec index et marge × 1,5 ≈ 450 Go
+throughput per worker = concurrency / send duration
+                      = 20 / 0.2 s
+                      = 100 sends/s
+workers needed = 810 / 100
+               = 8.1
+so 9 workers, plus one for failure
 ```
 
-### 3.8 Clés de déduplication
+This calculation assumes that the provider responds in 200 ms and that the
+worker spends all its time sending. We must measure, because template rendering
+and attachments also take time.
+
+### 3.7 History storage
 
 ```text
-clés = 20 000 000 × 7 jours
-     = 140 000 000
-mémoire = 140 000 000 × 100 octets
-        = 14 000 000 000 octets
-        ≈ 14 Go
+per day = 20,000,000 × 500 bytes
+        = 10,000,000,000 bytes
+        ≈ 10 GB
+30 days = 10 GB × 30
+        = 300 GB
+with index and margin × 1.5 ≈ 450 GB
 ```
 
-### 3.9 Réessais
+### 3.8 Deduplication keys
 
 ```text
-échecs temporaires par jour = 20 000 000 × 2 %
-                            = 400 000
-débit moyen de réessai ≈ 400 000 / 86 400
-                       ≈ 4,6 /s
+keys = 20,000,000 × 7 days
+     = 140,000,000
+memory = 140,000,000 × 100 bytes
+       = 14,000,000,000 bytes
+       ≈ 14 GB
 ```
 
-Un taux de 2 % peut sembler petit, mais il représente 400 000 réessais par
-jour. Sans limite, une panne de fournisseur transforme ce chiffre en millions
-de tentatives.
+### 3.9 Retries
 
-### 3.10 Ce qu'il faut mesurer ensuite
+```text
+temporary failures per day = 20,000,000 × 2%
+                           = 400,000
+average retry throughput ≈ 400,000 / 86,400
+                         ≈ 4.6 /s
+```
 
-| Mesure | Pourquoi |
+A 2% rate may seem small, but it represents 400,000 retries per day. Without a
+limit, a provider outage turns this figure into millions of attempts.
+
+### 3.10 What to measure next
+
+| Measurement | Why |
 |---|---|
-| notifications acceptées par seconde | dimensionner l'API |
-| profondeur de file par canal | détecter un retard |
-| latence entre acceptation et envoi | respecter les priorités |
-| taux de succès par fournisseur | choisir et alerter |
-| taux de rebond et plainte | protéger la réputation d'envoi |
-| coût par canal | éviter une dérive de facture |
-| taille des clés de déduplication | prévoir la mémoire |
-| âge du message le plus ancien | détecter un blocage |
+| notifications accepted per second | size the API |
+| queue depth per channel | detect a delay |
+| latency between acceptance and send | respect priorities |
+| success rate per provider | choose and alert |
+| bounce and complaint rate | protect sending reputation |
+| cost per channel | avoid invoice drift |
+| size of deduplication keys | predict memory |
+| age of the oldest message | detect a blockage |
 
 ---
 
 ## 4. API
 
-### 4.1 Demander une notification
+### 4.1 Request a notification
 
 ```http
 POST /v1/notifications
-Authorization: Bearer <jeton de service>
-Idempotency-Key: compte-123-bienvenue-2026-12-05
+Authorization: Bearer <service token>
+Idempotency-Key: account-123-welcome-2026-12-05
 Content-Type: application/json
 
 {
   "utilisateur_id": "123",
-  "type": "compte.bienvenue",
+  "type": "account.welcome",
   "canaux": ["email", "push"],
-  "modele": "bienvenue",
+  "modele": "welcome",
   "langue": "fr",
   "donnees": {
     "prenom": "Camille"
@@ -220,7 +218,7 @@ Content-Type: application/json
 }
 ```
 
-Réponse :
+Response:
 
 ```http
 HTTP/1.1 202 Accepted
@@ -233,24 +231,24 @@ Content-Type: application/json
 }
 ```
 
-`202` signifie « accepté, pas encore envoyé ». La requête ne bloque pas le
-producteur. La clé `Idempotency-Key` permet de rejouer la demande sans créer un
-second message.
+`202` means "accepted, not yet sent". The request does not block the producer.
+The `Idempotency-Key` key lets the request be replayed without creating a second
+message.
 
 ### 4.2 Routes
 
-| Méthode | Route | Rôle | Codes |
+| Method | Route | Role | Codes |
 |---|---|---|---|
-| `POST` | `/v1/notifications` | demander un envoi | `202`, `409`, `422` |
-| `GET` | `/v1/notifications/{id}` | lire le statut global | `200`, `404` |
-| `GET` | `/v1/notifications/{id}/livraisons` | lire le statut par canal | `200`, `404` |
-| `POST` | `/v1/notifications/{id}/annulation` | annuler avant envoi | `202`, `409` |
-| `GET` | `/v1/utilisateurs/{id}/preferences` | lire les préférences | `200` |
-| `PUT` | `/v1/utilisateurs/{id}/preferences` | changer les préférences | `200`, `422` |
-| `POST` | `/v1/webhooks/fournisseurs/{nom}` | recevoir un retour fournisseur | `200`, `401` |
-| `POST` | `/v1/desinscriptions` | désinscrire un destinataire | `204` |
+| `POST` | `/v1/notifications` | request a send | `202`, `409`, `422` |
+| `GET` | `/v1/notifications/{id}` | read the overall status | `200`, `404` |
+| `GET` | `/v1/notifications/{id}/livraisons` | read the status per channel | `200`, `404` |
+| `POST` | `/v1/notifications/{id}/annulation` | cancel before sending | `202`, `409` |
+| `GET` | `/v1/utilisateurs/{id}/preferences` | read preferences | `200` |
+| `PUT` | `/v1/utilisateurs/{id}/preferences` | change preferences | `200`, `422` |
+| `POST` | `/v1/webhooks/fournisseurs/{nom}` | receive provider feedback | `200`, `401` |
+| `POST` | `/v1/desinscriptions` | unsubscribe a recipient | `204` |
 
-### 4.3 Statut d'une notification
+### 4.3 Status of a notification
 
 ```json
 {
@@ -262,29 +260,29 @@ second message.
       "canal": "email",
       "statut": "envoye",
       "tentatives": 1,
-      "fournisseur": "courriel-a",
+      "fournisseur": "mail-a",
       "envoye_le": "2026-12-05T09:00:02Z"
     },
     {
       "canal": "push",
       "statut": "echec_definitif",
       "tentatives": 3,
-      "derniere_erreur": "appareil_inconnu"
+      "derniere_erreur": "unknown_device"
     }
   ]
 }
 ```
 
-Le statut global est `en_attente`, `envoye`, `partiel`, `echec` ou `annule`.
-Un échec sur un canal ne doit pas bloquer les autres canaux.
+The overall status is `en_attente`, `envoye`, `partiel`, `echec`, or `annule`.
+A failure on one channel must not block the other channels.
 
-### 4.4 Webhook fournisseur
+### 4.4 Provider webhook
 
-Le fournisseur envoie des événements : `delivered`, `bounced`, `complained`,
-`opened`, `clicked`, `unsubscribed`.
+The provider sends events: `delivered`, `bounced`, `complained`, `opened`,
+`clicked`, `unsubscribed`.
 
 ```http
-POST /v1/webhooks/fournisseurs/courriel-a
+POST /v1/webhooks/fournisseurs/mail-a
 Content-Type: application/json
 X-Signature: t=1764925200,v1=...
 
@@ -296,13 +294,13 @@ X-Signature: t=1764925200,v1=...
 }
 ```
 
-On vérifie la signature, on ignore un `event_id` déjà vu, puis on met à jour la
-livraison. Un webhook peut arriver deux fois ou dans le désordre : la mise à
-jour doit être idempotente et comparer les horodatages.
+We verify the signature, ignore an `event_id` already seen, then update the
+delivery. A webhook can arrive twice or out of order: the update must be
+idempotent and compare timestamps.
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
 ### 5.1 Notifications
 
@@ -329,11 +327,10 @@ CREATE INDEX notifications_attente_idx
   ON notifications (statut, planifie_le);
 ```
 
-La contrainte `UNIQUE (cle_dedup)` est la garantie de non-double. Le producteur
-peut renvoyer la même requête autant de fois qu'il veut : une seule ligne est
-créée.
+The `UNIQUE (cle_dedup)` constraint is the no-duplicate guarantee. The producer
+can resend the same request as many times as it wants: only one row is created.
 
-### 5.2 Livraisons
+### 5.2 Deliveries
 
 ```sql
 CREATE TABLE livraisons (
@@ -359,10 +356,10 @@ CREATE INDEX livraisons_a_tenter_idx
   ON livraisons (statut, prochaine_tentative);
 ```
 
-Une notification a une ligne par canal. Le destinataire est stocké sous forme
-d'empreinte, pas en clair, pour limiter la fuite de données personnelles.
+A notification has one row per channel. The recipient is stored as a fingerprint,
+not in plaintext, to limit the leak of personal data.
 
-### 5.3 Modèles et préférences
+### 5.3 Templates and preferences
 
 ```sql
 CREATE TABLE modeles (
@@ -389,11 +386,11 @@ CREATE TABLE preferences (
 );
 ```
 
-Le modèle est versionné : une modification de texte ne change pas l'historique
-des messages déjà envoyés. On garde la version utilisée dans la livraison si le
-support doit relire le contenu.
+The template is versioned: a text change does not change the history of messages
+already sent. We keep the version used in the delivery if support must reread
+the content.
 
-### 5.4 Liste de suppression
+### 5.4 Suppression list
 
 ```sql
 CREATE TABLE suppressions (
@@ -408,11 +405,11 @@ CREATE TABLE suppressions (
 );
 ```
 
-Une suppression est prioritaire sur toute préférence. Si l'utilisateur s'est
-désinscrit d'un canal, on ne lui écrit plus sur ce canal, sauf obligation
-légale ou transactionnelle clairement définie.
+A suppression takes priority over any preference. If the user has unsubscribed
+from a channel, we no longer write to them on that channel, except for a legal
+or clearly defined transactional obligation.
 
-### 5.5 Boîte de sortie (outbox)
+### 5.5 Outbox
 
 ```sql
 CREATE TABLE outbox_notifications (
@@ -423,12 +420,11 @@ CREATE TABLE outbox_notifications (
 );
 ```
 
-La notification et l'ordre d'envoi sont écrits dans la même transaction. Un
-relais lit les lignes non traitées et les pousse vers la file. Sans cette
-boîte, une panne entre l'écriture en base et l'envoi dans la file perd le
-message.
+The notification and the send order are written in the same transaction. A relay
+reads the unprocessed rows and pushes them to the queue. Without this box, a
+failure between the database write and the send to the queue loses the message.
 
-### 5.6 Événements fournisseur
+### 5.6 Provider events
 
 ```sql
 CREATE TABLE evenements_fournisseur (
@@ -443,346 +439,343 @@ CREATE TABLE evenements_fournisseur (
 );
 ```
 
-La contrainte d'unicité rend le webhook idempotent : le même événement reçu
-deux fois n'est traité qu'une fois.
+The uniqueness constraint makes the webhook idempotent: the same event received
+twice is processed only once.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    P1["Service compte"] -->|"POST /v1/notifications"| API["API notifications"]
-    P2["Service paiement"] -->|"POST /v1/notifications"| API
-    API -->|"transaction"| PG[("PostgreSQL<br/>notifications<br/>livraisons<br/>outbox")]
-    PG -->|"relais outbox"| QE["File e-mail"]
-    PG -->|"relais outbox"| QP["File push"]
-    PG -->|"relais outbox"| QS["File SMS"]
-    QE --> WE["Workers e-mail"]
-    QP --> WP["Workers push"]
-    QS --> WS["Workers SMS"]
-    WE --> FE["Fournisseur e-mail A"]
-    WE -.->|"secours"| FE2["Fournisseur e-mail B"]
-    WP --> FP["Service push"]
-    WS --> FS["Fournisseur SMS"]
-    FE -->|"webhooks"| WH["API webhooks"]
+    P1["Account service"] -->|"POST /v1/notifications"| API["Notification API"]
+    P2["Payment service"] -->|"POST /v1/notifications"| API
+    API -->|"transaction"| PG[("PostgreSQL<br/>notifications<br/>deliveries<br/>outbox")]
+    PG -->|"outbox relay"| QE["Email queue"]
+    PG -->|"outbox relay"| QP["Push queue"]
+    PG -->|"outbox relay"| QS["SMS queue"]
+    QE --> WE["Email workers"]
+    QP --> WP["Push workers"]
+    QS --> WS["SMS workers"]
+    WE --> FE["Email provider A"]
+    WE -.->|"backup"| FE2["Email provider B"]
+    WP --> FP["Push service"]
+    WS --> FS["SMS provider"]
+    FE -->|"webhooks"| WH["Webhook API"]
     FE2 -->|"webhooks"| WH
     FS -->|"webhooks"| WH
-    WH -->|"événement idempotent"| PG
-    PREF[("Préférences<br/>et suppressions")] --> API
-    QE -->|"échec définitif"| DLQ["File des messages morts"]
+    WH -->|"idempotent event"| PG
+    PREF[("Preferences<br/>and suppressions")] --> API
+    QE -->|"permanent failure"| DLQ["Dead-letter queue"]
 ```
 
-### 6.1 Chemin d'une demande
+### 6.1 Path of a request
 
-1. Un service appelle `POST /v1/notifications` avec une clé d'idempotence.
-2. L'API vérifie l'authentification du service et les droits sur l'utilisateur.
-3. Elle lit les préférences, les suppressions et les heures calmes.
-4. Elle écrit la notification, une livraison par canal et une ligne d'outbox
-   dans la même transaction.
-5. Elle répond `202` sans attendre l'envoi.
-6. Le relais pousse chaque livraison dans la file de son canal.
-7. Un worker prend un message, rend le modèle, appelle le fournisseur, puis
-   met à jour le statut.
-8. Le webhook du fournisseur confirme la livraison ou signale un échec.
+1. A service calls `POST /v1/notifications` with an idempotency key.
+2. The API verifies the service authentication and the permissions on the user.
+3. It reads the preferences, the suppressions, and the quiet hours.
+4. It writes the notification, one delivery per channel, and an outbox row in the
+   same transaction.
+5. It responds `202` without waiting for the send.
+6. The relay pushes each delivery into its channel's queue.
+7. A worker takes a message, renders the template, calls the provider, then
+   updates the status.
+8. The provider webhook confirms the delivery or reports a failure.
 
-### 6.2 Panne d'un fournisseur
+### 6.2 Provider outage
 
-| Situation | Réponse |
+| Situation | Response |
 |---|---|
-| Erreur temporaire (timeout, `5xx`) | réessai avec délai croissant et jitter |
-| Erreur définitive (adresse invalide) | statut `echec_definitif`, pas de réessai infini |
-| Rebond dur | ajout à la liste de suppression |
-| Plainte | ajout à la liste de suppression, alerte |
-| Fournisseur indisponible longtemps | basculer vers le second, ou mettre en attente |
-| File saturée | ralentir l'acceptation, alerter, ne pas perdre |
+| Temporary error (timeout, `5xx`) | retry with increasing delay and jitter |
+| Permanent error (invalid address) | `echec_definitif` status, no infinite retry |
+| Hard bounce | add to the suppression list |
+| Complaint | add to the suppression list, alert |
+| Provider unavailable for a long time | switch to the second one, or put on hold |
+| Queue saturated | slow down acceptance, alert, do not lose |
 
-### 6.3 Ordre des messages
+### 6.3 Message order
 
-Deux notifications pour le même utilisateur peuvent arriver dans le désordre.
-Si l'ordre compte (« mot de passe modifié » avant « connexion depuis un nouvel
-appareil »), on ajoute une clé d'ordre par utilisateur et on traite une
-partition à la fois. Sinon, on accepte le désordre et on l'écrit.
+Two notifications for the same user can arrive out of order. If order matters
+("password changed" before "login from a new device"), we add an ordering key per
+user and process one partition at a time. Otherwise, we accept the disorder and
+write it down.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 Envoi synchrone ou file
+### 7.1 Synchronous send or queue
 
-| Sujet | Envoi synchrone | File |
+| Topic | Synchronous send | Queue |
 |---|---|---|
-| Latence pour le producteur | attend le fournisseur | immédiate |
-| Perte si le fournisseur tombe | la requête échoue | le message attend |
-| Complexité | faible | file, workers, statut |
-| Pic | bloque le producteur | absorbe |
-| Réessai | difficile | naturel |
+| Latency for the producer | waits for the provider | immediate |
+| Loss if the provider goes down | the request fails | the message waits |
+| Complexity | low | queue, workers, status |
+| Peak | blocks the producer | absorbs |
+| Retry | difficult | natural |
 
-Choix proposé : **file**, car un pic de notifications ne doit pas ralentir la
-création de compte ou le paiement.
+Proposed choice: **queue**, because a notification peak must not slow down
+account creation or payment.
 
-### 7.2 Une file par canal ou une file unique
+### 7.2 One queue per channel or a single queue
 
-| Sujet | Une file par canal | Une file unique |
+| Topic | One queue per channel | A single queue |
 |---|---|---|
-| Isolation des pannes | bonne | un canal lent bloque les autres |
-| Débit | réglé par canal | un seul réglage |
-| Exploitation | plus de files | plus simple |
-| Priorité | facile | mélange |
+| Failure isolation | good | a slow channel blocks the others |
+| Throughput | tuned per channel | a single setting |
+| Operations | more queues | simpler |
+| Priority | easy | mixed |
 
-Choix proposé : **une file par canal**, avec des workers dédiés. Un pic de SMS
-ne doit pas retarder les e-mails transactionnels.
+Proposed choice: **one queue per channel**, with dedicated workers. An SMS peak
+must not delay transactional emails.
 
-### 7.3 Au moins une fois ou exactement une fois
+### 7.3 At least once or exactly once
 
-Un système distribué ne garantit pas facilement « exactement une fois ». On
-choisit **au moins une fois** et on rend chaque traitement idempotent :
+A distributed system does not easily guarantee "exactly once". We choose **at
+least once** and make each processing idempotent:
 
-- clé d'idempotence unique par intention ;
-- `event_id` unique pour les webhooks ;
-- vérification de l'état avant d'envoyer ;
-- clé d'idempotence fournisseur quand il la propose.
+- unique idempotency key per intent;
+- unique `event_id` for webhooks;
+- state check before sending;
+- provider idempotency key when it offers one.
 
-Le destinataire peut recevoir deux fois le même message si la panne arrive
-après l'envoi et avant l'enregistrement du statut. On réduit ce risque, on ne
-le supprime pas toujours.
+The recipient may receive the same message twice if the failure happens after the
+send and before the status is recorded. We reduce this risk, we do not always
+eliminate it.
 
-### 7.4 Comparaison des décisions
+### 7.4 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Déclenchement | API + file | envoi direct | pic et reprise |
-| Garantie | au moins une fois + idempotence | exactement une fois annoncée | honnêteté technique |
-| Déduplication | clé unique en base | mémoire du worker | survit au redémarrage |
-| Réessai | délai croissant + jitter | boucle immédiate | éviter la tempête |
-| Échec définitif | file des messages morts | réessai infini | ne pas bloquer la file |
-| Fournisseur | un principal, un secours | un seul sans plan | continuité |
-| Modèles | versionnés | texte modifié sur place | historique et audit |
-| Préférences | base + cache | fichier de configuration | changement immédiat |
-| Webhooks | signature + idempotence | confiance à l'IP | usurpation possible |
-| Destinataire | empreinte en base | adresse en clair partout | vie privée |
+| Trigger | API + queue | direct send | peak and recovery |
+| Guarantee | at least once + idempotency | advertised exactly once | technical honesty |
+| Deduplication | unique key in the database | worker memory | survives restart |
+| Retry | increasing delay + jitter | immediate loop | avoid the storm |
+| Permanent failure | dead-letter queue | infinite retry | do not block the queue |
+| Provider | one primary, one backup | a single one without a plan | continuity |
+| Templates | versioned | text modified in place | history and audit |
+| Preferences | database + cache | configuration file | immediate change |
+| Webhooks | signature + idempotency | trust the IP | possible impersonation |
+| Recipient | fingerprint in the database | plaintext address everywhere | privacy |
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Expéditeur | Usurpation d'un domaine | SPF, DKIM, DMARC, domaine dédié |
-| Producteur | Faux service qui envoie | authentification de service, droits par type |
-| Webhook | Faux retour fournisseur | signature, horodatage, liste d'IP |
-| Message | Contenu de phishing | modèles contrôlés, pas de HTML utilisateur |
-| Lien | Redirection ouverte | domaine de suivi contrôlé, liste blanche |
-| SMS | Envoi massif coûteux | limite par origine et par type, alerte de coût |
-| Base | Fuite d'adresses | empreintes, chiffrement, accès restreint |
-| File | Rejeu de message | clé d'idempotence, `event_id` unique |
-| Journal | Fuite de données | pas d'adresse complète, pas de contenu |
-| Préférences | Désinscription forgée | lien signé, jeton non devinable |
+| Sender | Domain impersonation | SPF, DKIM, DMARC, dedicated domain |
+| Producer | Fake service that sends | service authentication, permissions per type |
+| Webhook | Fake provider feedback | signature, timestamp, IP list |
+| Message | Phishing content | controlled templates, no user HTML |
+| Link | Open redirect | controlled tracking domain, allowlist |
+| SMS | Costly mass sending | limit per origin and per type, cost alert |
+| Database | Address leak | fingerprints, encryption, restricted access |
+| Queue | Message replay | idempotency key, unique `event_id` |
+| Log | Data leak | no full address, no content |
+| Preferences | Forged unsubscribe | signed link, unguessable token |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **Usurpation d'expéditeur** : un domaine sans SPF, DKIM et DMARC peut être
-  imité. On configure les trois, on surveille les rapports, et on sépare les
-  domaines transactionnels et marketing.
-- **Contenu** : on ne laisse pas un utilisateur écrire du HTML brut dans un
-  modèle. On échappe les variables et on utilise une liste blanche de balises.
-- **Liens** : un lien de suivi ne doit pas accepter une URL arbitraire. Sinon,
-  le service devient une redirection ouverte utilisée pour du hameçonnage.
-- **Désinscription** : le lien contient un jeton signé, pas seulement l'email.
-  Sinon, n'importe qui peut désinscrire n'importe qui. On propose aussi un
-  en-tête de désinscription en un clic pour les messages concernés.
-- **Webhooks** : on vérifie la signature avec le secret du fournisseur, on
-  borne l'âge de l'horodatage et on ignore un événement déjà traité.
-- **SMS** : le coût par message est réel. Une boucle ou un formulaire abusé
-  peut coûter cher. On limite par origine, par numéro et par type, et on alerte
-  sur une hausse anormale.
-- **Pièces jointes** : on borne la taille, on contrôle le type et on ne fait
-  pas confiance au nom du fichier. Un lien signé à durée courte vaut mieux
-  qu'une pièce jointe quand c'est possible.
-- **Secrets** : les clés des fournisseurs sont dans un coffre, avec rotation et
-  accès minimal. Un secret dans une variable d'environnement visible par tous
-  les workers est déjà une fuite.
-- **Vie privée** : on stocke une empreinte du destinataire pour le statut, et
-  l'adresse réelle seulement le temps nécessaire dans un espace chiffré. On
-  écrit la durée de conservation.
-- **Consentement** : on distingue les messages transactionnels nécessaires des
-  messages marketing. Les préférences et les suppressions sont lues avant
-  chaque envoi, pas seulement à la création du compte.
+- **Sender impersonation**: a domain without SPF, DKIM, and DMARC can be imitated.
+  We configure all three, monitor the reports, and separate transactional and
+  marketing domains.
+- **Content**: we do not let a user write raw HTML in a template. We escape the
+  variables and use a tag allowlist.
+- **Links**: a tracking link must not accept an arbitrary URL. Otherwise, the
+  service becomes an open redirect used for phishing.
+- **Unsubscribe**: the link contains a signed token, not just the email.
+  Otherwise, anyone can unsubscribe anyone. We also provide a one-click
+  unsubscribe header for the relevant messages.
+- **Webhooks**: we verify the signature with the provider's secret, bound the age
+  of the timestamp, and ignore an event already processed.
+- **SMS**: the cost per message is real. A loop or an abused form can cost a lot.
+  We limit per origin, per number, and per type, and we alert on an abnormal
+  rise.
+- **Attachments**: we bound the size, check the type, and do not trust the file
+  name. A signed link with a short duration is better than an attachment when
+  possible.
+- **Secrets**: provider keys are in a vault, with rotation and minimal access. A
+  secret in an environment variable visible to all workers is already a leak.
+- **Privacy**: we store a fingerprint of the recipient for the status, and the
+  real address only for as long as necessary in an encrypted space. We write the
+  retention period.
+- **Consent**: we distinguish necessary transactional messages from marketing
+  messages. Preferences and suppressions are read before each send, not only at
+  account creation.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| Deux requêtes avec la même clé | une seule notification |
-| Webhook sans signature | `401` |
-| Webhook rejoué | aucune double mise à jour |
-| Webhook avec un horodatage ancien | refusé |
-| Fournisseur en timeout | réessai avec délai |
-| Fournisseur en erreur définitive | `echec_definitif`, pas de boucle |
-| Adresse en suppression | aucun envoi |
-| Préférence email désactivée | aucun envoi email |
-| Lien de désinscription modifié | refusé |
-| Contenu utilisateur avec `<script>` | échappé |
-| Pic de 10 000 demandes | file absorbe, API répond |
-| Worker tué pendant l'envoi | message repris, pas perdu |
+| Two requests with the same key | a single notification |
+| Webhook without signature | `401` |
+| Replayed webhook | no double update |
+| Webhook with an old timestamp | refused |
+| Provider in timeout | retry with delay |
+| Provider in permanent error | `echec_definitif`, no loop |
+| Address in suppression | no send |
+| Email preference disabled | no email send |
+| Modified unsubscribe link | refused |
+| User content with `<script>` | escaped |
+| Peak of 10,000 requests | queue absorbs, API responds |
+| Worker killed during the send | message resumed, not lost |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Le dépôt `certifstudio` contient déjà un envoi d'e-mails par lots. Ce n'est pas
-encore une file durable, mais c'est un bon point de départ à comparer.
+The `certifstudio` repository already contains a batch email send. It is not yet
+a durable queue, but it is a good starting point to compare.
 
-| Sujet | Fichier | Ce qu'on y trouve |
+| Topic | File | What we find there |
 |---|---|---|
-| Taille du lot | `lib/certs/send-limits.ts:2` | `SEND_CHUNK = 5` |
-| Envoi d'un lot | `lib/certs/send.ts:28` | `sendCertificates` |
-| Statut d'échec | `lib/certs/send.ts:40` | `emailError` enregistré |
-| Statut de succès | `lib/certs/send.ts:73` | `emailedAt` enregistré |
-| Table des certificats | `lib/db/schema.ts:82` | table `certificates` |
-| Colonne d'envoi | `lib/db/schema.ts:94` | `emailedAt` |
-| Colonne d'erreur | `lib/db/schema.ts:95` | `emailError` |
-| Action d'envoi | `app/editeur/actions.ts:68` | `sendCertificatesAction` |
-| Bouton « Renvoyer » | `app/compte/account-client.tsx:63` | renvoi manuel |
-| Envoi réel | `lib/email.ts:57` | `sendCertificateEmail` |
-| Tâche quotidienne | `app/api/cron/rattrapage/route.ts:9` | `GET` protégé par `CRON_SECRET` |
-| Planification | `vercel.json:3` | cron quotidien à 6 h |
+| Batch size | `lib/certs/send-limits.ts:2` | `SEND_CHUNK = 5` |
+| Sending a batch | `lib/certs/send.ts:28` | `sendCertificates` |
+| Failure status | `lib/certs/send.ts:40` | `emailError` recorded |
+| Success status | `lib/certs/send.ts:73` | `emailedAt` recorded |
+| Certificate table | `lib/db/schema.ts:82` | `certificates` table |
+| Send column | `lib/db/schema.ts:94` | `emailedAt` |
+| Error column | `lib/db/schema.ts:95` | `emailError` |
+| Send action | `app/editeur/actions.ts:68` | `sendCertificatesAction` |
+| "Resend" button | `app/compte/account-client.tsx:63` | manual resend |
+| Actual send | `lib/email.ts:57` | `sendCertificateEmail` |
+| Daily job | `app/api/cron/rattrapage/route.ts:9` | `GET` protected by `CRON_SECRET` |
+| Schedule | `vercel.json:3` | daily cron at 6 a.m. |
 
-Ce que ce code fait bien :
+What this code does well:
 
-- il borne chaque lot pour rester sous la limite de temps d'une fonction ;
-- il enregistre un statut visible par l'utilisateur ;
-- il permet un renvoi manuel ;
-- il protège la tâche planifiée par un secret.
+- it bounds each batch to stay under a function's time limit;
+- it records a status visible to the user;
+- it allows a manual resend;
+- it protects the scheduled job with a secret.
 
-Ce qui manque pour un vrai service de notifications :
+What is missing for a real notification service:
 
-- une file durable : aujourd'hui, la requête attend l'envoi du lot ;
-- un réessai automatique avec délai croissant ;
-- une file des messages morts ;
-- une déduplication par clé d'idempotence ;
-- des webhooks fournisseur pour connaître la livraison ;
-- des préférences et une liste de suppression ;
-- une limite de débit par fournisseur ;
-- une séparation des canaux.
+- a durable queue: today, the request waits for the batch send;
+- an automatic retry with increasing delay;
+- a dead-letter queue;
+- deduplication by idempotency key;
+- provider webhooks to know the delivery;
+- preferences and a suppression list;
+- a rate limit per provider;
+- separation of channels.
 
-L'exercice ne dit pas que le code existant est mauvais. Il montre le chemin
-entre un envoi par lots déclenché par l'utilisateur et un service partagé qui
-absorbe un pic.
+The exercise does not say that the existing code is bad. It shows the path
+between a batch send triggered by the user and a shared service that absorbs a
+peak.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : recevoir une intention, l'envoyer par un ou plusieurs canaux,
-   sans doubler, avec reprise et statut.
-2. **Échelle** : 20 000 000 de notifications par jour, 231,5/s en moyenne,
-   1 157/s au pic ; 810 e-mails/s, 289 push/s, 58 SMS/s.
-3. **Capacité** : un fournisseur à 500 e-mails/s ne couvre pas 810/s. Il faut
-   un second fournisseur, une file d'attente, ou les deux.
-4. **Workers** : 200 ms par e-mail et 20 envois simultanés donnent 100/s par
-   worker, donc 9 workers pour 810/s, plus un pour la panne.
-5. **Stockage** : 10 Go de notifications par jour, 300 Go sur 30 jours,
-   environ 450 Go avec les index.
-6. **File** : une file par canal, absorbant le pic, avec une file des messages
-   morts pour les échecs définitifs.
-7. **Idempotence** : clé unique par intention, `event_id` unique pour les
-   webhooks, état vérifié avant l'envoi.
-8. **Données** : notifications, livraisons, modèles versionnés, préférences,
-   suppressions, événements fournisseur, outbox.
-9. **Sécurité** : SPF, DKIM, DMARC, signature des webhooks, échappement du
-   contenu, liens contrôlés, désinscription signée, secrets dans un coffre.
-10. **Mesure** : profondeur de file, latence, taux de succès, rebonds, plaintes,
-    coût par canal, âge du plus vieux message.
+1. **Need**: receive an intent, send it through one or more channels, without
+   doubling, with recovery and status.
+2. **Scale**: 20,000,000 notifications per day, 231.5/s on average, 1,157/s at
+   peak; 810 emails/s, 289 push/s, 58 SMS/s.
+3. **Capacity**: a provider at 500 emails/s does not cover 810/s. We need a second
+   provider, a queue, or both.
+4. **Workers**: 200 ms per email and 20 simultaneous sends give 100/s per worker,
+   so 9 workers for 810/s, plus one for failure.
+5. **Storage**: 10 GB of notifications per day, 300 GB over 30 days, about 450 GB
+   with indexes.
+6. **Queue**: one queue per channel, absorbing the peak, with a dead-letter queue
+   for permanent failures.
+7. **Idempotency**: unique key per intent, unique `event_id` for webhooks, state
+   checked before sending.
+8. **Data**: notifications, deliveries, versioned templates, preferences,
+   suppressions, provider events, outbox.
+9. **Security**: SPF, DKIM, DMARC, webhook signatures, content escaping,
+   controlled links, signed unsubscribe, secrets in a vault.
+10. **Measurement**: queue depth, latency, success rate, bounces, complaints, cost
+    per channel, age of the oldest message.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle sépare l'**acceptation** de l'**envoi**.
-- Elle nomme la différence entre échec temporaire et échec définitif.
-- Elle explique l'idempotence côté producteur et côté fournisseur.
-- Elle traite les webhooks comme des entrées non fiables.
-- Elle calcule la capacité d'un fournisseur au lieu de supposer qu'elle suffit.
-- Elle relie le sujet au code existant sans prétendre qu'il fait déjà tout.
+- It separates **acceptance** from **sending**.
+- It names the difference between temporary failure and permanent failure.
+- It explains idempotency on the producer side and on the provider side.
+- It treats webhooks as untrusted inputs.
+- It calculates a provider's capacity instead of assuming it is enough.
+- It links the topic to the existing code without pretending it already does
+  everything.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Envoyer dans la requête du producteur | accepter, mettre en file, répondre `202` |
-| Réessai infini sans délai | délai croissant, jitter, limite d'essais |
-| Une seule file pour tous les canaux | isoler les canaux lents |
-| Déduplication en mémoire | clé unique en base |
-| Croire au « exactement une fois » | au moins une fois + idempotence |
-| Faire confiance au webhook sans signature | vérifier la signature |
-| Stocker les adresses en clair partout | empreinte pour le statut, espace chiffré pour l'envoi |
-| Oublier la liste de suppression | la lire avant chaque envoi |
-| Mélanger marketing et transactionnel | types séparés, préférences distinctes |
-| Ne pas mesurer la profondeur de file | alerter sur l'âge du plus vieux message |
-| Mettre le secret fournisseur dans le code | coffre de secrets et rotation |
+| Sending in the producer's request | accept, enqueue, respond `202` |
+| Infinite retry without delay | increasing delay, jitter, attempt limit |
+| A single queue for all channels | isolate slow channels |
+| Deduplication in memory | unique key in the database |
+| Believing in "exactly once" | at least once + idempotency |
+| Trusting the webhook without a signature | verify the signature |
+| Storing addresses in plaintext everywhere | fingerprint for the status, encrypted space for the send |
+| Forgetting the suppression list | read it before each send |
+| Mixing marketing and transactional | separate types, distinct preferences |
+| Not measuring queue depth | alert on the age of the oldest message |
+| Putting the provider secret in the code | secret vault and rotation |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Comment évites-tu d'envoyer deux fois la même notification ?
+### Question 1 — How do you avoid sending the same notification twice?
 
-**Réponse.** Le producteur envoie une clé d'idempotence qui décrit l'intention,
-par exemple « bienvenue au compte 123 ». Le service a une contrainte d'unicité
-sur cette clé : la deuxième requête retrouve la première notification et
-renvoie le même identifiant. Côté worker, je vérifie l'état de la livraison
-avant d'appeler le fournisseur, et j'utilise la clé d'idempotence du
-fournisseur quand il en propose une. Je ne peux pas garantir zéro doublon dans
-tous les cas de panne, mais je réduis fortement le risque. Si un doublon
-arrive, le message doit rester compréhensible et le lien de désinscription
-doit fonctionner.
+**Answer.** The producer sends an idempotency key that describes the intent, for
+example "welcome to account 123". The service has a uniqueness constraint on this
+key: the second request finds the first notification and returns the same
+identifier. On the worker side, I check the delivery state before calling the
+provider, and I use the provider's idempotency key when it offers one. I cannot
+guarantee zero duplicates in all failure cases, but I greatly reduce the risk. If
+a duplicate arrives, the message must remain understandable and the unsubscribe
+link must work.
 
-### Question 2 — Que fais-tu quand le fournisseur d'e-mail tombe ?
+### Question 2 — What do you do when the email provider goes down?
 
-**Réponse.** Je distingue les erreurs temporaires des erreurs définitives. Pour
-un timeout ou un `5xx`, je réessaie avec un délai qui augmente et un peu
-d'aléatoire, jusqu'à une limite. Pour une adresse invalide ou un rebond dur, je
-marque l'échec définitif et j'ajoute le destinataire à la liste de suppression.
-Si la panne dure, je bascule vers un second fournisseur si le contrat et la
-réputation d'envoi le permettent. Je surveille la profondeur de file et l'âge
-du message le plus ancien. Enfin, je ne laisse pas un échec définitif bloquer
-la file : il part vers une file des messages morts avec une alerte.
+**Answer.** I distinguish temporary errors from permanent errors. For a timeout
+or a `5xx`, I retry with an increasing delay and some randomness, up to a limit.
+For an invalid address or a hard bounce, I mark the permanent failure and add the
+recipient to the suppression list. If the outage lasts, I switch to a second
+provider if the contract and the sending reputation allow it. I monitor the queue
+depth and the age of the oldest message. Finally, I do not let a permanent
+failure block the queue: it goes to a dead-letter queue with an alert.
 
-### Question 3 — Pourquoi une file par canal plutôt qu'une seule file ?
+### Question 3 — Why one queue per channel rather than a single queue?
 
-**Réponse.** Parce qu'un canal lent ne doit pas retarder les autres. Un pic de
-SMS ou une panne du fournisseur push ne doit pas empêcher l'envoi d'un code de
-connexion par e-mail. Une file par canal permet de régler séparément le nombre
-de workers, la limite de débit et les réessais. Le coût est une exploitation
-un peu plus lourde : plus de files, plus de tableaux de bord. Je choisis ce
-coût parce que les conséquences d'un retard sur un message critique sont plus
-graves. Si le volume est petit et les canaux peu nombreux, une file unique avec
-des priorités peut suffire ; je le réévalue avec les mesures.
+**Answer.** Because a slow channel must not delay the others. An SMS peak or a
+push provider outage must not prevent sending a login code by email. One queue
+per channel lets us tune the number of workers, the rate limit, and the retries
+separately. The cost is slightly heavier operations: more queues, more dashboards.
+I choose this cost because the consequences of a delay on a critical message are
+more serious. If the volume is small and the channels are few, a single queue with
+priorities may be enough; I reassess with the measurements.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| Amazon SES — présentation | <https://docs.aws.amazon.com/ses/latest/dg/Welcome.html> | envoi d'e-mails et limites |
-| Amazon SES — quotas | <https://docs.aws.amazon.com/ses/latest/dg/quotas.html> | capacité et débit |
-| Twilio — Programmable Messaging | <https://www.twilio.com/docs/messaging> | SMS et statuts |
-| Twilio — sécurité | <https://www.twilio.com/docs/usage/security> | signature et bonnes pratiques |
-| Firebase Cloud Messaging | <https://firebase.google.com/docs/cloud-messaging> | notifications push |
-| SendGrid — documentation | <https://docs.sendgrid.com/> | e-mail transactionnel et webhooks |
-| Google — règles pour les expéditeurs | <https://support.google.com/mail/answer/81126> | réputation et bonnes pratiques |
-| RFC 5321 — SMTP | <https://www.rfc-editor.org/rfc/rfc5321.html> | protocole d'envoi |
-| RFC 5322 — format des messages | <https://www.rfc-editor.org/rfc/rfc5322.html> | en-têtes et corps |
-| RFC 7208 — SPF | <https://www.rfc-editor.org/rfc/rfc7208.html> | authentifier le domaine |
-| RFC 6376 — DKIM | <https://www.rfc-editor.org/rfc/rfc6376.html> | signature du message |
-| RFC 7489 — DMARC | <https://www.rfc-editor.org/rfc/rfc7489.html> | politique d'authentification |
-| RFC 8058 — désinscription en un clic | <https://www.rfc-editor.org/rfc/rfc8058.html> | désinscription |
-| Microservices.io — Transactional outbox | <https://microservices.io/patterns/data/transactional-outbox.html> | écrire et publier sans perdre |
-| Amazon SQS — présentation | <https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html> | file durable |
-| Amazon SNS — présentation | <https://docs.aws.amazon.com/sns/latest/dg/welcome.html> | diffusion multi-canal |
-| BullMQ | <https://docs.bullmq.io/> | file et workers |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
+| Amazon SES — overview | <https://docs.aws.amazon.com/ses/latest/dg/Welcome.html> | email sending and limits |
+| Amazon SES — quotas | <https://docs.aws.amazon.com/ses/latest/dg/quotas.html> | capacity and throughput |
+| Twilio — Programmable Messaging | <https://www.twilio.com/docs/messaging> | SMS and statuses |
+| Twilio — security | <https://www.twilio.com/docs/usage/security> | signatures and best practices |
+| Firebase Cloud Messaging | <https://firebase.google.com/docs/cloud-messaging> | push notifications |
+| SendGrid — documentation | <https://docs.sendgrid.com/> | transactional email and webhooks |
+| Google — sender guidelines | <https://support.google.com/mail/answer/81126> | reputation and best practices |
+| RFC 5321 — SMTP | <https://www.rfc-editor.org/rfc/rfc5321.html> | sending protocol |
+| RFC 5322 — message format | <https://www.rfc-editor.org/rfc/rfc5322.html> | headers and body |
+| RFC 7208 — SPF | <https://www.rfc-editor.org/rfc/rfc7208.html> | authenticate the domain |
+| RFC 6376 — DKIM | <https://www.rfc-editor.org/rfc/rfc6376.html> | message signature |
+| RFC 7489 — DMARC | <https://www.rfc-editor.org/rfc/rfc7489.html> | authentication policy |
+| RFC 8058 — one-click unsubscribe | <https://www.rfc-editor.org/rfc/rfc8058.html> | unsubscribe |
+| Microservices.io — Transactional outbox | <https://microservices.io/patterns/data/transactional-outbox.html> | write and publish without losing |
+| Amazon SQS — overview | <https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html> | durable queue |
+| Amazon SNS — overview | <https://docs.aws.amazon.com/sns/latest/dg/welcome.html> | multi-channel broadcast |
+| BullMQ | <https://docs.bullmq.io/> | queue and workers |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |

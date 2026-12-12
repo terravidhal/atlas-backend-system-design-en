@@ -1,670 +1,661 @@
-# C-8 — Choisir son architecture et son hébergement : monolithe, modules, services, coûts
+# C-8 — Choosing your architecture and hosting: monolith, modules, services, costs
 
-> **Durée** : 4 h · **Prérequis** : C-2, C-4, C-5, C-6, C-7 · **Livrable** : une
-> décision d'architecture et un budget d'hébergement, copiés depuis
+> **Duration**: 4 h · **Prerequisites**: C-2, C-4, C-5, C-6, C-7 · **Deliverable**: an
+> architecture decision and a hosting budget, copied from
 > `modeles/C-8-hosting-architecture.md`.
 >
-> **Statut** : ce module est une proposition, à valider par toi.
+> **Status**: this module is a proposal, to be validated by you.
 
 ---
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce module, tu sais :
+At the end of this module, you know how to:
 
-- [ ] relier une architecture aux **caractéristiques qualité** du projet ;
-- [ ] distinguer **monolithe**, **monolithe modulaire**, **services** et
-      **serverless** ;
-- [ ] expliquer pourquoi le **monolithe modulaire** est souvent le bon départ ;
-- [ ] reconnaître les **signaux** qui justifient de découper en services ;
-- [ ] comparer les **modes d'hébergement** sans choisir par mode ;
-- [ ] construire un **modèle de coût** avec prix de renouvellement, engagement,
-      taxes et coûts cachés ;
-- [ ] lire un prix promotionnel sans se tromper sur le coût annuel réel ;
-- [ ] écrire un **ADR** d'architecture et d'hébergement ;
-- [ ] prévoir la **sortie** : comment changer d'hébergeur sans tout réécrire.
+- [ ] connect an architecture to the project's **quality characteristics**;
+- [ ] distinguish **monolith**, **modular monolith**, **services** and
+      **serverless**;
+- [ ] explain why the **modular monolith** is often the right starting point;
+- [ ] recognize the **signals** that justify splitting into services;
+- [ ] compare **hosting modes** without choosing by fashion;
+- [ ] build a **cost model** with renewal price, commitment, taxes and hidden
+      costs;
+- [ ] read a promotional price without being wrong about the real annual cost;
+- [ ] write an architecture and hosting **ADR**;
+- [ ] plan the **exit**: how to change host without rewriting everything.
 
-**Pourquoi ce module existe.** L'architecture et l'hébergement sont des
-décisions coûteuses. Un découpage prématuré en services ajoute du réseau, des
-pannes partielles, des transactions distribuées et des coûts d'exploitation.
-À l'inverse, un monolithe sans frontières devient impossible à faire évoluer.
-Ce module apprend à choisir le **plus petit montage qui tient**, puis à mesurer
-avant d'ajouter de la complexité.
+**Why this module exists.** Architecture and hosting are costly decisions. A
+premature split into services adds network, partial failures, distributed
+transactions and operating costs. Conversely, a monolith without boundaries becomes
+impossible to evolve. This module teaches you to choose the **smallest setup that
+holds**, then to measure before adding complexity.
 
-**Ce que l'on ne fait pas encore.** On ne déploie pas réellement (projet B12),
-on ne fait pas de test de charge (atlas N0), et on ne signe pas de contrat
-d'hébergement. On décide, on chiffre et on écrit les hypothèses.
+**What we do not do yet.** We do not actually deploy (project B12), we do not run a
+load test (N0 atlas), and we do not sign a hosting contract. We decide, we estimate
+and we write the assumptions.
 
 ---
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Mot | Définition simple |
+| Word | Simple definition |
 |---|---|
-| **Architecture** | La façon dont les grandes parties du système sont découpées et reliées. |
-| **Caractéristique qualité** | Une exigence non fonctionnelle : performance, disponibilité, sécurité, coût, maintenabilité. |
-| **Monolithe** | Une seule application déployée comme un seul bloc. |
-| **Monolithe modulaire** | Un seul déploiement, mais des modules internes aux frontières claires. |
-| **Service** | Un composant déployé séparément, qui communique par le réseau. |
-| **Microservices** | Un style où plusieurs petits services indépendants composent l'application. |
-| **Serverless** | Un modèle où le fournisseur gère les serveurs et facture à l'usage. |
-| **Conteneur** | Un paquet qui contient l'application et ses dépendances. |
-| **Orchestrateur** | Un logiciel qui place, redémarre et équilibre des conteneurs. |
-| **PaaS** | *Platform as a Service* : une plateforme qui gère le système et le déploiement. |
-| **serveur dédié** | *Virtual Private Server* : une machine virtuelle que l'on administre. |
-| **IaaS** | *Infrastructure as a Service* : des ressources brutes (machine, réseau, disque). |
-| **SLA** | Engagement de niveau de service, avec des conséquences contractuelles. |
-| **SLO** | Objectif de niveau de service, mesuré par l'équipe. |
-| **TCO** | *Total Cost of Ownership* : coût complet sur une durée, pas seulement la facture mensuelle. |
-| **CAPEX** | Dépense d'investissement initiale. |
-| **OPEX** | Dépense de fonctionnement récurrente. |
-| **Prix d'appel** | Prix promotionnel de la première période. |
-| **Prix de renouvellement** | Prix facturé après la promotion, souvent plus élevé. |
-| **Engagement** | Durée minimale pendant laquelle on paie, même si on n'utilise plus. |
-| **Egress** | Données qui sortent du fournisseur, souvent facturées. |
-| **Élasticité** | Capacité à ajouter ou retirer des ressources rapidement. |
-| **Verrouillage fournisseur** | Difficulté à changer de fournisseur sans réécrire. |
-| **Conway** | L'architecture d'un système reflète la structure de l'organisation qui le construit. |
+| **Architecture** | The way the large parts of the system are split up and connected. |
+| **Quality characteristic** | A non-functional requirement: performance, availability, security, cost, maintainability. |
+| **Monolith** | A single application deployed as a single block. |
+| **Modular monolith** | A single deployment, but with internal modules with clear boundaries. |
+| **Service** | A component deployed separately, which communicates over the network. |
+| **Microservices** | A style where several small independent services compose the application. |
+| **Serverless** | A model where the provider manages the servers and bills by usage. |
+| **Container** | A package that contains the application and its dependencies. |
+| **Orchestrator** | Software that places, restarts and balances containers. |
+| **PaaS** | *Platform as a Service*: a platform that manages the system and the deployment. |
+| **VPS** | *Virtual Private Server*: a virtual machine that we administer. |
+| **IaaS** | *Infrastructure as a Service*: raw resources (machine, network, disk). |
+| **SLA** | Service level agreement, with contractual consequences. |
+| **SLO** | Service level objective, measured by the team. |
+| **TCO** | *Total Cost of Ownership*: the full cost over a period, not only the monthly invoice. |
+| **CAPEX** | Initial investment expense. |
+| **OPEX** | Recurring operating expense. |
+| **Introductory price** | Promotional price of the first period. |
+| **Renewal price** | Price billed after the promotion, often higher. |
+| **Commitment** | Minimum duration during which you pay, even if you no longer use the service. |
+| **Egress** | Data that leaves the provider, often billed. |
+| **Elasticity** | The ability to add or remove resources quickly. |
+| **Vendor lock-in** | The difficulty of changing provider without rewriting. |
+| **Conway** | A system's architecture reflects the structure of the organization that builds it. |
 
 ---
 
-## 3. Partir des caractéristiques qualité
+## 3. Starting from quality characteristics
 
-Une architecture ne se choisit pas parce qu'elle est « moderne ». Elle se
-choisit parce qu'elle favorise les qualités qui comptent **pour ce projet**.
+An architecture is not chosen because it is "modern". It is chosen because it
+favors the qualities that matter **for this project**.
 
-| Caractéristique | Question | Exemple de cible |
+| Characteristic | Question | Example target |
 |---|---|---|
-| **Performance** | Quel temps de réponse au p95 ? | [cible à mesurer] |
-| **Disponibilité** | Combien de temps d'arrêt acceptable ? | [cible] |
-| **Évolutivité** | Que se passe-t-il si la charge double ? | [hypothèse] |
-| **Maintenabilité** | Peut-on ajouter une fonctionnalité sans tout casser ? | [revue] |
-| **Testabilité** | Peut-on tester sans tout déployer ? | [tests] |
-| **Sécurité** | Quelle surface d'attaque accepte-t-on ? | [C-7] |
-| **Coût** | Quel budget mensuel et annuel ? | [budget] |
-| **Simplicité** | Combien de composants à exploiter ? | [nombre] |
-| **Portabilité** | Peut-on changer d'hébergeur ? | [procédure] |
-| **Conformité** | Où les données peuvent-elles résider ? | [règle] |
+| **Performance** | What response time at p95? | [target to measure] |
+| **Availability** | How much acceptable downtime? | [target] |
+| **Scalability** | What happens if the load doubles? | [assumption] |
+| **Maintainability** | Can a feature be added without breaking everything? | [review] |
+| **Testability** | Can we test without deploying everything? | [tests] |
+| **Security** | Which attack surface do we accept? | [C-7] |
+| **Cost** | What monthly and annual budget? | [budget] |
+| **Simplicity** | How many components to operate? | [number] |
+| **Portability** | Can we change host? | [procedure] |
+| **Compliance** | Where can the data reside? | [rule] |
 
-**Règle.** Deux ou trois caractéristiques dominent. On les écrit avant de
-choisir. Une architecture qui optimise tout n'optimise rien.
+**Rule.** Two or three characteristics dominate. We write them before choosing. An
+architecture that optimizes everything optimizes nothing.
 
 ---
 
-## 4. Les styles d'architecture
+## 4. Architecture styles
 
-| Style | Idée | Forces | Limites | Quand le choisir |
+| Style | Idea | Strengths | Limits | When to choose it |
 |---|---|---|---|---|
-| **Monolithe simple** | Un seul déploiement, souvent en couches. | simple à développer, à tester et à déployer ; peu de réseau | couplage si les frontières ne sont pas tenues ; un bug peut tout arrêter | petit projet, petite équipe, domaine simple |
-| **Monolithe modulaire** | Un seul déploiement, modules internes explicites. | frontières claires, transactions locales, coût faible | demande de la discipline ; un déploiement commun | projet petit ou moyen, plusieurs domaines |
-| **N-tiers** | Présentation, logique, données, parfois cache. | familier, portable, peu de réécriture | couches horizontales rigides, déploiement commun | migration d'un existant, besoin de séparation réseau |
-| **Web-queue-worker** | Un front HTTP et des workers asynchrones. | découple les tâches lentes, absorbe les pics | dépend d'une file, complexité de traitement | emails, PDF, imports, traitements longs |
-| **Microservices** | Plusieurs services indépendants, données par service. | déploiement indépendant, équipes autonomes, mise à l'échelle ciblée | réseau, pannes partielles, transactions distribuées, exploitation lourde | domaine complexe, plusieurs équipes, besoin réel d'indépendance |
-| **Event-driven** | Les composants échangent des événements. | découplage, réactivité, extensibilité | cohérence à terme, débogage difficile, schémas d'événements | flux asynchrones, intégration de systèmes |
-| **Serverless** | Fonctions ou conteneurs gérés, facturés à l'usage. | pas de serveur à administrer, élasticité | démarrage à froid, limites, coût imprévisible à fort trafic, verrouillage | charge irrégulière, petits traitements, prototypes |
+| **Simple monolith** | A single deployment, often layered. | simple to develop, test and deploy; little network | coupling if the boundaries are not held; a bug can stop everything | small project, small team, simple domain |
+| **Modular monolith** | A single deployment, explicit internal modules. | clear boundaries, local transactions, low cost | requires discipline; a shared deployment | small or medium project, several domains |
+| **N-tier** | Presentation, logic, data, sometimes cache. | familiar, portable, little rewriting | rigid horizontal layers, shared deployment | migrating an existing system, need for network separation |
+| **Web-queue-worker** | An HTTP front end and asynchronous workers. | decouples slow tasks, absorbs spikes | depends on a queue, processing complexity | emails, PDF, imports, long processing |
+| **Microservices** | Several independent services, data per service. | independent deployment, autonomous teams, targeted scaling | network, partial failures, distributed transactions, heavy operations | complex domain, several teams, real need for independence |
+| **Event-driven** | Components exchange events. | decoupling, reactivity, extensibility | eventual consistency, hard debugging, event schemas | asynchronous flows, system integration |
+| **Serverless** | Functions or managed containers, billed by usage. | no server to administer, elasticity | cold start, limits, unpredictable cost at high traffic, lock-in | irregular load, small processing, prototypes |
 
-**Attention.** Ces styles se mélangent. Un monolithe peut avoir un worker
-asynchrone. Un service peut être serverless. On choisit par **composant**, pas
-par étiquette globale.
+**Careful.** These styles blend. A monolith can have an asynchronous worker. A
+service can be serverless. We choose **per component**, not by overall label.
 
 ---
 
-## 5. Le monolithe modulaire comme point de départ
+## 5. The modular monolith as a starting point
 
-### 5.1 Pourquoi commencer simple
+### 5.1 Why start simple
 
-Martin Fowler décrit un phénomène constant : presque toutes les réussites en
-microservices ont commencé par un monolithe qui a grossi, puis a été découpé ;
-presque tous les systèmes conçus dès le départ en microservices ont rencontré de
-sérieux problèmes. Il appelle **Microservice Premium** le coût supplémentaire
-des services : déploiement automatisé, supervision, gestion des pannes,
-cohérence à terme, etc.
+Martin Fowler describes a constant phenomenon: almost all successes in
+microservices started with a monolith that grew, then was split up; almost all
+systems designed as microservices from the start ran into serious problems. He calls
+the **Microservice Premium** the extra cost of services: automated deployment,
+supervision, failure management, eventual consistency, etc.
 
 ```mermaid
 flowchart LR
-    A["Petit projet"] --> B["Monolithe<br/>modulaire"]
-    B -->|"mesure :<br/>charge, equipe,<br/>deploiement"| C{"Un module<br/>doit-il vivre<br/>seul ?"}
-    C -- non --> B
-    C -- oui --> D["Extraire<br/>un service"]
-    D -->|"mesure"| C
+    A["Small project"] --> B["Modular<br/>monolith"]
+    B -->|"measurement:<br/>load, team,<br/>deployment"| C{"Does a module<br/>need to live<br/>on its own?"}
+    C -- no --> B
+    C -- yes --> D["Extract<br/>a service"]
+    D -->|"measurement"| C
 ```
 
-**Règle.** On ne paie pas la complexité d'un système distribué avant que le
-produit ne l'ait méritée.
+**Rule.** We do not pay the complexity of a distributed system before the product
+has earned it.
 
-### 5.2 Tenir les frontières dans un monolithe
+### 5.2 Holding the boundaries in a monolith
 
-Un monolithe modulaire n'est pas un gros dossier fourre-tout. Il impose :
+A modular monolith is not a big catch-all folder. It imposes:
 
-- **un module par contexte métier** (`comptes`, `materiel`, `emprunts`,
-  `moderation`) ;
-- **une interface publique** par module, le reste est privé ;
-- **pas d'accès direct aux tables d'un autre module** ;
-- **des transactions locales** à l'intérieur d'un module ;
-- **des tests par module** et des tests d'intégration aux frontières ;
-- **une règle de dépendance** écrite : qui peut appeler qui.
+- **one module per business context** (`comptes`, `materiel`, `emprunts`,
+  `moderation`);
+- **a public interface** per module, the rest is private;
+- **no direct access to another module's tables**;
+- **local transactions** inside a module;
+- **tests per module** and integration tests at the boundaries;
+- **a written dependency rule**: who can call whom.
 
 ```mermaid
 flowchart TD
-    API["API / contrôleurs"] --> C["Module comptes"]
-    API --> M["Module materiel"]
-    API --> E["Module emprunts"]
-    E -->|"interface publique"| M
-    E -->|"interface publique"| C
-    M -.->|"interdit :<br/>tables de emprunts"| E
+    API["API / controllers"] --> C["Accounts module"]
+    API --> M["Equipment module"]
+    API --> E["Loans module"]
+    E -->|"public interface"| M
+    E -->|"public interface"| C
+    M -.->|"forbidden:<br/>loans tables"| E
 ```
 
-**Piège.** Un monolithe modulaire devient un « distribué sans réseau » si les
-modules partagent les mêmes tables et s'appellent dans tous les sens. La
-frontière doit être vérifiable par une revue ou un test d'architecture.
+**Pitfall.** A modular monolith becomes a "distributed system without a network" if
+the modules share the same tables and call each other in every direction. The
+boundary must be verifiable by a review or an architecture test.
 
-### 5.3 Les signaux qui justifient un service
+### 5.3 The signals that justify a service
 
-On extrait un service quand un **fait mesuré** le justifie :
+We extract a service when a **measured fact** justifies it:
 
-| Signal | Question | Exemple |
+| Signal | Question | Example |
 |---|---|---|
-| **Déploiement** | Un module change souvent et bloque les autres ? | facturation vs catalogue |
-| **Équipe** | Une équipe veut livrer sans attendre les autres ? | équipe paiement autonome |
-| **Charge** | Un module a besoin de scaler seul ? | moteur de recherche |
-| **Panne** | Une panne doit être isolée ? | notifications ne doivent pas bloquer les commandes |
-| **Données** | Un module a un modèle de données incompatible ? | séries temporelles, recherche |
-| **Conformité** | Une partie doit être isolée ? | données de paiement |
-| **Technologie** | Un module a besoin d'un autre langage ou runtime ? | calcul spécialisé |
+| **Deployment** | Does a module change often and block the others? | billing vs catalog |
+| **Team** | Does a team want to deliver without waiting for the others? | autonomous payment team |
+| **Load** | Does a module need to scale on its own? | search engine |
+| **Failure** | Must a failure be isolated? | notifications must not block orders |
+| **Data** | Does a module have an incompatible data model? | time series, search |
+| **Compliance** | Must one part be isolated? | payment data |
+| **Technology** | Does a module need another language or runtime? | specialized computation |
 
-**Si aucun signal n'est vrai, ne découpez pas.** Un service de plus, c'est un
-déploiement de plus, un tableau de bord de plus, une panne de plus à gérer.
+**If no signal is true, do not split.** One more service is one more deployment, one
+more dashboard, one more failure to manage.
 
-### 5.4 Le coût réel des services
+### 5.4 The real cost of services
 
-| Coût | Ce que cela change |
+| Cost | What it changes |
 |---|---|
-| Réseau | latence, timeouts, retries, messages perdus |
-| Transactions | plus de transaction locale unique ; sagas, compensation |
-| Données | une base par service, jointures distribuées, duplication |
-| Contrats | versionner les API et les événements |
-| Observabilité | traces distribuées, corrélation, logs centralisés |
-| CI/CD | pipelines par service, environnements, déploiement progressif |
-| Sécurité | authentification service à service, rotation de secrets |
-| Exploitation | astreinte, quotas, coûts par service |
-| Organisation | une équipe par service, sinon couplage caché |
+| Network | latency, timeouts, retries, lost messages |
+| Transactions | no more single local transaction; sagas, compensation |
+| Data | one database per service, distributed joins, duplication |
+| Contracts | version the APIs and the events |
+| Observability | distributed traces, correlation, centralized logs |
+| CI/CD | pipelines per service, environments, progressive deployment |
+| Security | service-to-service authentication, secret rotation |
+| Operations | on-call, quotas, costs per service |
+| Organization | one team per service, otherwise hidden coupling |
 
-**Règle.** Un découpage qui ne réduit pas la douleur mesurée est un
-investissement à perte.
+**Rule.** A split that does not reduce the measured pain is a loss-making
+investment.
 
 ---
 
-## 6. Choisir un style : arbre de décision
+## 6. Choosing a style: decision tree
 
 ```mermaid
 flowchart TD
-    A{"Domaine complexe<br/>et plusieurs equipes ?"} -->|"non"| B{"Besoin de taches<br/>longues ou asynchrones ?"}
-    A -->|"oui"| C{"Besoin mesure<br/>de deploiements<br/>independants ?"}
-    C -->|"non"| D["Monolithe<br/>modulaire"]
-    C -->|"oui"| E["Services<br/>ou event-driven"]
-    B -->|"non"| D
-    B -->|"oui"| F["Monolithe<br/>+ worker"]
-    D --> G{"Charge irreguliere<br/>ou tres faible ?"}
-    G -->|"oui"| H["Envisager<br/>serverless"]
-    G -->|"non"| I["serveur dédié / conteneurs /<br/>PaaS"]
+    A{"Complex domain<br/>and several teams?"} -->|"no"| B{"Need for long<br/>or async tasks?"}
+    A -->|"yes"| C{"Measured need<br/>for independent<br/>deployments?"}
+    C -->|"no"| D["Modular<br/>monolith"]
+    C -->|"yes"| E["Services<br/>or event-driven"]
+    B -->|"no"| D
+    B -->|"yes"| F["Monolith<br/>+ worker"]
+    D --> G{"Irregular or<br/>very low load?"}
+    G -->|"yes"| H["Consider<br/>serverless"]
+    G -->|"no"| I["VPS / containers /<br/>PaaS"]
 ```
 
-**Lecture.** Le chemin par défaut mène au monolithe modulaire. Les autres
-branches demandent une justification écrite.
+**Reading.** The default path leads to the modular monolith. The other branches
+require a written justification.
 
 ---
 
-## 7. Les modes d'hébergement
+## 7. Hosting modes
 
-| Mode | Ce que gère le fournisseur | Ce que gère l'équipe | Forces | Limites |
+| Mode | What the provider manages | What the team manages | Strengths | Limits |
 |---|---|---|---|---|
-| **serveur dédié** | machine, réseau, hyperviseur | OS, runtime, application, sauvegardes | simple, pas cher, contrôle | administration, pas d'élasticité automatique, point unique |
-| **Serveur dédié** | matériel, réseau | OS et tout le reste | performances prévisibles | coût fixe, engagement, exploitation |
-| **PaaS** | OS, runtime, déploiement, scaling de base | application, configuration, données | rapide à démarrer, peu d'exploitation | moins de contrôle, coût à l'usage, verrouillage |
-| **Conteneurs managés** | orchestration, nœuds | images, manifestes, politiques | portabilité, scaling, standard | complexité, coût, courbe d'apprentissage |
-| **Kubernetes** | selon l'offre | cluster, réseau, sécurité, stockage | flexibilité maximale | lourd pour un petit projet |
-| **Serverless** | serveurs, scaling | fonctions, configuration, données | élasticité, coût à l'usage | démarrage à froid, limites, debugging, verrouillage |
-| **Base managée** | sauvegarde, réplication, mises à jour | schéma, requêtes, droits | fiabilité, temps gagné | coût, moins de contrôle, dépendance |
-| **Stockage objet** | durabilité, disponibilité | objets, droits, cycle de vie | pas cher, durable | latence, pas de système de fichiers POSIX |
-| **Sur site** | tout | tout | contrôle total, conformité | coût, exploitation, capacité |
+| **VPS** | machine, network, hypervisor | OS, runtime, application, backups | simple, cheap, control | administration, no automatic elasticity, single point |
+| **Dedicated server** | hardware, network | OS and everything else | predictable performance | fixed cost, commitment, operations |
+| **PaaS** | OS, runtime, deployment, basic scaling | application, configuration, data | quick to start, little operations | less control, usage-based cost, lock-in |
+| **Managed containers** | orchestration, nodes | images, manifests, policies | portability, scaling, standard | complexity, cost, learning curve |
+| **Kubernetes** | depending on the offering | cluster, network, security, storage | maximum flexibility | heavy for a small project |
+| **Serverless** | servers, scaling | functions, configuration, data | elasticity, usage-based cost | cold start, limits, debugging, lock-in |
+| **Managed database** | backup, replication, updates | schema, queries, permissions | reliability, time saved | cost, less control, dependency |
+| **Object storage** | durability, availability | objects, permissions, lifecycle | cheap, durable | latency, no POSIX file system |
+| **On-premise** | everything | everything | total control, compliance | cost, operations, capacity |
 
-### 7.1 Comment choisir
+### 7.1 How to choose
 
-1. **Contrainte légale** : où les données peuvent-elles être stockées ?
-2. **Compétence** : qui saura exploiter le système à 2 h du matin ?
-3. **Charge** : stable, en pics, imprévisible ?
-4. **Budget** : fixe ou variable ? Quel est le pire mois ?
-5. **Disponibilité** : que se passe-t-il si la machine tombe ?
-6. **Sortie** : peut-on exporter les données et repartir ?
+1. **Legal constraint**: where can the data be stored?
+2. **Skill**: who will be able to operate the system at 2 a.m.?
+3. **Load**: stable, spiky, unpredictable?
+4. **Budget**: fixed or variable? What is the worst month?
+5. **Availability**: what happens if the machine goes down?
+6. **Exit**: can we export the data and leave?
 
 ```mermaid
 flowchart LR
-    A["Besoin"] --> B{"Equipe peut<br/>administrer ?"}
-    B -- non --> C["PaaS ou<br/>managé"]
-    B -- oui --> D{"Charge stable<br/>et previsible ?"}
-    D -- oui --> E["serveur dédié ou<br/>dedie"]
-    D -- non --> F{"Pics courts<br/>et rares ?"}
-    F -- oui --> G["Serverless<br/>ou autoscaling"]
-    F -- non --> H["Conteneurs<br/>ou serveur dédié + scaler"]
+    A["Need"] --> B{"Can the team<br/>administer?"}
+    B -- no --> C["PaaS or<br/>managed"]
+    B -- yes --> D{"Stable and<br/>predictable load?"}
+    D -- yes --> E["VPS or<br/>dedicated"]
+    D -- no --> F{"Short and<br/>rare spikes?"}
+    F -- yes --> G["Serverless<br/>or autoscaling"]
+    F -- no --> H["Containers<br/>or VPS + scaler"]
 ```
 
 ---
 
-## 8. Construire un modèle de coût
+## 8. Building a cost model
 
-### 8.1 Le coût complet
+### 8.1 The full cost
 
-Le prix mensuel affiché n'est pas le coût. Le **TCO** additionne :
+The monthly price shown is not the cost. The **TCO** adds up:
 
-| Catégorie | Exemples | Fixe ou variable |
+| Category | Examples | Fixed or variable |
 |---|---|---|
-| Calcul | machine, conteneur, fonction | souvent variable |
-| Stockage | disque, base, objets, sauvegardes | variable |
-| Réseau | egress, IP, load balancer, NAT | variable |
-| Base de données | instance, stockage, IOPS, sauvegardes | variable |
-| Surveillance | logs, métriques, traces | variable |
-| Sécurité | certificats, coffre de secrets, WAF | variable |
-| Noms de domaine | enregistrement, renouvellement, restauration | fixe |
-| Licences | système, base, outil | fixe |
-| Support | option payante | fixe |
-| Temps humain | exploitation, astreinte, mises à jour | souvent oublié |
-| Sortie | export, migration, double fonctionnement | ponctuel |
+| Compute | machine, container, function | often variable |
+| Storage | disk, database, objects, backups | variable |
+| Network | egress, IP, load balancer, NAT | variable |
+| Database | instance, storage, IOPS, backups | variable |
+| Monitoring | logs, metrics, traces | variable |
+| Security | certificates, secrets vault, WAF | variable |
+| Domain names | registration, renewal, restoration | fixed |
+| Licenses | system, database, tool | fixed |
+| Support | paid option | fixed |
+| Human time | operations, on-call, updates | often forgotten |
+| Exit | export, migration, dual running | one-off |
 
-**Formules utiles.**
+**Useful formulas.**
 
-- Coût mensuel lissé = prix horaire × nombre d'heures du mois (souvent 730).
-- Coût annuel = coût mensuel × 12 + frais ponctuels.
-- TCO sur 3 ans = somme des coûts annuels + migration + support + temps.
-- Coût par utilisateur = TCO ÷ nombre d'utilisateurs actifs.
-- Coût d'un pic = ressources supplémentaires × durée du pic.
+- Smoothed monthly cost = hourly price × number of hours in the month (often 730).
+- Annual cost = monthly cost × 12 + one-off fees.
+- TCO over 3 years = sum of the annual costs + migration + support + time.
+- Cost per user = TCO ÷ number of active users.
+- Cost of a spike = extra resources × duration of the spike.
 
-**Règle.** Un chiffre sans hypothèse est un chiffre inventé. Écris la source, la
-date et la formule.
+**Rule.** A figure without an assumption is an invented figure. Write the source,
+the date and the formula.
 
-### 8.2 Les coûts cachés
+### 8.2 Hidden costs
 
-| Coût caché | Pourquoi il surprend | Comment le maîtriser |
+| Hidden cost | Why it surprises | How to control it |
 |---|---|---|
-| **Egress** | Les données sortantes sont facturées. | Mesurer, mettre en cache, choisir un fournisseur inclusif. |
-| **Sauvegardes** | Elles grandissent avec les données. | Politique de rétention et compression. |
-| **Snapshots** | Ils s'accumulent sans purge. | Cycle de vie automatique. |
-| **IOPS** | Les disques performants coûtent plus. | Mesurer avant d'augmenter. |
-| **IPv4** | Une adresse peut être payante. | IPv6 si possible, sinon budgéter. |
-| **NAT** | Le trafic traité est facturé. | Regrouper, éviter les détours. |
-| **Logs** | Le stockage et l'ingestion coûtent. | Niveaux, rétention, échantillonnage. |
-| **Support** | Souvent une option. | Comparer avec le coût d'une panne. |
-| **Licences** | Le prix ne suit pas la machine. | Inventaire et renouvellement. |
-| **Domaine** | Le renouvellement peut doubler. | Regarder la colonne renouvellement. |
-| **Certificats** | Renouvellement et automatisation. | ACME quand c'est possible. |
-| **Temps humain** | Le premier coût réel. | Compter les heures d'exploitation. |
+| **Egress** | Outbound data is billed. | Measure, cache, choose an inclusive provider. |
+| **Backups** | They grow with the data. | Retention and compression policy. |
+| **Snapshots** | They accumulate without a purge. | Automatic lifecycle. |
+| **IOPS** | High-performance disks cost more. | Measure before increasing. |
+| **IPv4** | An address can be paid. | IPv6 if possible, otherwise budget for it. |
+| **NAT** | Processed traffic is billed. | Consolidate, avoid detours. |
+| **Logs** | Storage and ingestion cost. | Levels, retention, sampling. |
+| **Support** | Often an option. | Compare with the cost of an outage. |
+| **Licenses** | The price does not follow the machine. | Inventory and renewal. |
+| **Domain** | Renewal can double. | Look at the renewal column. |
+| **Certificates** | Renewal and automation. | ACME when possible. |
+| **Human time** | The first real cost. | Count the hours of operations. |
 
-### 8.3 Prix d'appel et prix de renouvellement
+### 8.3 Introductory price and renewal price
 
-C'est le piège le plus courant pour un nom de domaine et pour certains
-hébergements.
+This is the most common trap for a domain name and for some hostings.
 
 ```mermaid
 flowchart LR
-    A["Prix affiché<br/>la premiere annee"] --> B{"Est-ce le prix<br/>de renouvellement ?"}
-    B -- non --> C["Chercher la grille<br/>de renouvellement"]
-    B -- oui --> D["Comparer sur<br/>3 ans"]
+    A["Price shown<br/>the first year"] --> B{"Is this the<br/>renewal price?"}
+    B -- no --> C["Look up the<br/>renewal grid"]
+    B -- yes --> D["Compare over<br/>3 years"]
     C --> D
-    D --> E["Ajouter taxes,<br/>options, sortie"]
-    E --> F["Budget<br/>annuel"]
+    D --> E["Add taxes,<br/>options, exit"]
+    E --> F["Annual<br/>budget"]
 ```
 
-**Exemples de relevés, le 4 décembre 2026.** Ces valeurs servent à comprendre la
-méthode, pas à figer un budget : elles changent vite et doivent être revérifiées.
+**Example readings, on 4 December 2026.** These values serve to understand the
+method, not to fix a budget: they change quickly and must be rechecked.
 
-| Offre | Prix affiché | Prix de renouvellement | Engagement | Source |
+| Offering | Price shown | Renewal price | Commitment | Source |
 |---|---|---|---|---|
-| Nom de domaine `.com` | 9,99 USD la première année | 16,49 USD par an | 1 an | page publique OVHcloud |
-| Machine virtuelle d'entrée | à partir de 5,99 € HT par mois | prix mensuel plafond, facturation horaire | aucune durée minimale | page publique Hetzner |
-| *Savings Plan* de calcul | remise jusqu'à 66 % ou 72 % | tarif fixe pendant la durée | 1 ou 3 ans, non annulable | documentation AWS |
+| `.com` domain name | 9.99 USD the first year | 16.49 USD per year | 1 year | OVHcloud public page |
+| Entry-level virtual machine | from €5.99 excl. tax per month | monthly ceiling price, hourly billing | no minimum duration | Hetzner public page |
+| Compute *Savings Plan* | discount up to 66% or 72% | fixed rate for the duration | 1 or 3 years, non-cancellable | AWS documentation |
 
-**Lecture.** Le domaine coûte plus cher la deuxième année que la première. La
-machine virtuelle a un prix plafond et peut être arrêtée, mais les ressources
-arrêtées peuvent rester facturées. L'engagement de calcul baisse le prix, mais
-il faut être sûr de la charge : on ne le prend pas sur un projet qui démarre.
+**Reading.** The domain costs more in the second year than in the first. The virtual
+machine has a ceiling price and can be stopped, but stopped resources may remain
+billed. The compute commitment lowers the price, but you must be sure of the load:
+you do not take it on a project that is starting.
 
-**Ces chiffres bougent.** La méthode compte plus que la valeur : note la date du
-relevé, l'extension, la devise, les taxes et les options.
+**These figures move.** The method matters more than the value: note the date of the
+reading, the extension, the currency, the taxes and the options.
 
-### 8.4 Engagement et flexibilité
+### 8.4 Commitment and flexibility
 
-| Modèle | Prix | Engagement | Risque |
+| Model | Price | Commitment | Risk |
 |---|---|---|---|
-| **À l'usage** | plus élevé au détail | aucun | coût imprévisible si la charge explose |
-| **Mensuel** | moyen | souvent aucun | changement de prix |
-| **Annuel** | remisé | 12 mois | payer même si on arrête |
-| **3 ans** | très remisé | 36 mois | verrouillage fort |
-| **Réservation** | remisé | 1 ou 3 ans, non annulable | engagement ferme |
-| **Spot / préemptible** | très bas | aucun | interruption possible |
+| **Pay-as-you-go** | higher at retail | none | unpredictable cost if the load explodes |
+| **Monthly** | medium | often none | price change |
+| **Annual** | discounted | 12 months | pay even if you stop |
+| **3 years** | heavily discounted | 36 months | strong lock-in |
+| **Reservation** | discounted | 1 or 3 years, non-cancellable | firm commitment |
+| **Spot / preemptible** | very low | none | possible interruption |
 
-**Exemple vérifié.** Les *Savings Plans* d'un grand fournisseur offrent une
-remise pouvant atteindre 66 % (calcul flexible) ou 72 % (famille d'instances
-précise), en échange d'un engagement de 1 ou 3 ans. L'engagement ne peut pas
-être annulé pendant la durée. Les *Reserved Instances* ne se renouvellent pas
-automatiquement : à l'expiration, on repasse au prix à l'usage.
+**Verified example.** The *Savings Plans* of a large provider offer a discount of up
+to 66% (flexible compute) or 72% (precise instance family), in exchange for a
+commitment of 1 or 3 years. The commitment cannot be cancelled during the duration.
+*Reserved Instances* do not renew automatically: on expiry, you go back to the
+pay-as-you-go price.
 
-**Règle.** On ne prend un engagement que sur une charge **stable et mesurée**.
-Pour un projet qui démarre, l'absence d'engagement vaut souvent la remise
-perdue.
+**Rule.** You only take a commitment on a **stable and measured** load. For a
+project that is starting, the absence of commitment is often worth the lost
+discount.
 
-### 8.5 Lire une grille tarifaire
+### 8.5 Reading a price grid
 
-Pose toujours ces questions :
+Always ask these questions:
 
-1. Le prix est-il **hors taxes** ou **TTC** ?
-2. Est-ce **par heure**, **par mois** ou **par an** ?
-3. Y a-t-il un **prix plafond** ?
-4. Que se passe-t-il si on **supprime** la ressource en cours de mois ?
-5. Le **trafic sortant** est-il inclus ? Combien ?
-6. Les **sauvegardes** sont-elles incluses ?
-7. L'**adresse IPv4** est-elle incluse ?
-8. Le **support** est-il inclus ?
-9. Quel est le **prix de renouvellement** ?
-10. Y a-t-il une **durée minimale** ou des **frais de sortie** ?
-11. Que se passe-t-il si on **dépasse** le quota ?
-12. Peut-on **exporter** les données et partir ?
+1. Is the price **excluding tax** or **including tax**?
+2. Is it **per hour**, **per month** or **per year**?
+3. Is there a **ceiling price**?
+4. What happens if the resource is **deleted** in the middle of the month?
+5. Is **outbound traffic** included? How much?
+6. Are **backups** included?
+7. Is the **IPv4 address** included?
+8. Is **support** included?
+9. What is the **renewal price**?
+10. Is there a **minimum duration** or **exit fees**?
+11. What happens if you **exceed** the quota?
+12. Can the data be **exported** and can you leave?
 
-**Astuce.** Fais le calcul sur **36 mois**, pas sur le premier mois. C'est là
-que les promotions et les engagements se voient.
+**Tip.** Do the calculation over **36 months**, not over the first month. That is
+where the promotions and the commitments show up.
 
 ---
 
-## 9. Exemple de budget
+## 9. Budget example
 
-Le tableau se remplit avec des **relevés datés**, pas avec des souvenirs.
+The table is filled with **dated readings**, not with memories.
 
-| Poste | Fournisseur / offre | Prix relevé | Unité | Renouvellement | Engagement | Total 36 mois |
+| Item | Provider / offering | Price read | Unit | Renewal | Commitment | 36-month total |
 |---|---|---|---|---|---|---|
-| Calcul | [offre] | [prix] | [mois] | [prix] | [aucun/12/36] | [calcul] |
-| Base | [offre] | [prix] | [mois] | [prix] | [ ] | [calcul] |
-| Stockage objet | [offre] | [prix] | [Go/mois] | [prix] | [ ] | [calcul] |
-| Sauvegardes | [offre] | [prix] | [Go/mois] | [prix] | [ ] | [calcul] |
-| Trafic sortant | [offre] | [prix] | [Go] | [prix] | [ ] | [calcul] |
-| Nom de domaine | [bureau] | [prix] | [an] | [prix] | [ ] | [calcul] |
-| Certificat | [offre] | [prix] | [an] | [prix] | [ ] | [calcul] |
-| Surveillance | [offre] | [prix] | [mois] | [prix] | [ ] | [calcul] |
-| Support | [offre] | [prix] | [mois] | [prix] | [ ] | [calcul] |
-| Temps humain | [heures] | [taux] | [mois] | [ ] | [ ] | [calcul] |
-| **Total** | | | | | | **[calcul]** |
+| Compute | [offering] | [price] | [month] | [price] | [none/12/36] | [calculation] |
+| Database | [offering] | [price] | [month] | [price] | [ ] | [calculation] |
+| Object storage | [offering] | [price] | [GB/month] | [price] | [ ] | [calculation] |
+| Backups | [offering] | [price] | [GB/month] | [price] | [ ] | [calculation] |
+| Outbound traffic | [offering] | [price] | [GB] | [price] | [ ] | [calculation] |
+| Domain name | [registrar] | [price] | [year] | [price] | [ ] | [calculation] |
+| Certificate | [offering] | [price] | [year] | [price] | [ ] | [calculation] |
+| Monitoring | [offering] | [price] | [month] | [price] | [ ] | [calculation] |
+| Support | [offering] | [price] | [month] | [price] | [ ] | [calculation] |
+| Human time | [hours] | [rate] | [month] | [ ] | [ ] | [calculation] |
+| **Total** | | | | | | **[calculation]** |
 
-**Colonnes obligatoires.** Prix, unité, date du relevé, renouvellement,
-engagement, total sur 36 mois. Sans ces colonnes, le budget n'est pas
-comparable.
+**Mandatory columns.** Price, unit, date of the reading, renewal, commitment, total
+over 36 months. Without these columns, the budget is not comparable.
 
 ---
 
-## 10. Exemple complet — le fil rouge
+## 10. Complete example — the golden thread
 
-### 10.1 Hypothèses
+### 10.1 Assumptions
 
-| Donnée | Valeur | Source |
+| Data | Value | Source |
 |---|---|---|
-| Utilisateurs | quelques dizaines à quelques centaines | hypothèse |
-| Requêtes | faible volume, pics le week-end | hypothèse |
-| Données | photos et descriptions, volume modéré | hypothèse |
-| Disponibilité attendue | pas de service critique 24/7 | hypothèse |
-| Compétence | une personne qui sait administrer Linux | hypothèse |
-| Budget | à définir avec le porteur du projet | hypothèse |
+| Users | a few dozen to a few hundred | assumption |
+| Requests | low volume, spikes on the weekend | assumption |
+| Data | photos and descriptions, moderate volume | assumption |
+| Expected availability | no critical 24/7 service | assumption |
+| Skill | a person who knows how to administer Linux | assumption |
+| Budget | to define with the project owner | assumption |
 
-### 10.2 Architecture proposée
+### 10.2 Proposed architecture
 
 ```mermaid
 flowchart LR
-    U["Utilisateurs"] -->|"HTTPS"| P["Reverse proxy<br/>TLS"]
-    P --> API["API NestJS"]
+    U["Users"] -->|"HTTPS"| P["Reverse proxy<br/>TLS"]
+    P --> API["NestJS API"]
     API --> DB[("PostgreSQL")]
-    API --> OBJ[("Stockage objet<br/>photos")]
-    API --> MAIL["Service email"]
-    API -->|"sauvegarde"| BKP[("Sauvegarde<br/>hors machine")]
+    API --> OBJ[("Object storage<br/>photos")]
+    API --> MAIL["Email service"]
+    API -->|"backup"| BKP[("Backup<br/>off machine")]
 ```
 
-**Proposition, à valider par toi.**
+**Proposal, to be validated by you.**
 
-- un **monolithe modulaire** NestJS, découpé en modules métier ;
-- PostgreSQL sur la même machine au démarrage, ou base managée si le budget le
-  permet ;
-- photos dans un stockage objet, pas sur le disque de l'API ;
-- sauvegarde quotidienne vers un stockage objet séparé ;
-- TLS automatique via un reverse proxy ;
-- domaine enregistré avec renouvellement budgété ;
-- surveillance simple : disponibilité, erreurs, latence, espace disque.
+- a **modular monolith** in NestJS, split into business modules;
+- PostgreSQL on the same machine at the start, or a managed database if the budget
+  allows it;
+- photos in object storage, not on the API's disk;
+- daily backup to separate object storage;
+- automatic TLS via a reverse proxy;
+- domain registered with a budgeted renewal;
+- simple monitoring: availability, errors, latency, disk space.
 
-**Ce qu'on refuse pour l'instant.**
+**What we refuse for now.**
 
-| Option refusée | Raison | Quand la réévaluer |
+| Refused option | Reason | When to reassess |
 |---|---|---|
-| Microservices | pas de signal mesuré, petite équipe | si un module doit scaler ou être déployé seul |
-| Kubernetes | surcoût d'exploitation | si plusieurs services et une équipe plateforme |
-| Multi-région | complexité et coût | si la disponibilité ou la latence l'exigent |
-| Base graphe ou vecteurs | le besoin métier ne le justifie pas | après un profil d'accès mesuré |
-| Engagement 3 ans | charge non mesurée | après 6 à 12 mois de factures stables |
+| Microservices | no measured signal, small team | if a module must scale or be deployed on its own |
+| Kubernetes | extra operating cost | if several services and a platform team |
+| Multi-region | complexity and cost | if availability or latency require it |
+| Graph or vector database | the business need does not justify it | after a measured access profile |
+| 3-year commitment | unmeasured load | after 6 to 12 months of stable invoices |
 
-### 10.3 Comparaison de deux hébergements
+### 10.3 Comparison of two hostings
 
-| Critère | Option A : serveur dédié unique | Option B : PaaS + base managée |
+| Criterion | Option A: single VPS | Option B: PaaS + managed database |
 |---|---|---|
-| Mise en route | rapide | très rapide |
-| Exploitation | à la charge de l'équipe | réduite |
-| Sauvegardes | à organiser | souvent incluses, à vérifier |
-| Montée en charge | manuelle | plus simple |
-| Coût fixe | plutôt bas | plus élevé |
-| Coût variable | faible | à l'usage |
-| Verrouillage | faible | moyen |
-| Point unique | oui | réduit |
-| Convient si | budget serré, équipe technique | priorité à la disponibilité |
+| Getting started | fast | very fast |
+| Operations | up to the team | reduced |
+| Backups | to be organized | often included, to verify |
+| Scaling | manual | simpler |
+| Fixed cost | rather low | higher |
+| Variable cost | low | usage-based |
+| Lock-in | low | medium |
+| Single point | yes | reduced |
+| Suitable if | tight budget, technical team | priority on availability |
 
-**Décision proposée.** Option A au démarrage, avec une **voie de sortie** vers
-l'option B documentée. À valider par toi.
+**Proposed decision.** Option A at the start, with a documented **exit path** to
+option B. To be validated by you.
 
-### 10.4 ADR proposé
+### 10.4 Proposed ADR
 
 ```markdown
-# ADR-0001 — Monolithe modulaire sur une machine, avec sauvegarde externe
+# ADR-0001 — Modular monolith on one machine, with external backup
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
-- **Décideurs** : [rôles]
+- **Status**: proposed, to be validated by you
+- **Date**: [YYYY-MM-DD]
+- **Deciders**: [roles]
 
-## Contexte
-Petite équipe, charge faible, plusieurs modules métier, budget limité,
-compétence Linux disponible.
+## Context
+Small team, low load, several business modules, limited budget, Linux skill
+available.
 
-## Décision
-Un seul déploiement NestJS, modules internes aux frontières explicites,
-PostgreSQL, photos en stockage objet, sauvegarde quotidienne hors machine.
+## Decision
+A single NestJS deployment, internal modules with explicit boundaries,
+PostgreSQL, photos in object storage, daily backup off machine.
 
-## Alternatives considérées
-1. Microservices — coût d'exploitation et transactions distribuées non justifiés.
-2. PaaS complet — plus simple mais plus cher et moins de contrôle au démarrage.
-3. Kubernetes — surdimensionné pour un seul service.
+## Alternatives considered
+1. Microservices — operating cost and distributed transactions not justified.
+2. Full PaaS — simpler but more expensive and less control at the start.
+3. Kubernetes — oversized for a single service.
 
-## Conséquences
-- **Positives** : simplicité, transactions locales, coût faible, déploiement unique.
-- **Négatives** : point unique, scaling manuel, un déploiement pour tous les modules.
-- **Actions** : tester la restauration, surveiller la charge, réévaluer après mesure.
+## Consequences
+- **Positive**: simplicity, local transactions, low cost, single deployment.
+- **Negative**: single point, manual scaling, one deployment for all modules.
+- **Actions**: test the restore, monitor the load, reassess after measurement.
 ```
 
 ---
 
-## 11. Erreurs fréquentes
+## 11. Common mistakes
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Correction |
 |---|---|---|
-| Microservices dès le premier jour | choix par mode | revenir au monolithe modulaire, mesurer |
-| Modules qui partagent les tables | frontières non tenues | interface publique, schéma séparé ou règles de dépendance |
-| Facture qui explose | egress, logs, NAT, sauvegardes | mesurer, alerter, rétention |
-| Budget faux | prix d'appel utilisé | utiliser le prix de renouvellement |
-| Engagement trop long | charge non mesurée | rester flexible au début |
-| Fournisseur impossible à quitter | données non exportables | clause d'export, format ouvert, test de sortie |
-| Machine unique qui tombe | pas de sauvegarde ni de reprise | sauvegarde testée, plan de reprise |
-| Kubernetes pour un service | surdimensionnement | serveur dédié, PaaS ou conteneurs simples |
-| Base et API sur la même machine sans sauvegarde | simplicité mal comprise | sauvegarde externe et test de restauration |
-| Coût humain oublié | on ne compte que la facture | ajouter les heures d'exploitation |
-| Prix horaire comparé à un prix mensuel | unités mélangées | tout ramener au mois et à l'année |
-| Choisir un hébergeur sans tester la latence | aucune mesure | mesurer depuis les utilisateurs |
+| Microservices from day one | choice by fashion | go back to the modular monolith, measure |
+| Modules that share tables | boundaries not held | public interface, separate schema or dependency rules |
+| Invoice that explodes | egress, logs, NAT, backups | measure, alert, retention |
+| Wrong budget | introductory price used | use the renewal price |
+| Commitment too long | unmeasured load | stay flexible at the start |
+| Provider impossible to leave | data not exportable | export clause, open format, exit test |
+| Single machine that goes down | no backup nor recovery | tested backup, recovery plan |
+| Kubernetes for one service | over-engineering | VPS, PaaS or simple containers |
+| Database and API on the same machine without backup | misunderstood simplicity | external backup and restore test |
+| Human cost forgotten | only the invoice is counted | add the hours of operations |
+| Hourly price compared to a monthly price | mixed units | bring everything back to the month and the year |
+| Choosing a host without testing latency | no measurement | measure from the users |
 
 ---
 
-## 12. Exercice
+## 12. Exercise
 
-### Énoncé
+### Statement
 
-Reprends le fil rouge. Produis :
+Take up the golden thread. Produce:
 
-1. trois caractéristiques qualité dominantes, avec une cible ;
-2. un choix d'architecture justifié (monolithe modulaire ou autre) ;
-3. un diagramme de déploiement simple ;
-4. un tableau de comparaison de deux hébergements ;
-5. un budget sur 36 mois avec prix de renouvellement, engagement et coûts
-   cachés ;
-6. une liste de ce que tu refuses de faire maintenant, avec la condition de
-   réévaluation ;
-7. un ADR d'architecture et un ADR d'hébergement ;
-8. une procédure de sortie : comment exporter les données et changer de
-   fournisseur.
+1. three dominant quality characteristics, with a target;
+2. a justified architecture choice (modular monolith or other);
+3. a simple deployment diagram;
+4. a comparison table of two hostings;
+5. a 36-month budget with renewal price, commitment and hidden costs;
+6. a list of what you refuse to do now, with the reassessment condition;
+7. an architecture ADR and a hosting ADR;
+8. an exit procedure: how to export the data and change provider.
 
-### Contraintes
+### Constraints
 
-- [ ] Aucun nom de ville ni de pays.
-- [ ] Aucun prix inventé : chaque prix est daté et lié à une source.
-- [ ] Les prix sont comparés sur 36 mois, taxes et options incluses.
-- [ ] Les hypothèses de charge sont écrites.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Le budget distingue fixe, variable et temps humain.
+- [ ] No city or country name.
+- [ ] No invented price: each price is dated and linked to a source.
+- [ ] Prices are compared over 36 months, taxes and options included.
+- [ ] The load assumptions are written.
+- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The budget distinguishes fixed, variable and human time.
 
-### Indice
+### Hint
 
-Le piège n'est pas de choisir « le moins cher » : c'est de comparer des choses
-comparables. Ramène tout au mois, puis à 36 mois. Ajoute le renouvellement du
-domaine, le trafic sortant et le temps d'exploitation.
+The trap is not choosing "the cheapest": it is comparing comparable things. Bring
+everything back to the month, then to 36 months. Add the domain renewal, the
+outbound traffic and the operating time.
 
-### Correction — extrait
+### Correction — excerpt
 
 ````markdown
-## Caractéristiques qualité
+## Quality characteristics
 
-| Caractéristique | Cible | Mesure |
+| Characteristic | Target | Measurement |
 |---|---|---|
-| Simplicité | un seul déploiement | revue |
-| Coût | budget mensuel plafonné | facture |
-| Disponibilité | reprise sous [durée] | test de restauration |
+| Simplicity | a single deployment | review |
+| Cost | capped monthly budget | invoice |
+| Availability | recovery within [duration] | restore test |
 
 ## Architecture
 
-Monolithe modulaire NestJS, PostgreSQL, stockage objet, sauvegarde externe.
-Proposé, à valider par toi.
+Modular monolith in NestJS, PostgreSQL, object storage, external backup.
+Proposed, to be validated by you.
 
-## Budget 36 mois
+## 36-month budget
 
-| Poste | Prix mensuel | Renouvellement | Engagement | Total 36 mois |
+| Item | Monthly price | Renewal | Commitment | 36-month total |
 |---|---|---|---|---|
-| Calcul | [relevé daté] | [relevé daté] | aucun | [calcul] |
-| Base | [relevé daté] | [relevé daté] | aucun | [calcul] |
-| Stockage | [relevé daté] | [relevé daté] | aucun | [calcul] |
-| Domaine | — | [prix/an] | 1 an | [calcul] |
-| Temps humain | [heures × taux] | — | — | [calcul] |
+| Compute | [dated reading] | [dated reading] | none | [calculation] |
+| Database | [dated reading] | [dated reading] | none | [calculation] |
+| Storage | [dated reading] | [dated reading] | none | [calculation] |
+| Domain | — | [price/year] | 1 year | [calculation] |
+| Human time | [hours × rate] | — | — | [calculation] |
 
-## Ce qu'on refuse
+## What we refuse
 
-| Option | Raison | Réévaluation |
+| Option | Reason | Reassessment |
 |---|---|---|
-| Microservices | pas de signal | après mesure de charge |
-| Engagement 3 ans | charge inconnue | après 6 à 12 mois |
-| Multi-région | coût et complexité | si disponibilité exigée |
+| Microservices | no signal | after load measurement |
+| 3-year commitment | unknown load | after 6 to 12 months |
+| Multi-region | cost and complexity | if availability is required |
 
-## Sortie
+## Exit
 
-- export SQL et export des objets ;
-- format ouvert, pas de format propriétaire ;
-- test de restauration et de migration ;
-- documentation de la procédure.
+- SQL export and object export;
+- open format, no proprietary format;
+- restore and migration test;
+- documentation of the procedure.
 ````
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une bonne décision d'architecture est **la plus petite qui satisfait les
-qualités importantes**. Un bon budget est **comparable** : même unité, même
-durée, mêmes options. Le prix de renouvellement et l'engagement font partie du
-coût, pas de la décoration.
+A good architecture decision is **the smallest one that satisfies the important
+qualities**. A good budget is **comparable**: same unit, same duration, same
+options. The renewal price and the commitment are part of the cost, not decoration.
 
 ---
 
-## 13. Checklist de sortie
+## 13. Exit checklist
 
-- [ ] Les caractéristiques qualité dominantes sont écrites avec une cible.
-- [ ] Le style d'architecture est choisi et justifié.
-- [ ] Le monolithe modulaire a des frontières vérifiables.
-- [ ] Chaque service éventuel répond à un signal mesuré.
-- [ ] Les coûts des services sont listés.
-- [ ] Deux hébergements au moins sont comparés.
-- [ ] Le budget couvre 36 mois, taxes et options incluses.
-- [ ] Le prix de renouvellement est utilisé, pas le prix d'appel.
-- [ ] L'engagement et le risque sont explicites.
-- [ ] Les coûts cachés sont listés.
-- [ ] Le temps humain est compté.
-- [ ] La sauvegarde et la restauration sont prévues.
-- [ ] La sortie et l'export sont prévus.
-- [ ] Un ADR d'architecture et un ADR d'hébergement existent.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] The dominant quality characteristics are written with a target.
+- [ ] The architecture style is chosen and justified.
+- [ ] The modular monolith has verifiable boundaries.
+- [ ] Each potential service answers a measured signal.
+- [ ] The costs of the services are listed.
+- [ ] At least two hostings are compared.
+- [ ] The budget covers 36 months, taxes and options included.
+- [ ] The renewal price is used, not the introductory price.
+- [ ] The commitment and the risk are explicit.
+- [ ] The hidden costs are listed.
+- [ ] Human time is counted.
+- [ ] Backup and restore are planned.
+- [ ] The exit and the export are planned.
+- [ ] An architecture ADR and a hosting ADR exist.
+- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] No city or country name appears.
+- [ ] The sources are cited and listed in `SOURCES.md`.
 
 ---
 
 ## 14. Sources
 
-- **Martin Fowler** — « Monolith First », 3 juin 2015.
-  <https://martinfowler.com/bliki/MonolithFirst.html>. Pourquoi commencer par un
-  monolithe et découper ensuite.
-- **Martin Fowler** — « Microservice Premium », 13 mai 2015.
-  <https://martinfowler.com/bliki/MicroservicePremium.html>. Le coût de
-  productivité des microservices.
-- **Martin Fowler** — « Microservice Trade-Offs », 1er juillet 2015.
-  <https://martinfowler.com/articles/microservice-trade-offs.html>. Compromis
-  entre monolithe et services.
+- **Martin Fowler** — "Monolith First", 3 June 2015.
+  <https://martinfowler.com/bliki/MonolithFirst.html>. Why to start with a monolith
+  and split afterwards.
+- **Martin Fowler** — "Microservice Premium", 13 May 2015.
+  <https://martinfowler.com/bliki/MicroservicePremium.html>. The productivity cost
+  of microservices.
+- **Martin Fowler** — "Microservice Trade-Offs", 1 July 2015.
+  <https://martinfowler.com/articles/microservice-trade-offs.html>. Trade-offs
+  between monolith and services.
 - **Microsoft Learn** — *Architecture Styles* (Azure Architecture Center).
   <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/>.
-  N-tiers, web-queue-worker, microservices, event-driven, big data, big compute.
+  N-tier, web-queue-worker, microservices, event-driven, big data, big compute.
 - **Microsoft Learn** — *Microservices Architecture Style*.
   <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices>.
-  Composants, bénéfices, défis et anti-patterns.
+  Components, benefits, challenges and anti-patterns.
 - **Microsoft Learn** — *Design review checklist for Cost Optimization*.
   <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/checklist>.
-  Modèle de coût, collecte des coûts, alertes, optimisation.
+  Cost model, cost collection, alerts, optimization.
 - **Microsoft Learn** — *Get the best rates from providers*.
   <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/get-best-rates>.
-  Modèles de facturation, engagement, remises.
-- **The Twelve-Factor App** — <https://12factor.net/>. Configuration par
-  environnement, processus sans état, parité dev/prod, journaux, arrêt propre.
+  Billing models, commitment, discounts.
+- **The Twelve-Factor App** — <https://12factor.net/>. Configuration by
+  environment, stateless processes, dev/prod parity, logs, clean shutdown.
 - **AWS** — *Savings Plans User Guide*.
   <https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html>.
-  Engagement de 1 ou 3 ans, remises, modalités de paiement.
+  1- or 3-year commitment, discounts, payment terms.
 - **AWS** — *Reserved Instances for Amazon EC2*.
   <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html>.
-  Engagement, expiration, retour au prix à l'usage.
+  Commitment, expiry, return to the pay-as-you-go price.
 - **AWS** — *Data Transfer*.
-  <https://aws.amazon.com/ec2/pricing/on-demand/>. Trafic entrant, sortant,
-  entre zones et régions.
+  <https://aws.amazon.com/ec2/pricing/on-demand/>. Inbound, outbound traffic,
+  between zones and regions.
 - **OVHcloud** — *Domain names*.
-  <https://www.ovhcloud.com/en/domains/>. Prix de création, prix de
-  renouvellement et frais de restauration affichés.
+  <https://www.ovhcloud.com/en/domains/>. Creation price, renewal price and
+  restoration fees shown.
 - **Hetzner** — *Cloud pricing*.
-  <https://www.hetzner.com/cloud/prices/>. Facturation horaire, plafond mensuel,
-  trafic inclus, durée minimale.
+  <https://www.hetzner.com/cloud/prices/>. Hourly billing, monthly ceiling,
+  included traffic, minimum duration.
 - **HashiCorp** — *Vault Documentation*.
-  <https://developer.hashicorp.com/vault/docs>. Gestion des secrets et des accès.
-- **Sam Newman** — *Building Microservices*, 2e édition, O'Reilly Media, 2021,
-  ISBN 978-1-4920-3402-5. Découpage, communication, tests, déploiement,
-  observabilité, sécurité, résilience.
+  <https://developer.hashicorp.com/vault/docs>. Secret and access management.
+- **Sam Newman** — *Building Microservices*, 2nd edition, O'Reilly Media, 2021,
+  ISBN 978-1-4920-3402-5. Splitting, communication, tests, deployment,
+  observability, security, resilience.
 - **Sam Newman** — *Monolith to Microservices*, O'Reilly Media, 2019,
-  ISBN 978-1-4920-4784-1. Migration progressive, seams, strangler fig.
+  ISBN 978-1-4920-4784-1. Progressive migration, seams, strangler fig.
 - **Neal Ford, Mark Richards, Pramod Sadalage, Zhamak Dehghani** — *Software
   Architecture: The Hard Parts*, O'Reilly Media, 2021, ISBN 978-1-4920-8689-5.
-  Compromis de découpage, propriété des données, workflows.
+  Splitting trade-offs, data ownership, workflows.
 
-Toutes les explications de ce module sont originales. Les sources servent à
-vérifier les notions, pas à recopier des passages.
+All the explanations in this module are original. The sources are used to verify
+the notions, not to copy passages.

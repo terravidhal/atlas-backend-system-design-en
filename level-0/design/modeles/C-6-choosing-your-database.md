@@ -1,270 +1,270 @@
-# Dossier « Choisir sa base » — [Nom du projet]
+# Design dossier "Choosing your database" — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-3, C-4, C-5]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-3, C-4, C-5]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis dans l'ordre : contexte, données, profils d'accès, exigences,
-  familles candidates, grille, décision, architecture, exploitation.
-- Un chiffre de volume est une **hypothèse** tant qu'il n'est pas mesuré.
-- Supprime les crochets `[...]` et les lignes d'aide.
-- Aucun nom de ville ni de pays dans les exemples.
-- Les choix sont marqués « proposé, à valider par toi ».
+- Fill in in order: context, data, access profiles, requirements,
+  candidate families, grid, decision, architecture, operations.
+- A volume figure is an **assumption** until it is measured.
+- Delete the brackets `[...]` and the help lines.
+- No city or country names in the examples.
+- The choices are marked "proposed, for you to validate".
 
 ---
 
-## 1. Contexte et contraintes
+## 1. Context and constraints
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Projet | [nom] |
-| Domaine | [domaine] |
-| Taille de l'équipe | [nombre ou rôle] |
-| Compétences disponibles | [SQL / NoSQL / ops] |
-| Budget d'exploitation | [hypothèse] |
-| Hébergement prévu | [local / cloud / serveur dédié] |
-| Contraintes légales | [données personnelles, rétention] |
-| Date | [AAAA-MM-JJ] |
+| Project | [name] |
+| Domain | [domain] |
+| Team size | [number or role] |
+| Available skills | [SQL / NoSQL / ops] |
+| Operating budget | [assumption] |
+| Planned hosting | [on-premises / cloud / dedicated server] |
+| Legal constraints | [personal data, retention] |
+| Date | [YYYY-MM-DD] |
 
 ---
 
-## 2. Inventaire des données
+## 2. Data inventory
 
-| Donnée | Description | Liens avec d'autres données | Sensible ? |
+| Data | Description | Links with other data | Sensitive? |
 |---|---|---|---|
-| [donnée] | [description] | [liens] | [oui / non] |
-| [donnée] | [ ] | [ ] | [ ] |
-| [donnée] | [ ] | [ ] | [ ] |
+| [data] | [description] | [links] | [yes / no] |
+| [data] | [ ] | [ ] | [ ] |
+| [data] | [ ] | [ ] | [ ] |
 
-### Règles de gestion liées
+### Related business rules
 
-| Donnée | Règle | Contrainte attendue | Source |
+| Data | Rule | Expected constraint | Source |
 |---|---|---|---|
-| [donnée] | [RG-xx] | [unicité / transaction / autre] | [C-3] |
+| [data] | [RG-xx] | [uniqueness / transaction / other] | [C-3] |
 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 3. Profils d'accès
+## 3. Access profiles
 
-| Jeu de données | Lecture dominante | Écriture dominante | Requêtes principales | Fréquence |
+| Dataset | Dominant read | Dominant write | Main queries | Frequency |
 |---|---|---|---|---|
-| [données] | [par id / plage / jointure / texte / graphe / vecteur] | [unitaire / lot / ajout seul] | [requêtes] | [ordre de grandeur] |
+| [data] | [by id / range / join / text / graph / vector] | [single / batch / append-only] | [queries] | [order of magnitude] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Requêtes critiques
+### Critical queries
 
-| ID | Requête | Données lues | Filtre | Tri | Cible de latence |
+| ID | Query | Data read | Filter | Sort | Latency target |
 |---|---|---|---|---|---|
-| Q-01 | [description] | [données] | [filtre] | [tri] | [hypothèse] |
+| Q-01 | [description] | [data] | [filter] | [sort] | [assumption] |
 | Q-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 4. Exigences
+## 4. Requirements
 
-| ID | Exigence | Cible | Mesure | Priorité |
+| ID | Requirement | Target | Measurement | Priority |
 |---|---|---|---|---|
-| E-01 | Transaction multi-entités | [oui / non, lesquelles] | [test] | [Must] |
-| E-02 | Cohérence | [forte / à terme] | [test] | [ ] |
-| E-03 | Latence | [p95 cible] | [mesure] | [ ] |
-| E-04 | Débit | [écritures/s, lectures/s] | [mesure] | [ ] |
-| E-05 | Volume | [ordre de grandeur] | [mesure] | [ ] |
-| E-06 | Rétention | [durée] | [politique] | [ ] |
-| E-07 | Sauvegarde | [RPO / RTO] | [test de restauration] | [ ] |
-| E-08 | Recherche | [texte / vecteur / geo] | [test] | [ ] |
-| E-09 | Coût | [budget] | [facture] | [ ] |
+| E-01 | Multi-entity transaction | [yes / no, which ones] | [test] | [Must] |
+| E-02 | Consistency | [strong / eventual] | [test] | [ ] |
+| E-03 | Latency | [p95 target] | [measurement] | [ ] |
+| E-04 | Throughput | [writes/s, reads/s] | [measurement] | [ ] |
+| E-05 | Volume | [order of magnitude] | [measurement] | [ ] |
+| E-06 | Retention | [duration] | [policy] | [ ] |
+| E-07 | Backup | [RPO / RTO] | [restore test] | [ ] |
+| E-08 | Search | [text / vector / geo] | [test] | [ ] |
+| E-09 | Cost | [budget] | [invoice] | [ ] |
 
-**Rappel.** Une exigence sans cible mesurable est un souhait. Les cibles sont
-des hypothèses jusqu'à la mesure.
+**Reminder.** A requirement without a measurable target is a wish. Targets are
+assumptions until they are measured.
 
 ---
 
-## 5. Familles candidates
+## 5. Candidate families
 
-Coche les familles que tu veux évaluer, puis remplis la grille.
+Tick the families you want to evaluate, then fill in the grid.
 
-| Famille | Candidate ? | Pourquoi | Contre |
+| Family | Candidate? | For | Against |
 |---|---|---|---|
-| Relationnelle | [oui / non] | [raison] | [limite] |
-| Document | [oui / non] | [ ] | [ ] |
-| Clé-valeur | [oui / non] | [ ] | [ ] |
-| Colonnes | [oui / non] | [ ] | [ ] |
-| Graphe | [oui / non] | [ ] | [ ] |
-| Séries temporelles | [oui / non] | [ ] | [ ] |
-| Vecteurs | [oui / non] | [ ] | [ ] |
+| Relational | [yes / no] | [reason] | [limitation] |
+| Document | [yes / no] | [ ] | [ ] |
+| Key-value | [yes / no] | [ ] | [ ] |
+| Column | [yes / no] | [ ] | [ ] |
+| Graph | [yes / no] | [ ] | [ ] |
+| Time series | [yes / no] | [ ] | [ ] |
+| Vectors | [yes / no] | [ ] | [ ] |
 
-### Produits envisagés
+### Products considered
 
-| Famille | Produit | Version | Licence | Justification |
+| Family | Product | Version | License | Justification |
 |---|---|---|---|---|
-| [famille] | [produit] | [version] | [licence] | [raison] |
+| [family] | [product] | [version] | [license] | [reason] |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 6. Grille de décision
+## 6. Decision grid
 
-### 6.1 Critères et poids
+### 6.1 Criteria and weights
 
-| Critère | Question | Poids | Justification du poids |
+| Criterion | Question | Weight | Weight justification |
 |---|---|---:|---|
-| Adéquation au modèle | [question] | [ ] | [ ] |
-| Requêtes | [ ] | [ ] | [ ] |
+| Fit with the model | [question] | [ ] | [ ] |
+| Queries | [ ] | [ ] | [ ] |
 | Transactions | [ ] | [ ] | [ ] |
-| Montée en charge | [ ] | [ ] | [ ] |
-| Latence | [ ] | [ ] | [ ] |
-| Exploitation | [ ] | [ ] | [ ] |
-| Compétences | [ ] | [ ] | [ ] |
-| Coût | [ ] | [ ] | [ ] |
-| Écosystème | [ ] | [ ] | [ ] |
-| Sortie / migration | [ ] | [ ] | [ ] |
+| Scaling | [ ] | [ ] | [ ] |
+| Latency | [ ] | [ ] | [ ] |
+| Operations | [ ] | [ ] | [ ] |
+| Skills | [ ] | [ ] | [ ] |
+| Cost | [ ] | [ ] | [ ] |
+| Ecosystem | [ ] | [ ] | [ ] |
+| Exit / migration | [ ] | [ ] | [ ] |
 
-### 6.2 Notation
+### 6.2 Scoring
 
-Barème proposé : 1 = mauvais, 3 = correct, 5 = excellent.
+Proposed scale: 1 = poor, 3 = acceptable, 5 = excellent.
 
-| Critère | Poids | [Famille 1] | [Famille 2] | [Famille 3] |
+| Criterion | Weight | [Family 1] | [Family 2] | [Family 3] |
 |---|---:|---:|---:|---:|
-| Adéquation au modèle | [ ] | [ ] | [ ] | [ ] |
-| Requêtes | [ ] | [ ] | [ ] | [ ] |
+| Fit with the model | [ ] | [ ] | [ ] | [ ] |
+| Queries | [ ] | [ ] | [ ] | [ ] |
 | Transactions | [ ] | [ ] | [ ] | [ ] |
-| Montée en charge | [ ] | [ ] | [ ] | [ ] |
-| Latence | [ ] | [ ] | [ ] | [ ] |
-| Exploitation | [ ] | [ ] | [ ] | [ ] |
-| Compétences | [ ] | [ ] | [ ] | [ ] |
-| Coût | [ ] | [ ] | [ ] | [ ] |
-| Écosystème | [ ] | [ ] | [ ] | [ ] |
-| Sortie | [ ] | [ ] | [ ] | [ ] |
-| **Total pondéré** | | [ ] | [ ] | [ ] |
+| Scaling | [ ] | [ ] | [ ] | [ ] |
+| Latency | [ ] | [ ] | [ ] | [ ] |
+| Operations | [ ] | [ ] | [ ] | [ ] |
+| Skills | [ ] | [ ] | [ ] | [ ] |
+| Cost | [ ] | [ ] | [ ] | [ ] |
+| Ecosystem | [ ] | [ ] | [ ] | [ ] |
+| Exit | [ ] | [ ] | [ ] | [ ] |
+| **Weighted total** | | [ ] | [ ] | [ ] |
 
-### 6.3 Critères éliminatoires
+### 6.3 Eliminatory criteria
 
-| Critère éliminatoire | Vérifié pour [famille 1] | Vérifié pour [famille 2] | Vérifié pour [famille 3] |
+| Eliminatory criterion | Verified for [family 1] | Verified for [family 2] | Verified for [family 3] |
 |---|---|---|---|
-| Transaction multi-entités si nécessaire | [oui / non] | [ ] | [ ] |
-| Contrainte d'unicité si nécessaire | [ ] | [ ] | [ ] |
-| Sauvegarde et restauration éprouvées | [ ] | [ ] | [ ] |
-| Compétence ou temps d'apprentissage | [ ] | [ ] | [ ] |
+| Multi-entity transaction if required | [yes / no] | [ ] | [ ] |
+| Uniqueness constraint if required | [ ] | [ ] | [ ] |
+| Proven backup and restore | [ ] | [ ] | [ ] |
+| Skill or learning time | [ ] | [ ] | [ ] |
 
-Un score élevé ne compense pas un critère éliminatoire manqué.
+A high score does not make up for a missed eliminatory criterion.
 
 ---
 
-## 7. Décision proposée
+## 7. Proposed decision
 
-| Jeu de données | Famille et produit | Rôle | Justification | Statut |
+| Dataset | Family and product | Role | Justification | Status |
 |---|---|---|---|---|
-| [données] | [famille / produit] | [vérité / cache / recherche] | [profil d'accès] | proposé, à valider par toi |
+| [data] | [family / product] | [source of truth / cache / search] | [access profile] | proposed, for you to validate |
 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Source de vérité
+### Source of truth
 
-| Donnée | Source de vérité | Copies / projections | Synchronisation |
+| Data | Source of truth | Copies / projections | Synchronization |
 |---|---|---|---|
-| [donnée] | [base] | [cache / index] | [stratégie] |
+| [data] | [database] | [cache / index] | [strategy] |
 | [ ] | [ ] | [ ] | [ ] |
 
-### Ce qu'on refuse
+### What we refuse
 
-| Option refusée | Raison | Quand la réévaluer |
+| Rejected option | Reason | When to re-evaluate it |
 |---|---|---|
-| [base] | [raison] | [condition de mesure] |
+| [database] | [reason] | [measurement condition] |
 | [ ] | [ ] | [ ] |
 
 ---
 
-## 8. Architecture de données cible
+## 8. Target data architecture
 
 ```mermaid
 flowchart LR
-    API["[API]"] --> MAIN[(" [Base principale] ")]
+    API["[API]"] --> MAIN[(" [Primary database] ")]
     API --> CACHE[(" [Cache] ")]
     MAIN --> EXT["[Extension / index]"]
-    API -.->|"[si mesure]"| SPECIAL[(" [Base specialisee] ")]
+    API -.->|"[if measured]"| SPECIAL[(" [Specialized database] ")]
 ```
 
-### Flux de données
+### Data flows
 
-| Flux | Source | Destination | Mode | Fréquence | Perte tolérée ? |
+| Flow | Source | Destination | Mode | Frequency | Loss tolerated? |
 |---|---|---|---|---|---|
-| [flux] | [source] | [destination] | [sync / async] | [fréquence] | [oui / non] |
+| [flow] | [source] | [destination] | [sync / async] | [frequency] | [yes / no] |
 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
-## 9. Exploitation
+## 9. Operations
 
-| Sujet | Décision | Responsable | Test / preuve |
+| Topic | Decision | Owner | Test / evidence |
 |---|---|---|---|
-| Sauvegarde | [fréquence, lieu] | [rôle] | [test de restauration] |
-| Restauration | [RTO] | [ ] | [date du dernier test] |
-| Supervision | [métriques] | [ ] | [tableau de bord] |
-| Montée de version | [procédure] | [ ] | [répétition] |
-| Chiffrement | [au repos / en transit] | [ ] | [configuration] |
-| Accès | [rôles] | [ ] | [revue] |
-| Coût | [budget] | [ ] | [suivi] |
-| Migration / sortie | [export] | [ ] | [test] |
+| Backup | [frequency, location] | [role] | [restore test] |
+| Restore | [RTO] | [ ] | [date of the last test] |
+| Monitoring | [metrics] | [ ] | [dashboard] |
+| Upgrade | [procedure] | [ ] | [rehearsal] |
+| Encryption | [at rest / in transit] | [ ] | [configuration] |
+| Access | [roles] | [ ] | [review] |
+| Cost | [budget] | [ ] | [tracking] |
+| Migration / exit | [export] | [ ] | [test] |
 
-**Rappel.** Une sauvegarde non restaurée n'est pas une sauvegarde prouvée.
+**Reminder.** A backup that has not been restored is not a proven backup.
 
 ---
 
-## 10. Risques
+## 10. Risks
 
-| ID | Risque | Probabilité | Impact | Mitigation | Statut |
+| ID | Risk | Probability | Impact | Mitigation | Status |
 |---|---|---|---|---|---|
-| R-01 | [risque] | [faible / moyen / élevé] | [faible / moyen / élevé] | [action] | [ouvert] |
+| R-01 | [risk] | [low / medium / high] | [low / medium / high] | [action] | [open] |
 | R-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Hypothèses à mesurer
+### Assumptions to measure
 
-| ID | Hypothèse | Comment la mesurer | Date prévue |
+| ID | Assumption | How to measure it | Planned date |
 |---|---|---|---|
-| H-01 | [hypothèse] | [méthode] | [date] |
+| H-01 | [assumption] | [method] | [date] |
 | H-02 | [ ] | [ ] | [ ] |
 
 ---
 
-## 11. ADR lié
+## 11. Related ADR
 
-| ADR | Titre | Statut | Lien |
+| ADR | Title | Status | Link |
 |---|---|---|---|
-| [0001] | [choix de base] | [proposé] | [chemin] |
+| [0001] | [database choice] | [proposed] | [path] |
 
 ---
 
 ## 12. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [titre] | [URL] | [section] |
-| [titre] | [URL] | [section] |
+| [title] | [URL] | [section] |
+| [title] | [URL] | [section] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien
-vérifié. Voir `SOURCES.md`.
+Reminder: sources must be official or recognized, with a verified link.
+See `SOURCES.md`.
 
 ---
 
-## 13. Checklist de sortie
+## 13. Exit checklist
 
-- [ ] Chaque jeu de données a un profil d'accès écrit.
-- [ ] Les volumes sont marqués comme hypothèses.
-- [ ] Les besoins de transaction et de cohérence sont explicites.
-- [ ] Chaque famille candidate est évaluée avec les mêmes critères.
-- [ ] Les poids sont justifiés.
-- [ ] Les critères éliminatoires sont vérifiés.
-- [ ] La décision par jeu de données est écrite et justifiée.
-- [ ] Une seule source de vérité est désignée par donnée.
-- [ ] L'ajout d'une seconde base est justifié par un profil d'accès.
-- [ ] La sauvegarde, la restauration et la supervision sont prévues.
-- [ ] La migration et la sortie sont envisagées.
-- [ ] La décision est marquée « proposé, à valider par toi ».
-- [ ] Un ADR est prévu pour la décision structurante.
-- [ ] Aucun nom de ville ni de pays n'apparaît.
+- [ ] Each dataset has a written access profile.
+- [ ] Volumes are marked as assumptions.
+- [ ] Transaction and consistency needs are explicit.
+- [ ] Each candidate family is evaluated with the same criteria.
+- [ ] The weights are justified.
+- [ ] The eliminatory criteria are verified.
+- [ ] The decision per dataset is written and justified.
+- [ ] A single source of truth is designated per data item.
+- [ ] Adding a second database is justified by an access profile.
+- [ ] Backup, restore and monitoring are planned.
+- [ ] Migration and exit are considered.
+- [ ] The decision is marked "proposed, for you to validate".
+- [ ] An ADR is planned for the structuring decision.
+- [ ] No city or country name appears.

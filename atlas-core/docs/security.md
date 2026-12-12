@@ -1,218 +1,215 @@
-# Sécurité — authentification, sessions et isolation multi-tenant
+# Security — authentication, sessions and multi-tenant isolation
 
-> **Bienvenue.** Ce document décrit ce qui est **vraiment** en place après la
-> semaine 5, ce qui reste ouvert, et comment le vérifier. Ce n'est pas une
-> certification : c'est un modèle de menace honnête. Une phrase sans test ou
-> sans mesure est marquée comme hypothèse ou comme travail futur.
+> **Welcome.** This document describes what is **really** in place after week 5,
+> what remains open, and how to verify it. It is not a certification: it is an
+> honest threat model. A statement without a test or without a measurement is
+> marked as an assumption or as future work.
 
-- **Date** : 8 décembre 2026.
-- **Périmètre** : `atlas-core`, semaines 1 à 5.
-- **Auteur des commits** : `Atlas contributors`.
-- **Aucun secret dans le dépôt** : seul `.env.example` est versionné.
+- **Date**: December 8, 2026.
+- **Scope**: `atlas-core`, weeks 1 to 5.
+- **Commit author**: `Atlas contributors`.
+- **No secret in the repository**: only `.env.example` is versioned.
 
 ---
 
-## 1. Actifs à protéger
+## 1. Assets to protect
 
-| Actif | Pourquoi il compte |
+| Asset | Why it matters |
 |---|---|
-| Mots de passe des comptes | un vol permet de se faire passer pour un utilisateur |
-| Jetons d'accès et de rafraîchissement | un vol ouvre une session |
-| Données d'un workspace (tâches, membres) | elles ne doivent jamais fuiter vers un autre tenant |
-| Base PostgreSQL | elle contient les hachages et l'état des sessions |
-| Disponibilité de la machine de laboratoire partagée | il héberge des sites en production |
-| Secret de signature `JWT_SECRET` | s'il fuit, un attaquant peut forger des jetons d'accès |
+| Account passwords | a theft allows impersonating a user |
+| Access and refresh tokens | a theft opens a session |
+| Workspace data (tasks, members) | it must never leak to another tenant |
+| PostgreSQL database | it contains the hashes and the session state |
+| Availability of the shared lab machine | it hosts production sites |
+| `JWT_SECRET` signing secret | if it leaks, an attacker can forge access tokens |
 
 ---
 
-## 2. Comptes et mots de passe
+## 2. Accounts and passwords
 
-### 2.1 Hachage Argon2id
+### 2.1 Argon2id hashing
 
-- Algorithme : **Argon2id**, celui recommandé par l'OWASP pour les mots de passe.
-- Implémentation : `crypto.argon2` **natif de Node.js** (depuis Node 24.7).
-  Aucun module natif tiers à compiler, donc pas de binaire opaque dans l'image.
-- Paramètres par défaut : `m = 19456 KiB` (19 MiB), `t = 2`, `p = 1`
-  (le minimum OWASP).
-- Chaque hash contient ses propres paramètres dans une chaîne PHC
-  (`$argon2id$v=19$m=...,t=...,p=...$sel$hash`). Changer le coût plus tard ne
-  casse donc pas les comptes existants.
-- Le sel est aléatoire (16 octets) et unique par hash. Le mot de passe n'est
-  **jamais** journalisé, renvoyé par l'API ou stocké en clair.
-- Le coût est mesuré et résumé dans
+- Algorithm: **Argon2id**, the one recommended by OWASP for passwords.
+- Implementation: `crypto.argon2`, **native to Node.js** (since Node 24.7). No
+  third-party native module to compile, so no opaque binary in the image.
+- Default parameters: `m = 19456 KiB` (19 MiB), `t = 2`, `p = 1` (the OWASP
+  minimum).
+- Each hash carries its own parameters in a PHC string
+  (`$argon2id$v=19$m=...,t=...,p=...$salt$hash`). Changing the cost later
+  therefore does not break existing accounts.
+- The salt is random (16 bytes) and unique per hash. The password is **never**
+  logged, returned by the API or stored in clear text.
+- The cost is measured and summarized in
   [`level-0/04-auth-and-isolation.md`](../../level-0/04-auth-and-isolation.md).
-  Sur cette machine, un hash Argon2id prend environ **41 ms en médiane**.
+  On this machine, an Argon2id hash takes about **41 ms in the median**.
 
-### 2.2 Politique de mot de passe
+### 2.2 Password policy
 
-- Longueur : 12 à 128 caractères. La borne haute limite le travail inutile et
-  l'abus d'entrée.
-- L'API ne compose pas de liste de mots de passe interdits : c'est un travail
-  futur. La longueur minimale est la seule règle actuelle.
+- Length: 12 to 128 characters. The upper bound limits useless work and input
+  abuse.
+- The API does not build a list of forbidden passwords: that is future work. The
+  minimum length is the only current rule.
 
-### 2.3 Énumération des comptes
+### 2.3 Account enumeration
 
-- À la connexion, une adresse inconnue et un mauvais mot de passe renvoient le
-  **même** `401` et le même message.
-- Quand l'adresse n'existe pas, l'API calcule quand même un hash Argon2id de
-  référence (« dummy ») pour réduire l'écart de temps. Ce n'est pas une preuve
-  parfaite, mais cela évite de répondre en 2 ms pour un compte absent et en
-  40 ms pour un compte existant.
-
----
-
-## 3. Sessions : accès court, refresh avec rotation
-
-### 3.1 Jeton d'accès
-
-- Format : **JWT HS256** signé avec `JWT_SECRET` (au moins 32 caractères).
-- Durée : **15 minutes** par défaut (`JWT_ACCESS_TTL_SECONDS=900`).
-- Contenu : `sub` (identifiant utilisateur), `email`, `type: "access"`, `iat`,
-  `exp`, `jti`. Aucun secret ni donnée sensible dans le jeton.
-- Vérification stricte : signature, algorithme, type, expiration. Un jeton
-  malformé, expiré, signé avec un autre secret ou modifié est refusé.
-- Un jeton d'accès **ne se révoque pas** individuellement : il expire vite.
-  C'est le compromis assumé d'un jeton court. La session se révoque côté refresh.
-
-### 3.2 Jeton de rafraîchissement
-
-- Format : chaîne opaque aléatoire de **256 bits** (base64url), pas un JWT.
-- Stockage : seul son **SHA-256** est en base. Une fuite de la base ne donne pas
-  de session utilisable.
-- Durée : **30 jours** par défaut (`JWT_REFRESH_TTL_SECONDS=2592000`).
-- **Rotation** : chaque rafraîchissement crée un nouveau jeton, révoque l'ancien
-  et les enregistre dans une même `family_id`. La mise à jour est atomique
-  (`UPDATE ... WHERE revoked_at IS NULL`) : deux rotations concurrentes ne
-  peuvent pas produire deux sessions valides.
-- **Détection de réutilisation** : si un jeton déjà tourné est présenté, toute
-  la famille est révoquée et l'API renvoie `401`. C'est le signal d'un jeton
-  volé.
-- **Déconnexion** : le jeton de refresh présenté révoque sa famille entière.
-
-### 3.3 Ce que cela ne fait pas
-
-- Pas de révocation immédiate des jetons d'accès déjà émis (ils vivent au plus
-  15 minutes).
-- Pas de liste de révocation distribuée : une seule base, un seul processus.
-- Pas encore de nettoyage automatique des jetons expirés : les lignes s'accumulent.
-  Un travail planifié est à ajouter quand le volume le justifiera.
+- At login, an unknown address and a wrong password return the **same** `401`
+  and the same message.
+- When the address does not exist, the API still computes a reference ("dummy")
+  Argon2id hash to reduce the timing gap. This is not a perfect proof, but it
+  avoids responding in 2 ms for an absent account and in 40 ms for an existing
+  one.
 
 ---
 
-## 4. Autorisation et isolation multi-tenant
+## 3. Sessions: short access, refresh with rotation
 
-### 4.1 Modèle
+### 3.1 Access token
 
-- Un **workspace** est le tenant. Il a un propriétaire (`owner_id`) et des
-  **membres** (`workspace_members`) avec un rôle : `owner` ou `member`.
-- Une tâche appartient à un workspace (`tasks.workspace_id`) et n'est lisible
-  que dans ce workspace.
-- Chaque route de workspace ou de tâche passe par **deux gardes** :
-  1. `JwtAuthGuard` : jeton d'accès valide, utilisateur encore existant ;
-  2. `WorkspaceAccessGuard` : le paramètre `:workspaceId` correspond à une
-     adhésion réelle. Les actions de propriétaire exigent `role = owner`.
+- Format: **HS256 JWT** signed with `JWT_SECRET` (at least 32 characters).
+- Lifetime: **15 minutes** by default (`JWT_ACCESS_TTL_SECONDS=900`).
+- Contents: `sub` (user identifier), `email`, `type: "access"`, `iat`, `exp`,
+  `jti`. No secret or sensitive data in the token.
+- Strict verification: signature, algorithm, type, expiration. A token that is
+  malformed, expired, signed with another secret or modified is rejected.
+- An access token **cannot be revoked** individually: it expires quickly. This
+  is the accepted trade-off of a short token. The session is revoked on the
+  refresh side.
 
-### 4.2 Codes de réponse choisis
+### 3.2 Refresh token
 
-| Situation | Réponse | Raison |
+- Format: random opaque string of **256 bits** (base64url), not a JWT.
+- Storage: only its **SHA-256** is in the database. A database leak does not
+  give a usable session.
+- Lifetime: **30 days** by default (`JWT_REFRESH_TTL_SECONDS=2592000`).
+- **Rotation**: each refresh creates a new token, revokes the old one and stores
+  them under the same `family_id`. The update is atomic
+  (`UPDATE ... WHERE revoked_at IS NULL`): two concurrent rotations cannot
+  produce two valid sessions.
+- **Reuse detection**: if an already-rotated token is presented, the whole family
+  is revoked and the API returns `401`. This is the signal of a stolen token.
+- **Logout**: the presented refresh token revokes its entire family.
+
+### 3.3 What this does not do
+
+- No immediate revocation of access tokens already issued (they live at most 15
+  minutes).
+- No distributed revocation list: a single database, a single process.
+- No automatic cleanup of expired tokens yet: the rows accumulate. A scheduled
+  job is to be added when the volume justifies it.
+
+---
+
+## 4. Authorization and multi-tenant isolation
+
+### 4.1 Model
+
+- A **workspace** is the tenant. It has an owner (`owner_id`) and **members**
+  (`workspace_members`) with a role: `owner` or `member`.
+- A task belongs to a workspace (`tasks.workspace_id`) and is readable only
+  within that workspace.
+- Every workspace or task route goes through **two guards**:
+  1. `JwtAuthGuard`: valid access token, user still existing;
+  2. `WorkspaceAccessGuard`: the `:workspaceId` parameter corresponds to a real
+     membership. Owner actions require `role = owner`.
+
+### 4.2 Chosen response codes
+
+| Situation | Response | Reason |
 |---|---|---|
-| Pas de jeton / jeton invalide | `401` | il faut s'authentifier |
-| Workspace inconnu **ou** pas membre | `404` | on ne révèle pas l'existence d'un workspace |
-| Membre, mais action réservée au propriétaire | `403` | l'utilisateur sait qu'il est membre, mais n'a pas le droit |
-| Tâche d'un autre workspace | `404` | même raison que pour le workspace |
-| Doublon d'e-mail / de membre | `409` | conflit d'état |
+| No token / invalid token | `401` | authentication is required |
+| Unknown workspace **or** not a member | `404` | the existence of a workspace is not revealed |
+| Member, but action reserved for the owner | `403` | the user knows they are a member, but does not have permission |
+| Task from another workspace | `404` | same reason as for the workspace |
+| Duplicate email / member | `409` | state conflict |
 
-### 4.3 Défense en profondeur
+### 4.3 Defense in depth
 
-Le garde vérifie l'accès, mais le dépôt SQL filtre **aussi** par
-`workspace_id` à chaque lecture, mise à jour et suppression. Une erreur de
-garde ne suffirait donc pas à exposer les données d'un autre workspace. Les
-tests d'isolation le vérifient de bout en bout : deux utilisateurs, deux
-workspaces, lecture et écriture croisées refusées.
+The guard checks access, but the SQL repository **also** filters by
+`workspace_id` on every read, update and delete. A guard mistake would therefore
+not be enough to expose another workspace's data. The isolation tests verify this
+end-to-end: two users, two workspaces, cross-reads and cross-writes refused.
 
 ---
 
-## 5. Menaces et réponses actuelles
+## 5. Threats and current responses
 
-| Menace | Réponse en place |
+| Threat | Response in place |
 |---|---|
-| Mot de passe volé dans la base | Argon2id + sel aléatoire ; aucun mot de passe en clair |
-| Fuite de jeton de refresh dans la base | seul un SHA-256 est stocké |
-| Jeton de refresh rejoué | rotation atomique + révocation de la famille |
-| Jeton d'accès forgé | signature HMAC SHA-256 vérifiée en temps constant |
-| Accès aux données d'un autre tenant | gardes de ressource + filtre `workspace_id` en SQL |
-| Énumération des workspaces | `404` pour un non-membre, pas `403` |
-| Énumération des e-mails | même `401` et même coût de hachage |
-| Entrée invalide | DTO + `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) |
-| Fuite de détail technique | `500` neutre ; détail seulement dans les logs serveur |
-| Secret dans Git | `.env.example` uniquement ; `.env` ignoré |
-| Injection SQL | requêtes paramétrées TypeORM ; aucune concaténation de valeur |
-| Conteneur trop gourmand | limites CPU/RAM, `pids_limit`, `restart: "no"` |
-| Accès réseau large | ports sur `127.0.0.1` uniquement |
+| Password stolen from the database | Argon2id + random salt; no password in clear text |
+| Refresh token leak in the database | only a SHA-256 is stored |
+| Refresh token replayed | atomic rotation + family revocation |
+| Forged access token | HMAC SHA-256 signature verified in constant time |
+| Access to another tenant's data | resource guards + `workspace_id` filter in SQL |
+| Workspace enumeration | `404` for a non-member, not `403` |
+| Email enumeration | same `401` and same hashing cost |
+| Invalid input | DTO + `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) |
+| Technical detail leak | neutral `500`; detail only in the server logs |
+| Secret in Git | `.env.example` only; `.env` ignored |
+| SQL injection | TypeORM parameterized queries; no value concatenation |
+| Over-consuming container | CPU/RAM limits, `pids_limit`, `restart: "no"` |
+| Broad network access | ports on `127.0.0.1` only |
 
 ---
 
-## 6. Ce qui n'est pas encore couvert
+## 6. What is not yet covered
 
-Ces points sont **connus** et volontairement laissés pour une brique dédiée.
-Aucun n'est présenté comme résolu.
+These points are **known** and deliberately left for a dedicated building block.
+None is presented as resolved.
 
-- **Limitation de débit sur le login** : pas encore de rate limiting ni de
-  verrouillage de compte. Un attaquant peut tenter des mots de passe en boucle
-  (le coût Argon2id ralentit, mais ne bloque pas).
-- **TLS / HTTPS** : non terminé dans l'application. En production, un proxy doit
-  terminer TLS ; sinon les jetons circulent en clair.
-- **Vérification d'e-mail et réinitialisation de mot de passe** : absentes.
-- **MFA** : absente.
-- **Révocation immédiate des jetons d'accès** : non, par choix (TTL court).
-- **Rotation du secret `JWT_SECRET`** : non outillée. Une rotation invalide tous
-  les jetons d'accès en cours.
-- **Nettoyage des refresh tokens expirés** : non planifié.
-- **Journal d'audit** : pas de table d'audit des connexions ou des actions.
-- **Sauvegarde / restauration PostgreSQL** : non traité ici.
-- **Protection CSRF** : non applicable pour l'instant, l'API n'utilise pas de
-  cookie de session. Si un cookie est ajouté, ce point devient obligatoire.
-- **En-têtes de sécurité HTTP** (HSTS, CSP, etc.) : non ajoutés.
-- **Analyse des dépendances et scan d'image** : à brancher en semaine 6.
-
----
-
-## 7. Gestion des secrets
-
-- `JWT_SECRET` est **obligatoire** et validé au démarrage : moins de 32
-  caractères arrête l'application.
-- `.env.example` contient uniquement des valeurs de développement. Elles ne
-  doivent jamais servir en production.
-- Générer un secret réel : `openssl rand -hex 32` (64 caractères hexadécimaux).
-- Le secret ne doit apparaître ni dans les logs, ni dans une réponse HTTP, ni
-  dans l'image Docker. L'API ne le journalise jamais.
-- Les mots de passe PostgreSQL de démonstration sont des valeurs de labo, pas
-  des secrets de production.
+- **Rate limiting on login**: no rate limiting or account lockout yet. An
+  attacker can try passwords in a loop (the Argon2id cost slows it down, but
+  does not block it).
+- **TLS / HTTPS**: not terminated in the application. In production, a proxy must
+  terminate TLS; otherwise the tokens travel in clear text.
+- **Email verification and password reset**: absent.
+- **MFA**: absent.
+- **Immediate revocation of access tokens**: no, by choice (short TTL).
+- **`JWT_SECRET` secret rotation**: not tooled. A rotation invalidates all
+  in-flight access tokens.
+- **Cleanup of expired refresh tokens**: not scheduled.
+- **Audit log**: no audit table for logins or actions.
+- **PostgreSQL backup / restore**: not covered here.
+- **CSRF protection**: not applicable for now, the API does not use a session
+  cookie. If a cookie is added, this point becomes mandatory.
+- **HTTP security headers** (HSTS, CSP, etc.): not added.
+- **Dependency analysis and image scan**: to be wired up in week 6.
 
 ---
 
-## 8. Règles pour la machine de laboratoire partagée
+## 7. Secret management
 
-- Ne jamais lancer un conteneur sans limites (`--cpus 2 --memory 2g`).
-- Ne tester la charge que sur une instance locale, en priorité basse, avec un
-  délai maximal.
-- Arrêter et supprimer les conteneurs de test à la fin (`down -v`).
-- Ne jamais monter le socket Docker dans l'application.
-- Ne jamais exposer un dashboard ou une base sur `0.0.0.0`.
+- `JWT_SECRET` is **mandatory** and validated at startup: fewer than 32
+  characters stops the application.
+- `.env.example` contains only development values. They must never be used in
+  production.
+- Generate a real secret: `openssl rand -hex 32` (64 hexadecimal characters).
+- The secret must appear neither in the logs, nor in an HTTP response, nor in the
+  Docker image. The API never logs it.
+- The demo PostgreSQL passwords are lab values, not production secrets.
 
 ---
 
-## 9. Preuves et vérifications
+## 8. Rules for the shared lab machine
 
-- Tests d'isolation : `test/isolation.e2e-spec.ts` (deux utilisateurs, deux
-  workspaces, `404` et `403` attendus).
-- Tests d'authentification : `test/auth.e2e-spec.ts` (hachage non exposé,
-  rotation, réutilisation, déconnexion, `/auth/me`).
-- Tests unitaires : `src/auth/password.spec.ts`, `src/auth/jwt.spec.ts`,
+- Never run a container without limits (`--cpus 2 --memory 2g`).
+- Only load-test on a local instance, at low priority, with a maximum timeout.
+- Stop and remove the test containers at the end (`down -v`).
+- Never mount the Docker socket into the application.
+- Never expose a dashboard or a database on `0.0.0.0`.
+
+---
+
+## 9. Evidence and verification
+
+- Isolation tests: `test/isolation.e2e-spec.ts` (two users, two workspaces,
+  `404` and `403` expected).
+- Authentication tests: `test/auth.e2e-spec.ts` (hash not exposed, rotation,
+  reuse, logout, `/auth/me`).
+- Unit tests: `src/auth/password.spec.ts`, `src/auth/jwt.spec.ts`,
   `src/auth/refresh-token.spec.ts`.
-- Mesure du coût :
+- Cost measurement:
   [`level-0/04-auth-and-isolation.md`](../../level-0/04-auth-and-isolation.md)
-  (résumé chiffré).
+  (figure summary).
 
-Une phrase de ce document sans test correspondant est une intention, pas une
-garantie.
+A statement in this document without a corresponding test is an intention, not a
+guarantee.

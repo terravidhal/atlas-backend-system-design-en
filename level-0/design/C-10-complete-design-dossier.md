@@ -1,460 +1,459 @@
-# C-10 — Le dossier de conception complet (exemple « Prêt de matériel entre voisins »)
+# C-10 — The complete design dossier (example "Equipment lending between neighbors")
 
-> **Durée** : 6 à 8 h · **Prérequis** : C-1 à C-9 · **Livrable** : un dossier
-> de conception complet, copié depuis
-> `modeles/C-10-complete-design-dossier.md`, puis rempli.
+> **Duration**: 6 to 8 h · **Prerequisites**: C-1 to C-9 · **Deliverable**: a complete
+> design dossier, copied from
+> `modeles/C-10-complete-design-dossier.md`, then filled in.
 >
-> **Statut** : ce module est une proposition, à valider par toi.
+> **Status**: this module is a proposal, to be validated by you.
 >
-> **But de ce module** : assembler tout ce que tu as appris dans C-1 à C-9 en
-> **un seul dossier cohérent**, du besoin jusqu'au plan de tests et
-> d'exploitation. Ce dossier servira de base au chapitre **B1** du projet B
-> « Prêt de matériel entre voisins ».
+> **Goal of this module**: assemble everything you learned in C-1 to C-9 into **a
+> single coherent dossier**, from the need up to the test and operations plan.
+> This dossier will serve as the basis for chapter **B1** of project B
+> "Equipment lending between neighbors".
 
 ---
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce module, tu sais :
+At the end of this module, you know how to:
 
-- [ ] ranger les livrables d'un projet dans un dossier de conception unique ;
-- [ ] relier chaque besoin à une exigence, une story, un test et une décision ;
-- [ ] repérer une incohérence entre deux documents (acteur, règle, table, route) ;
-- [ ] produire un dossier complet **lisible sans le code** ;
-- [ ] distinguer ce qui est **mesuré**, ce qui est **hypothèse** et ce qui reste
-      **à décider** ;
-- [ ] présenter les décisions structurantes sous forme d'ADR ;
-- [ ] vérifier le dossier avec une check-list de sortie.
+- [ ] arrange a project's deliverables in a single design dossier;
+- [ ] connect each need to a requirement, a story, a test and a decision;
+- [ ] spot an inconsistency between two documents (actor, rule, table, route);
+- [ ] produce a complete dossier **readable without the code**;
+- [ ] distinguish what is **measured**, what is an **assumption** and what remains
+      **to decide**;
+- [ ] present the structuring decisions as ADRs;
+- [ ] verify the dossier with an exit checklist.
 
-**Pourquoi ce module existe.** Les modules C-1 à C-9 expliquent chacun une
-facette. En vrai, ces facettes doivent tenir ensemble : un acteur oublié dans le
-cahier des charges devient une route sans test ; une règle métier non protégée
-devient un conflit en production ; une décision non écrite est contredite six
-mois plus tard. C-10 montre le **résultat assemblé** sur un projet complet, pour
-que tu puisses copier la méthode et non seulement les morceaux.
+**Why this module exists.** Modules C-1 to C-9 each explain one facet. In reality,
+these facets must hold together: an actor forgotten in the specifications becomes a
+route without a test; a business rule that is not protected becomes a conflict in
+production; a decision that is not written is contradicted six months later. C-10
+shows the **assembled result** on a complete project, so that you can copy the
+method and not only the pieces.
 
-**Ce que l'on ne fait pas encore.** On n'écrit pas le code NestJS, on ne crée
-pas la base, on ne déploie pas. On produit les documents qui rendent le code
-possible. Le projet B (B1 à B12) reprendra ce dossier puis l'implémentera.
+**What we do not do yet.** We do not write the NestJS code, we do not create the
+database, we do not deploy. We produce the documents that make the code possible.
+Project B (B1 to B12) will take up this dossier and then implement it.
 
 ---
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Mot | Définition simple |
+| Word | Simple definition |
 |---|---|
-| **Dossier de conception** | L'ensemble des documents qui décrivent le problème, la solution et les décisions avant le code. |
-| **Fiche projet** | Une page qui résume le but, le périmètre, les critères de réussite et les risques. |
-| **Exigence** | Une capacité ou une qualité attendue, écrite de façon vérifiable. |
-| **Règle de gestion** | Une vérité du métier qui s'applique partout, indépendamment de l'écran. |
-| **Traçabilité** | Le lien explicite entre besoin, exigence, story, test et décision. |
-| **ADR** | *Architecture Decision Record* : une fiche courte qui garde une décision et ses raisons. |
-| **Hypothèse** | Une affirmation non encore prouvée, écrite comme telle. |
-| **Cible** | La valeur mesurable qu'une exigence non fonctionnelle doit atteindre. |
-| **Baseline** | La mesure de départ, avant toute optimisation. |
-| **Définition de terminé (DoD)** | La liste des conditions pour qu'un incrément soit vraiment fini. |
-| **Contrat d'API** | La promesse faite aux clients : routes, entrées, sorties, erreurs. |
-| **Modèle de données** | La traduction du métier en tables, contraintes et index. |
-| **Architecture** | La façon dont les composants sont découpés, reliés et déployés. |
-| **Observabilité** | Ce qui permet de comprendre un système en production : logs, métriques, traces. |
-| **Montée en charge** | L'ajout de la plus petite brique qui règle un goulot mesuré. |
+| **Design dossier** | The set of documents that describe the problem, the solution and the decisions before the code. |
+| **Project sheet** | A page that summarizes the goal, the scope, the success criteria and the risks. |
+| **Requirement** | An expected capability or quality, written in a verifiable way. |
+| **Business rule** | A truth of the business that applies everywhere, independently of the screen. |
+| **Traceability** | The explicit link between need, requirement, story, test and decision. |
+| **ADR** | *Architecture Decision Record*: a short sheet that keeps a decision and its reasons. |
+| **Assumption** | A statement not yet proven, written as such. |
+| **Target** | The measurable value that a non-functional requirement must reach. |
+| **Baseline** | The starting measurement, before any optimization. |
+| **Definition of Done (DoD)** | The list of conditions for an increment to be truly finished. |
+| **API contract** | The promise made to the clients: routes, inputs, outputs, errors. |
+| **Data model** | The translation of the business into tables, constraints and indexes. |
+| **Architecture** | The way the components are split, connected and deployed. |
+| **Observability** | What allows a system to be understood in production: logs, metrics, traces. |
+| **Scaling** | Adding the smallest building block that fixes a measured bottleneck. |
 
 ---
 
-## 3. Le dossier complet : arborescence et ordre
+## 3. The complete dossier: tree and order
 
-Un dossier de conception se range au même endroit pour tous les projets. On
-reprend l'arborescence de `../../curriculum/METHOD.md`, enrichie des modules C-1 à C-9.
+A design dossier is arranged in the same place for all projects. We take up the
+tree of `../../curriculum/METHOD.md`, enriched with modules C-1 to C-9.
 
 ```text
 projet/
   README.md
   docs/
-    00-project.md              fiche projet (C-1)
-    01-etude-prealable.md     besoin, existant, alternatives, risques (C-1)
-    02-cahier-des-charges.md  exigences, règles, stories, critères (C-2)
-    03-merise.md              dictionnaire, MCD, MLD, MPD (C-3)
-    04-uml-c4.md              cas d'usage, classes, séquences, états, C4 (C-4)
-    05-ddd.md                 sous-domaines, agrégats, événements (C-5)
-    06-base-de-donnees.md     choix et profils d'accès (C-6)
-    07-security.md            menaces, OWASP, ASVS, données personnelles (C-7)
-    08-architecture.md        style, hébergement, coûts (C-8)
+    00-project.md              project sheet (C-1)
+    01-etude-prealable.md     need, current situation, alternatives, risks (C-1)
+    02-cahier-des-charges.md  requirements, rules, stories, criteria (C-2)
+    03-merise.md              dictionary, CDM, LDM, PDM (C-3)
+    04-uml-c4.md              use cases, classes, sequences, states, C4 (C-4)
+    05-ddd.md                 subdomains, aggregates, events (C-5)
+    06-base-de-donnees.md     choice and access profiles (C-6)
+    07-security.md            threats, OWASP, ASVS, personal data (C-7)
+    08-architecture.md        style, hosting, costs (C-8)
     09-organisation-tests.md  backlog, estimation, tests, DoD (C-9)
-    10-observabilite.md       logs, métriques, traces, alertes
-    11-montee-en-charge.md    mesures, goulots, leviers
+    10-observabilite.md       logs, metrics, traces, alerts
+    11-montee-en-charge.md    measurements, bottlenecks, levers
     adr/
-      README.md               index des décisions
+      README.md               index of decisions
       0001-....md
       0002-....md
-  openapi.yaml                contrat d'API (étape 3 de METHOD.md)
+  openapi.yaml                API contract (step 3 of METHOD.md)
   src/
   test/
   migrations/
   k6/
 ```
 
-**Ordre de lecture conseillé.** Fiche projet → étude préalable → cahier des
-charges → modèle de données → diagrammes → DDD → base → sécurité →
-architecture → organisation et tests → observabilité → montée en charge.
+**Recommended reading order.** Project sheet → preliminary study → specifications
+→ data model → diagrams → DDD → database → security → architecture → organization
+and tests → observability → scaling.
 
-Cet ordre suit le cycle de `METHOD.md` : on comprend, on écrit le contrat, on
-modélise, on décide, puis on implémente.
+This order follows the cycle of `METHOD.md`: we understand, we write the contract, we
+model, we decide, then we implement.
 
 ```mermaid
 flowchart TD
-    P["00 Fiche projet"] --> E["01 Étude préalable"]
-    E --> C["02 Cahier des charges"]
+    P["00 Project sheet"] --> E["01 Preliminary study"]
+    E --> C["02 Specifications"]
     C --> M["03 Merise"]
-    M --> U["04 UML et C4"]
+    M --> U["04 UML and C4"]
     U --> D["05 DDD"]
-    D --> B["06 Choix de la base"]
-    B --> S["07 Sécurité"]
-    S --> A["08 Architecture et hébergement"]
-    A --> O["09 Organisation et tests"]
-    O --> V["10 Observabilité"]
-    V --> L["11 Montée en charge"]
-    L -.->|"mesures, incidents"| C
+    D --> B["06 Database choice"]
+    B --> S["07 Security"]
+    S --> A["08 Architecture and hosting"]
+    A --> O["09 Organization and tests"]
+    O --> V["10 Observability"]
+    V --> L["11 Scaling"]
+    L -.->|"measurements, incidents"| C
 ```
 
-**Règle.** Un document ne contredit pas un autre. Si le cahier des charges dit
-« seul le propriétaire accepte », alors le diagramme de séquence, la règle de
-gestion, la contrainte de base et le test doivent dire la même chose.
+**Rule.** One document does not contradict another. If the specifications say "only
+the owner accepts", then the sequence diagram, the business rule, the database
+constraint and the test must say the same thing.
 
 ---
 
-## 4. Comment assembler les documents
+## 4. How to assemble the documents
 
-### 4.1 Le fil conducteur
+### 4.1 The guiding thread
 
-Chaque document répond à une question et alimente le suivant :
+Each document answers a question and feeds the next one:
 
-| Question | Document | Ce qu'il produit |
+| Question | Document | What it produces |
 |---|---|---|
-| Pourquoi ce projet existe-t-il ? | 00 et 01 | problème, acteurs, périmètre, risques |
-| Que doit faire le système ? | 02 | exigences `F`, règles `RG`, stories `US`, critères `AC` |
-| Quelles données ? | 03 | dictionnaire, MCD, MLD, MPD |
-| Qui parle à qui, et dans quel ordre ? | 04 | cas d'usage, séquences, états, C4 |
-| Où sont les frontières métier ? | 05 | sous-domaines, agrégats, événements |
-| Avec quelle base ? | 06 | profils d'accès, décision, refus |
-| Comment protéger ? | 07 | menaces, contrôles, données personnelles |
-| Où et comment déployer ? | 08 | style, hébergement, coûts |
-| Comment travailler et tester ? | 09 | backlog, DoD, stratégie de tests |
-| Comment voir ce qui se passe ? | 10 | logs, métriques, traces, alertes |
-| Que faire quand la charge augmente ? | 11 | mesures, goulots, leviers |
+| Why does this project exist? | 00 and 01 | problem, actors, scope, risks |
+| What must the system do? | 02 | requirements `F`, rules `RG`, stories `US`, criteria `AC` |
+| Which data? | 03 | dictionary, CDM, LDM, PDM |
+| Who talks to whom, and in which order? | 04 | use cases, sequences, states, C4 |
+| Where are the business boundaries? | 05 | subdomains, aggregates, events |
+| With which database? | 06 | access profiles, decision, refusals |
+| How to protect? | 07 | threats, controls, personal data |
+| Where and how to deploy? | 08 | style, hosting, costs |
+| How to work and test? | 09 | backlog, DoD, test strategy |
+| How to see what is happening? | 10 | logs, metrics, traces, alerts |
+| What to do when the load increases? | 11 | measurements, bottlenecks, levers |
 
-### 4.2 Les identifiants stables
+### 4.2 Stable identifiers
 
-On garde les mêmes préfixes dans tout le dossier :
+We keep the same prefixes throughout the dossier:
 
-| Préfixe | Sens | Exemple |
+| Prefix | Meaning | Example |
 |---|---|---|
-| `F-xx` | exigence fonctionnelle | `F-03` |
-| `RG-xx` | règle de gestion | `RG-03` |
-| `NF-xx` | exigence non fonctionnelle | `NF-01` |
-| `T-xx` | exigence technique | `T-01` |
-| `C-xx` | contrainte | `C-02` |
+| `F-xx` | functional requirement | `F-03` |
+| `RG-xx` | business rule | `RG-03` |
+| `NF-xx` | non-functional requirement | `NF-01` |
+| `T-xx` | technical requirement | `T-01` |
+| `C-xx` | constraint | `C-02` |
 | `US-xx` | user story | `US-02` |
-| `AC-xx` | critère d'acceptation | `AC-02` |
-| `E-xx` | cas d'erreur | `E-03` |
-| `R-xx` | risque | `R-01` |
-| `H-xx` | hypothèse | `H-01` |
-| `Q-xx` | question ouverte | `Q-01` |
-| `ADR-xxxx` | décision d'architecture | `ADR-0001` |
+| `AC-xx` | acceptance criterion | `AC-02` |
+| `E-xx` | error case | `E-03` |
+| `R-xx` | risk | `R-01` |
+| `H-xx` | assumption | `H-01` |
+| `Q-xx` | open question | `Q-01` |
+| `ADR-xxxx` | architecture decision | `ADR-0001` |
 
-**Règle.** Un identifiant ne change plus une fois publié. On ajoute, on ne
-renumérote pas.
+**Rule.** An identifier no longer changes once published. We add, we do not
+renumber.
 
-### 4.3 Les trois statuts d'une affirmation
+### 4.3 The three statuses of a statement
 
-Tout au long du dossier, on distingue :
+Throughout the dossier, we distinguish:
 
-| Statut | Comment l'écrire | Exemple |
+| Status | How to write it | Example |
 |---|---|---|
-| **Mesuré** | avec la méthode et la date | « p95 = 42 ms mesuré le 4 décembre 2026 avec k6 » |
-| **Hypothèse** | avec l'impact si elle est fausse | « H-01 : quelques centaines de membres, à vérifier » |
-| **À décider** | avec la question et l'échéance | « Q-01 : durée de conservation des emprunts ? » |
+| **Measured** | with the method and the date | "p95 = 42 ms measured on 4 December 2026 with k6" |
+| **Assumption** | with the impact if it is false | "H-01: a few hundred members, to verify" |
+| **To decide** | with the question and the deadline | "Q-01: retention period for loans?" |
 
-**Interdit.** Écrire un chiffre sans source ni mesure. Écrire une décision comme
-si tu l'avais déjà prise.
+**Forbidden.** Writing a figure without source or measurement. Writing a decision as
+if you had already made it.
 
 ---
 
-## 5. Contrôles de cohérence
+## 5. Consistency checks
 
-Avant de considérer le dossier terminé, on passe ces contrôles.
+Before considering the dossier finished, we run these checks.
 
-### 5.1 Chaîne de traçabilité
+### 5.1 Traceability chain
 
 ```mermaid
 flowchart LR
-    B["Besoin<br/>(00, 01)"] --> F["Exigence<br/>(02)"]
+    B["Need<br/>(00, 01)"] --> F["Requirement<br/>(02)"]
     F --> U["User story<br/>(02)"]
-    U --> A["Critère<br/>(02)"]
+    U --> A["Criterion<br/>(02)"]
     A --> T["Test<br/>(09)"]
-    F --> D["Donnée / règle<br/>(03)"]
-    D --> S["Contrôle sécurité<br/>(07)"]
+    F --> D["Data / rule<br/>(03)"]
+    D --> S["Security control<br/>(07)"]
     S --> T
 ```
 
-Pour chaque ligne, on doit pouvoir remplir :
+For each line, we must be able to fill in:
 
-| Besoin | Exigence | Règle | Story | Critère | Test | Décision |
+| Need | Requirement | Rule | Story | Criterion | Test | Decision |
 |---|---|---|---|---|---|---|
-| suivre les prêts | F-03 | RG-03 | US-02 | AC-02 | e2e `POST /emprunts` | ADR-0002 |
-| éviter le double prêt | F-03 | RG-03 | US-02 | AC-02 | intégration exclusion | ADR-0002 |
-| garder le contrôle | F-04 | RG-02 | US-03 | AC-05 | e2e acceptation | ADR-0001 |
+| track loans | F-03 | RG-03 | US-02 | AC-02 | e2e `POST /emprunts` | ADR-0002 |
+| avoid double lending | F-03 | RG-03 | US-02 | AC-02 | exclusion integration | ADR-0002 |
+| keep control | F-04 | RG-02 | US-03 | AC-05 | acceptance e2e | ADR-0001 |
 
-### 5.2 Les questions à se poser
+### 5.2 The questions to ask
 
-- Chaque acteur du C-1 apparaît-il dans le cahier des charges **et** dans les
-  droits ?
-- Chaque `F-xx` a-t-elle une story et un critère d'acceptation ?
-- Chaque `RG-xx` est-elle protégée par une contrainte **ou** par un test ?
-- Chaque entité du diagramme ER a-t-elle une table dans le MPD ?
-- Chaque route de `openapi.yaml` a-t-elle un cas heureux **et** un cas d'erreur ?
-- Chaque décision structurante a-t-elle un ADR ?
-- Chaque exigence non fonctionnelle a-t-elle une cible et une mesure ?
-- Aucune donnée personnelle n'est-elle collectée sans justification ?
-- Aucun secret n'apparaît-il dans un document ?
+- Does each actor of C-1 appear in the specifications **and** in the permissions?
+- Does each `F-xx` have a story and an acceptance criterion?
+- Is each `RG-xx` protected by a constraint **or** by a test?
+- Does each entity of the ER diagram have a table in the PDM?
+- Does each route of `openapi.yaml` have a happy case **and** an error case?
+- Does each structuring decision have an ADR?
+- Does each non-functional requirement have a target and a measurement?
+- Is no personal data collected without justification?
+- Does no secret appear in a document?
 
-### 5.3 Les incohérences classiques
+### 5.3 The classic inconsistencies
 
-| Incohérence | Où on la voit | Correction |
+| Inconsistency | Where we see it | Correction |
 |---|---|---|
-| Un acteur dans les cas d'usage mais absent des droits | 02 vs 04 | ajouter l'acteur ou retirer le cas d'usage |
-| Une règle métier sans contrainte ni test | 02 vs 03/09 | ajouter une protection |
-| Une relation ER sans clé étrangère | 03 | corriger le MLD/MPD |
-| Une route sans erreur prévue | openapi vs 02 | ajouter `400`, `401`, `403`, `404`, `409` |
-| Une décision sans ADR | 08 | écrire l'ADR |
-| Une cible non fonctionnelle sans mesure | 02 | ajouter la méthode ou marquer « à définir » |
-| Une donnée personnelle sans base légale | 07 | justifier ou supprimer |
+| An actor in the use cases but absent from the permissions | 02 vs 04 | add the actor or remove the use case |
+| A business rule without constraint or test | 02 vs 03/09 | add a protection |
+| An ER relation without a foreign key | 03 | fix the LDM/PDM |
+| A route without a planned error | openapi vs 02 | add `400`, `401`, `403`, `404`, `409` |
+| A decision without an ADR | 08 | write the ADR |
+| A non-functional target without measurement | 02 | add the method or mark "to define" |
+| Personal data without a legal basis | 07 | justify or delete |
 
 ---
 
-## 6. Exemple rempli de bout en bout — « Prêt de matériel entre voisins »
+## 6. Filled-in example from end to end — "Equipment lending between neighbors"
 
-Cette section est le **dossier complet**. Elle sert de modèle pour B1. Toutes
-les décisions sont **proposées, à valider par toi**. Les chiffres de charge
-sont des **hypothèses** et seront remplacés par des mesures.
+This section is the **complete dossier**. It serves as a model for B1. All the
+decisions are **proposed, to be validated by you**. The load figures are
+**assumptions** and will be replaced by measurements.
 
-### 6.0 Fiche projet
+### 6.0 Project sheet
 
 ```markdown
-# Projet — Prêt de matériel entre voisins
+# Project — Equipment lending between neighbors
 
-- **But** : permettre à des voisins de publier, réserver et suivre le prêt de
-  matériel (outils, matériel de bricolage, de cuisine, de jardin).
-- **Palier** : 1 (monolithe modulaire, une base, pas de cache au démarrage).
-- **Périmètre inclus** : comptes, catalogue, demande de prêt, acceptation,
-  retour, modération de base.
-- **Hors périmètre** : paiement, assurance, livraison, application mobile
-  native, messagerie temps réel.
-- **Critères de réussite** :
-  - un membre peut publier un matériel et le retrouver ;
-  - un emprunteur peut réserver des dates sans double réservation ;
-  - un prêteur peut accepter ou refuser ;
-  - un retour clôture le prêt et libère le matériel ;
-  - un modérateur peut suspendre un compte ;
-  - les cas d'erreur renvoient un format stable.
-- **Étapes à approfondir** : 1 à 9 complètes ; étape 10 avec un test de charge
-  simple et une baseline.
-- **Risques connus** : double réservation, données personnelles, modération
-  absente, photos malveillantes.
+- **Goal**: allow neighbors to publish, reserve and track the lending of
+  equipment (tools, DIY, kitchen, garden equipment).
+- **Load step**: 1 (modular monolith, one database, no cache at the start).
+- **Included scope**: accounts, catalog, loan request, acceptance, return, basic
+  moderation.
+- **Out of scope**: payment, insurance, delivery, native mobile app, real-time
+  messaging.
+- **Success criteria**:
+  - a member can publish an item of equipment and find it again;
+  - a borrower can reserve dates without double reservation;
+  - a lender can accept or refuse;
+  - a return closes the loan and frees the equipment;
+  - a moderator can suspend an account;
+  - the error cases return a stable format.
+- **Steps to deepen**: 1 to 9 complete; step 10 with a simple load test and a
+  baseline.
+- **Known risks**: double reservation, personal data, missing moderation,
+  malicious photos.
 ```
 
-### 6.1 Étude préalable (C-1)
+### 6.1 Preliminary study (C-1)
 
-| Section | Résumé |
+| Section | Summary |
 |---|---|
-| Problème | les prêts entre voisins se font par messages et se perdent |
-| Acteurs | visiteur, membre (prêteur ou emprunteur), modérateur |
-| Existant | messagerie, aucun catalogue commun, aucune trace des dates |
-| Alternatives | ne rien faire, tableur partagé, plateforme existante, construire |
-| Faisabilité technique | base relationnelle simple, API HTTP, stockage de photos |
-| Faisabilité économique | à chiffrer avec le porteur du projet |
-| Faisabilité légale | données personnelles à minimiser, durées à décider |
-| Faisabilité opérationnelle | modération bénévole à organiser |
-| Risques principaux | double prêt, données exposées, absence de modération |
-| Recommandation | POC catalogue + dates, puis GO conditionnel |
+| Problem | loans between neighbors are done through messages and get lost |
+| Actors | visitor, member (lender or borrower), moderator |
+| Current situation | messaging, no shared catalog, no trace of the dates |
+| Alternatives | do nothing, shared spreadsheet, existing platform, build |
+| Technical feasibility | simple relational database, HTTP API, photo storage |
+| Economic feasibility | to estimate with the project owner |
+| Legal feasibility | personal data to minimize, durations to decide |
+| Operational feasibility | volunteer moderation to organize |
+| Main risks | double lending, exposed data, absence of moderation |
+| Recommendation | catalog + dates POC, then conditional GO |
 
-**Alternative écartée** : la plateforme existante ne couvre pas les règles
-locales de prêt et sort les données du groupe. **Ne rien faire** est gratuit
-mais conserve le problème. **Construire** n'est retenu que si le POC prouve
-l'usage. *Proposé, à valider par toi.*
+**Discarded alternative**: the existing platform does not cover the local lending
+rules and moves the data outside the group. **Do nothing** is free but keeps the
+problem. **Build** is retained only if the POC proves the usage. *Proposal, to be
+validated by you.*
 
-### 6.2 Cahier des charges (C-2)
+### 6.2 Specifications (C-2)
 
-#### Acteurs et droits
+#### Actors and permissions
 
-| Acteur | Cas d'usage | Droits | Interdits |
+| Actor | Use case | Permissions | Forbidden |
 |---|---|---|---|
-| Visiteur | découvrir | consulter la page publique, créer un compte | publier, emprunter |
-| Membre | prêter | publier, modifier, retirer son matériel, accepter/refuser | modifier le matériel d'un autre |
-| Membre | emprunter | demander, annuler, déclarer le retour | emprunter son propre matériel |
-| Modérateur | arbitrer | suspendre un compte, masquer une annonce, consulter le journal | modifier les emprunts |
-| Administrateur | exploiter | gérer les rôles et la configuration | lire les données sans motif tracé |
+| Visitor | discover | browse the public page, create an account | publish, borrow |
+| Member | lend | publish, modify, withdraw one's equipment, accept/refuse | modify another's equipment |
+| Member | borrow | request, cancel, declare the return | borrow one's own equipment |
+| Moderator | arbitrate | suspend an account, hide a listing, consult the log | modify loans |
+| Administrator | operate | manage roles and configuration | read data without a traced reason |
 
-#### Exigences fonctionnelles
+#### Functional requirements
 
-| ID | Exigence | Acteur | Règle | Priorité |
+| ID | Requirement | Actor | Rule | Priority |
 |---|---|---|---|---|
-| F-01 | créer un compte | visiteur | email unique, mot de passe solide | Must |
-| F-02 | se connecter et se déconnecter | membre | session, limitation des tentatives | Must |
-| F-03 | publier un matériel | prêteur | nom, état, photo facultative, propriétaire unique | Must |
-| F-04 | consulter et filtrer les matériels | tous | seuls les matériels visibles apparaissent | Must |
-| F-05 | demander un prêt sur des dates | emprunteur | dates obligatoires et cohérentes | Must |
-| F-06 | accepter ou refuser une demande | prêteur | seul le propriétaire décide | Must |
-| F-07 | déclarer le retour | emprunteur | seul l'emprunteur en cours | Must |
-| F-08 | suspendre un compte | modérateur | motif obligatoire, action journalisée | Should |
-| F-09 | signaler une annonce ou un compte | membre | motif obligatoire | Should |
-| F-10 | consulter l'historique de ses prêts | membre | ses propres emprunts seulement | Should |
+| F-01 | create an account | visitor | unique email, strong password | Must |
+| F-02 | log in and log out | member | session, attempt limiting | Must |
+| F-03 | publish an item of equipment | lender | name, state, optional photo, single owner | Must |
+| F-04 | browse and filter the equipment | everyone | only visible equipment appears | Must |
+| F-05 | request a loan on dates | borrower | mandatory and coherent dates | Must |
+| F-06 | accept or refuse a request | lender | only the owner decides | Must |
+| F-07 | declare the return | borrower | only the current borrower | Must |
+| F-08 | suspend an account | moderator | mandatory reason, logged action | Should |
+| F-09 | report a listing or an account | member | mandatory reason | Should |
+| F-10 | consult the history of one's loans | member | one's own loans only | Should |
 
-#### Règles de gestion
+#### Business rules
 
-| ID | Règle | Pourquoi | Protection prévue |
+| ID | Rule | Why | Planned protection |
 |---|---|---|---|
-| RG-01 | un matériel appartient à un seul membre | éviter les conflits de propriété | clé étrangère `NOT NULL` |
-| RG-02 | un membre ne peut pas emprunter son propre matériel | la règle n'a pas de sens métier | contrôle applicatif + test |
-| RG-03 | deux emprunts actifs (en attente, accepté ou en cours) ne peuvent pas se chevaucher sur un matériel | éviter le double prêt | contrainte d'exclusion PostgreSQL |
-| RG-04 | la date de retour prévue est postérieure à la date de début | éviter les dates impossibles | `CHECK` |
-| RG-05 | un emprunt terminé ou annulé ne se rouvre pas | garder un historique fiable | machine à états + test |
-| RG-06 | un compte suspendu ne peut pas emprunter ni publier | appliquer la modération | contrôle applicatif + test |
-| RG-07 | seul le propriétaire accepte ou refuse | garder le contrôle | autorisation + test |
-| RG-08 | une action de modération est journalisée | pouvoir expliquer une décision | écriture dans `journal_audit` |
+| RG-01 | an item of equipment belongs to a single member | avoid ownership conflicts | `NOT NULL` foreign key |
+| RG-02 | a member cannot borrow their own equipment | the rule makes no business sense | application control + test |
+| RG-03 | two active loans (pending, accepted or in progress) cannot overlap on an item of equipment | avoid double lending | PostgreSQL exclusion constraint |
+| RG-04 | the planned return date is after the start date | avoid impossible dates | `CHECK` |
+| RG-05 | a finished or cancelled loan does not reopen | keep a reliable history | state machine + test |
+| RG-06 | a suspended account cannot borrow or publish | apply moderation | application control + test |
+| RG-07 | only the owner accepts or refuses | keep control | authorization + test |
+| RG-08 | a moderation action is logged | be able to explain a decision | write into `journal_audit` |
 
-#### Exigences non fonctionnelles
+#### Non-functional requirements
 
-| ID | Exigence | Cible | Mesure | Priorité |
+| ID | Requirement | Target | Measurement | Priority |
 |---|---|---|---|---|
-| NF-01 | latence des lectures | `[à définir après baseline]` | k6, p95 | Must |
-| NF-02 | débit au pic | `[à définir après baseline]` | k6, req/s | Must |
-| NF-03 | disponibilité | `[à définir avec le porteur]` | supervision | Should |
-| NF-04 | sécurité | ASVS niveau 2 visé | revue + tests | Must |
-| NF-05 | confidentialité | minimisation, accès objet par objet | revue + tests | Must |
-| NF-06 | sauvegarde | quotidienne, restauration testée | test de restauration | Must |
-| NF-07 | maintenabilité | modules aux frontières explicites | revue | Should |
-| NF-08 | coût | `[à chiffrer]` | facture mensuelle | Could |
+| NF-01 | read latency | `[to define after baseline]` | k6, p95 | Must |
+| NF-02 | throughput at the peak | `[to define after baseline]` | k6, req/s | Must |
+| NF-03 | availability | `[to define with the owner]` | supervision | Should |
+| NF-04 | security | ASVS level 2 targeted | review + tests | Must |
+| NF-05 | confidentiality | minimization, object-by-object access | review + tests | Must |
+| NF-06 | backup | daily, tested restore | restore test | Must |
+| NF-07 | maintainability | modules with explicit boundaries | review | Should |
+| NF-08 | cost | `[to estimate]` | monthly invoice | Could |
 
-**Aucune cible numérique n'est inventée.** Les valeurs seront fixées après la
-première mesure (baseline) et validées par toi.
+**No numerical target is invented.** The values will be set after the first
+measurement (baseline) and validated by you.
 
-#### Exigences techniques et contraintes
+#### Technical requirements and constraints
 
-| ID | Élément | Critère de vérification |
+| ID | Element | Verification criterion |
 |---|---|---|
-| T-01 | API HTTP décrite en OpenAPI 3.1 | linter OpenAPI |
-| T-02 | erreurs au format RFC 9457 | tests e2e |
-| T-03 | validation de toutes les entrées | tests `400` |
-| T-04 | migrations versionnées | revue et rejeu |
-| T-05 | logs JSON sans donnée sensible | revue |
-| C-01 | base PostgreSQL | contraintes et migrations |
-| C-02 | hébergement sur une machine au début | documenté dans ADR-0001 |
-| C-03 | budget à valider | facture et devis |
-| C-04 | modération bénévole | procédure écrite |
-| C-05 | aucun nom de ville ni de pays dans les exemples | revue |
+| T-01 | HTTP API described in OpenAPI 3.1 | OpenAPI linter |
+| T-02 | errors in RFC 9457 format | e2e tests |
+| T-03 | validation of all inputs | `400` tests |
+| T-04 | versioned migrations | review and replay |
+| T-05 | JSON logs without sensitive data | review |
+| C-01 | PostgreSQL database | constraints and migrations |
+| C-02 | hosting on one machine at the start | documented in ADR-0001 |
+| C-03 | budget to validate | invoice and quote |
+| C-04 | volunteer moderation | written procedure |
+| C-05 | no city or country name in the examples | review |
 
-#### User stories et critères d'acceptation
+#### User stories and acceptance criteria
 
-| ID | Story | Priorité |
+| ID | Story | Priority |
 |---|---|---|
-| US-01 | En tant que visiteur, je veux créer un compte, afin de publier ou emprunter. | Must |
-| US-02 | En tant que prêteur, je veux publier un matériel, afin que les voisins le trouvent. | Must |
-| US-03 | En tant qu'emprunteur, je veux demander un matériel sur des dates, afin de réserver. | Must |
-| US-04 | En tant que prêteur, je veux accepter ou refuser, afin de garder le contrôle. | Must |
-| US-05 | En tant qu'emprunteur, je veux déclarer le retour, afin de clôturer le prêt. | Must |
-| US-06 | En tant que modérateur, je veux suspendre un compte, afin de gérer un litige. | Should |
-| US-07 | En tant que membre, je veux signaler une annonce, afin de prévenir un abus. | Should |
-| US-08 | En tant que membre, je veux voir mes prêts, afin de savoir où j'en suis. | Should |
+| US-01 | As a visitor, I want to create an account, so that I can publish or borrow. | Must |
+| US-02 | As a lender, I want to publish an item of equipment, so that the neighbors find it. | Must |
+| US-03 | As a borrower, I want to request an item of equipment on dates, so that I can reserve it. | Must |
+| US-04 | As a lender, I want to accept or refuse, so that I keep control. | Must |
+| US-05 | As a borrower, I want to declare the return, so that I close the loan. | Must |
+| US-06 | As a moderator, I want to suspend an account, so that I can handle a dispute. | Should |
+| US-07 | As a member, I want to report a listing, so that I can warn about abuse. | Should |
+| US-08 | As a member, I want to see my loans, so that I know where I stand. | Should |
 
 ```gherkin
-Feature: Demande de prêt
-  Scenario: Demande sur un matériel disponible
-    Given un membre actif qui n'est pas propriétaire du matériel
-    And un matériel visible et libre sur les dates demandées
-    When le membre demande un prêt sur des dates valides
-    Then la demande est créée au statut "en_attente"
-    And le propriétaire peut la voir
+Feature: Loan request
+  Scenario: Request on available equipment
+    Given an active member who is not the owner of the equipment
+    And visible and free equipment on the requested dates
+    When the member requests a loan on valid dates
+    Then the request is created with status "en_attente"
+    And the owner can see it
 
-  Scenario: Matériel déjà réservé sur ces dates
-    Given un matériel qui a un emprunt actif sur les mêmes dates
-    When un autre membre demande un prêt
-    Then la demande est refusée
-    And la réponse est un 409 au format problem+json
+  Scenario: Equipment already reserved on these dates
+    Given an item of equipment that has an active loan on the same dates
+    When another member requests a loan
+    Then the request is refused
+    And the response is a 409 in problem+json format
 ```
 
-| ID | Story | Scénario | Résultat attendu | Niveau |
+| ID | Story | Scenario | Expected result | Level |
 |---|---|---|---|---|
-| AC-01 | US-01 | email déjà utilisé | 409 `problem+json` | e2e |
-| AC-02 | US-03 | dates valides et matériel libre | 201 + statut `en_attente` | e2e |
-| AC-03 | US-03 | chevauchement de dates | 409 `problem+json` | intégration |
-| AC-04 | US-03 | retour avant début | 400 `problem+json` | e2e |
-| AC-05 | US-04 | propriétaire accepte | 200 + statut `accepte` | e2e |
-| AC-06 | US-04 | non-propriétaire accepte | 403 `problem+json` | e2e |
-| AC-07 | US-05 | emprunteur déclare le retour | 200 + statut `termine` | e2e |
-| AC-08 | US-06 | modérateur suspend | 200 + journal d'audit | e2e |
-| AC-09 | US-03 | compte suspendu | 403 `problem+json` | e2e |
-| AC-10 | US-02 | fichier trop lourd | 413 ou 400 | e2e |
+| AC-01 | US-01 | email already used | 409 `problem+json` | e2e |
+| AC-02 | US-03 | valid dates and free equipment | 201 + status `en_attente` | e2e |
+| AC-03 | US-03 | date overlap | 409 `problem+json` | integration |
+| AC-04 | US-03 | return before start | 400 `problem+json` | e2e |
+| AC-05 | US-04 | owner accepts | 200 + status `accepte` | e2e |
+| AC-06 | US-04 | non-owner accepts | 403 `problem+json` | e2e |
+| AC-07 | US-05 | borrower declares the return | 200 + status `termine` | e2e |
+| AC-08 | US-06 | moderator suspends | 200 + audit log | e2e |
+| AC-09 | US-03 | suspended account | 403 `problem+json` | e2e |
+| AC-10 | US-02 | file too large | 413 or 400 | e2e |
 
-#### Priorisation MoSCoW
+#### MoSCoW prioritization
 
-| Niveau | Éléments |
+| Level | Elements |
 |---|---|
-| Must | comptes, catalogue, demande, acceptation, retour, pas de double prêt |
-| Should | signalement, suspension, historique, notifications |
-| Could | recherche avancée, photos multiples, export |
-| Won't cette fois | paiement, assurance, livraison, messagerie temps réel |
+| Must | accounts, catalog, request, acceptance, return, no double lending |
+| Should | reporting, suspension, history, notifications |
+| Could | advanced search, multiple photos, export |
+| Won't this time | payment, insurance, delivery, real-time messaging |
 
-**La priorisation est une proposition, à valider par toi.**
+**The prioritization is a proposal, to be validated by you.**
 
-#### Hypothèses et questions ouvertes
+#### Assumptions and open questions
 
-| ID | Hypothèse | Impact si fausse |
+| ID | Assumption | Impact if false |
 |---|---|---|
-| H-01 | quelques dizaines à quelques centaines de membres | dimensionnement surdimensionné ou insuffisant |
-| H-02 | pics d'usage le week-end | cible de charge mal placée |
-| H-03 | photos de taille modérée | coût de stockage sous-estimé |
-| H-04 | modération bénévole disponible | abus non traités |
+| H-01 | a few dozen to a few hundred members | over- or under-sizing |
+| H-02 | usage spikes on the weekend | misplaced load target |
+| H-03 | moderate-size photos | underestimated storage cost |
+| H-04 | volunteer moderation available | unhandled abuse |
 
-| ID | Question | À qui | Échéance |
+| ID | Question | To whom | Deadline |
 |---|---|---|---|
-| Q-01 | durée de conservation des emprunts ? | porteur + conseil | avant mise en service |
-| Q-02 | durée de conservation des journaux ? | porteur + conseil | avant mise en service |
-| Q-03 | quel niveau de disponibilité ? | porteur | avant choix d'hébergement |
-| Q-04 | faut-il vérifier l'identité des membres ? | porteur | après POC |
-| Q-05 | au bout de combien de temps une demande en attente expire-t-elle ? | porteur | avant mise en service |
-| Q-06 | le passage à « en cours » est-il automatique à la date de début ou déclenché par une route ? | équipe | avant B5 |
+| Q-01 | retention period for loans? | owner + counsel | before going live |
+| Q-02 | retention period for logs? | owner + counsel | before going live |
+| Q-03 | which availability level? | owner | before hosting choice |
+| Q-04 | must members' identity be verified? | owner | after POC |
+| Q-05 | after how long does a pending request expire? | owner | before going live |
+| Q-06 | is the move to "in progress" automatic on the start date or triggered by a route? | team | before B5 |
 
 ### 6.3 Merise (C-3)
 
-#### Dictionnaire de données (extrait)
+#### Data dictionary (excerpt)
 
-| Donnée | Sens | Type | Longueur | Obligatoire | Contrainte | Exemple |
+| Data | Meaning | Type | Length | Mandatory | Constraint | Example |
 |---|---|---|---|---|---|---|
-| `membre.email` | identifiant de connexion | texte | 254 | oui | unique, format email | `voisin@exemple.test` |
-| `membre.nom` | nom affiché | texte | 120 | oui | non vide | `Camille` |
-| `membre.statut` | état du compte | texte | 20 | oui | `actif` ou `suspendu` | `actif` |
-| `materiel.nom` | nom du matériel | texte | 120 | oui | non vide | `Perceuse` |
-| `materiel.etat` | état déclaré | texte | 20 | oui | `neuf`, `bon`, `use` | `bon` |
-| `emprunt.debut_le` | début du prêt | date | — | oui | avant le retour prévu | `2026-01-10` |
-| `emprunt.retour_prevu_le` | retour prévu | date | — | oui | après le début | `2026-01-17` |
-| `emprunt.statut` | état du prêt | texte | 20 | oui | liste fermée | `en_attente` |
-| `photo.cle_objet` | référence du fichier | texte | 255 | oui | non vide | `photos/abc123` |
-| `signalement.motif` | raison du signalement | texte | 500 | oui | non vide | `annonce trompeuse` |
+| `membre.email` | login identifier | text | 254 | yes | unique, email format | `neighbor@example.test` |
+| `membre.nom` | display name | text | 120 | yes | not empty | `Camille` |
+| `membre.statut` | account state | text | 20 | yes | `actif` or `suspendu` | `actif` |
+| `materiel.nom` | equipment name | text | 120 | yes | not empty | `Perceuse` |
+| `materiel.etat` | declared state | text | 20 | yes | `neuf`, `bon`, `use` | `bon` |
+| `emprunt.debut_le` | start of the loan | date | — | yes | before the planned return | `2026-01-10` |
+| `emprunt.retour_prevu_le` | planned return | date | — | yes | after the start | `2026-01-17` |
+| `emprunt.statut` | loan state | text | 20 | yes | closed list | `en_attente` |
+| `photo.cle_objet` | file reference | text | 255 | yes | not empty | `photos/abc123` |
+| `signalement.motif` | reason for the report | text | 500 | yes | not empty | `misleading listing` |
 
-#### MCD et diagramme ER
+#### CDM and ER diagram
 
-Le diagramme ci-dessous montre les entités, leurs attributs principaux et les
-cardinalités. C'est volontairement une vue lisible pour un débutant, pas une
-notation Merise stricte : les cardinalités se lisent dans les relations.
+The diagram below shows the entities, their main attributes and the cardinalities.
+It is deliberately a view readable for a beginner, not a strict Merise notation:
+the cardinalities are read in the relations.
 
 ```mermaid
 erDiagram
-    MEMBRE ||--o{ MATERIEL : "possede"
-    MEMBRE ||--o{ EMPRUNT : "emprunte"
-    MATERIEL ||--o{ EMPRUNT : "concerne"
-    MATERIEL ||--o{ PHOTO : "illustre"
-    MEMBRE ||--o{ SIGNALEMENT : "redige"
-    MEMBRE ||--o{ JOURNAL_AUDIT : "est acteur"
+    MEMBRE ||--o{ MATERIEL : "owns"
+    MEMBRE ||--o{ EMPRUNT : "borrows"
+    MATERIEL ||--o{ EMPRUNT : "concerns"
+    MATERIEL ||--o{ PHOTO : "illustrates"
+    MEMBRE ||--o{ SIGNALEMENT : "writes"
+    MEMBRE ||--o{ JOURNAL_AUDIT : "is actor"
 
     MEMBRE {
         bigint id PK
@@ -510,24 +509,22 @@ erDiagram
     }
 ```
 
-**Note.** `SIGNALEMENT.cible_id` et `JOURNAL_AUDIT.cible_id` sont des
-références polymorphes : elles ne peuvent pas être une clé étrangère unique.
-On les protège par un contrôle applicatif et un test.
+**Note.** `SIGNALEMENT.cible_id` and `JOURNAL_AUDIT.cible_id` are polymorphic
+references: they cannot be a single foreign key. We protect them with an
+application control and a test.
 
-#### MLD et normalisation
+#### LDM and normalization
 
-Le modèle est en 3NF : le nom du matériel et l'email du membre ne sont pas
-répétés dans `emprunt`. On garde des clés de substitution `id`, avec des
-contraintes d'unicité sur les données naturelles (`email`). *Proposé, à valider
-par toi.*
+The model is in 3NF: the equipment name and the member's email are not repeated in
+`emprunt`. We keep surrogate `id` keys, with uniqueness constraints on the natural
+data (`email`). *Proposal, to be validated by you.*
 
-#### MPD PostgreSQL (extrait)
+#### PostgreSQL PDM (excerpt)
 
-Le MPD simplifié de C-3 ne connaissait que trois statuts. Le dossier complet
-ajoute le cycle « en attente → accepté/refusé ». C'est une évolution proposée,
-à valider par toi. Une demande en attente **bloque les dates** ; elle doit
-donc expirer au bout d'un délai à décider (Q-05), sinon elle gêne les autres
-voisins.
+The simplified PDM of C-3 knew only three statuses. The complete dossier adds the
+"pending → accepted/refused" cycle. It is a proposed evolution, to be validated by
+you. A pending request **blocks the dates**; it must therefore expire after a
+duration to be decided (Q-05), otherwise it gets in the way of the other neighbors.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -565,7 +562,7 @@ CREATE TABLE emprunt (
     CHECK (retour_prevu_le > debut_le)
 );
 
--- Deux emprunts actifs ne peuvent pas se chevaucher sur un même matériel.
+-- Two active loans cannot overlap on the same item of equipment.
 ALTER TABLE emprunt
     ADD CONSTRAINT pas_de_chevauchement
     EXCLUDE USING gist (
@@ -579,50 +576,49 @@ CREATE INDEX idx_emprunt_materiel   ON emprunt (materiel_id);
 CREATE INDEX idx_materiel_proprio   ON materiel (proprietaire_id);
 ```
 
-Le MPD complet ajoute les tables `photo`, `signalement` et `journal_audit`.
-L'extrait se concentre sur les tables qui portent les règles de prêt.
+The complete PDM adds the `photo`, `signalement` and `journal_audit` tables. The
+excerpt focuses on the tables that carry the lending rules.
 
-**Pourquoi cette contrainte d'exclusion ?** Un `UNIQUE` simple sur
-`materiel_id` interdirait tout nouvel emprunt, même passé. L'exclusion dit :
-« pour le même matériel, deux périodes actives ne peuvent pas se chevaucher ».
-Une demande en attente compte comme active : elle réserve les dates le temps
-que le prêteur réponde. Elle est plus juste pour un calendrier de prêt que le
-simple index partiel de C-3. Elle nécessite l'extension `btree_gist`. *Proposé,
-à valider par toi.* Voir la documentation PostgreSQL sur les contraintes et
-les contraintes d'exclusion.
+**Why this exclusion constraint?** A simple `UNIQUE` on `materiel_id` would forbid
+any new loan, even a past one. Exclusion says: "for the same item of equipment, two
+active periods cannot overlap". A pending request counts as active: it reserves the
+dates while the lender answers. It is more correct for a lending calendar than the
+simple partial index of C-3. It requires the `btree_gist` extension. *Proposal, to
+be validated by you.* See the PostgreSQL documentation on constraints and exclusion
+constraints.
 
-#### Ce que la base protège (et ce qu'elle ne protège pas)
+#### What the database protects (and what it does not protect)
 
-| Règle | Protection |
+| Rule | Protection |
 |---|---|
-| RG-01 propriétaire unique | `proprietaire_id NOT NULL REFERENCES membre` |
-| RG-03 pas de chevauchement | contrainte `EXCLUDE` |
-| RG-04 dates cohérentes | `CHECK (retour_prevu_le > debut_le)` |
-| RG-02 pas son propre matériel | contrôle applicatif + test (un `CHECK` ne lit pas une autre table) |
-| RG-05 pas de réouverture | contrôle applicatif (machine à états) |
-| RG-06 compte suspendu | contrôle applicatif + test |
-| RG-07 seul le propriétaire décide | autorisation applicative + test |
-| RG-08 action tracée | écriture dans `journal_audit` dans la même transaction |
+| RG-01 single owner | `proprietaire_id NOT NULL REFERENCES membre` |
+| RG-03 no overlap | `EXCLUDE` constraint |
+| RG-04 coherent dates | `CHECK (retour_prevu_le > debut_le)` |
+| RG-02 not one's own equipment | application control + test (a `CHECK` does not read another table) |
+| RG-05 no reopening | application control (state machine) |
+| RG-06 suspended account | application control + test |
+| RG-07 only the owner decides | application authorization + test |
+| RG-08 traced action | write into `journal_audit` in the same transaction |
 
-### 6.4 UML et C4 (C-4)
+### 6.4 UML and C4 (C-4)
 
-#### Cas d'utilisation
+#### Use cases
 
 ```mermaid
 flowchart LR
-    V["Visiteur"] --> UC1["Créer un compte"]
-    M["Membre"] --> UC2["Publier un matériel"]
-    M --> UC3["Demander un prêt"]
-    M --> UC4["Accepter ou refuser"]
-    M --> UC5["Déclarer le retour"]
-    M --> UC6["Signaler un abus"]
-    MOD["Modérateur"] --> UC7["Suspendre un compte"]
-    MOD --> UC8["Masquer une annonce"]
-    UC3 -.->|"include"| UC9["Vérifier la disponibilité"]
-    UC4 -.->|"include"| UC10["Vérifier le propriétaire"]
+    V["Visitor"] --> UC1["Create an account"]
+    M["Member"] --> UC2["Publish an item of equipment"]
+    M --> UC3["Request a loan"]
+    M --> UC4["Accept or refuse"]
+    M --> UC5["Declare the return"]
+    M --> UC6["Report abuse"]
+    MOD["Moderator"] --> UC7["Suspend an account"]
+    MOD --> UC8["Hide a listing"]
+    UC3 -.->|"include"| UC9["Check availability"]
+    UC4 -.->|"include"| UC10["Check the owner"]
 ```
 
-#### Diagramme de classes (domaine)
+#### Class diagram (domain)
 
 ```mermaid
 classDiagram
@@ -650,620 +646,618 @@ classDiagram
       +declarerRetour(membreId)
       +chevauche(autre)
     }
-    Membre "1" --> "0..*" Materiel : possède
-    Membre "1" --> "0..*" Emprunt : emprunte
-    Materiel "1" --> "0..*" Emprunt : concerne
+    Membre "1" --> "0..*" Materiel : owns
+    Membre "1" --> "0..*" Emprunt : borrows
+    Materiel "1" --> "0..*" Emprunt : concerns
 ```
 
-#### Séquence — cas heureux
+#### Sequence — happy path
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor E as Emprunteur
-    participant API as API NestJS
-    participant S as Service Emprunt
+    actor E as Borrower
+    participant API as NestJS API
+    participant S as Loan Service
     participant DB as PostgreSQL
     E->>API: POST /emprunts {materiel_id, debut, retour}
-    API->>API: valider le corps et le jeton
+    API->>API: validate the body and the token
     API->>S: demanderEmprunt(...)
-    S->>DB: SELECT matériel + emprunts actifs
-    DB-->>S: matériel libre
+    S->>DB: SELECT equipment + active loans
+    DB-->>S: equipment free
     S->>DB: INSERT emprunt (en_attente)
     DB-->>S: ok
-    S-->>API: emprunt créé
+    S-->>API: loan created
     API-->>E: 201 Created
 ```
 
-#### Séquence — cas d'erreur (chevauchement)
+#### Sequence — error case (overlap)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor E as Emprunteur
-    participant API as API NestJS
-    participant S as Service Emprunt
+    actor E as Borrower
+    participant API as NestJS API
+    participant S as Loan Service
     participant DB as PostgreSQL
-    E->>API: POST /emprunts {dates déjà prises}
+    E->>API: POST /emprunts {dates already taken}
     API->>S: demanderEmprunt(...)
     S->>DB: INSERT emprunt
     DB-->>S: violation pas_de_chevauchement
-    S-->>API: conflit de dates
+    S-->>API: date conflict
     API-->>E: 409 Conflict + problem+json
 ```
 
-#### États d'un emprunt
+#### States of a loan
 
 ```mermaid
 stateDiagram-v2
     [*] --> en_attente
-    en_attente --> accepte: prêteur accepte
-    en_attente --> refuse: prêteur refuse
-    en_attente --> annule: emprunteur annule
-    accepte --> en_cours: début du prêt
-    accepte --> annule: annulation avant début
-    en_cours --> termine: retour déclaré
-    en_cours --> litige: signalement
-    litige --> termine: résolution
+    en_attente --> accepte: lender accepts
+    en_attente --> refuse: lender refuses
+    en_attente --> annule: borrower cancels
+    accepte --> en_cours: start of the loan
+    accepte --> annule: cancellation before start
+    en_cours --> termine: return declared
+    en_cours --> litige: report
+    litige --> termine: resolution
     refuse --> [*]
     annule --> [*]
     termine --> [*]
 ```
 
-**Règle.** Une transition non dessinée est interdite. Par exemple, `termine` ne
-revient jamais à `en_cours`.
+**Rule.** A transition not drawn is forbidden. For example, `termine` never returns
+to `en_cours`.
 
-#### Activité — traiter une demande
+#### Activity — process a request
 
 ```mermaid
 flowchart TD
-    A["Demande reçue"] --> B{"Corps valide ?"}
-    B -->|non| E1["400"]
-    B -->|oui| C{"Compte actif ?"}
-    C -->|non| E2["403"]
-    C -->|oui| D{"Propriétaire du matériel ?"}
-    D -->|oui| E3["409 : on n'emprunte pas son bien"]
-    D -->|non| F{"Dates libres ?"}
-    F -->|non| E4["409 : conflit"]
-    F -->|oui| G["Créer en_attente"]
+    A["Request received"] --> B{"Valid body?"}
+    B -->|no| E1["400"]
+    B -->|yes| C{"Active account?"}
+    C -->|no| E2["403"]
+    C -->|yes| D{"Owner of the equipment?"}
+    D -->|yes| E3["409: you do not borrow your own property"]
+    D -->|no| F{"Dates free?"}
+    F -->|no| E4["409: conflict"]
+    F -->|yes| G["Create en_attente"]
     G --> H["201"]
 ```
 
-#### C4 — contexte
+#### C4 — context
 
 ```mermaid
 C4Context
-    title Contexte — Prêt de matériel entre voisins
-    Person(visiteur, "Visiteur", "Consulte et crée un compte")
-    Person(membre, "Membre", "Prête et emprunte")
-    Person(moderateur, "Modérateur", "Traite les abus")
-    System(app, "Prêt de matériel", "Catalogue, demandes, prêts")
-    System_Ext(mail, "Service email", "Envoie les notifications")
-    System_Ext(obj, "Stockage objet", "Stocke les photos")
-    Rel(visiteur, app, "Utilise", "HTTPS")
-    Rel(membre, app, "Utilise", "HTTPS")
-    Rel(moderateur, app, "Administre", "HTTPS")
-    Rel(app, mail, "Envoie", "SMTP ou API")
-    Rel(app, obj, "Stocke et lit", "HTTPS")
+    title Context — Equipment lending between neighbors
+    Person(visiteur, "Visitor", "Browses and creates an account")
+    Person(membre, "Member", "Lends and borrows")
+    Person(moderateur, "Moderator", "Handles abuse")
+    System(app, "Equipment lending", "Catalog, requests, loans")
+    System_Ext(mail, "Email service", "Sends notifications")
+    System_Ext(obj, "Object storage", "Stores the photos")
+    Rel(visiteur, app, "Uses", "HTTPS")
+    Rel(membre, app, "Uses", "HTTPS")
+    Rel(moderateur, app, "Administers", "HTTPS")
+    Rel(app, mail, "Sends", "SMTP or API")
+    Rel(app, obj, "Stores and reads", "HTTPS")
 ```
 
-#### C4 — conteneurs
+#### C4 — containers
 
 ```mermaid
 C4Container
-    title Conteneurs — Prêt de matériel entre voisins
-    Person(membre, "Membre", "Prêteur ou emprunteur")
-    Container(proxy, "Reverse proxy", "TLS", "Terminaison TLS")
-    Container(api, "API", "NestJS", "Expose les routes HTTP")
-    ContainerDb(db, "Base", "PostgreSQL", "Données métier")
-    Container(obj, "Stockage objet", "S3 compatible", "Photos")
-    Container(mail, "Email", "Service externe", "Notifications")
-    Rel(membre, proxy, "Appelle", "HTTPS")
-    Rel(proxy, api, "Transmet", "HTTP")
-    Rel(api, db, "Lit et écrit", "SQL")
-    Rel(api, obj, "Lit et écrit", "HTTPS")
-    Rel(api, mail, "Envoie", "SMTP ou API")
+    title Containers — Equipment lending between neighbors
+    Person(membre, "Member", "Lender or borrower")
+    Container(proxy, "Reverse proxy", "TLS", "TLS termination")
+    Container(api, "API", "NestJS", "Exposes the HTTP routes")
+    ContainerDb(db, "Database", "PostgreSQL", "Business data")
+    Container(obj, "Object storage", "S3 compatible", "Photos")
+    Container(mail, "Email", "External service", "Notifications")
+    Rel(membre, proxy, "Calls", "HTTPS")
+    Rel(proxy, api, "Forwards", "HTTP")
+    Rel(api, db, "Reads and writes", "SQL")
+    Rel(api, obj, "Reads and writes", "HTTPS")
+    Rel(api, mail, "Sends", "SMTP or API")
 ```
 
-#### C4 — composants de l'API
+#### C4 — API components
 
 ```mermaid
 C4Component
-    title Composants — API NestJS
-    Container_Boundary(api, "API NestJS") {
-        Component(ctrl, "Contrôleurs", "NestJS", "HTTP, validation, statut")
-        Component(app, "Services applicatifs", "NestJS", "Cas d'usage, transactions")
-        Component(dom, "Domaine", "TypeScript", "Règles et invariants")
-        Component(repo, "Repositories", "TypeORM", "Persistance")
-        Component(sec, "Auth et autorisation", "NestJS", "Session, rôles, objets")
-        Component(obs, "Observabilité", "OpenTelemetry", "Logs, métriques, traces")
+    title Components — NestJS API
+    Container_Boundary(api, "NestJS API") {
+        Component(ctrl, "Controllers", "NestJS", "HTTP, validation, status")
+        Component(app, "Application services", "NestJS", "Use cases, transactions")
+        Component(dom, "Domain", "TypeScript", "Rules and invariants")
+        Component(repo, "Repositories", "TypeORM", "Persistence")
+        Component(sec, "Auth and authorization", "NestJS", "Session, roles, objects")
+        Component(obs, "Observability", "OpenTelemetry", "Logs, metrics, traces")
     }
-    Rel(ctrl, app, "Appelle")
-    Rel(app, dom, "Utilise")
-    Rel(app, repo, "Utilise")
-    Rel(ctrl, sec, "Vérifie")
-    Rel(app, obs, "Trace")
-    Rel(repo, obs, "Mesure")
+    Rel(ctrl, app, "Calls")
+    Rel(app, dom, "Uses")
+    Rel(app, repo, "Uses")
+    Rel(ctrl, sec, "Checks")
+    Rel(app, obs, "Traces")
+    Rel(repo, obs, "Measures")
 ```
 
-#### Déploiement
+#### Deployment
 
 ```mermaid
 flowchart LR
     U["Clients"] -->|"HTTPS"| P["Reverse proxy<br/>TLS"]
-    P --> API["API NestJS<br/>(conteneur)"]
+    P --> API["NestJS API<br/>(container)"]
     API --> DB[("PostgreSQL")]
-    API --> OBJ[("Stockage objet<br/>photos")]
-    API --> MAIL["Service email"]
-    DB -->|"sauvegarde"| BKP[("Sauvegarde<br/>hors machine")]
+    API --> OBJ[("Object storage<br/>photos")]
+    API --> MAIL["Email service"]
+    DB -->|"backup"| BKP[("Backup<br/>off machine")]
 ```
 
-### 6.5 DDD et event storming (C-5)
+### 6.5 DDD and event storming (C-5)
 
-#### Langage ubiquitaire
+#### Ubiquitous language
 
-| Terme | Définition | Contexte |
+| Term | Definition | Context |
 |---|---|---|
-| Membre | Personne inscrite, propriétaire ou emprunteur | Identité |
-| Matériel | Objet publié par un membre | Catalogue |
-| Emprunt | Réservation d'un matériel sur une période | Emprunt |
-| Demande | Emprunt au statut `en_attente` | Emprunt |
-| Retour | Déclaration qui clôture un emprunt | Emprunt |
-| Signalement | Plainte d'un membre | Modération |
-| Suspension | Blocage temporaire d'un compte | Modération |
-| Notification | Message envoyé à un membre | Notifications |
+| Membre | Registered person, owner or borrower | Identity |
+| Matériel | Object published by a member | Catalog |
+| Emprunt | Reservation of an item of equipment over a period | Loan |
+| Demande | Loan with status `en_attente` | Loan |
+| Retour | Declaration that closes a loan | Loan |
+| Signalement | A member's complaint | Moderation |
+| Suspension | Temporary blocking of an account | Moderation |
+| Notification | Message sent to a member | Notifications |
 
-#### Sous-domaines
+#### Subdomains
 
-| Sous-domaine | Type | Pourquoi |
+| Subdomain | Type | Why |
 |---|---|---|
-| Emprunt | cœur | la valeur du produit : prêter sans double réservation |
-| Catalogue | cœur | la qualité du catalogue fait la confiance |
-| Identité | soutien | nécessaire mais standard |
-| Modération | soutien | nécessaire à la confiance |
-| Notifications | générique | problème déjà résolu par un service de courriel |
+| Loan | core | the product's value: lending without double reservation |
+| Catalog | core | the quality of the catalog builds trust |
+| Identity | supporting | necessary but standard |
+| Moderation | supporting | necessary for trust |
+| Notifications | generic | problem already solved by an email service |
 
-#### Agrégats et invariants
+#### Aggregates and invariants
 
-| Agrégat | Invariants | Protection |
+| Aggregate | Invariants | Protection |
 |---|---|---|
-| Emprunt | dates cohérentes ; pas de chevauchement actif ; transitions valides | `CHECK`, `EXCLUDE`, domaine |
-| Matériel | un propriétaire ; état valide ; nom non vide | `NOT NULL`, `CHECK` |
-| Membre | email unique ; statut valide | `UNIQUE`, `CHECK` |
-| Signalement | motif non vide ; statut valide | `CHECK` |
+| Emprunt | coherent dates; no active overlap; valid transitions | `CHECK`, `EXCLUDE`, domain |
+| Materiel | one owner; valid state; non-empty name | `NOT NULL`, `CHECK` |
+| Membre | unique email; valid status | `UNIQUE`, `CHECK` |
+| Signalement | non-empty reason; valid status | `CHECK` |
 
-#### Commandes et événements
+#### Commands and events
 
-| Commande | Acteur | Agrégat | Événement |
+| Command | Actor | Aggregate | Event |
 |---|---|---|---|
-| `CreerCompte` | Visiteur | Membre | `CompteCree` |
-| `PublierMateriel` | Membre | Materiel | `MaterielPublie` |
-| `DemanderEmprunt` | Emprunteur | Emprunt | `EmpruntDemande` |
-| `AccepterEmprunt` | Prêteur | Emprunt | `EmpruntAccepte` |
-| `RefuserEmprunt` | Prêteur | Emprunt | `EmpruntRefuse` |
-| `DeclarerRetour` | Emprunteur | Emprunt | `MaterielRetourne` |
-| `Signaler` | Membre | Signalement | `AbusSignale` |
-| `SuspendreMembre` | Modérateur | Membre | `MembreSuspendu` |
+| `CreerCompte` | Visitor | Membre | `CompteCree` |
+| `PublierMateriel` | Member | Materiel | `MaterielPublie` |
+| `DemanderEmprunt` | Borrower | Emprunt | `EmpruntDemande` |
+| `AccepterEmprunt` | Lender | Emprunt | `EmpruntAccepte` |
+| `RefuserEmprunt` | Lender | Emprunt | `EmpruntRefuse` |
+| `DeclarerRetour` | Borrower | Emprunt | `MaterielRetourne` |
+| `Signaler` | Member | Signalement | `AbusSignale` |
+| `SuspendreMembre` | Moderator | Membre | `MembreSuspendu` |
 
 #### Context map
 
 ```mermaid
 flowchart LR
-    ID["Identité"] -->|"client confirmé"| CAT["Catalogue"]
-    ID -->|"client confirmé"| EMP["Emprunt"]
-    CAT -->|"matériel et propriétaire"| EMP
-    EMP -->|"événements"| NOT["Notifications"]
-    MOD["Modération"] -->|"suspension"| ID
-    MOD -->|"masquage"| CAT
-    EMP -.->|"signalement"| MOD
+    ID["Identity"] -->|"confirmed customer"| CAT["Catalog"]
+    ID -->|"confirmed customer"| EMP["Loan"]
+    CAT -->|"equipment and owner"| EMP
+    EMP -->|"events"| NOT["Notifications"]
+    MOD["Moderation"] -->|"suspension"| ID
+    MOD -->|"hiding"| CAT
+    EMP -.->|"report"| MOD
 ```
 
-**Règle.** Un contexte ne lit pas les tables d'un autre contexte. Il appelle
-son interface ou réagit à un événement. *Proposé, à valider par toi.*
+**Rule.** A context does not read another context's tables. It calls its interface
+or reacts to an event. *Proposal, to be validated by you.*
 
-### 6.6 Choix de la base (C-6)
+### 6.6 Database choice (C-6)
 
-| Donnée | Lecture | Écriture | Transaction | Volume | Rétention |
+| Data | Read | Write | Transaction | Volume | Retention |
 |---|---|---|---|---|---|
-| Membre | par id, par email | création, mise à jour | oui (unicité) | faible | tant que le compte existe |
-| Matériel | par id, par propriétaire, recherche | création, mise à jour | oui | moyen | tant que publié |
-| Emprunt | par id, par membre, par matériel, par dates | création, transition | oui (pas de chevauchement) | moyen | `[à décider]` |
-| Photo | par matériel | ajout, suppression | non | moyen | tant que l'annonce existe |
-| Signalement | par statut | création, traitement | oui | faible | `[à décider]` |
-| Journal d'audit | par date, par cible | ajout seul | non | élevé | `[à décider]` |
+| Membre | by id, by email | creation, update | yes (uniqueness) | low | as long as the account exists |
+| Matériel | by id, by owner, search | creation, update | yes | medium | as long as published |
+| Emprunt | by id, by member, by equipment, by dates | creation, transition | yes (no overlap) | medium | `[to decide]` |
+| Photo | by equipment | add, delete | no | medium | as long as the listing exists |
+| Signalement | by status | creation, processing | yes | low | `[to decide]` |
+| Audit log | by date, by target | append-only | no | high | `[to decide]` |
 
-**Décision proposée.**
+**Proposed decision.**
 
-| Donnée | Famille | Justification | Statut |
+| Data | Family | Justification | Status |
 |---|---|---|---|
-| Membre, Matériel, Emprunt | relationnelle (PostgreSQL) | contraintes fortes, transactions, jointures | proposé, à valider par toi |
-| Photos | stockage objet | fichiers, pas de requête relationnelle | proposé, à valider par toi |
-| Sessions / cache | clé-valeur (Redis) plus tard | seulement après mesure | proposé, à valider par toi |
-| Audit | relationnelle d'abord | volume faible au début | proposé, à valider par toi |
-| Recherche sémantique | aucune au démarrage | le besoin n'est pas prouvé | proposé, à valider par toi |
+| Membre, Matériel, Emprunt | relational (PostgreSQL) | strong constraints, transactions, joins | proposed, to be validated by you |
+| Photos | object storage | files, no relational query | proposed, to be validated by you |
+| Sessions / cache | key-value (Redis) later | only after measurement | proposed, to be validated by you |
+| Audit | relational first | low volume at the start | proposed, to be validated by you |
+| Semantic search | none at the start | the need is not proven | proposed, to be validated by you |
 
-**Ce qu'on refuse au démarrage** : base document (données reliées et
-transactionnelles), base graphe (pas de parcours profond), base colonnes (volume
-non mesuré), base vectorielle (pas de besoin prouvé). Ces refus sont révisables
-après mesure.
+**What we refuse at the start**: document database (connected and transactional
+data), graph database (no deep traversal), column database (unmeasured volume),
+vector database (no proven need). These refusals are revisable after measurement.
 
-### 6.7 Sécurité dès la conception (C-7)
+### 6.7 Security by design (C-7)
 
-#### Actifs
+#### Assets
 
-- comptes, mots de passe hachés, sessions ;
-- nom, email, téléphone éventuel des membres ;
-- photos et descriptions du matériel ;
-- historique des emprunts ;
-- signalements et journal d'audit ;
-- secrets (clé de session, accès base, accès stockage, accès email).
+- accounts, hashed passwords, sessions;
+- name, email, possible phone of the members;
+- photos and descriptions of the equipment;
+- loan history;
+- reports and audit log;
+- secrets (session key, database access, storage access, email access).
 
-#### Frontières de confiance
+#### Trust boundaries
 
 1. Internet → reverse proxy.
 2. Reverse proxy → API.
 3. API → PostgreSQL.
-4. API → stockage objet.
-5. API → service email.
-6. Espace membre → espace modérateur.
+4. API → object storage.
+5. API → email service.
+6. Member area → moderator area.
 
-#### Menaces STRIDE (extrait)
+#### STRIDE threats (excerpt)
 
-| Élément | Usurpation | Altération | Répudiation | Divulgation | Déni | Élévation |
+| Element | Spoofing | Tampering | Repudiation | Disclosure | Denial | Elevation |
 |---|---|---|---|---|---|---|
-| Connexion | vol de mot de passe | formulaire modifié | « ce n'est pas moi » | message trop bavard | bourrage d'identifiants | compte membre utilisé comme modérateur |
-| Emprunt | faux membre | dates modifiées | retour contesté | lecture des emprunts d'un autre | réservation abusive | changement de propriétaire |
-| Photos | téléversement anonyme | image remplacée | — | photo privée exposée | fichier géant | exécution via un fichier |
-| Modération | vol de session | rôle changé | action non tracée | export massif | saturation | accès à toutes les données |
+| Login | password theft | modified form | "it wasn't me" | overly talkative message | credential stuffing | member account used as moderator |
+| Loan | fake member | modified dates | contested return | reading another's loans | abusive reservation | owner change |
+| Photos | anonymous upload | image replaced | — | private photo exposed | giant file | execution via a file |
+| Moderation | session theft | role changed | untraced action | massive export | saturation | access to all data |
 
-#### Réponses proposées
+#### Proposed responses
 
-- mots de passe hachés avec Argon2id, paramètres revus ;
-- session côté serveur, cookie `HttpOnly`, `Secure`, `SameSite` ;
-- limitation des tentatives de connexion ;
-- autorisation **objet par objet** : un membre ne lit que ses emprunts ;
-- validation de la taille et du type des fichiers, stockage hors du code ;
-- noms de fichiers non contrôlés par l'utilisateur ;
-- journal d'audit horodaté pour les actions sensibles ;
-- messages d'erreur génériques côté client, détail dans les logs internes ;
-- en-têtes de sécurité et TLS ;
-- secrets hors du dépôt, dans des variables d'environnement ou un coffre.
+- passwords hashed with Argon2id, reviewed parameters;
+- server-side session, `HttpOnly`, `Secure`, `SameSite` cookie;
+- limiting of login attempts;
+- **object-by-object** authorization: a member reads only their own loans;
+- validation of file size and type, storage outside the code;
+- file names not controlled by the user;
+- time-stamped audit log for sensitive actions;
+- generic error messages on the client side, detail in the internal logs;
+- security headers and TLS;
+- secrets outside the repository, in environment variables or a vault.
 
-*Proposé, à valider par toi.*
+*Proposal, to be validated by you.*
 
-#### Correspondance OWASP
+#### OWASP mapping
 
-| Risque (Top 10:2025) | Réponse dans ce projet |
+| Risk (Top 10:2025) | Response in this project |
 |---|---|
-| A01 Broken Access Control | autorisation objet par objet, tests 403 |
-| A02 Security Misconfiguration | configuration par défaut sûre, revue de production |
-| A03 Software Supply Chain Failures | versions verrouillées, audit des dépendances |
-| A04 Cryptographic Failures | TLS, Argon2id, pas de crypto maison |
-| A05 Injection | requêtes paramétrées, validation, pas de SQL concaténé |
-| A06 Insecure Design | ce dossier : menaces, règles, scénarios d'abus |
-| A07 Authentication Failures | Argon2id, limitation, session sûre |
-| A08 Integrity Failures | dépendances et artefacts vérifiés |
-| A09 Logging and Alerting Failures | journal d'audit, métriques, alertes |
-| A10 Mishandling of Exceptional Conditions | erreurs propres, tests négatifs |
+| A01 Broken Access Control | object-by-object authorization, 403 tests |
+| A02 Security Misconfiguration | secure default configuration, production review |
+| A03 Software Supply Chain Failures | locked versions, dependency audit |
+| A04 Cryptographic Failures | TLS, Argon2id, no home-made crypto |
+| A05 Injection | parameterized queries, validation, no concatenated SQL |
+| A06 Insecure Design | this dossier: threats, rules, abuse scenarios |
+| A07 Authentication Failures | Argon2id, limiting, safe session |
+| A08 Integrity Failures | verified dependencies and artifacts |
+| A09 Logging and Alerting Failures | audit log, metrics, alerts |
+| A10 Mishandling of Exceptional Conditions | clean errors, negative tests |
 
-#### API Security Top 10:2023 (extrait)
+#### API Security Top 10:2023 (excerpt)
 
-| Risque | Réponse |
+| Risk | Response |
 |---|---|
-| API1 Broken Object Level Authorization | vérifier l'appartenance à chaque `GET/PATCH/DELETE` |
-| API2 Broken Authentication | session, limitation, pas de jeton dans l'URL |
-| API3 Broken Object Property Level Authorization | DTO de sortie explicites, pas d'objet brut |
-| API4 Unrestricted Resource Consumption | limites de taille, pagination, quotas |
-| API5 Broken Function Level Authorization | rôle vérifié sur les routes de modération |
-| API6 Sensitive Business Flows | limiter les créations et les demandes |
-| API9 Improper Inventory Management | `openapi.yaml` à jour, pas de route cachée |
-| API10 Unsafe Consumption of APIs | valider les réponses du service email et du stockage |
+| API1 Broken Object Level Authorization | check ownership on each `GET/PATCH/DELETE` |
+| API2 Broken Authentication | session, limiting, no token in the URL |
+| API3 Broken Object Property Level Authorization | explicit output DTOs, no raw object |
+| API4 Unrestricted Resource Consumption | size limits, pagination, quotas |
+| API5 Broken Function Level Authorization | role checked on the moderation routes |
+| API6 Sensitive Business Flows | limit creations and requests |
+| API9 Improper Inventory Management | up-to-date `openapi.yaml`, no hidden route |
+| API10 Unsafe Consumption of APIs | validate the responses of the email service and the storage |
 
-#### Données personnelles
+#### Personal data
 
-| Donnée | Finalité | Base | Conservation | Accès |
+| Data | Purpose | Basis | Retention | Access |
 |---|---|---|---|---|
-| email | compte et contact | exécution du service | tant que le compte existe | membre, modérateur sur motif |
-| nom affiché | identifier le prêteur | exécution du service | tant que le compte existe | membres |
-| téléphone (facultatif) | organiser le prêt | consentement | `[à décider]` | propriétaire et emprunteur |
-| historique d'emprunt | preuve du prêt | exécution du service | `[à décider]` | membres concernés |
-| journal d'audit | sécurité | intérêt légitime | `[à décider]` | modérateur, administrateur |
-| logs techniques | exploitation | intérêt légitime | `[à décider]` | exploitation |
+| email | account and contact | performance of the service | as long as the account exists | member, moderator on a traced reason |
+| display name | identify the lender | performance of the service | as long as the account exists | members |
+| phone (optional) | organize the loan | consent | `[to decide]` | owner and borrower |
+| loan history | proof of the loan | performance of the service | `[to decide]` | concerned members |
+| audit log | security | legitimate interest | `[to decide]` | moderator, administrator |
+| technical logs | operations | legitimate interest | `[to decide]` | operations |
 
-**Règles.** Minimiser, limiter la durée, permettre l'export et la suppression,
-ne pas logger de donnée sensible. Les durées exactes seront décidées avec le
-porteur du projet et le conseil compétent. *Proposé, à valider par toi.*
+**Rules.** Minimize, limit the duration, allow export and deletion, do not log
+sensitive data. The exact durations will be decided with the project owner and
+the competent counsel. *Proposal, to be validated by you.*
 
-### 6.8 Architecture et hébergement (C-8)
+### 6.8 Architecture and hosting (C-8)
 
-#### Caractéristiques qualité dominantes
+#### Dominant quality characteristics
 
-| Caractéristique | Pourquoi | Cible |
+| Characteristic | Why | Target |
 |---|---|---|
-| Sécurité | données personnelles et confiance | ASVS niveau 2 |
-| Fiabilité des règles | pas de double prêt | contrainte + tests |
-| Simplicité d'exploitation | petite équipe | un déploiement |
-| Coût maîtrisé | budget limité | `[à chiffrer]` |
-| Évolutivité | croissance inconnue | mesurer avant d'ajouter |
+| Security | personal data and trust | ASVS level 2 |
+| Rule reliability | no double lending | constraint + tests |
+| Operational simplicity | small team | one deployment |
+| Controlled cost | limited budget | `[to estimate]` |
+| Scalability | unknown growth | measure before adding |
 
-#### Décision d'architecture
+#### Architecture decision
 
 ```mermaid
 flowchart LR
-    U["Clients"] -->|"HTTPS"| RP["Reverse proxy TLS"]
-    RP --> API["Monolithe modulaire NestJS"]
+    U["Clients"] -->|"HTTPS"| RP["TLS reverse proxy"]
+    RP --> API["NestJS modular monolith"]
     API --> PG[("PostgreSQL")]
-    API --> S3[("Stockage objet")]
+    API --> S3[("Object storage")]
     API --> MAIL["Email"]
-    PG --> BK[("Sauvegarde externe")]
+    PG --> BK[("External backup")]
 ```
 
-- **Monolithe modulaire** NestJS, modules `identite`, `catalogue`, `emprunt`,
+- **Modular monolith** in NestJS, modules `identite`, `catalogue`, `emprunt`,
   `moderation`, `notifications`.
-- **PostgreSQL** sur la même machine au démarrage, ou base managée si le budget
-  le permet.
-- **Stockage objet** pour les photos, pas le disque de l'API.
-- **Sauvegarde quotidienne** hors machine, restauration testée.
-- **TLS** via un reverse proxy.
-- **Supervision simple** : disponibilité, erreurs, latence, espace disque.
+- **PostgreSQL** on the same machine at the start, or a managed database if the
+  budget allows it.
+- **Object storage** for the photos, not the API's disk.
+- **Daily backup** off machine, tested restore.
+- **TLS** via a reverse proxy.
+- **Simple monitoring**: availability, errors, latency, disk space.
 
-**Ce qu'on refuse pour l'instant** : microservices, Kubernetes, multi-région,
-base graphe ou vectorielle, engagement long. Chaque refus a une condition de
-réévaluation.
+**What we refuse for now**: microservices, Kubernetes, multi-region, graph or vector
+database, long commitment. Each refusal has a reassessment condition.
 
-#### Coûts (méthode, pas chiffres)
+#### Costs (method, not figures)
 
-On ne recopie pas un prix d'appel. On construit un tableau :
+We do not copy an introductory price. We build a table:
 
-| Poste | Unité | Prix unitaire | Quantité | Total mensuel |
+| Item | Unit | Unit price | Quantity | Monthly total |
 |---|---|---|---|---|
-| machine | mois | `[à remplir]` | 1 | `[à calculer]` |
-| sauvegarde | Go/mois | `[à remplir]` | `[à mesurer]` | `[à calculer]` |
-| trafic sortant | Go | `[à remplir]` | `[à mesurer]` | `[à calculer]` |
-| domaine | an | `[à remplir]` | 1 | `[à calculer]` |
-| email | mois | `[à remplir]` | 1 | `[à calculer]` |
+| machine | month | `[to fill in]` | 1 | `[to calculate]` |
+| backup | GB/month | `[to fill in]` | `[to measure]` | `[to calculate]` |
+| outbound traffic | GB | `[to fill in]` | `[to measure]` | `[to calculate]` |
+| domain | year | `[to fill in]` | 1 | `[to calculate]` |
+| email | month | `[to fill in]` | 1 | `[to calculate]` |
 
-**Règle.** On utilise le prix de renouvellement, pas le prix de la première
-année. On ajoute le coût humain d'exploitation.
+**Rule.** We use the renewal price, not the first-year price. We add the human cost
+of operations.
 
-#### ADR proposés
+#### Proposed ADRs
 
 ```markdown
-# ADR-0001 — Monolithe modulaire sur une machine, sauvegarde externe
+# ADR-0001 — Modular monolith on one machine, external backup
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
+- **Status**: proposed, to be validated by you
+- **Date**: [YYYY-MM-DD]
 
-## Contexte
-Petite équipe, charge faible, plusieurs modules métier, budget limité.
+## Context
+Small team, low load, several business modules, limited budget.
 
-## Décision
-Un seul déploiement NestJS, modules aux frontières explicites, PostgreSQL,
-photos en stockage objet, sauvegarde quotidienne hors machine.
+## Decision
+A single NestJS deployment, modules with explicit boundaries, PostgreSQL,
+photos in object storage, daily backup off machine.
 
-## Alternatives considérées
-1. Microservices — coût d'exploitation et transactions distribuées non justifiés.
-2. PaaS complet — plus simple mais plus cher au démarrage.
-3. Kubernetes — surdimensionné pour un seul service.
+## Alternatives considered
+1. Microservices — operating cost and distributed transactions not justified.
+2. Full PaaS — simpler but more expensive at the start.
+3. Kubernetes — oversized for a single service.
 
-## Conséquences
-- **Positives** : simplicité, transactions locales, coût faible.
-- **Négatives** : point unique, scaling manuel, un déploiement pour tous.
-- **Actions** : tester la restauration, surveiller la charge, réévaluer après mesure.
+## Consequences
+- **Positive**: simplicity, local transactions, low cost.
+- **Negative**: single point, manual scaling, one deployment for everything.
+- **Actions**: test the restore, monitor the load, reassess after measurement.
 ```
 
 ```markdown
-# ADR-0002 — PostgreSQL pour les données métier
+# ADR-0002 — PostgreSQL for the business data
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
+- **Status**: proposed, to be validated by you
+- **Date**: [YYYY-MM-DD]
 
-## Contexte
-Données reliées (membre, matériel, emprunt), contraintes fortes, besoin de
-transactions et de jointures.
+## Context
+Connected data (member, equipment, loan), strong constraints, need for
+transactions and joins.
 
-## Décision
-PostgreSQL, avec clés étrangères, `CHECK` et contrainte d'exclusion pour le
-chevauchement des emprunts.
+## Decision
+PostgreSQL, with foreign keys, `CHECK` and an exclusion constraint for the
+overlap of loans.
 
-## Alternatives considérées
-1. Base document — pas de contraintes relationnelles fortes.
-2. Base clé-valeur — pas de requêtes relationnelles.
-3. Base graphe — aucun parcours profond dans le besoin.
+## Alternatives considered
+1. Document database — no strong relational constraints.
+2. Key-value database — no relational queries.
+3. Graph database — no deep traversal in the need.
 
-## Conséquences
-- **Positives** : intégrité, transactions, écosystème mature.
-- **Négatives** : migrations à gérer, schéma à faire évoluer.
-- **Actions** : versionner les migrations, tester le rejeu.
+## Consequences
+- **Positive**: integrity, transactions, mature ecosystem.
+- **Negative**: migrations to manage, schema to evolve.
+- **Actions**: version the migrations, test the replay.
 ```
 
 ```markdown
-# ADR-0003 — Session serveur et cookie sûr
+# ADR-0003 — Server-side session and safe cookie
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
+- **Status**: proposed, to be validated by you
+- **Date**: [YYYY-MM-DD]
 
-## Contexte
-API HTTP, besoin d'authentification simple, pas d'application mobile native au
-démarrage.
+## Context
+HTTP API, need for simple authentication, no native mobile app at the
+start.
 
-## Décision
-Session côté serveur, identifiant aléatoire, cookie `HttpOnly`, `Secure`,
-`SameSite`, expiration et rotation après connexion.
+## Decision
+Server-side session, random identifier, `HttpOnly`, `Secure`, `SameSite`
+cookie, expiration and rotation after login.
 
-## Alternatives considérées
-1. JWT sans état — pratique mais révocation et rotation plus délicates.
-2. Basic auth — inadapté à une session utilisateur.
-3. Clé d'API — pas adaptée à des membres.
+## Alternatives considered
+1. Stateless JWT — convenient but revocation and rotation trickier.
+2. Basic auth — unsuitable for a user session.
+3. API key — not suited to members.
 
-## Conséquences
-- **Positives** : révocation simple, pas de jeton lisible côté client.
-- **Négatives** : stockage de session à prévoir, scaling à traiter plus tard.
-- **Actions** : limiter les tentatives, journaliser les connexions échouées.
+## Consequences
+- **Positive**: simple revocation, no token readable on the client side.
+- **Negative**: session storage to plan, scaling to handle later.
+- **Actions**: limit the attempts, log the failed logins.
 ```
 
 ```markdown
-# ADR-0004 — Photos dans un stockage objet
+# ADR-0004 — Photos in object storage
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
+- **Status**: proposed, to be validated by you
+- **Date**: [YYYY-MM-DD]
 
-## Contexte
-Photos facultatives, taille variable, besoin de servir des fichiers sans bloquer
-l'API.
+## Context
+Optional photos, variable size, need to serve files without blocking
+the API.
 
-## Décision
-Stockage objet compatible S3, clé générée côté serveur, types et tailles
-validés, suppression à la suppression de l'annonce.
+## Decision
+S3-compatible object storage, key generated on the server side, types and sizes
+validated, deletion when the listing is deleted.
 
-## Alternatives considérées
-1. Disque de l'API — sauvegarde et montée en charge plus difficiles.
-2. Base de données — coût et mauvaise usage pour des fichiers.
-3. Service tiers propriétaire — dépendance et coût à évaluer.
+## Alternatives considered
+1. API disk — backup and scaling more difficult.
+2. Database — cost and poor use for files.
+3. Proprietary third-party service — dependency and cost to assess.
 
-## Conséquences
-- **Positives** : séparation des fichiers et des données, sauvegarde dédiée.
-- **Négatives** : un service de plus à configurer et à surveiller.
-- **Actions** : politique de rétention, contrôle des types, test de suppression.
+## Consequences
+- **Positive**: separation of files and data, dedicated backup.
+- **Negative**: one more service to configure and monitor.
+- **Actions**: retention policy, type control, deletion test.
 ```
 
-#### Index des ADR
+#### ADR index
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| ADR-0001 | monolithe modulaire sur une machine, sauvegarde externe | proposé, à valider par toi |
-| ADR-0002 | PostgreSQL pour les données métier | proposé, à valider par toi |
-| ADR-0003 | session serveur et cookie sûr | proposé, à valider par toi |
-| ADR-0004 | photos dans un stockage objet | proposé, à valider par toi |
+| ADR-0001 | modular monolith on one machine, external backup | proposed, to be validated by you |
+| ADR-0002 | PostgreSQL for the business data | proposed, to be validated by you |
+| ADR-0003 | server-side session and safe cookie | proposed, to be validated by you |
+| ADR-0004 | photos in object storage | proposed, to be validated by you |
 
-**Règle.** Un ADR remplacé n'est jamais supprimé : on écrit un nouvel ADR qui
-référence l'ancien.
+**Rule.** A replaced ADR is never deleted: we write a new ADR that references the
+old one.
 
-### 6.9 Organisation et tests (C-9)
+### 6.9 Organization and tests (C-9)
 
-#### Épopées
+#### Epics
 
-| Épopée | Valeur |
+| Epic | Value |
 |---|---|
-| Comptes | permettre à un voisin de s'inscrire et de se connecter |
-| Catalogue | publier et consulter le matériel |
-| Emprunts | demander, accepter, rendre |
-| Modération | signaler et traiter un abus |
+| Accounts | let a neighbor sign up and log in |
+| Catalog | publish and browse the equipment |
+| Loans | request, accept, return |
+| Moderation | report and handle abuse |
 
-#### Stories (extrait)
+#### Stories (excerpt)
 
-| ID | Story | Estimation (fourchette) |
+| ID | Story | Estimate (range) |
 |---|---|---|
-| S-01 | Créer un compte | 3 à 5 |
-| S-02 | Se connecter | 3 à 5 |
-| S-03 | Publier un matériel | 5 à 8 |
-| S-04 | Demander un emprunt | 5 à 8 |
-| S-05 | Accepter un emprunt | 3 à 5 |
-| S-06 | Déclarer le retour | 2 à 3 |
-| S-07 | Suspendre un compte | 2 à 3 |
+| S-01 | Create an account | 3 to 5 |
+| S-02 | Log in | 3 to 5 |
+| S-03 | Publish an item of equipment | 5 to 8 |
+| S-04 | Request a loan | 5 to 8 |
+| S-05 | Accept a loan | 3 to 5 |
+| S-06 | Declare the return | 2 to 3 |
+| S-07 | Suspend an account | 2 to 3 |
 
-**Note.** Ce sont des ordres de grandeur relatifs, pas des heures promises. La
-vélocité réelle sera mesurée après les premières itérations.
+**Note.** These are relative orders of magnitude, not promised hours. The real
+velocity will be measured after the first iterations.
 
-#### Tranches verticales
+#### Vertical slices
 
-| Story | Route | Service | Donnée | Test | Valeur visible |
+| Story | Route | Service | Data | Test | Visible value |
 |---|---|---|---|---|---|
-| S-01 | `POST /membres` | Identité | `membre` | e2e | compte créé |
-| S-03 | `POST /materiels` | Catalogue | `materiel`, `photo` | e2e | annonce publiée |
-| S-04 | `POST /emprunts` | Emprunt | `emprunt` | e2e + intégration | dates réservées |
-| S-05 | `POST /emprunts/{id}/acceptation` | Emprunt | `emprunt` | e2e | prêt accepté |
-| S-06 | `POST /emprunts/{id}/retour` | Emprunt | `emprunt` | e2e | prêt clôturé |
-| S-07 | `POST /moderation/membres/{id}/suspension` | Modération | `membre`, `journal_audit` | e2e | compte suspendu |
+| S-01 | `POST /membres` | Identity | `membre` | e2e | account created |
+| S-03 | `POST /materiels` | Catalog | `materiel`, `photo` | e2e | listing published |
+| S-04 | `POST /emprunts` | Loan | `emprunt` | e2e + integration | dates reserved |
+| S-05 | `POST /emprunts/{id}/acceptation` | Loan | `emprunt` | e2e | loan accepted |
+| S-06 | `POST /emprunts/{id}/retour` | Loan | `emprunt` | e2e | loan closed |
+| S-07 | `POST /moderation/membres/{id}/suspension` | Moderation | `membre`, `journal_audit` | e2e | account suspended |
 
-#### Stratégie de tests
+#### Test strategy
 
-| Niveau | Ce qu'on teste | Outil | Commande |
+| Level | What we test | Tool | Command |
 |---|---|---|---|
-| Unitaire | invariants d'emprunt, transitions | Vitest | `npm test` |
-| Intégration | repositories, contraintes SQL | base de test | `npm run test:integration` |
-| Contrat | conformité OpenAPI | linter | `npm run lint:api` |
-| E2E API | routes, validation, auth, erreurs | supertest | `npm run test:e2e` |
-| Sécurité | accès croisé, rôle, entrées | tests | `npm run test:security` |
-| Charge | lecture et écriture | k6 | `k6 run k6/...` |
+| Unit | loan invariants, transitions | Vitest | `npm test` |
+| Integration | repositories, SQL constraints | test database | `npm run test:integration` |
+| Contract | OpenAPI conformance | linter | `npm run lint:api` |
+| E2E API | routes, validation, auth, errors | supertest | `npm run test:e2e` |
+| Security | cross access, role, inputs | tests | `npm run test:security` |
+| Load | read and write | k6 | `k6 run k6/...` |
 
-#### Cas négatifs obligatoires
+#### Mandatory negative cases
 
-| ID | Cas | Attendu |
+| ID | Case | Expected |
 |---|---|---|
-| N-01 | sans session | 401 |
-| N-02 | rôle insuffisant | 403 |
-| N-03 | emprunt d'un autre membre | 403 ou 404 |
-| N-04 | corps invalide | 400 |
-| N-05 | email en doublon | 409 |
-| N-06 | chevauchement de dates | 409 |
-| N-07 | fichier trop lourd | 413 ou 400 |
-| N-08 | compte suspendu | 403 |
-| N-09 | erreur interne | 500 sans détail |
-| N-10 | rejeu d'une création avec la même clé | même réponse, pas de doublon |
+| N-01 | without a session | 401 |
+| N-02 | insufficient role | 403 |
+| N-03 | another member's loan | 403 or 404 |
+| N-04 | invalid body | 400 |
+| N-05 | duplicate email | 409 |
+| N-06 | date overlap | 409 |
+| N-07 | file too large | 413 or 400 |
+| N-08 | suspended account | 403 |
+| N-09 | internal error | 500 without detail |
+| N-10 | replay of a creation with the same key | same response, no duplicate |
 
 #### Definition of Done
 
 ```markdown
-# Definition of Done — Prêt de matériel
+# Definition of Done — Equipment lending
 
-Une story est terminée quand :
+A story is finished when:
 
 ## Code
-- [ ] Le code est relu.
-- [ ] Aucun secret n'est ajouté au dépôt.
-- [ ] Aucune dépendance inutile n'est ajoutée.
+- [ ] The code is reviewed.
+- [ ] No secret is added to the repository.
+- [ ] No unnecessary dependency is added.
 
 ## Tests
-- [ ] Les tests unitaires couvrent la règle métier.
-- [ ] Les tests d'intégration couvrent la base si nécessaire.
-- [ ] Les tests e2e couvrent le cas heureux et un cas d'erreur.
-- [ ] Les tests passent en local et en CI.
+- [ ] Unit tests cover the business rule.
+- [ ] Integration tests cover the database if necessary.
+- [ ] E2E tests cover the happy case and an error case.
+- [ ] The tests pass locally and in CI.
 
-## Contrat et données
-- [ ] `openapi.yaml` est à jour.
-- [ ] La migration est versionnée et réversible.
-- [ ] Les index nécessaires existent.
+## Contract and data
+- [ ] `openapi.yaml` is up to date.
+- [ ] The migration is versioned and reversible.
+- [ ] The necessary indexes exist.
 
-## Sécurité
-- [ ] L'autorisation est testée, y compris en négatif.
-- [ ] Les entrées sont validées.
-- [ ] Les erreurs ne révèlent pas de détail interne.
-- [ ] Aucune vulnérabilité critique connue dans les dépendances.
+## Security
+- [ ] Authorization is tested, including negatively.
+- [ ] Inputs are validated.
+- [ ] Errors do not reveal internal detail.
+- [ ] No known critical vulnerability in the dependencies.
 
-## Exploitation
-- [ ] Les logs utiles sont ajoutés, sans donnée sensible.
-- [ ] Les métriques ou alertes nécessaires existent.
-- [ ] La configuration est documentée.
-- [ ] La sauvegarde ou la reprise est vérifiée si nécessaire.
+## Operations
+- [ ] The useful logs are added, without sensitive data.
+- [ ] The necessary metrics or alerts exist.
+- [ ] The configuration is documented.
+- [ ] Backup or recovery is verified if necessary.
 
-## Produit
-- [ ] Les critères d'acceptation sont démontrés.
-- [ ] La documentation est mise à jour si nécessaire.
-- [ ] La story est déployable sans travail manuel caché.
+## Product
+- [ ] The acceptance criteria are demonstrated.
+- [ ] The documentation is updated if necessary.
+- [ ] The story is deployable without hidden manual work.
 ```
 
-### 6.10 Contrat d'API (extrait OpenAPI 3.1)
+### 6.10 API contract (OpenAPI 3.1 excerpt)
 
-L'extrait ci-dessous montre les routes structurantes. Le contrat complet ajoute
-les routes de session (`POST /sessions`, `DELETE /sessions`), la lecture d'un
-matériel (`GET /materiels/{id}`), le refus, le retour, le signalement et la
-modération. Chaque route doit avoir au moins un cas heureux et un cas d'erreur.
+The excerpt below shows the structuring routes. The complete contract adds the
+session routes (`POST /sessions`, `DELETE /sessions`), reading an item of
+equipment (`GET /materiels/{id}`), refusal, return, reporting and moderation. Each
+route must have at least one happy case and one error case.
 
 ```yaml
 openapi: 3.1.0
 info:
-  title: "Prêt de matériel entre voisins"
+  title: "Equipment lending between neighbors"
   version: "0.1.0"
-  description: "API de catalogue et de prêt de matériel entre voisins."
+  description: "API for the catalog and equipment lending between neighbors."
 servers:
   - url: "http://localhost:3000"
-    description: "Développement"
+    description: "Development"
 
 paths:
   /sante:
     get:
-      summary: "Vérifier que l'API répond"
+      summary: "Check that the API responds"
       responses:
         "200":
           description: "OK"
@@ -1279,7 +1273,7 @@ paths:
 
   /membres:
     post:
-      summary: "Créer un compte"
+      summary: "Create an account"
       requestBody:
         required: true
         content:
@@ -1288,7 +1282,7 @@ paths:
               $ref: "#/components/schemas/MembreInput"
       responses:
         "201":
-          description: "Compte créé"
+          description: "Account created"
           content:
             application/json:
               schema:
@@ -1300,7 +1294,7 @@ paths:
 
   /materiels:
     get:
-      summary: "Lister les matériels"
+      summary: "List the equipment"
       parameters:
         - name: "page"
           in: "query"
@@ -1316,7 +1310,7 @@ paths:
           schema: { type: "string", format: "date" }
       responses:
         "200":
-          description: "Liste paginée"
+          description: "Paginated list"
           content:
             application/json:
               schema:
@@ -1324,7 +1318,7 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
     post:
-      summary: "Publier un matériel"
+      summary: "Publish an item of equipment"
       security:
         - sessionAuth: []
       requestBody:
@@ -1335,7 +1329,7 @@ paths:
               $ref: "#/components/schemas/MaterielInput"
       responses:
         "201":
-          description: "Matériel publié"
+          description: "Equipment published"
           content:
             application/json:
               schema:
@@ -1347,7 +1341,7 @@ paths:
 
   /emprunts:
     post:
-      summary: "Demander un prêt"
+      summary: "Request a loan"
       security:
         - sessionAuth: []
       parameters:
@@ -1363,7 +1357,7 @@ paths:
               $ref: "#/components/schemas/EmpruntInput"
       responses:
         "201":
-          description: "Demande créée"
+          description: "Request created"
           content:
             application/json:
               schema:
@@ -1379,7 +1373,7 @@ paths:
 
   /emprunts/{id}/acceptation:
     post:
-      summary: "Accepter une demande"
+      summary: "Accept a request"
       security:
         - sessionAuth: []
       parameters:
@@ -1389,7 +1383,7 @@ paths:
           schema: { type: "integer" }
       responses:
         "200":
-          description: "Demande acceptée"
+          description: "Request accepted"
           content:
             application/json:
               schema:
@@ -1491,322 +1485,317 @@ components:
 
   responses:
     Problem:
-      description: "Erreur au format RFC 9457"
+      description: "Error in RFC 9457 format"
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
 ```
 
-**Règle.** Chaque route a au moins un cas heureux et un cas d'erreur. Les
-erreurs utilisent toujours `application/problem+json`. Les dates d'API suivent
-le format `date` (jour) ou `date-time` (RFC 3339) selon le besoin.
+**Rule.** Each route has at least one happy case and one error case. The errors
+always use `application/problem+json`. The API dates follow the `date` format (day)
+or `date-time` (RFC 3339) as needed.
 
-### 6.11 Observabilité (étape 9 de METHOD.md)
+### 6.11 Observability (step 9 of METHOD.md)
 
 #### Logs
 
-| Champ | Exemple | Rôle |
+| Field | Example | Role |
 |---|---|---|
-| `timestamp` | `2026-01-10T09:15:00Z` | date et heure |
-| `level` | `info` | gravité |
-| `request_id` | `req_...` | corrélation |
-| `route` | `POST /emprunts` | route appelée |
-| `status` | `201` | code HTTP |
-| `duration_ms` | `[mesuré]` | durée |
-| `acteur_id` | `[id]` | acteur, si autorisé |
+| `timestamp` | `2026-01-10T09:15:00Z` | date and time |
+| `level` | `info` | severity |
+| `request_id` | `req_...` | correlation |
+| `route` | `POST /emprunts` | called route |
+| `status` | `201` | HTTP code |
+| `duration_ms` | `[measured]` | duration |
+| `acteur_id` | `[id]` | actor, if authorized |
 
-**Interdit dans les logs** : mot de passe, jeton de session, contenu de photo,
-données personnelles inutiles.
+**Forbidden in the logs**: password, session token, photo content, unnecessary
+personal data.
 
-#### Métriques
+#### Metrics
 
-| Métrique | Type | Labels | Alerte |
+| Metric | Type | Labels | Alert |
 |---|---|---|---|
-| `http_requests_total` | compteur | route, status | taux 5xx `[à définir]` |
-| `http_request_duration_seconds` | histogramme | route | p95 `[à définir]` |
-| `db_pool_connections` | jauge | — | `[à définir]` |
-| `emprunts_crees_total` | compteur | statut | — |
-| `journal_audit_retard_secondes` | jauge | — | `[à définir]` |
+| `http_requests_total` | counter | route, status | 5xx rate `[to define]` |
+| `http_request_duration_seconds` | histogram | route | p95 `[to define]` |
+| `db_pool_connections` | gauge | — | `[to define]` |
+| `emprunts_crees_total` | counter | status | — |
+| `journal_audit_retard_secondes` | gauge | — | `[to define]` |
 
-**Aucun seuil n'est inventé.** On fixe les seuils après la baseline, pendant
-l'étape 10.
+**No threshold is invented.** We set the thresholds after the baseline, during
+step 10.
 
 #### Traces
 
-- OpenTelemetry pour les traces.
-- Un `trace_id` par requête, propagé aux appels base et stockage.
-- Les erreurs sont marquées dans le span.
-- On ne met jamais de donnée personnelle dans un attribut de span.
+- OpenTelemetry for the traces.
+- A `trace_id` per request, propagated to the database and storage calls.
+- Errors are marked in the span.
+- We never put personal data in a span attribute.
 
-#### Alertes minimales
+#### Minimal alerts
 
-| Alerte | Condition | Action |
+| Alert | Condition | Action |
 |---|---|---|
-| Erreurs élevées | taux 5xx au-dessus du seuil | logs + traces |
-| Latence élevée | p95 au-dessus du seuil | profil + requêtes lentes |
-| Sauvegarde échouée | aucune sauvegarde récente | vérifier et relancer |
-| Espace disque | seuil bas | nettoyer ou agrandir |
-| File d'audit en retard | écriture bloquée | vérifier la transaction |
+| High errors | 5xx rate above the threshold | logs + traces |
+| High latency | p95 above the threshold | profile + slow queries |
+| Failed backup | no recent backup | check and rerun |
+| Disk space | low threshold | clean or grow |
+| Audit queue late | blocked write | check the transaction |
 
-### 6.12 Montée en charge (étape 10 de METHOD.md)
+### 6.12 Scaling (step 10 of METHOD.md)
 
-#### Mesures de départ
+#### Starting measurements
 
-| Scénario | RPS | p50 | p95 | p99 | Erreurs | CPU | Mémoire | Connexions DB |
+| Scenario | RPS | p50 | p95 | p99 | Errors | CPU | Memory | DB connections |
 |---|---|---|---|---|---|---|---|---|
-| lecture catalogue | `[à mesurer]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
-| création d'emprunt | `[à mesurer]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+| catalog read | `[to measure]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
+| loan creation | `[to measure]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` | `[ ]` |
 
-**Règle.** On ne remplit pas ce tableau avec des chiffres supposés. On le
-remplit après le premier test de charge, avec la machine réelle.
+**Rule.** We do not fill this table with supposed figures. We fill it after the
+first load test, with the real machine.
 
-#### Ordre des leviers
+#### Order of the levers
 
-1. mesurer ;
-2. corriger requêtes et index ;
-3. ajouter un cache seulement si une lecture répétée le justifie ;
-4. passer en asynchrone les tâches lentes (email) ;
-5. ajouter des réplicas si l'API est sans état ;
-6. partitionner ou découper seulement si les données ou la charge l'exigent.
+1. measure;
+2. fix queries and indexes;
+3. add a cache only if a repeated read justifies it;
+4. make the slow tasks asynchronous (email);
+5. add replicas if the API is stateless;
+6. partition or split only if the data or the load require it.
 
-#### Décision actuelle
+#### Current decision
 
-- **On garde** : un seul déploiement, PostgreSQL, stockage objet.
-- **On refuse** : microservices, Kubernetes, multi-région, cache au démarrage.
-- **On surveille** : latence de création d'emprunt, taille des photos, coût de
-  sauvegarde.
-- **On réévalue** : après la baseline et après chaque incident.
+- **We keep**: a single deployment, PostgreSQL, object storage.
+- **We refuse**: microservices, Kubernetes, multi-region, cache at the start.
+- **We monitor**: loan creation latency, photo size, backup cost.
+- **We reassess**: after the baseline and after each incident.
 
-### 6.13 Matrice de traçabilité finale
+### 6.13 Final traceability matrix
 
-| Besoin | Exigence | Règle | Story | Critère | Test | Décision |
+| Need | Requirement | Rule | Story | Criterion | Test | Decision |
 |---|---|---|---|---|---|---|
-| suivre les prêts | F-05 | RG-03, RG-04 | US-03 | AC-02, AC-03, AC-04 | e2e + intégration | ADR-0002 |
-| garder le contrôle | F-06 | RG-07 | US-04 | AC-05, AC-06 | e2e | ADR-0001 |
-| clôturer un prêt | F-07 | RG-05 | US-05 | AC-07 | e2e | ADR-0002 |
-| gérer un abus | F-08, F-09 | RG-08 | US-06, US-07 | AC-08 | e2e | ADR-0001 |
-| protéger les comptes | F-01, F-02 | RG-06 | US-01 | AC-01, AC-09 | e2e + sécurité | ADR-0003 |
-| protéger les photos | F-03 | — | US-02 | AC-10 | e2e + sécurité | ADR-0004 |
+| track loans | F-05 | RG-03, RG-04 | US-03 | AC-02, AC-03, AC-04 | e2e + integration | ADR-0002 |
+| keep control | F-06 | RG-07 | US-04 | AC-05, AC-06 | e2e | ADR-0001 |
+| close a loan | F-07 | RG-05 | US-05 | AC-07 | e2e | ADR-0002 |
+| handle abuse | F-08, F-09 | RG-08 | US-06, US-07 | AC-08 | e2e | ADR-0001 |
+| protect accounts | F-01, F-02 | RG-06 | US-01 | AC-01, AC-09 | e2e + security | ADR-0003 |
+| protect photos | F-03 | — | US-02 | AC-10 | e2e + security | ADR-0004 |
 
-**Trous à surveiller** : toute ligne sans test ou sans décision doit être
-justifiée.
+**Gaps to monitor**: any line without a test or without a decision must be
+justified.
 
-### 6.14 Lecture du dossier sans le code
+### 6.14 Reading the dossier without the code
 
-Une personne qui n'a jamais vu le projet doit pouvoir répondre à ces questions
-en lisant seulement le dossier :
+A person who has never seen the project must be able to answer these questions by
+reading only the dossier:
 
-1. Qui utilise le système, et qu'a-t-il le droit de faire ?
-2. Que se passe-t-il quand deux membres veulent le même matériel aux mêmes
-   dates ?
-3. Où sont stockées les données, et quelles contraintes les protègent ?
-4. Quelles sont les routes, et quel format d'erreur revient ?
-5. Quelles décisions ont été prises, et lesquelles ont été refusées ?
-6. Quelles données personnelles sont conservées, et pourquoi ?
-7. Comment sait-on que le système fonctionne en production ?
-8. Que fait-on si la charge augmente ?
+1. Who uses the system, and what are they allowed to do?
+2. What happens when two members want the same equipment on the same dates?
+3. Where is the data stored, and which constraints protect it?
+4. What are the routes, and what error format comes back?
+5. Which decisions were made, and which were refused?
+6. Which personal data is kept, and why?
+7. How do we know that the system works in production?
+8. What do we do if the load increases?
 
-Si une réponse manque, le dossier n'est pas complet.
+If an answer is missing, the dossier is not complete.
 
-### 6.15 Ce que le chapitre B1 reprend
+### 6.15 What chapter B1 reuses
 
-Le chapitre **B1** n'a pas à réinventer la conception : il reprend ce dossier
-et le transforme en plan de réalisation. Il garde en priorité :
+Chapter **B1** does not have to reinvent the design: it takes up this dossier and
+turns it into an implementation plan. It keeps in priority:
 
-| Élément du dossier | Usage en B1 |
+| Dossier element | Use in B1 |
 |---|---|
-| Fiche projet et périmètre | annoncer ce que le projet B fait et ne fait pas |
-| `F-xx`, `RG-xx`, `US-xx`, `AC-xx` | découper les premières tranches verticales |
-| MCD, MLD, MPD | écrire les migrations et les entités |
-| Séquences et états | guider les services et les tests |
-| ADR-0001 à ADR-0004 | justifier les choix dans le code |
-| `openapi.yaml` | servir de contrat aux tests e2e |
-| Stratégie de tests et DoD | définir ce qui est « terminé » |
-| `SOURCES.md` | retrouver les références sans les inventer |
+| Project sheet and scope | announce what project B does and does not do |
+| `F-xx`, `RG-xx`, `US-xx`, `AC-xx` | split the first vertical slices |
+| CDM, LDM, PDM | write the migrations and the entities |
+| Sequences and states | guide the services and the tests |
+| ADR-0001 to ADR-0004 | justify the choices in the code |
+| `openapi.yaml` | serve as a contract for the e2e tests |
+| Test strategy and DoD | define what is "done" |
+| `SOURCES.md` | find the references without inventing them |
 
-**Règle.** Si B1 doit s'écarter d'une décision de ce dossier, il écrit un
-nouvel ADR qui explique pourquoi. Il ne modifie pas silencieusement le dossier.
+**Rule.** If B1 must depart from a decision of this dossier, it writes a new ADR
+that explains why. It does not silently modify the dossier.
 
 ---
 
-## 7. Erreurs fréquentes dans un dossier de conception
+## 7. Common mistakes in a design dossier
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Correction |
 |---|---|---|
-| Le dossier est une liste de documents sans lien | pas d'identifiants communs | utiliser `F`, `RG`, `US`, `AC` partout |
-| Deux documents se contredisent | pas de contrôle de cohérence | passer la matrice de traçabilité |
-| Des chiffres apparaissent sans source | on a voulu rassurer | marquer « hypothèse » ou « à mesurer » |
-| Une décision est présentée comme acquise | on a oublié le statut | écrire « proposé, à valider par toi » |
-| Le modèle de données ignore une règle | on a codé la règle seulement dans la tête | ajouter une contrainte ou un test |
-| L'API n'a pas de cas d'erreur | on a décrit le chemin heureux | ajouter `400`, `401`, `403`, `404`, `409` |
-| La sécurité arrive à la fin | on l'a traitée comme une annexe | appliquer STRIDE et ASVS dès C-7 |
-| Les données personnelles s'accumulent | pas de finalité ni de durée | tableau de minimisation et rétention |
-| L'architecture est choisie par mode | pas de mesure ni de contrainte | revenir au monolithe, mesurer |
-| Les tests sont abstraits | pas de Given/When/Then | écrire des critères observables |
-| Le dossier ne tient pas sans le code | il manque des décisions | compléter les ADR et les règles |
-| Aucun nom de ville ni de pays | règle non respectée | anonymiser les exemples |
+| The dossier is a list of documents without links | no common identifiers | use `F`, `RG`, `US`, `AC` everywhere |
+| Two documents contradict each other | no consistency check | run the traceability matrix |
+| Figures appear without a source | we wanted to reassure | mark "assumption" or "to measure" |
+| A decision is presented as settled | the status was forgotten | write "proposed, to be validated by you" |
+| The data model ignores a rule | the rule was coded only in the head | add a constraint or a test |
+| The API has no error case | only the happy path was described | add `400`, `401`, `403`, `404`, `409` |
+| Security comes at the end | it was treated as an appendix | apply STRIDE and ASVS from C-7 |
+| Personal data accumulates | no purpose nor duration | minimization and retention table |
+| The architecture is chosen by fashion | no measurement nor constraint | go back to the monolith, measure |
+| The tests are abstract | no Given/When/Then | write observable criteria |
+| The dossier does not hold without the code | decisions are missing | complete the ADRs and the rules |
+| No city or country name | rule not respected | anonymize the examples |
 
 ---
 
-## 8. Exercice
+## 8. Exercise
 
-### Énoncé
+### Statement
 
-Reprends le fil rouge, mais change un acteur et une règle. Par exemple :
-ajoute un **responsable d'atelier** qui peut réserver un matériel pour un
-groupe, ou impose qu'un emprunt dure au maximum une durée à décider. Puis
-produis un dossier complet qui reste cohérent :
+Take up the golden thread, but change one actor and one rule. For example:
+add a **workshop manager** who can reserve equipment for a group, or require that a
+loan last at most a duration to decide. Then produce a complete dossier that stays
+coherent:
 
-1. fiche projet ;
-2. étude préalable courte ;
-3. cahier des charges avec au moins huit exigences, six règles et six stories ;
-4. modèle de données avec MCD, MLD et MPD ;
-5. cas d'usage, deux séquences (heureuse et erreur), états d'un emprunt ;
-6. sous-domaines, agrégats et événements ;
-7. choix de base justifié ;
-8. modèle de menaces et tableau de données personnelles ;
-9. architecture et deux ADR ;
-10. backlog, DoD et matrice de tests ;
-11. contrat OpenAPI avec un cas d'erreur par route ;
-12. plan d'observabilité et de montée en charge.
+1. project sheet;
+2. short preliminary study;
+3. specifications with at least eight requirements, six rules and six stories;
+4. data model with CDM, LDM and PDM;
+5. use cases, two sequences (happy and error), states of a loan;
+6. subdomains, aggregates and events;
+7. justified database choice;
+8. threat model and personal data table;
+9. architecture and two ADRs;
+10. backlog, DoD and test matrix;
+11. OpenAPI contract with one error case per route;
+12. observability and scaling plan.
 
-### Contraintes
+### Constraints
 
-- [ ] Aucun nom de ville ni de pays.
-- [ ] Aucun chiffre inventé : « hypothèse » ou « à mesurer ».
-- [ ] Chaque décision est « proposée, à valider par toi ».
-- [ ] Chaque règle a une protection (contrainte ou test).
-- [ ] Chaque route a un cas heureux et un cas d'erreur.
-- [ ] Chaque besoin a une story et un test.
+- [ ] No city or country name.
+- [ ] No invented figure: "assumption" or "to measure".
+- [ ] Each decision is "proposed, to be validated by you".
+- [ ] Each rule has a protection (constraint or test).
+- [ ] Each route has a happy case and an error case.
+- [ ] Each need has a story and a test.
 
-### Indice
+### Hint
 
-Commence par la règle nouvelle. Si tu ajoutes une durée maximale, tu dois
-modifier : le cahier des charges (`RG-xx`), le `CHECK` ou le test, le critère
-d'acceptation, le diagramme d'états et la matrice de traçabilité. C'est ce
-travail de propagation qui rend un dossier cohérent.
+Start with the new rule. If you add a maximum duration, you must modify: the
+specifications (`RG-xx`), the `CHECK` or the test, the acceptance criterion, the
+state diagram and the traceability matrix. It is this propagation work that makes a
+dossier coherent.
 
-### Correction — extrait
+### Correction — excerpt
 
 ```markdown
-## Règle ajoutée
-- RG-09 : un emprunt ne peut pas dépasser la durée maximale fixée par la
-  configuration. Protection : contrôle applicatif + test, car la valeur peut
-  changer sans migration.
+## Added rule
+- RG-09: a loan cannot exceed the maximum duration set by the
+  configuration. Protection: application control + test, because the value can
+  change without migration.
 
 ## Impacts
-- F-05 : la demande vérifie la durée.
-- US-03 : critère AC-11 « durée trop longue → 400 ».
-- Emprunt (domaine) : invariant `duree <= dureeMax`.
-- Test : unitaire sur l'invariant, e2e sur la route.
-- Documentation : question ouverte Q-05 « quelle durée maximale ? ».
+- F-05: the request checks the duration.
+- US-03: criterion AC-11 "duration too long → 400".
+- Emprunt (domain): invariant `duree <= dureeMax`.
+- Test: unit on the invariant, e2e on the route.
+- Documentation: open question Q-05 "what maximum duration?".
 ```
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un dossier de conception n'est pas une collection de fichiers : c'est un
-**réseau de décisions qui se répondent**. Changer une règle oblige à toucher
-plusieurs documents. La matrice de traçabilité est ce qui rend ces impacts
-visibles avant le code.
+A design dossier is not a collection of files: it is a **network of decisions that
+answer each other**. Changing a rule forces you to touch several documents. The
+traceability matrix is what makes these impacts visible before the code.
 
 ---
 
-## 9. Checklist de sortie
+## 9. Exit checklist
 
-- [ ] La fiche projet tient en une page.
-- [ ] L'étude préalable cite au moins trois alternatives, dont « ne rien faire ».
-- [ ] Chaque acteur a des droits et des interdits.
-- [ ] Chaque exigence a un identifiant, une priorité et un critère.
-- [ ] Chaque règle de gestion a une protection ou un test.
-- [ ] Chaque exigence non fonctionnelle a une cible et une mesure.
-- [ ] Les cibles non mesurées sont marquées « à définir ».
-- [ ] Le dictionnaire de données, le MCD, le MLD et le MPD sont cohérents.
-- [ ] Chaque relation du diagramme ER a une clé étrangère réelle.
-- [ ] Les diagrammes UML et C4 répondent chacun à une question.
-- [ ] Chaque flux critique a un cas d'erreur.
-- [ ] Les sous-domaines, agrégats et événements sont nommés.
-- [ ] Le choix de base est justifié par les profils d'accès.
-- [ ] Le modèle de menaces couvre les actifs et les frontières.
-- [ ] Les données personnelles ont une finalité et une durée (ou « à décider »).
-- [ ] L'architecture et l'hébergement sont justifiés, avec des refus écrits.
-- [ ] Chaque décision structurante a un ADR.
-- [ ] Le backlog contient des tranches verticales.
-- [ ] Les estimations sont des fourchettes.
-- [ ] La stratégie de tests couvre plusieurs niveaux et les cas négatifs.
-- [ ] La Definition of Done est courte et vérifiable.
-- [ ] Le contrat OpenAPI a un cas heureux et un cas d'erreur par route.
-- [ ] Les erreurs utilisent `application/problem+json`.
-- [ ] Les logs, métriques et traces sont prévus, sans donnée sensible.
-- [ ] La montée en charge commence par une mesure.
-- [ ] La matrice de traçabilité ne contient pas de trou non justifié.
-- [ ] Aucune décision n'est présentée comme déjà prise.
-- [ ] Aucun nom de ville ni de pays n'apparaît.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] The project sheet fits on one page.
+- [ ] The preliminary study cites at least three alternatives, including "do nothing".
+- [ ] Each actor has permissions and forbidden actions.
+- [ ] Each requirement has an identifier, a priority and a criterion.
+- [ ] Each business rule has a protection or a test.
+- [ ] Each non-functional requirement has a target and a measurement.
+- [ ] The unmeasured targets are marked "to define".
+- [ ] The data dictionary, the CDM, the LDM and the PDM are coherent.
+- [ ] Each relation of the ER diagram has a real foreign key.
+- [ ] The UML and C4 diagrams each answer a question.
+- [ ] Each critical flow has an error case.
+- [ ] The subdomains, aggregates and events are named.
+- [ ] The database choice is justified by the access profiles.
+- [ ] The threat model covers the assets and the boundaries.
+- [ ] Personal data has a purpose and a duration (or "to decide").
+- [ ] The architecture and hosting are justified, with written refusals.
+- [ ] Each structuring decision has an ADR.
+- [ ] The backlog contains vertical slices.
+- [ ] The estimates are ranges.
+- [ ] The test strategy covers several levels and the negative cases.
+- [ ] The Definition of Done is short and verifiable.
+- [ ] The OpenAPI contract has a happy case and an error case per route.
+- [ ] The errors use `application/problem+json`.
+- [ ] Logs, metrics and traces are planned, without sensitive data.
+- [ ] Scaling starts with a measurement.
+- [ ] The traceability matrix contains no unjustified gap.
+- [ ] No decision is presented as already made.
+- [ ] No city or country name appears.
+- [ ] The sources are cited and listed in `SOURCES.md`.
 
 ---
 
 ## 10. Sources
 
-Les liens complets et les dates de vérification sont dans
-[`SOURCES.md`](SOURCES.md). Sources principales utilisées par ce module :
+The full links and the verification dates are in
+[`SOURCES.md`](SOURCES.md). Main sources used by this module:
 
-- **ISO/IEC/IEEE 29148:2018** — ingénierie des exigences.
-  <https://www.iso.org/standard/72089.html>. Structure et qualité des exigences.
-- **ISO/IEC 25010:2023** — modèle de qualité du produit.
-  <https://www.iso.org/standard/78176.html>. Exigences non fonctionnelles.
-- **ISO 31000:2018** — management du risque.
-  <https://www.iso.org/standard/31000>. Registre et traitement des risques.
-- **ISO 8601-1:2019** — représentation des dates et heures.
-  <https://www.iso.org/standard/70907.html>. Format des dates.
-- **RFC 3339** — *Date and Time on the Internet: Timestamps*, juillet 2002.
-  <https://www.rfc-editor.org/rfc/rfc3339.html>. Format `date-time` des API.
-- **RFC 9110** — *HTTP Semantics*, juin 2022.
-  <https://www.rfc-editor.org/rfc/rfc9110.html>. Méthodes et codes HTTP.
-- **RFC 9457** — *Problem Details for HTTP APIs*, juillet 2023.
-  <https://www.rfc-editor.org/rfc/rfc9457.html>. Format stable des erreurs.
+- **ISO/IEC/IEEE 29148:2018** — requirements engineering.
+  <https://www.iso.org/standard/72089.html>. Structure and quality of requirements.
+- **ISO/IEC 25010:2023** — product quality model.
+  <https://www.iso.org/standard/78176.html>. Non-functional requirements.
+- **ISO 31000:2018** — risk management.
+  <https://www.iso.org/standard/31000>. Risk register and treatment.
+- **ISO 8601-1:2019** — representation of dates and times.
+  <https://www.iso.org/standard/70907.html>. Date format.
+- **RFC 3339** — *Date and Time on the Internet: Timestamps*, July 2002.
+  <https://www.rfc-editor.org/rfc/rfc3339.html>. `date-time` format of the APIs.
+- **RFC 9110** — *HTTP Semantics*, June 2022.
+  <https://www.rfc-editor.org/rfc/rfc9110.html>. HTTP methods and codes.
+- **RFC 9457** — *Problem Details for HTTP APIs*, July 2023.
+  <https://www.rfc-editor.org/rfc/rfc9457.html>. Stable error format.
 - **OpenAPI Specification v3.1.0** — <https://spec.openapis.org/oas/v3.1.0.html>.
-  Contrat d'API.
+  API contract.
 - **PostgreSQL 19 — Constraints** —
   <https://www.postgresql.org/docs/current/ddl-constraints.html>. `CHECK`,
-  `UNIQUE`, clés étrangères, contraintes d'exclusion.
-- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/>. Vérifications de sécurité.
-- **OWASP Top 10:2025** — <https://owasp.org/Top10/>. Risques web.
+  `UNIQUE`, foreign keys, exclusion constraints.
+- **OWASP ASVS 5.0.0** — <https://asvs.owasp.org/>. Security verifications.
+- **OWASP Top 10:2025** — <https://owasp.org/Top10/>. Web risks.
 - **OWASP API Security Top 10:2023** —
-  <https://owasp.org/API-Security/editions/2023/en/0x11-t10>. Risques propres
-  aux API.
+  <https://owasp.org/API-Security/editions/2023/en/0x11-t10>. Risks specific to
+  APIs.
 - **OWASP Cheat Sheet Series** — <https://cheatsheetseries.owasp.org/>.
-  Stockage des mots de passe, sessions, gestion des secrets.
-- **NIST SP 800-63B-4** — authentification et gestion des authentificateurs.
-  <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>. Politique de mots de passe
-  et d'authentification.
-- **Règlement (UE) 2016/679 (RGPD)** —
-  <https://eur-lex.europa.eu/eli/reg/2016/679/oj>. Données personnelles.
-- **CNIL — principes et durées de conservation** —
-  <https://www.cnil.fr/fr/comprendre-le-rgpd/les-six-grands-principes-du-rgpd> et
-  <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>. Méthode de
-  minimisation et de rétention.
+  Password storage, sessions, secret management.
+- **NIST SP 800-63B-4** — authentication and authenticator management.
+  <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>. Password and authentication
+  policy.
+- **Regulation (EU) 2016/679 (GDPR)** —
+  <https://eur-lex.europa.eu/eli/reg/2016/679/oj>. Personal data.
+- **CNIL — principles and retention periods** —
+  <https://www.cnil.fr/fr/comprendre-le-rgpd/les-six-grands-principes-du-rgpd> and
+  <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>. Minimization and
+  retention method.
 - **Eric Evans** — *Domain-Driven Design*, Addison-Wesley, 2003.
-  <https://openlibrary.org/isbn/9780321125217>. Langage ubiquitaire, agrégats,
-  contextes.
+  <https://openlibrary.org/isbn/9780321125217>. Ubiquitous language, aggregates,
+  contexts.
 - **Vlad Khononov** — *Learning Domain-Driven Design*, O'Reilly, 2021.
-  <https://openlibrary.org/isbn/9781098100131>. Sous-domaines et frontières.
+  <https://openlibrary.org/isbn/9781098100131>. Subdomains and boundaries.
 - **Alberto Brandolini** — *Introducing EventStorming*.
-  <https://www.eventstorming.com/book/>. Atelier et ligne du temps.
+  <https://www.eventstorming.com/book/>. Workshop and timeline.
 - **Simon Brown** — *The C4 model for visualising software architecture*.
-  <https://c4model.com/>. Contexte, conteneurs, composants.
+  <https://c4model.com/>. Context, containers, components.
 - **Martin Fowler** — *Monolith First*.
-  <https://martinfowler.com/bliki/MonolithFirst.html>. Pourquoi commencer
-  simple.
+  <https://martinfowler.com/bliki/MonolithFirst.html>. Why start simple.
 - **Martin Fowler** — *Test Pyramid*.
-  <https://martinfowler.com/bliki/TestPyramid.html>. Niveaux de test.
-- **The Twelve-Factor App** — <https://12factor.net/>. Configuration,
-  processus, logs, parité dev/prod.
+  <https://martinfowler.com/bliki/TestPyramid.html>. Test levels.
+- **The Twelve-Factor App** — <https://12factor.net/>. Configuration, processes,
+  logs, dev/prod parity.
 - **Google SRE Book** — <https://sre.google/sre-book/table-of-contents/>.
   SLI/SLO, alerting, incidents.
-- **Grafana k6** — <https://grafana.com/docs/k6/latest/>. Tests de charge.
-- **OpenTelemetry** — <https://opentelemetry.io/docs/>. Traces, métriques,
-  logs.
+- **Grafana k6** — <https://grafana.com/docs/k6/latest/>. Load tests.
+- **OpenTelemetry** — <https://opentelemetry.io/docs/>. Traces, metrics, logs.
 
-Toutes les explications de ce module sont originales. Les sources servent à
-vérifier les notions, pas à recopier des passages.
+All the explanations in this module are original. The sources are used to verify
+the notions, not to copy passages.

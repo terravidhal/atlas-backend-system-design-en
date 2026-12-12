@@ -1,97 +1,94 @@
-# A3 — Validation avec DTO et pipes
+# A3 — Validation with DTOs and pipes
 
-> **Durée** : 3 h · **Prérequis** : chapitre A2 · **Livrable** : un CRUD de notes
-> qui refuse les corps invalides avec un `400` lisible et testé.
+> **Duration**: 3 h · **Prerequisites**: chapter A2 · **Deliverable**: a notes CRUD
+> that rejects invalid bodies with a readable and tested `400`.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer pourquoi une interface TypeScript ne protège pas une API à
-      l'exécution ;
-- [ ] écrire un DTO avec `class-validator` ;
-- [ ] brancher un `ValidationPipe` global qui fonctionne aussi dans les tests ;
-- [ ] produire une erreur `400` qui indique le champ fautif et un message en
-      français ;
-- [ ] refuser les champs inconnus ;
-- [ ] tester les cas d'erreur en e2e.
+- [ ] explain why a TypeScript interface does not protect an API at runtime;
+- [ ] write a DTO with `class-validator`;
+- [ ] wire a global `ValidationPipe` that also works in the tests;
+- [ ] produce a `400` error that indicates the faulty field and a message in
+      French;
+- [ ] reject unknown fields;
+- [ ] test the error cases in e2e.
 
-**Pourquoi ce chapitre existe.** Au chapitre A2, l'API acceptait n'importe quel
-corps JSON. Un client pouvait envoyer une note sans titre, ou envoyer un nombre
-à la place d'une chaîne. TypeScript ne protège pas contre cela : ses types
-disparaissent à la compilation, et le client n'est pas obligé de respecter ton
-code. Une API doit vérifier les données **à l'exécution**, avant de les utiliser.
+**Why this chapter exists.** In chapter A2, the API accepted any JSON body. A
+client could send a note without a title, or send a number instead of a string.
+TypeScript does not protect against this: its types disappear at compile time,
+and the client is not forced to respect your code. An API must check the data
+**at runtime**, before using it.
 
-**Ce que l'on ne fait pas encore.** On ne persiste pas les notes dans une base,
-on ne fait pas d'authentification et on ne construit pas encore un format
-d'erreur normalisé pour toute l'API (le format RFC 9457 arrive plus tard dans le
-parcours). Ici, on se concentre sur une chose : refuser proprement une entrée
-invalide.
+**What we do not do yet.** We do not persist the notes in a database, we do not
+do authentication and we do not yet build a normalized error format for the whole
+API (the RFC 9457 format arrives later in the track). Here, we focus on one
+thing: cleanly rejecting invalid input.
 
-**Comment lire ce chapitre.** Le dossier `A3-validation-dto-pipes` contient déjà
-le code final. Tu peux le lancer tout de suite, puis refaire les étapes dans
-l'ordre. Le code du chapitre A2 est conservé : le CRUD et la route `/sante`
-fonctionnent toujours.
+**How to read this chapter.** The `A3-validation-dto-pipes` folder already
+contains the final code. You can run it right away, then redo the steps in order.
+The code of chapter A2 is kept: the CRUD and the `/sante` route still work.
 
-## 2. Arborescence
+## 2. File tree
 
-### 2.1 Ce que le chapitre A2 apporte
+### 2.1 What chapter A2 provides
 
 ```text
 src/
   notes/
-    note.interface.ts         types Note et DonneesNote
-    notes.module.ts           module du domaine « notes »
-    notes.controller.ts       routes HTTP du CRUD
-    notes.service.ts          stockage en mémoire
-    notes.service.spec.ts     tests unitaires du service
+    note.interface.ts         Note and DonneesNote types
+    notes.module.ts           module of the "notes" domain
+    notes.controller.ts       HTTP routes of the CRUD
+    notes.service.ts          in-memory storage
+    notes.service.spec.ts     unit tests of the service
 test/
-  notes.e2e-spec.ts           tests e2e du CRUD
+  notes.e2e-spec.ts           e2e tests of the CRUD
 ```
 
-### 2.2 Ce que ce chapitre ajoute
+### 2.2 What this chapter adds
 
 ```text
 src/
   common/
-    validation.pipe.ts        fabrique du ValidationPipe et format d'erreur
+    validation.pipe.ts        ValidationPipe factory and error format
   notes/
     dto/
-      create-note.dto.ts      règles de validation d'une création
-      update-note.dto.ts      règles de validation d'un remplacement
+      create-note.dto.ts      validation rules of a creation
+      update-note.dto.ts      validation rules of a replacement
 test/
-  notes-validation.e2e-spec.ts tests e2e des erreurs 400
+  notes-validation.e2e-spec.ts e2e tests of the 400 errors
 ```
 
-`src/app.module.ts` et `src/notes/notes.controller.ts` sont modifiés. Le service
-et le modèle ne changent pas : la validation vit à l'entrée HTTP, pas dans le
-stockage.
+`src/app.module.ts` and `src/notes/notes.controller.ts` are modified. The service
+and the model do not change: validation lives at the HTTP entrance, not in the
+storage.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir du code final du chapitre A2 | configuration et fichiers A2 | `npm ci` puis `npm run start:dev` | `chore(a3): initialize chapter from a2` |
-| 2 | Ajouter les dépendances et les DTO | `package.json`, `package-lock.json`, `dto/*.ts` | `npm run build` | `feat(a3): add note DTOs with validation rules` |
-| 3 | Brancher le `ValidationPipe` global | `validation.pipe.ts`, `app.module.ts` | `npm run start:dev` démarre | `feat(a3): register global validation pipe` |
-| 4 | Utiliser les DTO dans le contrôleur | `notes.controller.ts` | un corps incomplet renvoie `400` | `refactor(a3): use DTOs in notes controller` |
-| 5 | Tester les erreurs en e2e | `notes-validation.e2e-spec.ts` | `npm test` | `test(a3): cover validation errors` |
-| 6 | Écrire le README et ce guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a3): add chapter guide` |
+| 1 | Start from the final code of chapter A2 | configuration and A2 files | `npm ci` then `npm run start:dev` | `chore(a3): initialize chapter from a2` |
+| 2 | Add the dependencies and the DTOs | `package.json`, `package-lock.json`, `dto/*.ts` | `npm run build` | `feat(a3): add note DTOs with validation rules` |
+| 3 | Wire the global `ValidationPipe` | `validation.pipe.ts`, `app.module.ts` | `npm run start:dev` starts | `feat(a3): register global validation pipe` |
+| 4 | Use the DTOs in the controller | `notes.controller.ts` | an incomplete body returns `400` | `refactor(a3): use DTOs in notes controller` |
+| 5 | E2e test the errors | `notes-validation.e2e-spec.ts` | `npm test` | `test(a3): cover validation errors` |
+| 6 | Write the README and this guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a3): add chapter guide` |
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir du code final du chapitre A2
+#### Step 1 — Start from the final code of chapter A2
 
-**But.** Obtenir un projet qui démarre, avec le CRUD des notes du chapitre
-précédent et des versions figées.
+**Goal.** Obtain a project that starts, with the notes CRUD of the previous
+chapter and pinned versions.
 
-**Commande.** Depuis la racine du dépôt `nestjs-de-zero` :
+**Command.** From the root of the `nestjs-de-zero` repository:
 
 ```bash
 cp -r A2-routes-parametres-corps A3-validation-dto-pipes
 ```
 
-Puis, dans le nouveau dossier, on adapte le nom du paquet dans `package.json` :
+Then, in the new folder, we adapt the package name in `package.json`:
 
 ```json
 {
@@ -100,10 +97,10 @@ Puis, dans le nouveau dossier, on adapte le nom du paquet dans `package.json` :
 }
 ```
 
-**Ce qui change.** Le dossier contient tout le chapitre A2. On vérifie que le
-projet démarre avant d'ajouter la validation.
+**What changes.** The folder contains all of chapter A2. We check that the project
+starts before adding validation.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cd A3-validation-dto-pipes
@@ -111,7 +108,7 @@ npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -s http://localhost:3000/notes
@@ -128,29 +125,29 @@ git add A3-validation-dto-pipes
 git commit -m "chore(a3): initialize chapter from a2"
 ```
 
-#### Étape 2 — Ajouter les dépendances et les DTO
+#### Step 2 — Add the dependencies and the DTOs
 
-**But.** Décrire le corps accepté par l'API avec des classes et des décorateurs
-lus à l'exécution.
+**Goal.** Describe the body accepted by the API with classes and decorators read
+at runtime.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm install class-validator@0.15.1 class-transformer@0.5.1
 ```
 
-Pourquoi deux paquets ?
+Why two packages?
 
-- `class-validator` fournit les décorateurs (`@IsString`, `@IsNotEmpty`,
-  `@MaxLength`) et la fonction de validation ;
-- `class-transformer` est utilisé par `ValidationPipe` pour transformer la
-  valeur reçue vers le type du DTO.
+- `class-validator` provides the decorators (`@IsString`, `@IsNotEmpty`,
+  `@MaxLength`) and the validation function;
+- `class-transformer` is used by `ValidationPipe` to transform the received value
+  into the type of the DTO.
 
-**Ce qui change.** Création de `src/notes/dto/create-note.dto.ts` et de
-`src/notes/dto/update-note.dto.ts`. Le contrôleur n'utilise pas encore ces
-classes : aucune validation n'est active à cette étape.
+**What changes.** Creation of `src/notes/dto/create-note.dto.ts` and
+`src/notes/dto/update-note.dto.ts`. The controller does not use these classes yet:
+no validation is active at this step.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run build
@@ -173,23 +170,23 @@ git add A3-validation-dto-pipes/package.json A3-validation-dto-pipes/package-loc
 git commit -m "feat(a3): add note DTOs with validation rules"
 ```
 
-#### Étape 3 — Brancher le `ValidationPipe` global
+#### Step 3 — Wire the global `ValidationPipe`
 
-**But.** Faire lire les décorateurs des DTO à chaque requête, et transformer
-les erreurs en réponse lisible.
+**Goal.** Read the decorators of the DTOs on each request, and turn the errors
+into a readable response.
 
-**Ce qui change.** Création de `src/common/validation.pipe.ts`. Modification de
-`src/app.module.ts` pour fournir `APP_PIPE`.
+**What changes.** Creation of `src/common/validation.pipe.ts`. Modification of
+`src/app.module.ts` to provide `APP_PIPE`.
 
-**Vérification.** Le serveur démarre toujours :
+**Verification.** The server still starts:
 
 ```bash
 npm run start:dev
 ```
 
-À cette étape, le contrôleur utilise encore `DonneesNote` (une interface). Le
-pipe est actif mais ne trouve aucun décorateur à valider : le comportement ne
-change pas encore. C'est normal.
+At this step, the controller still uses `DonneesNote` (an interface). The pipe is
+active but finds no decorator to validate: the behavior does not change yet. This
+is normal.
 
 **Commit.**
 
@@ -198,15 +195,15 @@ git add A3-validation-dto-pipes/src/common/validation.pipe.ts A3-validation-dto-
 git commit -m "feat(a3): register global validation pipe"
 ```
 
-#### Étape 4 — Utiliser les DTO dans le contrôleur
+#### Step 4 — Use the DTOs in the controller
 
-**But.** Remplacer les types `DonneesNote` du contrôleur par `CreateNoteDto` et
-`UpdateNoteDto`. C'est le changement qui active réellement la validation.
+**Goal.** Replace the `DonneesNote` types of the controller with `CreateNoteDto`
+and `UpdateNoteDto`. This is the change that actually activates validation.
 
-**Ce qui change.** `src/notes/notes.controller.ts` importe les DTO et les
-utilise dans `@Body()`.
+**What changes.** `src/notes/notes.controller.ts` imports the DTOs and uses them
+in `@Body()`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -239,14 +236,14 @@ git add A3-validation-dto-pipes/src/notes/notes.controller.ts
 git commit -m "refactor(a3): use DTOs in notes controller"
 ```
 
-#### Étape 5 — Tester les erreurs en e2e
+#### Step 5 — E2e test the errors
 
-**But.** Prouver que chaque règle produit un `400` avec le bon champ et le bon
-message, et qu'un corps valide continue de fonctionner.
+**Goal.** Prove that each rule produces a `400` with the right field and the right
+message, and that a valid body keeps working.
 
-**Ce qui change.** Création de `test/notes-validation.e2e-spec.ts`.
+**What changes.** Creation of `test/notes-validation.e2e-spec.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -254,10 +251,10 @@ npm test
 
 ```text
 Test Files  3 passed (3)
-     Tests  9 passed (9)      (tests unitaires)
+     Tests  9 passed (9)      (unit tests)
 
 Test Files  4 passed (4)
-     Tests  18 passed (18)    (tests e2e)
+     Tests  18 passed (18)    (e2e tests)
 ```
 
 **Commit.**
@@ -267,15 +264,14 @@ git add A3-validation-dto-pipes/test/notes-validation.e2e-spec.ts
 git commit -m "test(a3): cover validation errors"
 ```
 
-#### Étape 6 — Écrire le README et ce guide
+#### Step 6 — Write the README and this guide
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu
-`class-validator` : démarrage, explication des fichiers, erreurs fréquentes et
-exercice.
+**Goal.** Make the chapter usable by someone who has never seen `class-validator`:
+start, file explanations, common errors and exercise.
 
-**Ce qui change.** Création de `README.md` et `GUIDE.md`.
+**What changes.** Creation of `README.md` and `GUIDE.md`.
 
-**Vérification.** Les trois commandes de sortie doivent passer :
+**Verification.** The three exit commands must pass:
 
 ```bash
 npm run lint
@@ -290,11 +286,11 @@ git add A3-validation-dto-pipes/README.md A3-validation-dto-pipes/GUIDE.md
 git commit -m "docs(a3): add chapter guide"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Interface TypeScript ou DTO ?
+### 4.1 TypeScript interface or DTO?
 
-Au chapitre A2, le contrôleur recevait ceci :
+In chapter A2, the controller received this:
 
 ```ts
 interface DonneesNote {
@@ -308,29 +304,29 @@ creer(@Body() donnees: DonneesNote): Note {
 }
 ```
 
-Le problème : `DonneesNote` n'existe plus à l'exécution. Le navigateur ou `curl`
-peut envoyer `{}`, `{ "titre": 42 }` ou `{ "titre": "", "contenu": "" }` : le
-contrôleur reçoit quand même un objet et le service le stocke. TypeScript a
-seulement aidé à écrire le code, il n'a rien vérifié sur la requête réelle.
+The problem: `DonneesNote` no longer exists at runtime. The browser or `curl` can
+send `{}`, `{ "titre": 42 }` or `{ "titre": "", "contenu": "" }`: the controller
+still receives an object and the service stores it. TypeScript only helped to
+write the code, it checked nothing on the real request.
 
-Un **DTO** (Data Transfer Object) est une **classe** décorée. Une classe existe
-à l'exécution, donc NestJS peut lire ses métadonnées et demander à
-`class-validator` de vérifier les valeurs.
+A **DTO** (Data Transfer Object) is a decorated **class**. A class exists at
+runtime, so NestJS can read its metadata and ask `class-validator` to check the
+values.
 
 ```text
-Requête HTTP
+HTTP request
    │
    ▼
-ValidationPipe ──► lit les décorateurs du DTO
+ValidationPipe ──► reads the decorators of the DTO
    │
-   ├── données invalides ──► 400 avec `details`
+   ├── invalid data ──► 400 with `details`
    │
-   └── données valides ─────► contrôleur
+   └── valid data ─────► controller
 ```
 
 ### `src/notes/dto/create-note.dto.ts`
 
-**Rôle.** Décrire et valider le corps d'une création de note.
+**Role.** Describe and validate the body of a note creation.
 
 ```ts
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
@@ -352,32 +348,29 @@ export class CreateNoteDto {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `export class` : c'est une classe, pas une interface. Elle existe à
-   l'exécution.
-2. `@IsString()` vérifie que la valeur est une chaîne. Un nombre `42` est
-   refusé.
-3. `@IsNotEmpty()` refuse `""`, `null` et `undefined`. Sans lui, une chaîne vide
-   passerait `@IsString`.
-4. `@MaxLength(120)` limite la taille. On évite ainsi qu'un client envoie un
-   texte immense.
-5. `message` remplace le message anglais par défaut. Un message clair vaut mieux
-   qu'un `titre must be a string`.
-6. Les décorateurs s'exécutent tous. Pour un champ absent, tu peux donc recevoir
-   plusieurs messages (`maxLength`, `isNotEmpty`, `isString`). C'est normal :
-   chaque règle dit ce qu'elle attend.
+1. `export class`: it is a class, not an interface. It exists at runtime.
+2. `@IsString()` checks that the value is a string. A number `42` is rejected.
+3. `@IsNotEmpty()` rejects `""`, `null` and `undefined`. Without it, an empty
+   string would pass `@IsString`.
+4. `@MaxLength(120)` limits the size. This avoids a client sending a huge text.
+5. `message` replaces the default English message. A clear message is better than
+   a `titre must be a string`.
+6. All the decorators run. For a missing field, you may therefore receive several
+   messages (`maxLength`, `isNotEmpty`, `isString`). This is normal: each rule
+   says what it expects.
 
-**À retenir.** Un DTO décrit le contrat d'entrée. Il ne contient pas de logique
-métier et ne parle pas à la base de données.
+**Remember.** A DTO describes the input contract. It contains no business logic
+and does not talk to the database.
 
-**Piège.** Si tu écris `titre?: string`, le champ devient optionnel pour
-TypeScript, mais `@IsNotEmpty()` continue de le refuser s'il est absent. Pour un
-vrai champ optionnel, il faut ajouter `@IsOptional()` (voir l'exercice).
+**Trap.** If you write `titre?: string`, the field becomes optional for
+TypeScript, but `@IsNotEmpty()` still rejects it if it is missing. For a truly
+optional field, you must add `@IsOptional()` (see the exercise).
 
 ### `src/notes/dto/update-note.dto.ts`
 
-**Rôle.** Décrire le corps d'un remplacement (`PUT`).
+**Role.** Describe the body of a replacement (`PUT`).
 
 ```ts
 import { CreateNoteDto } from './create-note.dto.js';
@@ -385,25 +378,24 @@ import { CreateNoteDto } from './create-note.dto.js';
 export class UpdateNoteDto extends CreateNoteDto {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `extends CreateNoteDto` hérite des propriétés et des décorateurs.
-2. `class-validator` lit aussi les décorateurs hérités : les règles de création
-   s'appliquent au remplacement.
-3. On garde une classe séparée pour pouvoir modifier les règles de `PUT` plus
-   tard sans changer `POST`.
+1. `extends CreateNoteDto` inherits the properties and the decorators.
+2. `class-validator` also reads the inherited decorators: the creation rules apply
+   to the replacement.
+3. We keep a separate class so that we can change the rules of `PUT` later without
+   changing `POST`.
 
-**À retenir.** Un DTO peut hériter d'un autre DTO. C'est utile quand deux
-contrats partagent les mêmes champs.
+**Remember.** A DTO can inherit from another DTO. This is useful when two
+contracts share the same fields.
 
-**Piège.** Si tu remplaces `extends` par un type (`type UpdateNoteDto =
-CreateNoteDto`), tu perds la classe et donc les métadonnées. `ValidationPipe`
-ne pourra plus valider.
+**Trap.** If you replace `extends` with a type (`type UpdateNoteDto =
+CreateNoteDto`), you lose the class and therefore the metadata. `ValidationPipe`
+can no longer validate.
 
 ### `src/common/validation.pipe.ts`
 
-**Rôle.** Configurer `ValidationPipe` et transformer les erreurs en réponse
-lisible.
+**Role.** Configure `ValidationPipe` and turn the errors into a readable response.
 
 ```ts
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
@@ -439,35 +431,34 @@ export function creerValidationPipe(): ValidationPipe {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `whitelist: true` supprime les propriétés qui ne sont pas déclarées dans le
-   DTO.
-2. `forbidNonWhitelisted: true` va plus loin : au lieu d'ignorer un champ
-   inconnu, elle répond `400`. C'est plus strict et plus sûr.
-3. `transform: true` demande à `class-transformer` de convertir la valeur vers
-   le type attendu. Pour des chaînes, l'effet est limité, mais l'option sera
-   indispensable pour les nombres et les booléens.
-4. `exceptionFactory` remplace la réponse d'erreur par défaut. On garde le code
-   HTTP `400`, mais on choisit le corps.
-5. `erreur.property` est le nom du champ fautif. `erreur.constraints` contient
-   les messages des règles qui ont échoué.
-6. Le cas `whitelistValidation` est le seul message encore en anglais fourni par
-   `class-validator` ; on le traduit nous-mêmes.
-7. `new BadRequestException({...})` avec un objet utilise cet objet comme corps
-   de réponse. C'est pour cela que le JSON contient exactement `statusCode`,
-   `error`, `message` et `details`.
+1. `whitelist: true` removes the properties that are not declared in the DTO.
+2. `forbidNonWhitelisted: true` goes further: instead of ignoring an unknown
+   field, it returns `400`. This is stricter and safer.
+3. `transform: true` asks `class-transformer` to convert the value into the
+   expected type. For strings, the effect is limited, but the option will be
+   essential for numbers and booleans.
+4. `exceptionFactory` replaces the default error response. We keep the HTTP code
+   `400`, but we choose the body.
+5. `erreur.property` is the name of the faulty field. `erreur.constraints`
+   contains the messages of the rules that failed.
+6. The `whitelistValidation` case is the only message still in English provided
+   by `class-validator`; we translate it ourselves.
+7. `new BadRequestException({...})` with an object uses this object as the
+   response body. This is why the JSON contains exactly `statusCode`, `error`,
+   `message` and `details`.
 
-**À retenir.** Un pipe transforme ou valide une valeur avant qu'elle n'atteigne
-le contrôleur. `ValidationPipe` est le pipe fourni par NestJS pour les DTO.
+**Remember.** A pipe transforms or validates a value before it reaches the
+controller. `ValidationPipe` is the pipe provided by NestJS for DTOs.
 
-**Piège.** `statut` et `status` ne sont pas la même chose. Le format ci-dessus
-garde `statusCode` pour rester proche de la réponse par défaut de NestJS. Si tu
-changes les noms, pense à mettre à jour les tests et la documentation.
+**Trap.** `statut` and `status` are not the same thing. The format above keeps
+`statusCode` to stay close to the default response of NestJS. If you change the
+names, remember to update the tests and the documentation.
 
 ### `src/app.module.ts`
 
-**Rôle.** Brancher le pipe global et importer les modules.
+**Role.** Wire the global pipe and import the modules.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -492,27 +483,27 @@ import { SanteModule } from './sante/sante.module.js';
 export class AppModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `APP_PIPE` vient de `@nestjs/core`, pas de `@nestjs/common`. C'est une erreur
-   d'import fréquente.
-2. `provide: APP_PIPE` déclare un pipe global au niveau du module racine.
-3. `useFactory: creerValidationPipe` appelle notre fonction qui renvoie une
-   instance configurée.
-4. Ce branchement dans `AppModule` est volontaire. Si on utilisait
-   `app.useGlobalPipes()` dans `main.ts`, les tests e2e qui créent l'application
-   avec `Test.createTestingModule` ne passeraient pas par `main.ts` et
-   n'auraient pas la validation.
+1. `APP_PIPE` comes from `@nestjs/core`, not from `@nestjs/common`. This is a
+   frequent import error.
+2. `provide: APP_PIPE` declares a global pipe at the level of the root module.
+3. `useFactory: creerValidationPipe` calls our function, which returns a
+   configured instance.
+4. This wiring in `AppModule` is deliberate. If we used `app.useGlobalPipes()` in
+   `main.ts`, the e2e tests that create the application with
+   `Test.createTestingModule` would not go through `main.ts` and would not have
+   validation.
 
-**À retenir.** Un pipe global déclaré comme provider est visible partout, y
-compris dans les tests qui importent `AppModule`.
+**Remember.** A global pipe declared as a provider is visible everywhere,
+including in the tests that import `AppModule`.
 
-**Piège.** Déclarer le pipe dans `main.ts` **et** dans `AppModule` peut exécuter
-la validation deux fois. Choisis un seul endroit.
+**Trap.** Declaring the pipe in `main.ts` **and** in `AppModule` can run the
+validation twice. Choose a single place.
 
 ### `src/notes/notes.controller.ts`
 
-**Rôle.** Déclarer les routes et recevoir des DTO validés.
+**Role.** Declare the routes and receive validated DTOs.
 
 ```ts
 import {
@@ -549,29 +540,29 @@ export class NotesController {
     return this.notesService.remplacer(id, donnees);
   }
 
-  // ... les routes GET et DELETE ne changent pas
+  // ... the GET and DELETE routes do not change
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Body() donnees: CreateNoteDto` indique à NestJS le type runtime à valider.
-2. Si la validation échoue, `ValidationPipe` lève une `BadRequestException`
-   avant d'appeler `creer()`. La méthode n'est même pas exécutée.
-3. Si la validation réussit, `donnees` est un objet `CreateNoteDto` avec
-   seulement `titre` et `contenu`.
-4. Le service accepte toujours `DonneesNote`. Un DTO qui a les mêmes champs est
-   structurellement compatible : on ne couple pas le service au monde HTTP.
+1. `@Body() donnees: CreateNoteDto` tells NestJS the runtime type to validate.
+2. If validation fails, `ValidationPipe` throws a `BadRequestException` before
+   calling `creer()`. The method is not even executed.
+3. If validation succeeds, `donnees` is a `CreateNoteDto` object with only `titre`
+   and `contenu`.
+4. The service still accepts `DonneesNote`. A DTO that has the same fields is
+   structurally compatible: we do not couple the service to the HTTP world.
 
-**À retenir.** Le contrôleur reçoit un objet déjà validé. Il n'a pas besoin de
-vérifier `if (!donnees.titre)`.
+**Remember.** The controller receives an already validated object. It does not
+need to check `if (!donnees.titre)`.
 
-**Piège.** Si tu gardes `@Body() donnees: DonneesNote` (l'interface), NestJS ne
-sait pas quelle classe valider. La validation ne s'applique pas.
+**Trap.** If you keep `@Body() donnees: DonneesNote` (the interface), NestJS does
+not know which class to validate. Validation does not apply.
 
 ### `test/notes-validation.e2e-spec.ts`
 
-**Rôle.** Prouver les cas d'erreur et le cas valide.
+**Role.** Prove the error cases and the valid case.
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -615,24 +606,24 @@ describe('Validation des notes (e2e)', () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le test importe `AppModule`, donc il hérite du `APP_PIPE` : la validation est
-   la même qu'en production.
-2. `.expect(400)` vérifie le code HTTP.
-3. `details` est un tableau : on cherche un objet dont `champ` vaut `titre`.
-4. `expect.arrayContaining` évite de figer l'ordre exact des messages, qui peut
-   varier selon les décorateurs.
+1. The test imports `AppModule`, so it inherits `APP_PIPE`: validation is the same
+   as in production.
+2. `.expect(400)` checks the HTTP code.
+3. `details` is an array: we look for an object whose `champ` is `titre`.
+4. `expect.arrayContaining` avoids freezing the exact order of the messages, which
+   may vary depending on the decorators.
 
-**À retenir.** Un test de validation vérifie trois choses : le code `400`, le
-champ fautif et le message utile.
+**Remember.** A validation test checks three things: the `400` code, the faulty
+field and the useful message.
 
-**Piège.** Si tu testes seulement `reponse.status`, tu ne prouves pas que le
-client peut comprendre l'erreur. Vérifie aussi `details`.
+**Trap.** If you only test `reponse.status`, you do not prove that the client can
+understand the error. Also check `details`.
 
-### `package.json` et les dépendances
+### `package.json` and the dependencies
 
-**Rôle.** Ajouter les deux paquets de validation avec des versions exactes.
+**Role.** Add the two validation packages with exact versions.
 
 ```json
 {
@@ -643,37 +634,37 @@ client peut comprendre l'erreur. Vérifie aussi `details`.
 }
 ```
 
-**À retenir.** `class-validator` valide, `class-transformer` transforme.
-`ValidationPipe` utilise les deux.
+**Remember.** `class-validator` validates, `class-transformer` transforms.
+`ValidationPipe` uses both.
 
-**Piège.** Installer seulement `class-validator` peut suffire pour des chaînes,
-mais `transform: true` a besoin de `class-transformer`. Installe les deux.
+**Trap.** Installing only `class-validator` may be enough for strings, but
+`transform: true` needs `class-transformer`. Install both.
 
-### `src/notes/note.interface.ts` et `src/notes/notes.service.ts`
+### `src/notes/note.interface.ts` and `src/notes/notes.service.ts`
 
-Ces fichiers ne changent pas. `Note` décrit la ressource renvoyée, et le service
-garde les notes en mémoire. La validation est une responsabilité de la couche
-HTTP, pas du stockage.
+These files do not change. `Note` describes the returned resource, and the service
+keeps the notes in memory. Validation is a responsibility of the HTTP layer, not
+of the storage.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| Un corps invalide renvoie `201` au lieu de `400` | le contrôleur utilise encore l'interface `DonneesNote` | utiliser `CreateNoteDto` et `UpdateNoteDto` dans `@Body()` |
-| Le test e2e ne valide rien alors que le serveur valide | le pipe est branché seulement dans `main.ts` | utiliser `APP_PIPE` dans `AppModule` |
-| `Nest can't resolve dependencies of the APP_PIPE` | `APP_PIPE` est importé depuis `@nestjs/common` | importer `APP_PIPE` depuis `@nestjs/core` |
-| Un champ inconnu est accepté | `forbidNonWhitelisted` est absent ou à `false` | ajouter `whitelist: true` et `forbidNonWhitelisted: true` |
-| Le message d'un champ inconnu reste en anglais | le cas `whitelistValidation` n'est pas traduit | garder la traduction dans `formaterErreurs` |
-| `Cannot find module 'class-validator'` | dépendance non installée ou verrou périmé | `npm install`, puis commiter `package.json` et `package-lock.json` |
-| `Cannot find module 'class-transformer'` | `transform: true` sans `class-transformer` | installer `class-transformer@0.5.1` |
-| Un champ absent produit trois messages | `@IsString`, `@IsNotEmpty` et `@MaxLength` échouent tous | c'est normal ; le client peut afficher le premier ou les regrouper |
-| `Error [ERR_MODULE_NOT_FOUND]` | un import relatif n'a pas l'extension `.js` | écrire `./dto/create-note.dto.js` |
-| `EADDRINUSE: address already in use :::3000` | un autre processus écoute sur le port 3000 | lancer avec `PORT=3001 npm run start:dev` |
+| An invalid body returns `201` instead of `400` | the controller still uses the `DonneesNote` interface | use `CreateNoteDto` and `UpdateNoteDto` in `@Body()` |
+| The e2e test validates nothing while the server validates | the pipe is wired only in `main.ts` | use `APP_PIPE` in `AppModule` |
+| `Nest can't resolve dependencies of the APP_PIPE` | `APP_PIPE` is imported from `@nestjs/common` | import `APP_PIPE` from `@nestjs/core` |
+| An unknown field is accepted | `forbidNonWhitelisted` is missing or set to `false` | add `whitelist: true` and `forbidNonWhitelisted: true` |
+| The message of an unknown field stays in English | the `whitelistValidation` case is not translated | keep the translation in `formaterErreurs` |
+| `Cannot find module 'class-validator'` | dependency not installed or stale lock | `npm install`, then commit `package.json` and `package-lock.json` |
+| `Cannot find module 'class-transformer'` | `transform: true` without `class-transformer` | install `class-transformer@0.5.1` |
+| A missing field produces three messages | `@IsString`, `@IsNotEmpty` and `@MaxLength` all fail | this is normal; the client can display the first one or group them |
+| `Error [ERR_MODULE_NOT_FOUND]` | a relative import has no `.js` extension | write `./dto/create-note.dto.js` |
+| `EADDRINUSE: address already in use :::3000` | another process is listening on port 3000 | run with `PORT=3001 npm run start:dev` |
 
-### Un corps invalide est accepté
+### An invalid body is accepted
 
-Si `POST /notes` avec `{"contenu":"..."}` renvoie `201`, la validation n'est
-pas active. Vérifie d'abord le contrôleur :
+If `POST /notes` with `{"contenu":"..."}` returns `201`, validation is not active.
+First check the controller:
 
 ```ts
 @Post()
@@ -682,7 +673,7 @@ creer(@Body() donnees: CreateNoteDto): Note {
 }
 ```
 
-Puis vérifie que `AppModule` fournit bien `APP_PIPE` :
+Then check that `AppModule` really provides `APP_PIPE`:
 
 ```ts
 providers: [
@@ -694,7 +685,7 @@ providers: [
 ],
 ```
 
-Relance et vérifie :
+Restart and check:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -702,87 +693,87 @@ curl -s -X POST http://localhost:3000/notes \
   -d '{"contenu":"Acheter du pain"}'
 ```
 
-Tu dois obtenir `400` avec `details`.
+You should get `400` with `details`.
 
-### Le test e2e ne valide pas
+### The e2e test does not validate
 
-Les tests e2e n'exécutent pas `main.ts`. Ils créent l'application avec
-`Test.createTestingModule({ imports: [AppModule] })`. Si le pipe est configuré
-avec `app.useGlobalPipes()` dans `main.ts`, le test ne le voit pas. La solution
-est de le déclarer dans `AppModule` avec `APP_PIPE`, comme dans ce chapitre.
+The e2e tests do not run `main.ts`. They create the application with
+`Test.createTestingModule({ imports: [AppModule] })`. If the pipe is configured
+with `app.useGlobalPipes()` in `main.ts`, the test does not see it. The solution
+is to declare it in `AppModule` with `APP_PIPE`, as in this chapter.
 
-### `APP_PIPE` introuvable
+### `APP_PIPE` not found
 
-Le message ressemble à :
+The message looks like:
 
 ```text
 TS2305: Module '"@nestjs/common"' has no exported member 'APP_PIPE'.
 ```
 
-`APP_PIPE` est exporté par `@nestjs/core` :
+`APP_PIPE` is exported by `@nestjs/core`:
 
 ```ts
 import { APP_PIPE } from '@nestjs/core';
 ```
 
-### Trois messages pour un champ absent
+### Three messages for a missing field
 
-Pour `{"contenu":"..."}`, le champ `titre` est absent. `class-validator`
-exécute les trois règles :
+For `{"contenu":"..."}`, the `titre` field is missing. `class-validator` runs the
+three rules:
 
-- `@MaxLength` échoue car la valeur n'est pas une chaîne assez courte ;
-- `@IsNotEmpty` échoue car la valeur est absente ;
-- `@IsString` échoue car la valeur n'est pas une chaîne.
+- `@MaxLength` fails because the value is not a short enough string;
+- `@IsNotEmpty` fails because the value is missing;
+- `@IsString` fails because the value is not a string.
 
-C'est normal. Le client peut afficher tous les messages ou seulement le plus
-utile. Si tu veux un seul message par champ, tu peux écrire un validateur
-personnalisé plus tard, mais ce n'est pas nécessaire pour ce chapitre.
+This is normal. The client can display all the messages or only the most useful
+one. If you want a single message per field, you can write a custom validator
+later, but it is not necessary for this chapter.
 
-### Le champ inconnu reste en anglais
+### The unknown field stays in English
 
-Sans traduction, `class-validator` renvoie un message comme :
+Without translation, `class-validator` returns a message like:
 
 ```text
 property extra should not exist
 ```
 
-Notre `formaterErreurs` remplace ce cas par :
+Our `formaterErreurs` replaces this case with:
 
 ```text
 Le champ « extra » n'est pas autorisé.
 ```
 
-Vérifie que la condition `regle === 'whitelistValidation'` est bien présente.
+Check that the `regle === 'whitelistValidation'` condition is present.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajouter un champ optionnel `epinglee` à la création d'une note :
+Add an optional `epinglee` field to the creation of a note:
 
-- `epinglee` est un booléen ;
-- s'il est absent, la note vaut `false` ;
-- s'il est présent mais n'est pas un booléen, l'API répond `400` avec un message
-  en français ;
-- le champ apparaît dans la réponse.
+- `epinglee` is a boolean;
+- if it is missing, the note is `false`;
+- if it is present but is not a boolean, the API answers `400` with a message in
+  French;
+- the field appears in the response.
 
-### Contraintes
+### Constraints
 
-- [ ] `epinglee` reste optionnel : un corps avec seulement `titre` et `contenu`
-      doit continuer à fonctionner ;
-- [ ] la note renvoyée contient `epinglee` ;
-- [ ] un test e2e couvre le cas valide et le cas invalide ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] le service garde les notes en mémoire.
+- [ ] `epinglee` stays optional: a body with only `titre` and `contenu` must keep
+      working;
+- [ ] the returned note contains `epinglee`;
+- [ ] an e2e test covers the valid case and the invalid case;
+- [ ] no new dependency;
+- [ ] the service keeps the notes in memory.
 
-### Indice
+### Hint
 
-`@IsOptional()` de `class-validator` ignore les règles suivantes quand la valeur
-est `undefined`. Ajoute ensuite `@IsBoolean()`.
+`@IsOptional()` from `class-validator` ignores the following rules when the value
+is `undefined`. Then add `@IsBoolean()`.
 
-### Correction
+### Solution
 
-`src/notes/note.interface.ts` :
+`src/notes/note.interface.ts`:
 
 ```ts
 export interface Note {
@@ -801,7 +792,7 @@ export interface DonneesNote {
 }
 ```
 
-`src/notes/dto/create-note.dto.ts` :
+`src/notes/dto/create-note.dto.ts`:
 
 ```ts
 import {
@@ -827,28 +818,28 @@ export class CreateNoteDto {
   })
   contenu: string;
 
-  // `@IsOptional()` laisse passer `undefined`, mais pas `null` ni "oui".
+  // `@IsOptional()` lets `undefined` through, but not `null` or "oui".
   @IsOptional()
   @IsBoolean({ message: 'Le champ « epinglee » doit être un booléen.' })
   epinglee?: boolean;
 }
 ```
 
-`src/notes/notes.service.ts`, dans `creer()` :
+`src/notes/notes.service.ts`, in `creer()`:
 
 ```ts
 const note: Note = {
   id: this.prochainId,
   titre: donnees.titre,
   contenu: donnees.contenu,
-  // Si le client n'envoie pas le champ, on choisit une valeur par défaut.
+  // If the client does not send the field, we choose a default value.
   epinglee: donnees.epinglee ?? false,
   creeLe: maintenant,
   modifieLe: maintenant,
 };
 ```
 
-`test/notes-epinglee.e2e-spec.ts` :
+`test/notes-epinglee.e2e-spec.ts`:
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -912,20 +903,20 @@ describe('Champ epinglee (e2e)', () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm test
 ```
 
-Résultat attendu : les tests existants passent toujours, et les trois nouveaux
-tests aussi. À la main :
+Expected result: the existing tests still pass, and the three new tests too. By
+hand:
 
 ```bash
 npm run start:dev
 ```
 
-Puis :
+Then:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -937,37 +928,37 @@ curl -s -X POST http://localhost:3000/notes \
 {"id":1,"titre":"Courses","contenu":"Acheter du pain","epinglee":true,"creeLe":"...","modifieLe":"..."}
 ```
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-`@IsOptional()` rend un champ facultatif sans désactiver les autres règles
-lorsqu'il est présent. C'est la bonne façon de gérer un champ optionnel : le
-DTO reste strict, mais toutes les combinaisons valides sont acceptées. Le
-service, lui, choisit une valeur par défaut quand le champ est absent.
+`@IsOptional()` makes a field optional without disabling the other rules when it
+is present. It is the right way to handle an optional field: the DTO stays strict,
+but all valid combinations are accepted. The service, for its part, chooses a
+default value when the field is missing.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Validation** — <https://docs.nestjs.com/techniques/validation> —
-  la référence officielle : `ValidationPipe`, `whitelist`, `transform`,
-  `exceptionFactory` et validation des paramètres.
-- **class-validator** — <https://github.com/typestack/class-validator> — la liste
-  complète des décorateurs (`@IsEmail`, `@IsUUID`, `@Min`, `@Matches`, etc.) et
-  la validation personnalisée.
-- **class-transformer** — <https://github.com/typestack/class-transformer> —
-  comment transformer les valeurs reçues (`@Type`, `@Transform`) quand un DTO
-  contient des nombres, des dates ou des objets imbriqués.
+- **NestJS — Validation** — <https://docs.nestjs.com/techniques/validation> — the
+  official reference: `ValidationPipe`, `whitelist`, `transform`,
+  `exceptionFactory` and parameter validation.
+- **class-validator** — <https://github.com/typestack/class-validator> — the full
+  list of decorators (`@IsEmail`, `@IsUUID`, `@Min`, `@Matches`, etc.) and custom
+  validation.
+- **class-transformer** — <https://github.com/typestack/class-transformer> — how
+  to transform the received values (`@Type`, `@Transform`) when a DTO contains
+  numbers, dates or nested objects.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] Les tests e2e passent, car le chapitre ajoute des routes et des erreurs.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] The e2e tests pass, because the chapter adds routes and errors.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.

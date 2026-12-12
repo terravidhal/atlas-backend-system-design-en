@@ -1,241 +1,238 @@
-# 03 — Cache distribué
+# 03 — Distributed cache
 
-> **Niveau** : moyen.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Un catalogue en ligne contient des fiches produits. La lecture est beaucoup plus
-fréquente que l'écriture. La base de données commence à souffrir aux heures de
-pointe. On veut un cache distribué qui :
-
-- sert les fiches les plus demandées sans toucher la base ;
-- donne la même réponse sur toutes les instances de l'API ;
-- reste correct quand une fiche est modifiée ou supprimée ;
-- résiste à l'expiration simultanée d'une fiche très demandée ;
-- ne s'effondre pas si une machine du cache tombe ;
-- permet de mesurer le taux de succès et la latence.
-
-**Hors périmètre** : recherche plein texte, recommandation, cache du navigateur,
-CDN d'images.
+> **Level**: medium.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+An online catalog contains product sheets. Reads are much more frequent than
+writes. The database is starting to suffer during peak hours. We want a
+distributed cache that:
 
-| Question | Pourquoi elle compte |
+- serves the most requested sheets without touching the database;
+- gives the same answer on all API instances;
+- stays correct when a sheet is modified or deleted;
+- resists the simultaneous expiration of a very popular sheet;
+- does not collapse if a cache machine goes down;
+- allows measuring the hit rate and the latency.
+
+**Out of scope**: full-text search, recommendation, browser cache, image CDN.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Quelles données sont lues ? | Tout ne mérite pas un cache |
-| Quelle est la fraîcheur acceptable ? | Une fiche peut-elle avoir 60 secondes de retard ? |
-| Que se passe-t-il si le cache est faux ? | Prix erroné, stock faux, décision mauvaise |
-| Qui écrit ? | Un administrateur, un import, un autre service ? |
-| Quelle est la taille du jeu chaud ? | Dimensionne la mémoire |
-| Quelles données sont personnelles ? | Ne pas mélanger les clients |
-| Que devient une donnée supprimée ? | Le cache doit l'oublier |
-| Quel est le coût d'un cache manqué ? | Mesure l'intérêt du cache |
+| What data is read? | Not everything deserves a cache |
+| What freshness is acceptable? | Can a sheet be 60 seconds behind? |
+| What happens if the cache is wrong? | Wrong price, wrong stock, bad decision |
+| Who writes? | An administrator, an import, another service? |
+| What is the size of the hot set? | Sizes the memory |
+| What data is personal? | Do not mix customers |
+| What happens to deleted data? | The cache must forget it |
+| What is the cost of a cache miss? | Measures the value of the cache |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Exemple de réponse attendue |
+| Question | Example of expected answer |
 |---|---|
-| Fonction obligatoire | lire une fiche par identifiant |
-| Fonction obligatoire | invalider après une écriture |
-| Fonction optionnelle | cache local de quelques secondes |
-| Critère d'acceptation | 95 % des lectures ne touchent pas la base |
-| Critère d'acceptation | une fiche supprimée n'est plus servie |
-| Contrainte | latence de cache inférieure à 5 ms (hypothèse à mesurer) |
-| Contrainte | une panne de cache ne doit pas perdre de données |
-| Refus | le cache n'est pas la source de vérité |
+| Mandatory function | read a sheet by identifier |
+| Mandatory function | invalidate after a write |
+| Optional function | local cache of a few seconds |
+| Acceptance criterion | 95% of reads do not touch the database |
+| Acceptance criterion | a deleted sheet is no longer served |
+| Constraint | cache latency below 5 ms (assumption to measure) |
+| Constraint | a cache outage must not lose data |
+| Refusal | the cache is not the source of truth |
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**, pas des mesures réelles.
+The values are **working assumptions**, not real measurements.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Nombre de fiches | 10 000 000 | compter la table |
-| H-02 | Taille moyenne d'une fiche | 2 Ko | mesurer les valeurs |
-| H-03 | Lectures au pic | 100 000 /s | test de charge |
-| H-04 | Écritures au pic | 5 000 /s | mesure |
-| H-05 | Taux de succès visé | 95 % | mesure |
-| H-06 | Part du jeu chaud | 10 % | mesure des accès |
-| H-07 | Durée de vie (TTL) | 60 s | décision produit |
-| H-08 | Partitions Redis | 3 | dimensionnement |
-| H-09 | Réplicas par partition | 1 | décision d'exploitation |
-| H-10 | Mémoire par nœud | 16 Go | matériel |
+| H-01 | Number of sheets | 10,000,000 | count the table |
+| H-02 | Average size of a sheet | 2 KB | measure the values |
+| H-03 | Reads at peak | 100,000 /s | load test |
+| H-04 | Writes at peak | 5,000 /s | measurement |
+| H-05 | Target hit rate | 95% | measurement |
+| H-06 | Share of the hot set | 10% | access measurement |
+| H-07 | Time to live (TTL) | 60 s | product decision |
+| H-08 | Redis partitions | 3 | sizing |
+| H-09 | Replicas per partition | 1 | operations decision |
+| H-10 | Memory per node | 16 GB | hardware |
 
-### 3.2 Taille du jeu de données
-
-```text
-taille = 10 000 000 fiches × 2 000 octets
-       = 20 000 000 000 octets
-       = 20 Go
-```
-
-Avec deux copies par fiche (maître et réplica) :
+### 3.2 Size of the dataset
 
 ```text
-mémoire brute = 20 Go × 2
-              = 40 Go
+size = 10,000,000 sheets × 2,000 bytes
+     = 20,000,000,000 bytes
+     = 20 GB
 ```
 
-Avec 3 partitions, chacune a un maître et un réplica :
+With two copies per sheet (master and replica):
 
 ```text
-nœuds = 3 partitions × 2
-      = 6 nœuds
-mémoire totale = 6 × 16 Go
-               = 96 Go
-capacité des maîtres = 3 × 16 Go
-                     = 48 Go
+raw memory = 20 GB × 2
+           = 40 GB
 ```
 
-Le jeu de 20 Go tient sur les maîtres avec environ 2,4 fois la taille nécessaire.
-C'est une marge pour les clés auxiliaires, les verrous et la fragmentation.
-
-### 3.3 Jeu chaud
+With 3 partitions, each has a master and a replica:
 
 ```text
-fiches chaudes = 10 000 000 × 10 %
-               = 1 000 000 fiches
-taille chaude  = 1 000 000 × 2 000 octets
-               = 2 000 000 000 octets
-               ≈ 2 Go
-avec réplicas  = 4 Go
+nodes = 3 partitions × 2
+      = 6 nodes
+total memory = 6 × 16 GB
+             = 96 GB
+master capacity = 3 × 16 GB
+                = 48 GB
 ```
 
-Un cache qui ne garde que le jeu chaud coûte beaucoup moins cher. Mais il faut
-d'abord mesurer quelles fiches sont chaudes, sinon on devine.
+The 20 GB set fits on the masters with about 2.4 times the necessary size. That
+is margin for auxiliary keys, locks, and fragmentation.
 
-### 3.4 Taux de succès et charge de la base
+### 3.3 Hot set
 
 ```text
-lectures au pic = 100 000 /s
-
-si succès = 90 % : base = 100 000 × 10 % = 10 000 lectures/s
-si succès = 95 % : base = 100 000 × 5 %  =  5 000 lectures/s
-si succès = 99 % : base = 100 000 × 1 %  =  1 000 lectures/s
+hot sheets = 10,000,000 × 10%
+           = 1,000,000 sheets
+hot size   = 1,000,000 × 2,000 bytes
+           = 2,000,000,000 bytes
+           ≈ 2 GB
+with replicas = 4 GB
 ```
 
-Chaque point de taux de succès divise la charge restante. C'est pour cela qu'on
-mesure le taux de succès, pas seulement la latence du cache.
+A cache that keeps only the hot set costs much less. But we must first measure
+which sheets are hot, otherwise we are guessing.
 
-### 3.5 Débit réseau
+### 3.4 Hit rate and database load
 
 ```text
-octets par seconde = 100 000 lectures/s × 2 000 octets
-                   = 200 000 000 octets/s
-                   ≈ 200 Mo/s
-en bits            = 200 Mo/s × 8
-                   ≈ 1 600 Mbit/s
-                   ≈ 1,6 Gbit/s
+reads at peak = 100,000 /s
+
+if hit = 90%: database = 100,000 × 10% = 10,000 reads/s
+if hit = 95%: database = 100,000 × 5%  =  5,000 reads/s
+if hit = 99%: database = 100,000 × 1%  =  1,000 reads/s
 ```
 
-Par partition, avec 3 partitions :
+Each point of hit rate divides the remaining load. This is why we measure the
+hit rate, not only the cache latency.
+
+### 3.5 Network throughput
 
 ```text
-100 000 / 3 ≈ 33 333 opérations/s
-200 Mo/s / 3 ≈ 67 Mo/s ≈ 0,53 Gbit/s
+bytes per second = 100,000 reads/s × 2,000 bytes
+                 = 200,000,000 bytes/s
+                 ≈ 200 MB/s
+in bits          = 200 MB/s × 8
+                 ≈ 1,600 Mbit/s
+                 ≈ 1.6 Gbit/s
 ```
 
-Une carte réseau à 10 Gbit/s par nœud laisse de la marge, mais le réseau interne
-et les réplicas doivent être comptés. Ce sont des hypothèses à vérifier.
-
-### 3.6 Expirations et invalidations
-
-Si toutes les fiches avaient le même TTL de 60 secondes :
+Per partition, with 3 partitions:
 
 ```text
-expirations par seconde = 10 000 000 / 60
-                        ≈ 166 667 /s
+100,000 / 3 ≈ 33,333 operations/s
+200 MB/s / 3 ≈ 67 MB/s ≈ 0.53 Gbit/s
 ```
 
-C'est un débit élevé et surtout un risque d'avalanche : toutes les clés expirent
-en même temps. On ajoute une variation aléatoire de ±10 % :
+A 10 Gbit/s network card per node leaves margin, but the internal network and
+the replicas must be counted. These are assumptions to verify.
+
+### 3.6 Expirations and invalidations
+
+If all sheets had the same 60-second TTL:
 
 ```text
-TTL entre 54 s et 66 s
+expirations per second = 10,000,000 / 60
+                       ≈ 166,667 /s
 ```
 
-Les écritures produisent aussi des invalidations :
+That is a high throughput and above all a risk of avalanche: all the keys expire
+at the same time. We add a random variation of ±10%:
 
 ```text
-invalidations au pic = 5 000 /s
+TTL between 54 s and 66 s
 ```
 
-### 3.7 Protection contre l'avalanche de requêtes
-
-Une fiche chaude peut recevoir 10 000 lectures/s. Si sa clé expire, sans
-protection :
+Writes also produce invalidations:
 
 ```text
-requêtes vers la base au moment de l'expiration ≈ 10 000
+invalidations at peak = 5,000 /s
 ```
 
-Avec un verrou « un seul calcul » (single-flight) :
+### 3.7 Protection against the request avalanche
+
+A hot sheet can receive 10,000 reads/s. If its key expires, without protection:
 
 ```text
-requêtes qui calculent = 1
-autres requêtes = attente courte ou ancienne valeur
+requests to the database at the moment of expiration ≈ 10,000
 ```
 
-On passe donc de 10 000 lectures base à 1. C'est la protection la plus utile
-pour les clés chaudes.
+With a "single computation" lock (single-flight):
 
-### 3.8 Filtre de Bloom optionnel
+```text
+requests that compute = 1
+other requests = short wait or old value
+```
 
-Pour éviter de chercher en base une fiche qui n'existe pas, on peut utiliser un
-filtre de Bloom. Taille approximative pour 10 000 000 d'éléments et 1 % de faux
-positifs :
+We therefore go from 10,000 database reads to 1. This is the most useful
+protection for hot keys.
+
+### 3.8 Optional Bloom filter
+
+To avoid looking up a sheet that does not exist in the database, we can use a
+Bloom filter. Approximate size for 10,000,000 elements and 1% false positives:
 
 ```text
 m = -n × ln(p) / (ln 2)^2
-  = -10 000 000 × ln(0,01) / 0,4805
-  ≈ 10 000 000 × 4,605 / 0,4805
-  ≈ 95 800 000 bits
-  ≈ 12 Mo
+  = -10,000,000 × ln(0.01) / 0.4805
+  ≈ 10,000,000 × 4.605 / 0.4805
+  ≈ 95,800,000 bits
+  ≈ 12 MB
 ```
 
-Ce n'est pas obligatoire au départ. C'est une optimisation à mesurer.
+This is not mandatory at first. It is an optimization to measure.
 
-### 3.9 Ce qu'il faut mesurer ensuite
+### 3.9 What to measure next
 
-| Mesure | Pourquoi |
+| Measurement | Why |
 |---|---|
-| taux de succès du cache | vérifier l'intérêt réel |
-| latence cache p95 et p99 | comparer à la base |
-| lectures base par seconde | vérifier le dimensionnement |
-| expirations par seconde | détecter une avalanche |
-| clés chaudes | décider d'un cache local |
-| mémoire utilisée et évictions | éviter la perte de données utiles |
-| âge des données servies | vérifier la fraîcheur |
-| taux d'erreur Redis | déclencher le mode dégradé |
+| cache hit rate | verify the real value |
+| cache latency p95 and p99 | compare with the database |
+| database reads per second | verify the sizing |
+| expirations per second | detect an avalanche |
+| hot keys | decide on a local cache |
+| memory used and evictions | avoid losing useful data |
+| age of the data served | verify freshness |
+| Redis error rate | trigger degraded mode |
 
 ---
 
 ## 4. API
 
-Le cache est interne. Il n'ajoute pas de route publique. On garde les routes du
-catalogue :
+The cache is internal. It does not add a public route. We keep the catalog
+routes:
 
-| Méthode | Route | Rôle |
+| Method | Route | Role |
 |---|---|---|
-| `GET` | `/v1/items/{id}` | lire une fiche |
-| `PUT` | `/v1/items/{id}` | modifier une fiche |
-| `DELETE` | `/v1/items/{id}` | supprimer une fiche |
-| `GET` | `/v1/cache/stats` | voir le taux de succès (administration) |
+| `GET` | `/v1/items/{id}` | read a sheet |
+| `PUT` | `/v1/items/{id}` | modify a sheet |
+| `DELETE` | `/v1/items/{id}` | delete a sheet |
+| `GET` | `/v1/cache/stats` | view the hit rate (administration) |
 
-### 4.1 Lecture
+### 4.1 Read
 
 ```http
 GET /v1/items/42
@@ -244,30 +241,30 @@ GET /v1/items/42
 ```json
 {
   "id": 42,
-  "name": "Perceuse sans fil",
+  "name": "Cordless drill",
   "price_cents": 4990,
   "stock": 12,
   "updated_at": "2026-12-05T10:00:00Z"
 }
 ```
 
-En-tête utile pour le diagnostic :
+Useful header for diagnosis:
 
 ```http
 X-Cache: HIT
 ```
 
-En production, on évite d'exposer un en-tête qui aide un attaquant. On peut le
-réserver à un réseau interne ou le supprimer. C'est un compromis.
+In production, we avoid exposing a header that helps an attacker. We can reserve
+it for an internal network or remove it. That is a trade-off.
 
-### 4.2 Écriture
+### 4.2 Write
 
 ```http
 PUT /v1/items/42
 Content-Type: application/json
 
 {
-  "name": "Perceuse sans fil",
+  "name": "Cordless drill",
   "price_cents": 5290,
   "stock": 10
 }
@@ -277,10 +274,10 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 ```
 
-Après l'écriture, la fiche en cache est supprimée. La prochaine lecture la
-recharge depuis la base.
+After the write, the cached sheet is deleted. The next read reloads it from the
+database.
 
-### 4.3 Statistiques
+### 4.3 Statistics
 
 ```json
 {
@@ -292,13 +289,13 @@ recharge depuis la base.
 }
 ```
 
-Le cache ne doit jamais être une API publique de données personnelles.
+The cache must never be a public API for personal data.
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Source de vérité
+### 5.1 Source of truth
 
 ```sql
 CREATE TABLE items (
@@ -314,16 +311,16 @@ CREATE TABLE items (
 CREATE INDEX items_updated_at_idx ON items (updated_at);
 ```
 
-`version` augmente à chaque écriture. Il sert à distinguer une ancienne valeur
-d'une nouvelle et à éviter qu'une lecture lente réécrive une valeur périmée.
+`version` increases on each write. It is used to distinguish an old value from a
+new one and to prevent a slow read from overwriting a stale value.
 
-### 5.2 Clés dans Redis
+### 5.2 Keys in Redis
 
 ```text
 catalog:item:{id}
 ```
 
-Valeur : une chaîne sérialisée (JSON ou format binaire) avec un en-tête.
+Value: a serialized string (JSON or binary format) with a header.
 
 ```json
 {
@@ -332,42 +329,41 @@ Valeur : une chaîne sérialisée (JSON ou format binaire) avec un en-tête.
   "updated_at": "2026-12-05T10:00:00Z",
   "data": {
     "id": 42,
-    "name": "Perceuse sans fil",
+    "name": "Cordless drill",
     "price_cents": 5290,
     "stock": 10
   }
 }
 ```
 
-Règles :
+Rules:
 
-- TTL de 60 secondes, avec une variation de ±10 % ;
-- taille maximale d'une valeur, par exemple 100 Ko ;
-- préfixe de version de schéma pour pouvoir changer le format ;
-- aucune donnée d'un autre client dans la même clé.
+- TTL of 60 seconds, with a variation of ±10%;
+- maximum size of a value, for example 100 KB;
+- schema version prefix so the format can be changed;
+- no data from another customer in the same key.
 
-### 5.3 Verrou de calcul
+### 5.3 Computation lock
 
 ```text
 lock:catalog:item:{id}
 ```
 
-On pose le verrou avec `SET NX PX 5000` et un jeton aléatoire. On le libère avec
-un script Lua qui vérifie le jeton, pour ne pas supprimer le verrou d'un autre.
-Le verrou est une optimisation : s'il échoue, on attend un peu ou on sert
-l'ancienne valeur.
+We set the lock with `SET NX PX 5000` and a random token. We release it with a
+Lua script that checks the token, so as not to delete someone else's lock. The
+lock is an optimization: if it fails, we wait a little or serve the old value.
 
-### 5.4 Cache négatif
+### 5.4 Negative cache
 
 ```text
 catalog:item:{id}:missing
 ```
 
-Quand une fiche n'existe pas, on garde une valeur vide pendant 30 secondes. Cela
-évite qu'un identifiant inexistant frappe la base en boucle. Il faut invalider
-cette clé si la fiche est créée.
+When a sheet does not exist, we keep an empty value for 30 seconds. This prevents
+a nonexistent identifier from hitting the database in a loop. This key must be
+invalidated if the sheet is created.
 
-### 5.5 Table d'événements pour l'invalidation
+### 5.5 Event table for invalidation
 
 ```sql
 CREATE TABLE cache_outbox (
@@ -384,310 +380,305 @@ CREATE INDEX cache_outbox_pending_idx
   WHERE published_at IS NULL;
 ```
 
-L'écriture de la fiche et l'événement d'invalidation se font dans la même
-transaction. Un relais lit les événements non publiés et les envoie. C'est le
-principe de l'outbox, déjà présent dans la documentation NestJS.
+The write of the sheet and the invalidation event happen in the same transaction.
+A relay reads the unpublished events and sends them. This is the outbox
+principle, already present in the NestJS documentation.
 
-### 5.6 Cache local
+### 5.6 Local cache
 
-Chaque instance peut garder un petit cache en mémoire :
+Each instance can keep a small in-memory cache:
 
-- taille maximale : 10 000 entrées ;
-- TTL : 2 secondes ;
-- invalidation par un canal de publication ;
-- jamais pour les données très sensibles.
+- maximum size: 10,000 entries;
+- TTL: 2 seconds;
+- invalidation through a publication channel;
+- never for very sensitive data.
 
-Le cache local réduit les appels Redis pour les clés très chaudes, mais il
-ajoute une incohérence de quelques secondes entre instances. Ce compromis doit
-être écrit et testé.
+The local cache reduces Redis calls for very hot keys, but it adds a few seconds
+of inconsistency between instances. This trade-off must be written down and
+tested.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
     C["Client"] --> API["API"]
-    API --> L1["Cache local<br/>TTL 2 s"]
-    L1 -->|"miss"| R[("Redis<br/>3 partitions<br/>maître + réplica")]
-    R -->|"miss"| DB[("PostgreSQL<br/>source de vérité")]
+    API --> L1["Local cache<br/>TTL 2 s"]
+    L1 -->|"miss"| R[("Redis<br/>3 partitions<br/>master + replica")]
+    R -->|"miss"| DB[("PostgreSQL<br/>source of truth")]
 
-    API -->|"écriture"| DB
-    DB -->|"même transaction"| O[("cache_outbox")]
-    RELAY["Relais d'outbox"] -->|"lire les événements"| O
-    RELAY -->|"supprimer la clé"| R
-    RELAY -->|"publier"| PUB["Canal de publication"]
+    API -->|"write"| DB
+    DB -->|"same transaction"| O[("cache_outbox")]
+    RELAY["Outbox relay"] -->|"read the events"| O
+    RELAY -->|"delete the key"| R
+    RELAY -->|"publish"| PUB["Publication channel"]
     PUB --> L1
 ```
 
-### 6.1 Chemin de lecture
+### 6.1 Read path
 
-1. L'API regarde le cache local.
-2. En cas de manque, elle interroge Redis.
-3. En cas de manque, elle interroge PostgreSQL.
-4. Elle écrit la valeur dans Redis avec un TTL.
-5. Elle remplit éventuellement le cache local.
-6. Elle répond.
+1. The API checks the local cache.
+2. On a miss, it queries Redis.
+3. On a miss, it queries PostgreSQL.
+4. It writes the value to Redis with a TTL.
+5. It optionally fills the local cache.
+6. It responds.
 
-### 6.2 Chemin d'écriture
+### 6.2 Write path
 
-1. L'API écrit dans PostgreSQL et ajoute un événement dans `cache_outbox`,
-   dans la même transaction.
-2. La transaction réussit : la base est la vérité.
-3. Un relais lit l'événement.
-4. Il supprime la clé Redis et publie un message pour les caches locaux.
-5. Il marque l'événement comme publié.
-6. Si le relais tombe, il reprend au redémarrage ; l'événement reste en base.
+1. The API writes to PostgreSQL and adds an event in `cache_outbox`, in the same
+   transaction.
+2. The transaction succeeds: the database is the truth.
+3. A relay reads the event.
+4. It deletes the Redis key and publishes a message for the local caches.
+5. It marks the event as published.
+6. If the relay goes down, it resumes on restart; the event stays in the
+   database.
 
-### 6.3 Pourquoi ne pas écrire le cache dans la transaction ?
+### 6.3 Why not write the cache in the transaction?
 
-Parce qu'une transaction PostgreSQL et une écriture Redis ne sont pas atomiques
-ensemble. Si la transaction échoue après l'écriture Redis, le cache contient une
-valeur qui n'existe pas. On préfère donc écrire la base, puis invalider le cache
-après le commit. Une petite fenêtre d'incohérence reste possible ; le TTL la
-borne.
-
----
-
-## 7. Choix et compromis
-
-### 7.1 Stratégies de cache
-
-| Stratégie | Fonctionnement | Avantage | Défaut |
-|---|---|---|---|
-| Cache-aside | l'application lit le cache, sinon la base | simple, contrôle total | deux appels, risque de course |
-| Read-through | le cache lit la base lui-même | application plus simple | cache plus complexe |
-| Write-through | on écrit cache et base ensemble | cache frais | écriture plus lente, deux systèmes |
-| Write-behind | on écrit le cache puis la base plus tard | écriture rapide | perte possible, complexité |
-
-Choix proposé : **cache-aside** avec invalidation après commit. Il est simple,
-compatible avec PostgreSQL comme source de vérité, et suffisant pour un
-catalogue.
-
-### 7.2 Comparaison des décisions
-
-| Sujet | Choix proposé | Alternative refusée | Raison |
-|---|---|---|---|
-| Produit | Redis | Memcached | structures, Lua, publication, verrous |
-| Stratégie | cache-aside | write-behind | ne pas risquer une perte d'écriture |
-| Invalidation | supprimer la clé | mettre à jour la valeur | éviter les courses entre écrivains |
-| Fraîcheur | TTL 60 s + invalidation | TTL seul | borner le retard sans attendre |
-| Avalanche | jitter sur le TTL | TTL fixe | éviter les expirations simultanées |
-| Pénétration | cache négatif | rien | protéger la base des identifiants absents |
-| Rafale | verrou single-flight | rien | éviter 10 000 lectures base |
-| Cache local | L1 de 2 s | L1 longue | limiter l'incohérence |
-| Panne | servir depuis la base | arrêt | la base reste la vérité |
-
-### 7.3 Cohérence et lecture après écriture
-
-Un utilisateur qui modifie une fiche puis la relit peut passer par une instance
-qui a encore l'ancienne valeur. Mesures :
-
-- invalider avant de répondre à l'écriture, puis attendre la confirmation ;
-- utiliser un jeton de version et refuser une valeur plus ancienne ;
-- pour les écritures de l'utilisateur, lire directement la base pendant
-  quelques secondes ;
-- accepter un retard borné et le documenter.
-
-Il n'y a pas de réponse unique : cela dépend de ce que l'utilisateur doit voir
-immédiatement.
-
-### 7.4 Placement et montée en charge
-
-- Les clés sont réparties par hachage cohérent ou par une fonction de hachage
-  stable.
-- Quand on ajoute une partition, une partie des clés change de place : on prévoit
-  un réchauffement et une surveillance des manques.
-- Les réplicas servent la lecture seulement si l'application accepte un léger
-  retard de réplication.
-- Une clé chaude peut dépasser une partition : on ajoute un cache local ou on
-  découpe la clé en sous-clés.
+Because a PostgreSQL transaction and a Redis write are not atomic together. If
+the transaction fails after the Redis write, the cache contains a value that does
+not exist. We therefore prefer to write the database, then invalidate the cache
+after the commit. A small window of inconsistency remains possible; the TTL
+bounds it.
 
 ---
 
-## 8. Sécurité (C-7)
+## 7. Choices and trade-offs
 
-### 8.1 Menaces STRIDE
+### 7.1 Cache strategies
 
-| Élément | Menace | Réponse |
+| Strategy | How it works | Advantage | Drawback |
+|---|---|---|---|
+| Cache-aside | the application reads the cache, otherwise the database | simple, full control | two calls, risk of a race |
+| Read-through | the cache reads the database itself | simpler application | more complex cache |
+| Write-through | we write cache and database together | fresh cache | slower write, two systems |
+| Write-behind | we write the cache then the database later | fast write | possible loss, complexity |
+
+Proposed choice: **cache-aside** with invalidation after commit. It is simple,
+compatible with PostgreSQL as source of truth, and sufficient for a catalog.
+
+### 7.2 Comparison of decisions
+
+| Topic | Proposed choice | Rejected alternative | Reason |
+|---|---|---|---|
+| Product | Redis | Memcached | structures, Lua, publication, locks |
+| Strategy | cache-aside | write-behind | do not risk a lost write |
+| Invalidation | delete the key | update the value | avoid races between writers |
+| Freshness | TTL 60 s + invalidation | TTL only | bound the delay without waiting |
+| Avalanche | jitter on the TTL | fixed TTL | avoid simultaneous expirations |
+| Penetration | negative cache | nothing | protect the database from absent identifiers |
+| Thundering herd | single-flight lock | nothing | avoid 10,000 database reads |
+| Local cache | 2 s L1 | long L1 | limit inconsistency |
+| Failure | serve from the database | stop | the database remains the truth |
+
+### 7.3 Consistency and read-after-write
+
+A user who modifies a sheet and then reads it back may go through an instance
+that still has the old value. Measures:
+
+- invalidate before responding to the write, then wait for confirmation;
+- use a version token and refuse an older value;
+- for the user's own writes, read directly from the database for a few seconds;
+- accept a bounded delay and document it.
+
+There is no single answer: it depends on what the user must see immediately.
+
+### 7.4 Placement and scaling
+
+- Keys are distributed by consistent hashing or by a stable hash function.
+- When a partition is added, some keys move: we plan for a warm-up and for
+  monitoring of misses.
+- Replicas serve reads only if the application accepts a slight replication lag.
+- A hot key can exceed a partition: we add a local cache or split the key into
+  sub-keys.
+
+---
+
+## 8. Security (C-7)
+
+### 8.1 STRIDE threats
+
+| Element | Threat | Response |
 |---|---|---|
-| Clé | Injection de clé par une entrée utilisateur | préfixe fixe, validation, pas de concaténation brute |
-| Valeur | Empoisonnement du cache | écrire seulement depuis la base, pas depuis le client |
-| Autorisation | Décision d'accès mise en cache trop longtemps | TTL court, invalidation à la révocation |
-| Données privées | Mélange entre clients | clé par client, isolation, contrôle d'accès |
-| Redis | Accès direct | réseau privé, TLS, ACL, mot de passe |
-| Mémoire | Épuisement par grandes valeurs | taille maximale, `maxmemory`, éviction |
-| Service | Tempête de cache manqué | verrou, cache négatif, limite de débit |
-| Suppression | Donnée supprimée encore servie | invalidation à la suppression, TTL |
+| Key | Key injection through user input | fixed prefix, validation, no raw concatenation |
+| Value | Cache poisoning | write only from the database, not from the client |
+| Authorization | Access decision cached for too long | short TTL, invalidation on revocation |
+| Private data | Mixing between customers | per-customer key, isolation, access control |
+| Redis | Direct access | private network, TLS, ACL, password |
+| Memory | Exhaustion through large values | maximum size, `maxmemory`, eviction |
+| Service | Cache-miss storm | lock, negative cache, rate limiting |
+| Deletion | Deleted data still served | invalidation on deletion, TTL |
 
-### 8.2 Empoisonnement du cache
+### 8.2 Cache poisoning
 
-Le cache ne doit jamais accepter une valeur envoyée directement par le client.
-Il ne se remplit que depuis la base ou depuis un service de confiance. Les clés
-sont construites avec des identifiants validés, jamais avec du texte libre. La
-désérialisation doit être sûre : pas de format qui exécute du code.
+The cache must never accept a value sent directly by the client. It is filled
+only from the database or from a trusted service. Keys are built with validated
+identifiers, never with free text. Deserialization must be safe: no format that
+executes code.
 
-Voir la fiche OWASP sur l'empoisonnement de cache.
+See the OWASP sheet on cache poisoning.
 
-### 8.3 Données personnelles et autorisation
+### 8.3 Personal data and authorization
 
-- Ne pas mettre une réponse personnalisée dans une clé partagée.
-- Ne pas mettre en cache une décision d'autorisation pour longtemps.
-- Invalider quand un droit est retiré, un compte est fermé ou une donnée est
-  supprimée.
-- Fixer une durée de conservation dans le cache et dans les sauvegardes.
-- Ne pas journaliser la valeur complète.
+- Do not put a personalized response in a shared key.
+- Do not cache an authorization decision for long.
+- Invalidate when a permission is removed, an account is closed, or data is
+  deleted.
+- Set a retention period in the cache and in the backups.
+- Do not log the full value.
 
 ### 8.4 Redis
 
-- réseau privé uniquement ;
-- TLS si le réseau n'est pas sûr ;
-- ACL avec un utilisateur applicatif limité ;
-- commandes dangereuses désactivées ou renommées ;
-- `maxmemory` et politique d'éviction explicites ;
-- surveillance de la mémoire et des évictions ;
-- sauvegarde seulement si le cache contient des données qu'on accepte de
-  restaurer. Un cache pur peut souvent être reconstruit.
+- private network only;
+- TLS if the network is not trusted;
+- ACL with a limited application user;
+- dangerous commands disabled or renamed;
+- explicit `maxmemory` and eviction policy;
+- monitoring of memory and evictions;
+- backup only if the cache contains data we are willing to restore. A pure cache
+  can often be rebuilt.
 
-### 8.5 Tests négatifs
+### 8.5 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| Fiche supprimée puis relue | 404, pas l'ancienne valeur |
-| Prix modifié puis relu | nouvelle valeur après invalidation |
-| Utilisateur A lit la clé de B | refus |
-| Clé avec caractères spéciaux | validée ou refusée |
-| Valeur de 10 Mo | refusée |
-| Redis arrêté | la base répond, avec latence |
-| Clé chaude expirée | une seule lecture base |
-| Révocation de droit | effet immédiat, pas de cache |
+| Sheet deleted then read again | 404, not the old value |
+| Price modified then read again | new value after invalidation |
+| User A reads B's key | refusal |
+| Key with special characters | validated or refused |
+| 10 MB value | refused |
+| Redis stopped | the database responds, with latency |
+| Hot key expired | a single database read |
+| Permission revocation | immediate effect, no cache |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Il n'y a pas de cache distribué dans nos dépôts. Le lien le plus direct est la
-validation de session de B5 :
+There is no distributed cache in our repositories. The most direct link is the
+session validation of B5:
 
 - `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:117` —
-  `validerSession` lit la base à chaque requête ;
+  `validerSession` reads the database on each request;
 - `../nestjs-de-zero/B5-authentification/src/auth/infrastructure/depot-session.typeorm.ts:30`
-  — la lecture se fait par empreinte de jeton.
+  — the read is done by token fingerprint.
 
-On pourrait mettre la session en cache pour éviter cette lecture. Mais il
-faudrait alors invalider à la déconnexion et à l'expiration, et ne jamais servir
-une session révoquée. Le code actuel supprime la session en base à la
-déconnexion ; un cache mal invalidé prolongerait une session fermée. C'est
-exactement le compromis de sécurité de cet exercice.
+We could cache the session to avoid this read. But we would then have to
+invalidate on logout and on expiration, and never serve a revoked session. The
+current code deletes the session in the database on logout; a poorly invalidated
+cache would extend a closed session. That is exactly the security trade-off of
+this exercise.
 
-Aujourd'hui, on ne l'ajoute pas : le volume est faible et la base suffit. Un
-cache se justifie par une mesure, pas par une envie.
+Today, we do not add it: the volume is low and the database is enough. A cache is
+justified by a measurement, not by a whim.
 
-Le dépôt `certifstudio` n'utilise pas de cache distribué non plus. Il envoie des
-e-mails par lots et enregistre le statut dans la base (`lib/certs/send.ts`).
-C'est un autre sujet : une file de travail, pas un cache.
+The `certifstudio` repository does not use a distributed cache either. It sends
+emails in batches and records the status in the database (`lib/certs/send.ts`).
+That is another topic: a work queue, not a cache.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : réduire les lectures de la base sans perdre la vérité.
-2. **Échelle** : 10 000 000 de fiches × 2 Ko = 20 Go ; 100 000 lectures/s au
-   pic ; 5 000 écritures/s.
-3. **Taux de succès** : 95 % laisse 5 000 lectures/s à la base ; 90 % en laisse
-   10 000. Le taux de succès est la mesure centrale.
-4. **Mémoire** : 20 Go de données, 40 Go avec deux copies ; 3 partitions × 2
-   nœuds × 16 Go = 96 Go bruts, 48 Go utiles sur les maîtres.
-5. **Stratégie** : cache-aside, Redis, TTL 60 s avec variation, invalidation
-   après commit.
-6. **Cohérence** : outbox pour l'invalidation, version de fiche, cache négatif,
-   verrou single-flight.
-7. **Réseau** : 200 Mo/s au pic, soit 1,6 Gbit/s, réparti sur 3 partitions.
-8. **Pannes** : réplicas, reconstruction du cache, service depuis la base si
-   Redis tombe.
-9. **Sécurité** : clés validées, cache non alimenté par le client, données
-   privées isolées, Redis fermé, révocation invalidée.
-10. **Mesure** : taux de succès, latence p95, lectures base, évictions, clés
-    chaudes, âge des données.
+1. **Need**: reduce database reads without losing the truth.
+2. **Scale**: 10,000,000 sheets × 2 KB = 20 GB; 100,000 reads/s at peak; 5,000
+   writes/s.
+3. **Hit rate**: 95% leaves 5,000 reads/s to the database; 90% leaves 10,000. The
+   hit rate is the central measurement.
+4. **Memory**: 20 GB of data, 40 GB with two copies; 3 partitions × 2 nodes ×
+   16 GB = 96 GB raw, 48 GB usable on the masters.
+5. **Strategy**: cache-aside, Redis, TTL 60 s with variation, invalidation after
+   commit.
+6. **Consistency**: outbox for invalidation, sheet version, negative cache,
+   single-flight lock.
+7. **Network**: 200 MB/s at peak, or 1.6 Gbit/s, spread over 3 partitions.
+8. **Failures**: replicas, cache rebuild, service from the database if Redis goes
+   down.
+9. **Security**: validated keys, cache not fed by the client, private data
+   isolated, closed Redis, revocation invalidated.
+10. **Measurement**: hit rate, p95 latency, database reads, evictions, hot keys,
+    data age.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle dit que le cache n'est pas la source de vérité.
-- Elle calcule la mémoire et le réseau, pas seulement le nombre de lectures.
-- Elle traite l'invalidation et la course entre lecture et écriture.
-- Elle protège les clés chaudes et les identifiants absents.
-- Elle explique pourquoi elle ne met pas de cache local partout.
-- Elle relie la révocation d'un droit à l'invalidation.
+- It says that the cache is not the source of truth.
+- It calculates memory and network, not only the number of reads.
+- It addresses invalidation and the race between read and write.
+- It protects hot keys and absent identifiers.
+- It explains why it does not put a local cache everywhere.
+- It links the revocation of a permission to invalidation.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Mettre à jour le cache dans la transaction base | deux systèmes non atomiques ; invalider après commit |
-| TTL identique partout | ajouter une variation aléatoire |
-| Cache négatif sans expiration | les fiches créées restent invisibles |
-| Cache local sans invalidation | incohérence longue entre instances |
-| Compter sur Redis comme stockage durable | la base reste la vérité |
-| Ignorer les clés chaudes | une partition sature |
-| Mettre en cache une autorisation trop longtemps | révocation inefficace |
+| Updating the cache in the database transaction | two non-atomic systems; invalidate after commit |
+| Same TTL everywhere | add a random variation |
+| Negative cache without expiration | created sheets stay invisible |
+| Local cache without invalidation | long inconsistency between instances |
+| Relying on Redis as durable storage | the database remains the truth |
+| Ignoring hot keys | a partition saturates |
+| Caching an authorization for too long | ineffective revocation |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Cache-aside ou write-through ?
+### Question 1 — Cache-aside or write-through?
 
-**Réponse.** Pour un catalogue, je choisis cache-aside : l'application lit le
-cache, et en cas de manque lit la base puis remplit le cache. L'écriture va
-d'abord dans la base, puis le cache est invalidé après le commit. Write-through
-rend le cache plus frais mais ralentit chaque écriture et ne résout pas
-l'atomicité entre les deux systèmes. Write-behind est plus rapide mais peut
-perdre une écriture. Je choisis la simplicité et la sûreté, puis je mesure.
+**Answer.** For a catalog, I choose cache-aside: the application reads the
+cache, and on a miss reads the database then fills the cache. The write goes
+first to the database, then the cache is invalidated after the commit.
+Write-through makes the cache fresher but slows down each write and does not
+solve the atomicity between the two systems. Write-behind is faster but can lose
+a write. I choose simplicity and safety, then I measure.
 
-### Question 2 — Comment évites-tu de servir une donnée périmée après une écriture ?
+### Question 2 — How do you avoid serving stale data after a write?
 
-**Réponse.** J'écris d'abord dans PostgreSQL, avec un numéro de version, puis
-j'ajoute un événement d'invalidation dans une table outbox dans la même
-transaction. Un relais supprime la clé Redis après le commit et publie un
-message pour les caches locaux. Je garde un TTL court comme filet de sécurité.
-Une lecture lente qui a commencé avant l'écriture pourrait réécrire une ancienne
-valeur : la version et la suppression après commit réduisent cette fenêtre.
-Pour un utilisateur qui vient d'écrire, je peux lire directement la base pendant
-quelques secondes.
+**Answer.** I write first to PostgreSQL, with a version number, then I add an
+invalidation event in an outbox table in the same transaction. A relay deletes
+the Redis key after the commit and publishes a message for the local caches. I
+keep a short TTL as a safety net. A slow read that started before the write could
+rewrite an old value: the version and the deletion after commit reduce this
+window. For a user who has just written, I can read directly from the database
+for a few seconds.
 
-### Question 3 — Que fais-tu quand une clé très chaude expire ?
+### Question 3 — What do you do when a very hot key expires?
 
-**Réponse.** Sans protection, toutes les instances vont interroger la base en
-même temps. J'utilise un verrou single-flight : une seule requête recalcule la
-valeur, les autres attendent brièvement ou reçoivent l'ancienne valeur. J'ajoute
-aussi une variation sur le TTL pour éviter les expirations simultanées, et un
-petit cache local pour les clés les plus chaudes. Pour un identifiant absent, un
-cache négatif court évite la boucle sur la base. Je mesure le nombre de lectures
-base par clé pour vérifier que la protection fonctionne.
+**Answer.** Without protection, all instances will query the database at the same
+time. I use a single-flight lock: a single request recomputes the value, the
+others wait briefly or receive the old value. I also add a variation on the TTL
+to avoid simultaneous expirations, and a small local cache for the hottest keys.
+For an absent identifier, a short negative cache avoids the loop on the database.
+I measure the number of database reads per key to verify that the protection
+works.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| RFC 9111 — HTTP Caching | <https://www.rfc-editor.org/rfc/rfc9111.html> | principes de cache et fraîcheur |
-| RFC 5861 — stale-while-revalidate | <https://www.rfc-editor.org/rfc/rfc5861.html> | servir une valeur ancienne pendant le rafraîchissement |
-| Microsoft — Cache-Aside Pattern | <https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside> | stratégie et pièges |
-| AWS — Caching Best Practices | <https://aws.amazon.com/caching/best-practices/> | bonnes pratiques générales |
-| Redis — Client-side caching | <https://redis.io/docs/latest/develop/clients/client-side-caching/> | cache local et invalidation |
-| Redis — Replication | <https://redis.io/docs/latest/operate/oss_and_stack/management/replication/> | réplicas |
-| Redis — High availability with Sentinel | <https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/> | bascule |
-| Redis — Key eviction | <https://redis.io/docs/latest/develop/reference/eviction/> | mémoire et éviction |
-| Redis — Persistence | <https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/> | ce qu'on peut restaurer |
-| Redis — Distributed Locks | <https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/> | verrou single-flight |
-| USENIX — Scaling Memcache at Facebook | <https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala> | grand cache réel |
-| NestJS — Caching | <https://docs.nestjs.com/techniques/caching> | mise en œuvre côté NestJS |
-| OWASP — Cache Poisoning | <https://community.owasp.org/attacks/Cache_Poisoning> | empoisonnement |
-| Redis — Security | <https://redis.io/docs/latest/operate/oss_and_stack/management/security/> | protection du cache |
-| Redis — ACL | <https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/> | comptes et droits |
-| OWASP ASVS | <https://asvs.owasp.org/> | vérification de sécurité |
-| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | risques d'API |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
+| RFC 9111 — HTTP Caching | <https://www.rfc-editor.org/rfc/rfc9111.html> | cache and freshness principles |
+| RFC 5861 — stale-while-revalidate | <https://www.rfc-editor.org/rfc/rfc5861.html> | serve an old value during refresh |
+| Microsoft — Cache-Aside Pattern | <https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside> | strategy and pitfalls |
+| AWS — Caching Best Practices | <https://aws.amazon.com/caching/best-practices/> | general best practices |
+| Redis — Client-side caching | <https://redis.io/docs/latest/develop/clients/client-side-caching/> | local cache and invalidation |
+| Redis — Replication | <https://redis.io/docs/latest/operate/oss_and_stack/management/replication/> | replicas |
+| Redis — High availability with Sentinel | <https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/> | failover |
+| Redis — Key eviction | <https://redis.io/docs/latest/develop/reference/eviction/> | memory and eviction |
+| Redis — Persistence | <https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/> | what can be restored |
+| Redis — Distributed Locks | <https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/> | single-flight lock |
+| USENIX — Scaling Memcache at Facebook | <https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala> | large real cache |
+| NestJS — Caching | <https://docs.nestjs.com/techniques/caching> | implementation on the NestJS side |
+| OWASP — Cache Poisoning | <https://community.owasp.org/attacks/Cache_Poisoning> | poisoning |
+| Redis — Security | <https://redis.io/docs/latest/operate/oss_and_stack/management/security/> | cache protection |
+| Redis — ACL | <https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/> | accounts and permissions |
+| OWASP ASVS | <https://asvs.owasp.org/> | security verification |
+| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | API risks |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |

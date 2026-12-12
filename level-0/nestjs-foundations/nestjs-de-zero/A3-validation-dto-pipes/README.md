@@ -1,23 +1,23 @@
-# Chapitre A3 — Validation avec DTO et pipes
+# Chapter A3 — Validation with DTOs and pipes
 
-Ce dossier est un projet NestJS complet et autonome. Il reprend le code final du
-chapitre A2 et ajoute une validation réelle du corps des requêtes.
+This folder is a complete, self-contained NestJS project. It picks up the final
+code of chapter A2 and adds real validation of the request bodies.
 
-Le guide pas à pas, les explications de fichiers et l'exercice corrigé sont dans
+The step-by-step guide, the file explanations and the corrected exercise are in
 [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre, l'API refuse les notes invalides avec un `400` lisible :
+At the end of this chapter, the API rejects invalid notes with a readable `400`:
 
-- le corps doit contenir `titre` et `contenu` ;
-- les deux champs doivent être des chaînes non vides ;
-- `titre` est limité à 120 caractères et `contenu` à 5 000 caractères ;
-- un champ inconnu est refusé ;
-- chaque erreur indique le champ fautif et un message en français.
+- the body must contain `titre` and `contenu`;
+- both fields must be non-empty strings;
+- `titre` is limited to 120 characters and `contenu` to 5,000 characters;
+- an unknown field is rejected;
+- each error indicates the faulty field and a message in French.
 
-Exemple simplifié de réponse pour un corps invalide (pour un champ absent,
-`class-validator` peut renvoyer plusieurs messages ; le guide l'explique) :
+Simplified example of a response for an invalid body (for a missing field,
+`class-validator` may return several messages; the guide explains it):
 
 ```json
 {
@@ -33,23 +33,23 @@ Exemple simplifié de réponse pour un corps invalide (pour un champ absent,
 }
 ```
 
-## Prérequis
+## Prerequisites
 
-- Avoir terminé le chapitre A2 (ou lire son code).
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Aucune base de données, aucun Docker, aucun compte externe.
+- Have finished chapter A2 (or read its code).
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, shipped with Node.js.
+- No database, no Docker, no external account.
 
-## Démarrage rapide
+## Quick start
 
-Depuis ce dossier :
+From this folder:
 
 ```bash
 npm ci
 npm run start:dev
 ```
 
-Dans un second terminal, un corps valide :
+In a second terminal, a valid body:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -57,7 +57,7 @@ curl -s -X POST http://localhost:3000/notes \
   -d '{"titre":"Courses","contenu":"Acheter du pain"}'
 ```
 
-Un corps invalide :
+An invalid body:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -65,22 +65,22 @@ curl -s -X POST http://localhost:3000/notes \
   -d '{"contenu":"Acheter du pain"}'
 ```
 
-## Les routes
+## The routes
 
-Les routes sont celles du chapitre A2. Seule la validation du corps change.
+The routes are those of chapter A2. Only the body validation changes.
 
-| Méthode | Route | Corps | Succès | Erreurs |
+| Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| `GET` | `/notes` | — | `200` + tableau | — |
-| `GET` | `/notes/:id` | — | `200` + note | `400` id invalide, `404` absente |
-| `POST` | `/notes` | `{ "titre", "contenu" }` | `201` + note | `400` corps invalide |
-| `PUT` | `/notes/:id` | `{ "titre", "contenu" }` | `200` + note | `400` corps ou id invalide, `404` absente |
-| `DELETE` | `/notes/:id` | — | `204` sans corps | `400` id invalide, `404` absente |
+| `GET` | `/notes` | — | `200` + array | — |
+| `GET` | `/notes/:id` | — | `200` + note | `400` invalid id, `404` missing |
+| `POST` | `/notes` | `{ "titre", "contenu" }` | `201` + note | `400` invalid body |
+| `PUT` | `/notes/:id` | `{ "titre", "contenu" }` | `200` + note | `400` invalid body or id, `404` missing |
+| `DELETE` | `/notes/:id` | — | `204` without body | `400` invalid id, `404` missing |
 
-## Tests et qualité
+## Tests and quality
 
 ```bash
-npm test        # tests unitaires puis tests e2e
+npm test        # unit tests then e2e tests
 npm run test:unit
 npm run test:e2e
 npm run lint
@@ -88,54 +88,54 @@ npm run build
 npm run typecheck
 ```
 
-Les tests e2e de validation vérifient le code `400`, le champ fautif et le
-message français. Un corps valide continue de renvoyer `201`.
+The validation e2e tests check the `400` code, the faulty field and the French
+message. A valid body still returns `201`.
 
 ## Structure
 
 ```text
 A3-validation-dto-pipes/
   src/
-    main.ts                     point d'entrée : crée l'application et écoute
-    app.module.ts               module racine : branche le ValidationPipe global
-    app.controller.ts           exemple du chapitre A1 : GET /
-    app.service.ts              service utilisé par l'exemple
-    sante/                      route GET /sante du chapitre A1
+    main.ts                     entry point: creates the application and listens
+    app.module.ts               root module: wires the global ValidationPipe
+    app.controller.ts           chapter A1 example: GET /
+    app.service.ts              service used by the example
+    sante/                      GET /sante route of chapter A1
     common/
-      validation.pipe.ts        fabrique du ValidationPipe et format d'erreur
+      validation.pipe.ts        ValidationPipe factory and error format
     notes/
-      note.interface.ts         types Note et DonneesNote
-      notes.module.ts           module du domaine « notes »
-      notes.controller.ts       routes HTTP du CRUD
-      notes.service.ts          stockage en mémoire et règles simples
-      notes.service.spec.ts     tests unitaires du service
+      note.interface.ts         Note and DonneesNote types
+      notes.module.ts           module of the "notes" domain
+      notes.controller.ts       HTTP routes of the CRUD
+      notes.service.ts          in-memory storage and simple rules
+      notes.service.spec.ts     unit tests of the service
       dto/
-        create-note.dto.ts      règles de validation d'une création
-        update-note.dto.ts      règles de validation d'un remplacement
+        create-note.dto.ts      validation rules of a creation
+        update-note.dto.ts      validation rules of a replacement
   test/
-    app.e2e-spec.ts             test e2e de la route d'exemple
-    sante.e2e-spec.ts           test e2e de GET /sante
-    notes.e2e-spec.ts           tests e2e du CRUD des notes
-    notes-validation.e2e-spec.ts tests e2e des erreurs 400
-  package.json                  versions exactes et scripts
-  package-lock.json             verrou des dépendances
-  vitest.config.ts              configuration des tests unitaires
-  vitest.config.e2e.ts          configuration des tests e2e
-  tsconfig.json                 configuration TypeScript
-  tsconfig.build.json           configuration du build
-  nest-cli.json                 configuration de la CLI Nest
-  .oxlintrc.json                règles de lint
-  GUIDE.md                      le cours complet du chapitre
+    app.e2e-spec.ts             e2e test of the example route
+    sante.e2e-spec.ts           e2e test of GET /sante
+    notes.e2e-spec.ts           e2e tests of the notes CRUD
+    notes-validation.e2e-spec.ts e2e tests of the 400 errors
+  package.json                  exact versions and scripts
+  package-lock.json             dependency lock
+  vitest.config.ts              unit test configuration
+  vitest.config.e2e.ts          e2e test configuration
+  tsconfig.json                 TypeScript configuration
+  tsconfig.build.json           build configuration
+  nest-cli.json                 Nest CLI configuration
+  .oxlintrc.json                lint rules
+  GUIDE.md                      the full course of the chapter
 ```
 
 ## Versions
 
-Les versions sont figées et vérifiées le 4 décembre 2026 avec `npm view` :
+The versions are pinned and verified on 4 December 2026 with `npm view`:
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `@nestjs/cli` | `12.0.15` |
 | `class-validator` | `0.15.1` |
@@ -143,20 +143,20 @@ Les versions sont figées et vérifiées le 4 décembre 2026 avec `npm view` :
 | TypeScript | `6.0.3` |
 | Vitest | `5.1.2` |
 
-La liste complète est dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md). Le
-projet fonctionne aussi avec Node 22.22.3+ et Node 24.15+.
+The full list is in [`../docs/VERSIONS.md`](../docs/VERSIONS.md). The project also
+works with Node 22.22.3+ and Node 24.15+.
 
 ## Sources
 
-- NestJS — Validation : <https://docs.nestjs.com/techniques/validation>
-- NestJS — Pipes : <https://docs.nestjs.com/pipes>
-- NestJS — Providers (`APP_PIPE`) : <https://docs.nestjs.com/fundamentals/custom-providers>
-- class-validator : <https://github.com/typestack/class-validator>
-- class-transformer : <https://github.com/typestack/class-transformer>
-- MDN — Introduire JavaScript : <https://developer.mozilla.org/fr/docs/Learn/JavaScript>
+- NestJS — Validation: <https://docs.nestjs.com/techniques/validation>
+- NestJS — Pipes: <https://docs.nestjs.com/pipes>
+- NestJS — Providers (`APP_PIPE`): <https://docs.nestjs.com/fundamentals/custom-providers>
+- class-validator: <https://github.com/typestack/class-validator>
+- class-transformer: <https://github.com/typestack/class-transformer>
+- MDN — Introducing JavaScript: <https://developer.mozilla.org/fr/docs/Learn/JavaScript>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

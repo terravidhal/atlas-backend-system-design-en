@@ -1,45 +1,45 @@
-# Chapitre A4 — Services, dépôt et injection de dépendances
+# Chapter A4 — Services, repository and dependency injection
 
-Ce dossier est un projet NestJS complet et autonome. Il reprend le CRUD de notes
-du chapitre A3, puis sépare clairement trois responsabilités :
+This folder is a complete, self-contained NestJS project. It picks up the notes
+CRUD of chapter A3, then clearly separates three responsibilities:
 
-- le **contrôleur** traduit HTTP en appels de service ;
-- le **service** porte les règles du cas d'usage ;
-- le **dépôt** stocke et retrouve les notes.
+- the **controller** translates HTTP into service calls;
+- the **service** carries the rules of the use case;
+- the **repository** stores and retrieves the notes.
 
-Le guide pas à pas, les explications de fichiers, les tests avec un faux dépôt et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md).
+The step-by-step guide, the file explanations, the tests with a fake repository
+and the corrected exercise are in [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- expliquer ce qu'est une dépendance et comment Nest l'injecte ;
-- créer une interface de dépôt et une implémentation en mémoire ;
-- utiliser un jeton `Symbol` pour injecter une interface ;
-- remplacer le dépôt par un faux dans un test unitaire ;
-- remplacer un provider dans un test e2e avec `overrideProvider`.
+- explain what a dependency is and how Nest injects it;
+- create a repository interface and an in-memory implementation;
+- use a `Symbol` token to inject an interface;
+- replace the repository with a fake in a unit test;
+- replace a provider in an e2e test with `overrideProvider`.
 
-Les routes et la validation sont celles du chapitre A3 : ce chapitre ne change
-pas le contrat HTTP, il change l'organisation interne du code.
+The routes and the validation are those of chapter A3: this chapter does not
+change the HTTP contract, it changes the internal organization of the code.
 
-## Prérequis
+## Prerequisites
 
-- Avoir terminé le chapitre A3 (ou lire son code).
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Aucune base de données, aucun Docker, aucun compte externe.
+- Have finished chapter A3 (or read its code).
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, shipped with Node.js.
+- No database, no Docker, no external account.
 
-## Démarrage rapide
+## Quick start
 
-Depuis ce dossier :
+From this folder:
 
 ```bash
 npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -51,20 +51,20 @@ curl -s -X POST http://localhost:3000/notes \
 {"id":1,"titre":"Courses","contenu":"Acheter du pain","creeLe":"...","modifieLe":"..."}
 ```
 
-## Les routes
+## The routes
 
-| Méthode | Route | Corps | Succès | Erreurs |
+| Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| `GET` | `/notes` | — | `200` + tableau | — |
-| `GET` | `/notes/:id` | — | `200` + note | `400` id invalide, `404` absente |
-| `POST` | `/notes` | `{ "titre", "contenu" }` | `201` + note | `400` corps invalide |
+| `GET` | `/notes` | — | `200` + array | — |
+| `GET` | `/notes/:id` | — | `200` + note | `400` invalid id, `404` missing |
+| `POST` | `/notes` | `{ "titre", "contenu" }` | `201` + note | `400` invalid body |
 | `PUT` | `/notes/:id` | `{ "titre", "contenu" }` | `200` + note | `400`, `404` |
-| `DELETE` | `/notes/:id` | — | `204` sans corps | `400`, `404` |
+| `DELETE` | `/notes/:id` | — | `204` without body | `400`, `404` |
 
-## Tests et qualité
+## Tests and quality
 
 ```bash
-npm test        # tests unitaires puis tests e2e
+npm test        # unit tests then e2e tests
 npm run test:unit
 npm run test:e2e
 npm run lint
@@ -72,14 +72,14 @@ npm run build
 npm run typecheck
 ```
 
-Résultat attendu sur ce chapitre :
+Expected result on this chapter:
 
 ```text
 Test Files  3 passed (3)
-     Tests  8 passed (8)      (tests unitaires)
+     Tests  8 passed (8)      (unit tests)
 
 Test Files  5 passed (5)
-     Tests  20 passed (20)    (tests e2e)
+     Tests  20 passed (20)    (e2e tests)
 ```
 
 ## Structure
@@ -87,61 +87,61 @@ Test Files  5 passed (5)
 ```text
 A4-services-depot-injection/
   src/
-    main.ts                       point d'entrée : crée l'application et écoute
-    app.module.ts                 module racine et ValidationPipe global
-    sante/                        route GET /sante du chapitre A1
+    main.ts                       entry point: creates the application and listens
+    app.module.ts                 root module and global ValidationPipe
+    sante/                        GET /sante route of chapter A1
     common/
-      validation.pipe.ts          validation globale héritée du chapitre A3
+      validation.pipe.ts          global validation inherited from chapter A3
     notes/
-      note.interface.ts           types Note et DonneesNote
-      depot-notes.ts              interface DepotNotes et jeton DEPOT_NOTES
-      depot-notes.memoire.ts      implémentation du dépôt en mémoire
-      notes.service.ts            règles du cas d'usage
-      notes.service.spec.ts       tests unitaires avec un faux dépôt
-      notes.controller.ts         routes HTTP du CRUD
-      notes.module.ts             assemblage contrôleur/service/dépôt
+      note.interface.ts           Note and DonneesNote types
+      depot-notes.ts              DepotNotes interface and DEPOT_NOTES token
+      depot-notes.memoire.ts      in-memory implementation of the repository
+      notes.service.ts            rules of the use case
+      notes.service.spec.ts       unit tests with a fake repository
+      notes.controller.ts         HTTP routes of the CRUD
+      notes.module.ts             assembly of controller/service/repository
       dto/
-        create-note.dto.ts        validation d'une création
-        update-note.dto.ts        validation d'un remplacement
+        create-note.dto.ts        validation of a creation
+        update-note.dto.ts        validation of a replacement
   test/
-    notes.e2e-spec.ts             tests e2e du CRUD
-    notes-validation.e2e-spec.ts  tests e2e des erreurs 400
-    notes-injection.e2e-spec.ts   test e2e qui remplace le dépôt
+    notes.e2e-spec.ts             e2e tests of the CRUD
+    notes-validation.e2e-spec.ts  e2e tests of the 400 errors
+    notes-injection.e2e-spec.ts   e2e test that replaces the repository
     support/
-      faux-depot-notes.ts         faux dépôt partagé par les tests e2e
-  package.json                    versions exactes et scripts
-  package-lock.json               verrou des dépendances
-  GUIDE.md                        le cours complet du chapitre
+      faux-depot-notes.ts         fake repository shared by the e2e tests
+  package.json                    exact versions and scripts
+  package-lock.json               dependency lock
+  GUIDE.md                        the full course of the chapter
 ```
 
 ## Versions
 
-Les versions sont figées et vérifiées le 4 décembre 2026 avec `npm view` :
+The versions are pinned and verified on 4 December 2026 with `npm view`:
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `@nestjs/cli` | `12.0.15` |
 | TypeScript | `6.0.3` |
 | Vitest | `5.1.2` |
 
-Aucune dépendance nouvelle n'est ajoutée dans ce chapitre. La liste complète est
-dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md). Le projet fonctionne aussi
-avec Node 22.22.3+ et Node 24.15+.
+No new dependency is added in this chapter. The full list is in
+[`../docs/VERSIONS.md`](../docs/VERSIONS.md). The project also works with
+Node 22.22.3+ and Node 24.15+.
 
 ## Sources
 
-- NestJS — Providers : <https://docs.nestjs.com/providers>
-- NestJS — Custom providers : <https://docs.nestjs.com/fundamentals/custom-providers>
-- NestJS — Modules : <https://docs.nestjs.com/modules>
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- Martin Fowler — Repository : <https://martinfowler.com/eaaCatalog/repository.html>
-- TypeScript — Object types : <https://www.typescriptlang.org/docs/handbook/2/objects.html>
+- NestJS — Providers: <https://docs.nestjs.com/providers>
+- NestJS — Custom providers: <https://docs.nestjs.com/fundamentals/custom-providers>
+- NestJS — Modules: <https://docs.nestjs.com/modules>
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- Martin Fowler — Repository: <https://martinfowler.com/eaaCatalog/repository.html>
+- TypeScript — Object types: <https://www.typescriptlang.org/docs/handbook/2/objects.html>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

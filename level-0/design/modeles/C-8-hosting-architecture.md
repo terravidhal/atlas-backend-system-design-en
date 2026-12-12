@@ -1,263 +1,263 @@
-# Dossier « Architecture et hébergement » — [Nom du projet]
+# Design dossier "Architecture and hosting" — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-2, C-6, C-7]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-2, C-6, C-7]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis dans l'ordre : qualités, contraintes, architecture, hébergement,
-  coûts, décisions, sortie.
-- Tout prix est daté, sourcé et comparé sur 36 mois.
-- Aucun nom de ville ni de pays dans les exemples.
-- Supprime les crochets `[...]`.
-- Les choix sont marqués « proposé, à valider par toi ».
+- Fill in in order: qualities, constraints, architecture, hosting,
+  costs, decisions, exit.
+- Every price is dated, sourced and compared over 36 months.
+- No city or country names in the examples.
+- Delete the brackets `[...]`.
+- The choices are marked "proposed, for you to validate".
 
 ---
 
-## 1. Contexte et contraintes
+## 1. Context and constraints
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Projet | [nom] |
-| Domaine | [domaine] |
-| Taille de l'équipe | [nombre ou rôles] |
-| Compétences | [Linux / cloud / base / réseau] |
-| Budget | [hypothèse] |
-| Contrainte légale | [résidence, rétention] |
-| Charge prévue | [hypothèse] |
-| Disponibilité attendue | [hypothèse] |
-| Date | [AAAA-MM-JJ] |
+| Project | [name] |
+| Domain | [domain] |
+| Team size | [number or roles] |
+| Skills | [Linux / cloud / database / network] |
+| Budget | [assumption] |
+| Legal constraint | [residency, retention] |
+| Planned load | [assumption] |
+| Expected availability | [assumption] |
+| Date | [YYYY-MM-DD] |
 
 ---
 
-## 2. Caractéristiques qualité
+## 2. Quality characteristics
 
-| Caractéristique | Cible | Mesure | Priorité |
+| Characteristic | Target | Measurement | Priority |
 |---|---|---|---|
 | Performance | [p95] | [test] | [Must] |
-| Disponibilité | [%] | [métriques] | [ ] |
-| Évolutivité | [facteur] | [test de charge] | [ ] |
-| Maintenabilité | [critère] | [revue] | [ ] |
-| Sécurité | [niveau ASVS] | [revue + tests] | [ ] |
-| Coût | [budget] | [facture] | [ ] |
-| Simplicité | [nombre de composants] | [revue] | [ ] |
-| Portabilité | [procédure] | [test d'export] | [ ] |
+| Availability | [%] | [metrics] | [ ] |
+| Scalability | [factor] | [load test] | [ ] |
+| Maintainability | [criterion] | [review] | [ ] |
+| Security | [ASVS level] | [review + tests] | [ ] |
+| Cost | [budget] | [invoice] | [ ] |
+| Simplicity | [number of components] | [review] | [ ] |
+| Portability | [procedure] | [export test] | [ ] |
 
-**Rappel.** Deux ou trois caractéristiques dominent. Écris lesquelles et
-pourquoi.
+**Reminder.** Two or three characteristics dominate. Write which ones and
+why.
 
 ---
 
-## 3. Architecture choisie
+## 3. Chosen architecture
 
-| Élément | Décision proposée | Justification |
+| Element | Proposed decision | Justification |
 |---|---|---|
-| Style | [monolithe modulaire / services / autre] | [qualités, équipe, charge] |
-| Modules | [liste] | [contextes métier] |
-| Communication | [interne / HTTP / événements] | [besoin] |
-| Données | [une base / base par service] | [transactions, propriété] |
-| Déploiement | [un bloc / plusieurs] | [fréquence, équipe] |
-| Transactions | [locales / sagas] | [cohérence] |
-| Asynchrone | [aucun / file] | [tâches longues] |
+| Style | [modular monolith / services / other] | [qualities, team, load] |
+| Modules | [list] | [business contexts] |
+| Communication | [internal / HTTP / events] | [need] |
+| Data | [one database / database per service] | [transactions, ownership] |
+| Deployment | [one block / several] | [frequency, team] |
+| Transactions | [local / sagas] | [consistency] |
+| Asynchronous | [none / queue] | [long tasks] |
 
-### Diagramme de conteneurs
+### Container diagram
 
 ```mermaid
 flowchart LR
-    U["[Utilisateur]"] -->|"[HTTPS]"| API["[API]"]
-    API -->|"[SQL]"| DB[(" [Base] ")]
-    API -->|"[protocole]"| EXT["[Service externe]"]
-    API -->|"[asynchrone]"| W["[Worker]"]
+    U["[User]"] -->|"[HTTPS]"| API["[API]"]
+    API -->|"[SQL]"| DB[(" [Database] ")]
+    API -->|"[protocol]"| EXT["[External service]"]
+    API -->|"[asynchronous]"| W["[Worker]"]
     W --> DB
 ```
 
-### Frontières entre modules
+### Boundaries between modules
 
-| Module | Responsabilité | Dépend de | Ne dépend pas de |
+| Module | Responsibility | Depends on | Does not depend on |
 |---|---|---|---|
-| [module] | [responsabilité] | [modules] | [modules] |
+| [module] | [responsibility] | [modules] | [modules] |
 | [ ] | [ ] | [ ] | [ ] |
 
-### Règle de dépendance
+### Dependency rule
 
-- [ ] Un module n'accède pas directement aux tables d'un autre.
-- [ ] Chaque module expose une interface publique.
-- [ ] Les dépendances sont vérifiées par une revue ou un test.
-- [ ] Les transactions restent locales à un module.
+- [ ] A module does not access another module's tables directly.
+- [ ] Each module exposes a public interface.
+- [ ] Dependencies are verified by a review or a test.
+- [ ] Transactions remain local to a module.
 
 ---
 
-## 4. Découpage en services
+## 4. Splitting into services
 
-| Signal | Présent ? | Preuve | Module concerné |
+| Signal | Present? | Evidence | Module concerned |
 |---|---|---|---|
-| Déploiement indépendant | [oui/non] | [mesure] | [module] |
-| Équipe autonome | [oui/non] | [organisation] | [ ] |
-| Charge asymétrique | [oui/non] | [mesure] | [ ] |
-| Isolation de panne | [oui/non] | [incident] | [ ] |
-| Données incompatibles | [oui/non] | [modèle] | [ ] |
-| Conformité | [oui/non] | [règle] | [ ] |
+| Independent deployment | [yes/no] | [measurement] | [module] |
+| Autonomous team | [yes/no] | [organization] | [ ] |
+| Asymmetric load | [yes/no] | [measurement] | [ ] |
+| Failure isolation | [yes/no] | [incident] | [ ] |
+| Incompatible data | [yes/no] | [model] | [ ] |
+| Compliance | [yes/no] | [rule] | [ ] |
 
-### Coûts acceptés si on découpe
+### Accepted costs if we split
 
-| Coût | Impact | Mesure de maîtrise |
+| Cost | Impact | Control measure |
 |---|---|---|
-| Réseau | [latence] | [timeouts] |
+| Network | [latency] | [timeouts] |
 | Transactions | [sagas] | [compensation] |
-| Données | [duplication] | [propriété] |
-| Observabilité | [traces] | [corrélation] |
-| CI/CD | [pipelines] | [automatisation] |
-| Sécurité | [mTLS / jetons] | [rotation] |
-| Exploitation | [astreinte] | [runbooks] |
+| Data | [duplication] | [ownership] |
+| Observability | [traces] | [correlation] |
+| CI/CD | [pipelines] | [automation] |
+| Security | [mTLS / tokens] | [rotation] |
+| Operations | [on-call] | [runbooks] |
 
-### Ce qu'on refuse
+### What we refuse
 
-| Option | Raison | Condition de réévaluation |
+| Option | Reason | Re-evaluation condition |
 |---|---|---|
-| [microservices] | [pas de signal] | [mesure] |
-| [Kubernetes] | [surdimensionné] | [nombre de services] |
-| [multi-région] | [coût] | [exigence] |
+| [microservices] | [no signal] | [measurement] |
+| [Kubernetes] | [oversized] | [number of services] |
+| [multi-region] | [cost] | [requirement] |
 
 ---
 
-## 5. Hébergement
+## 5. Hosting
 
-| Critère | Option A | Option B |
+| Criterion | Option A | Option B |
 |---|---|---|
-| Type | [serveur dédié / PaaS / conteneurs / serverless] | [ ] |
-| Ce que gère le fournisseur | [ ] | [ ] |
-| Ce que gère l'équipe | [ ] | [ ] |
-| Mise en route | [ ] | [ ] |
-| Exploitation | [ ] | [ ] |
-| Sauvegardes | [ ] | [ ] |
-| Montée en charge | [ ] | [ ] |
-| Coût fixe | [ ] | [ ] |
-| Coût variable | [ ] | [ ] |
-| Verrouillage | [ ] | [ ] |
-| Point unique | [ ] | [ ] |
-| Convient si | [ ] | [ ] |
+| Type | [dedicated server / PaaS / containers / serverless] | [ ] |
+| What the provider manages | [ ] | [ ] |
+| What the team manages | [ ] | [ ] |
+| Setup | [ ] | [ ] |
+| Operations | [ ] | [ ] |
+| Backups | [ ] | [ ] |
+| Scaling | [ ] | [ ] |
+| Fixed cost | [ ] | [ ] |
+| Variable cost | [ ] | [ ] |
+| Lock-in | [ ] | [ ] |
+| Single point | [ ] | [ ] |
+| Suitable if | [ ] | [ ] |
 
-### Diagramme de déploiement
+### Deployment diagram
 
 ```mermaid
 flowchart LR
-    U["[Utilisateurs]"] -->|"[HTTPS]"| P["[Proxy / TLS]"]
+    U["[Users]"] -->|"[HTTPS]"| P["[Proxy / TLS]"]
     P --> APP["[Application]"]
-    APP --> DB[(" [Base] ")]
-    APP --> OBJ[(" [Stockage] ")]
-    APP -->|"[sauvegarde]"| BKP[(" [Sauvegarde] ")]
+    APP --> DB[(" [Database] ")]
+    APP --> OBJ[(" [Storage] ")]
+    APP -->|"[backup]"| BKP[(" [Backup] ")]
 ```
 
 ---
 
-## 6. Modèle de coût
+## 6. Cost model
 
-### 6.1 Hypothèses
+### 6.1 Assumptions
 
-| Donnée | Valeur | Source / hypothèse |
+| Data | Value | Source / assumption |
 |---|---|---|
-| Utilisateurs actifs | [ ] | [hypothèse] |
-| Requêtes par mois | [ ] | [hypothèse] |
-| Stockage | [ ] | [hypothèse] |
-| Trafic sortant | [ ] | [hypothèse] |
-| Durée de comparaison | 36 mois | choix |
+| Active users | [ ] | [assumption] |
+| Requests per month | [ ] | [assumption] |
+| Storage | [ ] | [assumption] |
+| Outbound traffic | [ ] | [assumption] |
+| Comparison period | 36 months | choice |
 
-### 6.2 Budget sur 36 mois
+### 6.2 Budget over 36 months
 
-| Poste | Offre | Prix relevé | Date | Unité | Renouvellement | Engagement | Total 36 mois |
+| Item | Offer | Observed price | Date | Unit | Renewal | Commitment | 36-month total |
 |---|---|---|---|---|---|---|---|
-| Calcul | [ ] | [ ] | [ ] | [mois] | [ ] | [ ] | [ ] |
-| Base | [ ] | [ ] | [ ] | [mois] | [ ] | [ ] | [ ] |
-| Stockage | [ ] | [ ] | [ ] | [Go/mois] | [ ] | [ ] | [ ] |
-| Sauvegardes | [ ] | [ ] | [ ] | [Go/mois] | [ ] | [ ] | [ ] |
-| Trafic sortant | [ ] | [ ] | [ ] | [Go] | [ ] | [ ] | [ ] |
-| Domaine | [ ] | [ ] | [ ] | [an] | [ ] | [ ] | [ ] |
-| Certificat | [ ] | [ ] | [ ] | [an] | [ ] | [ ] | [ ] |
-| Surveillance | [ ] | [ ] | [ ] | [mois] | [ ] | [ ] | [ ] |
-| Support | [ ] | [ ] | [ ] | [mois] | [ ] | [ ] | [ ] |
-| Temps humain | [ ] | [ ] | [ ] | [mois] | — | — | [ ] |
+| Compute | [ ] | [ ] | [ ] | [month] | [ ] | [ ] | [ ] |
+| Database | [ ] | [ ] | [ ] | [month] | [ ] | [ ] | [ ] |
+| Storage | [ ] | [ ] | [ ] | [GB/month] | [ ] | [ ] | [ ] |
+| Backups | [ ] | [ ] | [ ] | [GB/month] | [ ] | [ ] | [ ] |
+| Outbound traffic | [ ] | [ ] | [ ] | [GB] | [ ] | [ ] | [ ] |
+| Domain | [ ] | [ ] | [ ] | [year] | [ ] | [ ] | [ ] |
+| Certificate | [ ] | [ ] | [ ] | [year] | [ ] | [ ] | [ ] |
+| Monitoring | [ ] | [ ] | [ ] | [month] | [ ] | [ ] | [ ] |
+| Support | [ ] | [ ] | [ ] | [month] | [ ] | [ ] | [ ] |
+| Human time | [ ] | [ ] | [ ] | [month] | — | — | [ ] |
 | **Total** | | | | | | | **[ ]** |
 
-### 6.3 Coûts cachés
+### 6.3 Hidden costs
 
-| Coût | Présent ? | Estimation | Action |
+| Cost | Present? | Estimate | Action |
 |---|---|---|---|
-| Egress | [oui/non] | [ ] | [mesure] |
-| Sauvegardes | [ ] | [ ] | [ ] |
+| Egress | [yes/no] | [ ] | [measurement] |
+| Backups | [ ] | [ ] | [ ] |
 | Snapshots | [ ] | [ ] | [ ] |
 | IOPS | [ ] | [ ] | [ ] |
 | IPv4 | [ ] | [ ] | [ ] |
 | NAT | [ ] | [ ] | [ ] |
 | Logs | [ ] | [ ] | [ ] |
 | Support | [ ] | [ ] | [ ] |
-| Licences | [ ] | [ ] | [ ] |
-| Renouvellement du domaine | [ ] | [ ] | [ ] |
-| Temps humain | [ ] | [ ] | [ ] |
+| Licenses | [ ] | [ ] | [ ] |
+| Domain renewal | [ ] | [ ] | [ ] |
+| Human time | [ ] | [ ] | [ ] |
 
-### 6.4 Engagement
+### 6.4 Commitment
 
-| Question | Réponse |
+| Question | Answer |
 |---|---|
-| Modèle de facturation | [usage / mensuel / annuel / 3 ans] |
-| Durée minimale | [ ] |
-| Annulable ? | [oui/non] |
-| Prix de renouvellement | [ ] |
-| Prix plafond | [ ] |
-| Frais de sortie | [ ] |
-| Risque principal | [ ] |
+| Billing model | [usage / monthly / annual / 3 years] |
+| Minimum term | [ ] |
+| Cancellable? | [yes/no] |
+| Renewal price | [ ] |
+| Price cap | [ ] |
+| Exit fees | [ ] |
+| Main risk | [ ] |
 
 ---
 
-## 7. Décisions (ADR)
+## 7. Decisions (ADRs)
 
-| ADR | Sujet | Statut | Lien |
+| ADR | Topic | Status | Link |
 |---|---|---|---|
-| [0001] | [style d'architecture] | [proposé] | [chemin] |
-| [0002] | [hébergement] | [proposé] | [chemin] |
-| [0003] | [base de données] | [proposé] | [chemin] |
+| [0001] | [architecture style] | [proposed] | [path] |
+| [0002] | [hosting] | [proposed] | [path] |
+| [0003] | [database] | [proposed] | [path] |
 
-### ADR-0001 — [Titre]
+### ADR-0001 — [Title]
 
-- **Statut** : proposé, à valider par toi
-- **Date** : [AAAA-MM-JJ]
-- **Décision** : [une ou deux phrases]
-- **Alternatives** : [liste et raisons]
-- **Conséquences** : [positives, négatives, actions]
+- **Status**: proposed, for you to validate
+- **Date**: [YYYY-MM-DD]
+- **Decision**: [one or two sentences]
+- **Alternatives**: [list and reasons]
+- **Consequences**: [positive, negative, actions]
 
 ---
 
-## 8. Sauvegarde, reprise et sortie
+## 8. Backup, recovery and exit
 
-| Sujet | Décision | Responsable | Preuve |
+| Topic | Decision | Owner | Evidence |
 |---|---|---|---|
-| Fréquence de sauvegarde | [ ] | [ ] | [journal] |
-| Lieu de sauvegarde | [ ] | [ ] | [config] |
-| Chiffrement | [ ] | [ ] | [config] |
-| Test de restauration | [ ] | [ ] | [date] |
+| Backup frequency | [ ] | [ ] | [log] |
+| Backup location | [ ] | [ ] | [config] |
+| Encryption | [ ] | [ ] | [config] |
+| Restore test | [ ] | [ ] | [date] |
 | RTO | [ ] | [ ] | [test] |
 | RPO | [ ] | [ ] | [test] |
-| Export des données | [ ] | [ ] | [essai] |
-| Changement de fournisseur | [ ] | [ ] | [procédure] |
+| Data export | [ ] | [ ] | [trial] |
+| Provider change | [ ] | [ ] | [procedure] |
 
-**Rappel.** Une sauvegarde non restaurée n'est pas une sauvegarde prouvée.
+**Reminder.** A backup that has not been restored is not a proven backup.
 
 ---
 
-## 9. Risques
+## 9. Risks
 
-| ID | Risque | Probabilité | Impact | Mitigation | Statut |
+| ID | Risk | Probability | Impact | Mitigation | Status |
 |---|---|---|---|---|---|
-| R-01 | [ ] | [ ] | [ ] | [ ] | [ouvert] |
+| R-01 | [ ] | [ ] | [ ] | [ ] | [open] |
 | R-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | R-03 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### Hypothèses à mesurer
+### Assumptions to measure
 
-| ID | Hypothèse | Comment la mesurer | Date |
+| ID | Assumption | How to measure it | Date |
 |---|---|---|---|
 | H-01 | [ ] | [ ] | [ ] |
 | H-02 | [ ] | [ ] | [ ] |
@@ -266,34 +266,34 @@ flowchart LR
 
 ## 10. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [Fowler, Monolith First] | [URL] | [décision] |
+| [Fowler, Monolith First] | [URL] | [decision] |
 | [Microsoft, Architecture Styles] | [URL] | [styles] |
-| [Microsoft, Cost Optimization] | [URL] | [coûts] |
-| [AWS Savings Plans] | [URL] | [engagement] |
-| [OVHcloud domains] | [URL] | [renouvellement] |
-| [Hetzner pricing] | [URL] | [facturation] |
+| [Microsoft, Cost Optimization] | [URL] | [costs] |
+| [AWS Savings Plans] | [URL] | [commitment] |
+| [OVHcloud domains] | [URL] | [renewal] |
+| [Hetzner pricing] | [URL] | [billing] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien
-vérifié. Voir `SOURCES.md`.
+Reminder: sources must be official or recognized, with a verified link.
+See `SOURCES.md`.
 
 ---
 
-## 11. Checklist de sortie
+## 11. Exit checklist
 
-- [ ] Les caractéristiques qualité dominantes sont écrites avec une cible.
-- [ ] Le style est choisi et justifié.
-- [ ] Les frontières entre modules sont explicites.
-- [ ] Chaque service éventuel répond à un signal mesuré.
-- [ ] Deux hébergements au moins sont comparés.
-- [ ] Le budget couvre 36 mois, taxes et options incluses.
-- [ ] Le prix de renouvellement est utilisé.
-- [ ] L'engagement et le risque sont explicites.
-- [ ] Les coûts cachés sont listés.
-- [ ] Le temps humain est compté.
-- [ ] La sauvegarde et la restauration sont prévues.
-- [ ] La sortie et l'export sont prévus.
-- [ ] Les ADR existent.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
+- [ ] The dominant quality characteristics are written with a target.
+- [ ] The style is chosen and justified.
+- [ ] The boundaries between modules are explicit.
+- [ ] Each potential service answers a measured signal.
+- [ ] At least two hosting options are compared.
+- [ ] The budget covers 36 months, taxes and options included.
+- [ ] The renewal price is used.
+- [ ] The commitment and the risk are explicit.
+- [ ] The hidden costs are listed.
+- [ ] Human time is counted.
+- [ ] Backup and restore are planned.
+- [ ] Exit and export are planned.
+- [ ] The ADRs exist.
+- [ ] The choices are marked "proposed, for you to validate".
+- [ ] No city or country name appears.

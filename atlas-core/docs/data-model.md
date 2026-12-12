@@ -1,24 +1,24 @@
-# Modèle de données — tâches, comptes et workspaces
+# Data model — tasks, accounts and workspaces
 
-## 1. Entités
+## 1. Entities
 
-| Entité | Rôle | Invariants |
+| Entity | Role | Invariants |
 |---|---|---|
-| `users` | un compte | e-mail normalisé et unique, hash Argon2id non vide |
-| `refresh_tokens` | une session rotative | hash SHA-256 unique, famille, expiration, révocation |
-| `workspaces` | le tenant | nom non vide (1–200), propriétaire existant |
-| `workspace_members` | une adhésion | rôle `owner` ou `member`, paire (workspace, user) unique |
-| `tasks` | une tâche du fil rouge | titre 1–200, description ≤ 5000 ou `null`, statut parmi `todo`, `in_progress`, `done`, `workspace_id` pour les tâches créées depuis la semaine 5 |
+| `users` | an account | normalized and unique email, non-empty Argon2id hash |
+| `refresh_tokens` | a rotating session | unique SHA-256 hash, family, expiration, revocation |
+| `workspaces` | the tenant | non-empty name (1–200), existing owner |
+| `workspace_members` | a membership | role `owner` or `member`, unique (workspace, user) pair |
+| `tasks` | a golden-thread task | title 1–200, description ≤ 5000 or `null`, status among `todo`, `in_progress`, `done`, `workspace_id` for tasks created since week 5 |
 
-## 2. Diagramme ER
+## 2. ER diagram
 
 ```mermaid
 erDiagram
-    USERS ||--o{ REFRESH_TOKENS : "possède"
-    USERS ||--o{ WORKSPACES : "possède"
-    USERS ||--o{ WORKSPACE_MEMBERS : "adhère"
-    WORKSPACES ||--o{ WORKSPACE_MEMBERS : "contient"
-    WORKSPACES ||--o{ TASKS : "contient"
+    USERS ||--o{ REFRESH_TOKENS : "owns"
+    USERS ||--o{ WORKSPACES : "owns"
+    USERS ||--o{ WORKSPACE_MEMBERS : "belongs to"
+    WORKSPACES ||--o{ WORKSPACE_MEMBERS : "contains"
+    WORKSPACES ||--o{ TASKS : "contains"
 
     USERS {
         uuid id PK
@@ -65,43 +65,43 @@ erDiagram
     }
 ```
 
-## 3. Contraintes
+## 3. Constraints
 
-| Table | Contrainte | Raison |
+| Table | Constraint | Reason |
 |---|---|---|
-| `users` | `pk_users` (id) | identifiant stable fourni par le domaine |
-| `users` | `uq_users_email` | deux comptes ne peuvent pas partager une adresse |
-| `refresh_tokens` | `uq_refresh_tokens_token_hash` | un hash ne peut appartenir qu'à un jeton |
-| `refresh_tokens` | `fk_refresh_tokens_user` | suppression en cascade avec le compte |
-| `workspaces` | `fk_workspaces_owner` | le propriétaire doit exister |
-| `workspace_members` | `pk_workspace_members` | une seule adhésion par couple |
-| `workspace_members` | `chk_workspace_members_role` | seuls `owner` et `member` sont acceptés |
-| `tasks` | `chk_tasks_status` | interdit un statut inconnu, même en SQL direct |
-| `tasks` | `fk_tasks_workspace` | une tâche pointe vers un workspace réel |
+| `users` | `pk_users` (id) | stable identifier provided by the domain |
+| `users` | `uq_users_email` | two accounts cannot share an address |
+| `refresh_tokens` | `uq_refresh_tokens_token_hash` | a hash can belong to only one token |
+| `refresh_tokens` | `fk_refresh_tokens_user` | cascade delete with the account |
+| `workspaces` | `fk_workspaces_owner` | the owner must exist |
+| `workspace_members` | `pk_workspace_members` | only one membership per pair |
+| `workspace_members` | `chk_workspace_members_role` | only `owner` and `member` are accepted |
+| `tasks` | `chk_tasks_status` | forbids an unknown status, even in direct SQL |
+| `tasks` | `fk_tasks_workspace` | a task points to a real workspace |
 
-## 4. Index
+## 4. Indexes
 
-| Table | Colonnes | Type | Requête visée |
+| Table | Columns | Type | Target query |
 |---|---|---|---|
-| `tasks` | `created_at DESC, id DESC` | B-tree | liste historique (semaine 1) |
-| `tasks` | `workspace_id, created_at DESC, id DESC` | B-tree | liste paginée **dans un workspace** |
-| `refresh_tokens` | `token_hash` | B-tree unique | retrouver un refresh présenté |
-| `refresh_tokens` | `family_id` | B-tree | révoquer toute une famille |
-| `refresh_tokens` | `user_id` | B-tree | sessions d'un utilisateur |
-| `workspaces` | `owner_id` | B-tree | workspaces possédés |
-| `workspace_members` | `user_id` | B-tree | workspaces d'un utilisateur |
+| `tasks` | `created_at DESC, id DESC` | B-tree | historical list (week 1) |
+| `tasks` | `workspace_id, created_at DESC, id DESC` | B-tree | paginated list **within a workspace** |
+| `refresh_tokens` | `token_hash` | unique B-tree | find a presented refresh token |
+| `refresh_tokens` | `family_id` | B-tree | revoke a whole family |
+| `refresh_tokens` | `user_id` | B-tree | a user's sessions |
+| `workspaces` | `owner_id` | B-tree | owned workspaces |
+| `workspace_members` | `user_id` | B-tree | a user's workspaces |
 
 ## 5. Migrations
 
-| Numéro | Description | Réversible |
+| Number | Description | Reversible |
 |---|---|---|
-| `1765000000000` | création de `tasks`, contrainte de statut, index | oui (`drop`) |
-| `1765000000001` | `users`, `refresh_tokens`, `workspaces`, `workspace_members`, `tasks.workspace_id` | oui (`drop`) |
+| `1765000000000` | creation of `tasks`, status constraint, index | yes (`drop`) |
+| `1765000000001` | `users`, `refresh_tokens`, `workspaces`, `workspace_members`, `tasks.workspace_id` | yes (`drop`) |
 
-## 6. Suppression et historique
+## 6. Deletion and history
 
-- Suppression **réelle** pour l'instant (`DELETE`).
-- Supprimer un workspace supprime ses adhésions et ses tâches (`ON DELETE CASCADE`).
-- Supprimer un utilisateur supprime ses refresh tokens, ses workspaces et ses adhésions.
-- Les refresh tokens expirés ne sont pas encore nettoyés automatiquement.
-- Les dates sont stockées en `timestamptz` (UTC côté serveur).
+- **Hard** deletion for now (`DELETE`).
+- Deleting a workspace deletes its memberships and its tasks (`ON DELETE CASCADE`).
+- Deleting a user deletes its refresh tokens, its workspaces and its memberships.
+- Expired refresh tokens are not yet cleaned up automatically.
+- Dates are stored as `timestamptz` (UTC on the server side).

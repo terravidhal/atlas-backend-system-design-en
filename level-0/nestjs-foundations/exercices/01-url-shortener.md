@@ -1,191 +1,191 @@
-# 01 — Raccourcisseur d'URL
+# 01 — URL shortener
 
-> **Niveau** : facile.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Une association veut partager des liens courts dans ses courriels, ses affiches
-et ses messages. Elle veut :
-
-- transformer une longue adresse web en une adresse courte ;
-- obtenir une redirection immédiate quand quelqu'un ouvre le lien court ;
-- choisir parfois un mot personnalisé, par exemple `don-2026` ;
-- fixer une date d'expiration ;
-- voir un compteur de clics par lien ;
-- supprimer un lien qu'elle a créé.
-
-Le service est public pour la redirection, mais la création demande un compte.
-Le premier client est une petite association. Le service doit pouvoir grandir
-sans être réécrit.
-
-**Hors périmètre** : page publique de statistiques détaillées, QR codes,
-facturation, applications mobiles, liens chiffrés.
+> **Level**: easy.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-Avant de dessiner, réponds à ces questions. Ne saute pas celles qui te semblent
-évidentes : ce sont souvent celles qui changent l'architecture.
+An association wants to share short links in its emails, posters, and messages.
+It wants to:
 
-### C-1 — Étude préalable
+- turn a long web address into a short address;
+- get an immediate redirect when someone opens the short link;
+- sometimes choose a custom word, for example `don-2026`;
+- set an expiration date;
+- see a click counter per link;
+- delete a link it created.
 
-| Question | Pourquoi elle compte |
+The service is public for redirection, but creation requires an account. The
+first client is a small association. The service must be able to grow without
+being rewritten.
+
+**Out of scope**: public detailed statistics page, QR codes, billing, mobile
+apps, encrypted links.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+Before drawing, answer these questions. Do not skip the ones that seem obvious
+to you: they are often the ones that change the architecture.
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui crée les liens, qui les ouvre ? | Les droits et le débit ne sont pas les mêmes |
-| Quel problème exact remplace-t-on ? | Un tableur, un autre service, rien ? |
-| Quelles alternatives existent ? | Ne rien faire, service existant, outil interne |
-| Que se passe-t-il si un lien court ne marche plus ? | Perte de confiance, image, support |
-| Quelles données personnelles sont touchées ? | Adresse IP, en-tête de navigateur, compte |
-| Quel est le risque d'abus ? | Hameçonnage, spam, contournement d'un blocage |
-| Quelle est la contrainte de budget ? | Hébergement, stockage, bande passante |
-| Quelle est la contrainte légale ? | Conservation des données, suppression |
+| Who creates the links, who opens them? | Permissions and throughput are not the same |
+| What exact problem are we replacing? | A spreadsheet, another service, nothing? |
+| What alternatives exist? | Do nothing, an existing service, an internal tool |
+| What happens if a short link stops working? | Loss of trust, image, support |
+| What personal data is involved? | IP address, browser header, account |
+| What is the risk of abuse? | Phishing, spam, bypassing a block |
+| What is the budget constraint? | Hosting, storage, bandwidth |
+| What is the legal constraint? | Data retention, deletion |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Exemple de réponse attendue |
+| Question | Example of expected answer |
 |---|---|
-| Quelles fonctions sont obligatoires ? | Créer, rediriger, expirer, supprimer, compter |
-| Quelles fonctions sont optionnelles ? | Alias personnalisé, statistiques par jour |
-| Quels sont les critères d'acceptation ? | Un lien valide redirige en moins d'une seconde |
-| Quel est le débit attendu ? | Voir les hypothèses de la section 3 |
-| Quelle disponibilité ? | La redirection est plus critique que la création |
-| Quelles erreurs sont visibles ? | Lien inconnu, lien expiré, quota dépassé |
-| Que refuse-t-on de faire ? | Ouvrir `javascript:` ou un fichier local |
+| Which functions are mandatory? | Create, redirect, expire, delete, count |
+| Which functions are optional? | Custom alias, per-day statistics |
+| What are the acceptance criteria? | A valid link redirects in less than one second |
+| What is the expected throughput? | See the assumptions in section 3 |
+| What availability? | Redirection is more critical than creation |
+| Which errors are visible? | Unknown link, expired link, quota exceeded |
+| What do we refuse to do? | Open `javascript:` or a local file |
 
-**Règle** : une exigence sans critère observable n'est pas une exigence, c'est
-un souhait.
+**Rule**: a requirement without an observable criterion is not a requirement,
+it is a wish.
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Tous les chiffres ci-dessous sont des **hypothèses de travail**, choisies pour
-poser un calcul. Ils ne sont pas une mesure réelle. La dernière colonne indique
-comment les remplacer par une vraie mesure.
+All the figures below are **working assumptions**, chosen to set up a
+calculation. They are not a real measurement. The last column says how to
+replace them with a real measurement.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Nouveaux liens par jour | 1 000 000 | compter les créations |
-| H-02 | Rapport lecture / écriture | 100 pour 1 | compter les redirections |
-| H-03 | Facteur de pic | 3 fois la moyenne | mesurer l'heure la plus chargée |
-| H-04 | Taille moyenne d'un enregistrement | 500 octets | mesurer la table |
-| H-05 | Part du catalogue à garder en cache | 10 % | mesurer les accès |
-| H-06 | Taille d'une entrée en cache | 300 octets | mesurer Redis |
+| H-01 | New links per day | 1,000,000 | count creations |
+| H-02 | Read / write ratio | 100 to 1 | count redirects |
+| H-03 | Peak factor | 3 times the average | measure the busiest hour |
+| H-04 | Average record size | 500 bytes | measure the table |
+| H-05 | Share of the catalog to keep in cache | 10% | measure accesses |
+| H-06 | Size of a cache entry | 300 bytes | measure Redis |
 
-### 3.2 Écritures
+### 3.2 Writes
 
 ```text
-écritures par jour      = 1 000 000
-secondes dans une journée = 24 × 60 × 60 = 86 400
-écritures moyennes/s    = 1 000 000 / 86 400
-                        ≈ 11,6
-arrondi                 ≈ 12 écritures/s
-pic                     = 12 × 3 = 36 écritures/s
+writes per day          = 1,000,000
+seconds in a day        = 24 × 60 × 60 = 86,400
+average writes/s        = 1,000,000 / 86,400
+                        ≈ 11.6
+rounded                 ≈ 12 writes/s
+peak                    = 12 × 3 = 36 writes/s
 ```
 
-### 3.3 Lectures
+### 3.3 Reads
 
 ```text
-redirections par jour   = 1 000 000 × 100 = 100 000 000
-lectures moyennes/s     = 100 000 000 / 86 400
-                        ≈ 1 157 lectures/s
-pic                     = 1 157 × 3 ≈ 3 472 lectures/s
+redirects per day       = 1,000,000 × 100 = 100,000,000
+average reads/s         = 100,000,000 / 86,400
+                        ≈ 1,157 reads/s
+peak                    = 1,157 × 3 ≈ 3,472 reads/s
 ```
 
-Ordre de grandeur à retenir : **environ 1 200 lectures/s en moyenne, 3 500/s au
-pic**. C'est peu pour PostgreSQL avec un bon index et un cache, mais c'est déjà
-trop pour une seule machine non préparée.
+Order of magnitude to remember: **about 1,200 reads/s on average, 3,500/s at
+peak**. That is little for PostgreSQL with a good index and a cache, but it is
+already too much for a single unprepared machine.
 
-### 3.4 Taille des codes
+### 3.4 Code size
 
-Un code en base 62 utilise les chiffres, les minuscules et les majuscules :
-`62` symboles possibles par caractère.
+A base-62 code uses digits, lowercase, and uppercase letters:
+`62` possible symbols per character.
 
 ```text
-code de 7 caractères : 62^7 = 3 521 614 606 208 ≈ 3,5 × 10^12 codes
+7-character code: 62^7 = 3,521,614,606,208 ≈ 3.5 × 10^12 codes
 ```
 
-Avec 1 000 000 de nouveaux codes par jour :
+With 1,000,000 new codes per day:
 
 ```text
-durée théorique = 3,5 × 10^12 / (1 000 000 × 365)
-                ≈ 9 648 ans
+theoretical duration = 3.5 × 10^12 / (1,000,000 × 365)
+                     ≈ 9,648 years
 ```
 
-Mais les codes sont tirés au hasard : deux créations peuvent tomber sur le même
-code. Le nombre attendu de collisions pour `N` créations dans `M` cases vaut
-environ `N² / (2M)` :
+But codes are drawn at random: two creations can land on the same code. The
+expected number of collisions for `N` creations in `M` slots is approximately
+`N² / (2M)`:
 
 ```text
-N = 1 000 000 par jour
-M = 3,5 × 10^12
-collisions attendues ≈ (1 000 000)² / (2 × 3,5 × 10^12)
-                     = 10^12 / (7,0 × 10^12)
-                     ≈ 0,14 par jour
+N = 1,000,000 per day
+M = 3.5 × 10^12
+expected collisions ≈ (1,000,000)² / (2 × 3.5 × 10^12)
+                    = 10^12 / (7.0 × 10^12)
+                    ≈ 0.14 per day
 ```
 
-Soit environ **une collision tous les sept jours**. Ce n'est pas un problème si
-la base a une contrainte d'unicité et si le code réessaie. Un code de 8 caractères
-diviserait ce nombre par 62, mais 7 suffit pour ce volume.
+That is about **one collision every seven days**. This is not a problem if the
+database has a uniqueness constraint and the code retries. An 8-character code
+would divide this number by 62, but 7 is enough for this volume.
 
-### 3.5 Stockage
+### 3.5 Storage
 
 ```text
-taille par jour = 1 000 000 × 500 octets
-                = 500 000 000 octets
-                = 500 Mo par jour
-30 jours        = 15 000 Mo = 15 Go
-365 jours       = 182 500 Mo ≈ 182 Go
+size per day = 1,000,000 × 500 bytes
+             = 500,000,000 bytes
+             = 500 MB per day
+30 days      = 15,000 MB = 15 GB
+365 days     = 182,500 MB ≈ 182 GB
 ```
 
-Les clics bruts coûtent plus cher que les liens :
+Raw clicks cost more than links:
 
 ```text
-clics par jour = 100 000 000
-taille d'un événement brut = 100 octets
-volume brut = 100 000 000 × 100 = 10 000 000 000 octets = 10 Go par jour
+clicks per day = 100,000,000
+size of a raw event = 100 bytes
+raw volume = 100,000,000 × 100 = 10,000,000,000 bytes = 10 GB per day
 ```
 
-Conclusion : on n'écrit pas un événement par clic par défaut. On agrège par lien
-et par jour :
+Conclusion: we do not write one event per click by default. We aggregate per
+link and per day:
 
 ```text
-lignes agrégées par jour = 1 000 000 au maximum
-volume agrégé = 1 000 000 × 100 octets = 100 Mo par jour
+aggregated rows per day = 1,000,000 at most
+aggregated volume = 1,000,000 × 100 bytes = 100 MB per day
 ```
 
 ### 3.6 Cache
 
 ```text
-codes gardés = 10 % de 30 jours × 1 000 000
-             = 3 000 000 codes
-mémoire      = 3 000 000 × 300 octets
-             = 900 000 000 octets
-             ≈ 900 Mo, soit environ 1 Go
+codes kept = 10% of 30 days × 1,000,000
+           = 3,000,000 codes
+memory     = 3,000,000 × 300 bytes
+           = 900,000,000 bytes
+           ≈ 900 MB, or about 1 GB
 ```
 
-Une machine avec 4 Go de mémoire peut garder ce cache avec de la marge. Ce sont
-des hypothèses : la vraie taille dépend de la longueur moyenne des adresses et
-du taux de réutilisation.
+A machine with 4 GB of memory can keep this cache with margin. These are
+assumptions: the real size depends on the average address length and the reuse
+rate.
 
-### 3.7 Ce qu'il faut mesurer ensuite
+### 3.7 What to measure next
 
-| Mesure | Pourquoi |
+| Measurement | Why |
 |---|---|
-| latence de redirection au pic (p95, p99) | vérifier l'expérience réelle |
-| taux de succès du cache | savoir si le cache sert |
-| requêtes PostgreSQL par seconde | dimensionner la base |
-| taux de collisions de codes | savoir si 7 caractères suffisent |
-| taux de 429 | vérifier que la limite ne bloque pas les honnêtes |
-| volume des clics | décider si l'agrégation suffit |
+| redirect latency at peak (p95, p99) | verify the real experience |
+| cache hit rate | know whether the cache is useful |
+| PostgreSQL queries per second | size the database |
+| code collision rate | know whether 7 characters are enough |
+| 429 rate | verify that the limit does not block honest users |
+| click volume | decide whether aggregation is enough |
 
 ---
 
@@ -193,23 +193,23 @@ du taux de réutilisation.
 
 ### 4.1 Routes
 
-| Méthode | Route | Rôle | Authentification |
+| Method | Route | Role | Authentication |
 |---|---|---|---|
-| `POST` | `/v1/urls` | créer un lien | compte ou clé d'API |
-| `GET` | `/{code}` | rediriger | publique |
-| `GET` | `/v1/urls/{code}` | lire les informations | propriétaire |
-| `DELETE` | `/v1/urls/{code}` | supprimer | propriétaire |
-| `GET` | `/v1/urls` | lister ses liens | propriétaire |
+| `POST` | `/v1/urls` | create a link | account or API key |
+| `GET` | `/{code}` | redirect | public |
+| `GET` | `/v1/urls/{code}` | read the information | owner |
+| `DELETE` | `/v1/urls/{code}` | delete | owner |
+| `GET` | `/v1/urls` | list one's links | owner |
 
-### 4.2 Création
+### 4.2 Creation
 
 ```http
 POST /v1/urls
 Content-Type: application/json
-Authorization: Bearer <jeton>
+Authorization: Bearer <token>
 
 {
-  "long_url": "https://exemple.test/une/adresse/assez/longue",
+  "long_url": "https://example.test/a/fairly/long/address",
   "custom_alias": null,
   "expires_at": null
 }
@@ -221,24 +221,24 @@ Content-Type: application/json
 
 {
   "code": "aB3xK9q",
-  "short_url": "https://court.test/aB3xK9q",
-  "long_url": "https://exemple.test/une/adresse/assez/longue",
+  "short_url": "https://short.test/aB3xK9q",
+  "long_url": "https://example.test/a/fairly/long/address",
   "created_at": "2026-12-05T10:00:00Z",
   "expires_at": null
 }
 ```
 
-Réponses d'erreur, au format RFC 9457 :
+Error responses, in RFC 9457 format:
 
-| Cas | Code | `type` |
+| Case | Code | `type` |
 |---|---:|---|
-| Adresse invalide ou schéma interdit | 400 | `.../adresse-invalide` |
-| Alias déjà pris | 409 | `.../alias-deja-pris` |
-| Quota de création dépassé | 429 | `.../trop-de-creations` |
-| Non authentifié | 401 | `.../authentification-requise` |
-| Lien d'un autre compte | 404 | `.../lien-introuvable` |
+| Invalid address or forbidden scheme | 400 | `.../invalid-address` |
+| Alias already taken | 409 | `.../alias-already-taken` |
+| Creation quota exceeded | 429 | `.../too-many-creations` |
+| Not authenticated | 401 | `.../authentication-required` |
+| Link from another account | 404 | `.../link-not-found` |
 
-### 4.3 Redirection
+### 4.3 Redirect
 
 ```http
 GET /aB3xK9q
@@ -246,20 +246,20 @@ GET /aB3xK9q
 
 ```http
 HTTP/1.1 302 Found
-Location: https://exemple.test/une/adresse/assez/longue
+Location: https://example.test/a/fairly/long/address
 Cache-Control: no-store
 ```
 
-Pourquoi `302` et non `301` ? Parce qu'un `301` est mis en cache par le
-navigateur et peut rester longtemps. Si le lien doit être modifié, expiré ou
-supprimé, un `301` rend le changement difficile. Le `302` coûte un peu plus de
-trafic, mais il garde le contrôle. Voir RFC 9110 sur les redirections.
+Why `302` and not `301`? Because a `301` is cached by the browser and can stay
+for a long time. If the link must be modified, expired, or deleted, a `301`
+makes the change difficult. The `302` costs a little more traffic, but it keeps
+control. See RFC 9110 on redirects.
 
-Le `Cache-Control: no-store` est un choix prudent pour les liens privés. Si le
-service décide que la redirection est publique et immuable, un cache court peut
-être autorisé. Ce choix doit être écrit et testé.
+`Cache-Control: no-store` is a prudent choice for private links. If the service
+decides that redirection is public and immutable, a short cache may be allowed.
+This choice must be written down and tested.
 
-### 4.4 Lister et supprimer
+### 4.4 Listing and deleting
 
 ```http
 GET /v1/urls?limit=20&cursor=eyJpZCI6MTIzfQ
@@ -270,8 +270,8 @@ GET /v1/urls?limit=20&cursor=eyJpZCI6MTIzfQ
   "items": [
     {
       "code": "aB3xK9q",
-      "short_url": "https://court.test/aB3xK9q",
-      "clicks_30j": 42,
+      "short_url": "https://short.test/aB3xK9q",
+      "clicks_30d": 42,
       "created_at": "2026-12-05T10:00:00Z",
       "expires_at": null
     }
@@ -288,15 +288,14 @@ DELETE /v1/urls/aB3xK9q
 HTTP/1.1 204 No Content
 ```
 
-La suppression est logique d'abord : on marque le lien inactif, puis une tâche
-efface les données après un délai. Cela évite de casser un lien pendant une
-procédure de sauvegarde ou une réplication.
+Deletion is logical first: we mark the link inactive, then a job erases the data
+after a delay. This avoids breaking a link during a backup or a replication.
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Table principale
+### 5.1 Main table
 
 ```sql
 CREATE TABLE urls (
@@ -319,16 +318,17 @@ CREATE INDEX urls_owner_created_idx
   ON urls (owner_id, created_at DESC);
 ```
 
-Pourquoi ces choix :
+Why these choices:
 
-- `code` est `UNIQUE` : la base est la dernière protection contre une collision.
-- `long_url` a une contrainte de schéma : on refuse `javascript:`, `data:` et
-  les fichiers locaux dès l'écriture.
-- L'index partiel sur `expires_at` ne contient que les liens qui expirent. Il
-  reste petit et accélère la tâche de purge.
-- L'index `(owner_id, created_at DESC)` sert la liste des liens d'un compte.
+- `code` is `UNIQUE`: the database is the last protection against a collision.
+- `long_url` has a scheme constraint: we refuse `javascript:`, `data:`, and
+  local files as early as the write.
+- The partial index on `expires_at` contains only the links that expire. It
+  stays small and speeds up the purge job.
+- The `(owner_id, created_at DESC)` index serves the list of links for an
+  account.
 
-### 5.2 Compteur de clics
+### 5.2 Click counter
 
 ```sql
 CREATE TABLE url_clicks_daily (
@@ -339,279 +339,277 @@ CREATE TABLE url_clicks_daily (
 );
 ```
 
-On peut ajouter une table `url_events` seulement si un besoin réel de détail
-apparaît. Tant que le besoin est « combien de clics », l'agrégat suffit.
+We can add a `url_events` table only if a real need for detail appears. As long
+as the need is "how many clicks", the aggregate is enough.
 
-### 5.3 Code et alias
+### 5.3 Code and alias
 
-- Un code généré fait 7 caractères en base 62.
-- Un alias personnalisé est vérifié avec une liste de mots réservés
+- A generated code is 7 characters in base 62.
+- A custom alias is checked against a list of reserved words
   (`api`, `admin`, `v1`, `health`, etc.).
-- La création utilise `INSERT ... ON CONFLICT (code) DO NOTHING` ou une
-  contrainte d'unicité et une nouvelle tentative. Il faut un nombre maximal
-  d'essais, par exemple 5, puis une erreur 503.
-- On ne réutilise jamais un code supprimé avant longtemps : un ancien lien
-  partagé pourrait sinon pointer vers un nouveau contenu.
+- Creation uses `INSERT ... ON CONFLICT (code) DO NOTHING` or a uniqueness
+  constraint and a retry. There must be a maximum number of attempts, for
+  example 5, then a 503 error.
+- We never reuse a deleted code for a long time: an old shared link could
+  otherwise point to new content.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    U["Navigateur"] -->|"GET /{code}"| EDGE["Cache HTTP ou CDN"]
-    EDGE -->|"miss"| API["API NestJS"]
-    API -->|"lire le code"| CACHE[("Redis")]
+    U["Browser"] -->|"GET /{code}"| EDGE["HTTP cache or CDN"]
+    EDGE -->|"miss"| API["NestJS API"]
+    API -->|"read the code"| CACHE[("Redis")]
     CACHE -->|"miss"| DB[("PostgreSQL")]
     API -->|"302 Location"| U
 
-    C["Compte"] -->|"POST /v1/urls"| API
-    API -->|"INSERT + contrainte unique"| DB
-    API -.->|"supprimer du cache"| CACHE
+    C["Account"] -->|"POST /v1/urls"| API
+    API -->|"INSERT + unique constraint"| DB
+    API -.->|"remove from cache"| CACHE
 
-    API -.->|"événement de clic"| Q["File de messages"]
-    Q --> AGG["Agrégateur"]
-    AGG -->|"UPSERT du compteur"| DB
+    API -.->|"click event"| Q["Message queue"]
+    Q --> AGG["Aggregator"]
+    AGG -->|"UPSERT of the counter"| DB
 ```
 
-### 6.1 Chemin de lecture
+### 6.1 Read path
 
-1. Le navigateur demande `/{code}`.
-2. Le cache HTTP ou la CDN peut répondre si la politique l'autorise.
-3. Sinon l'API lit Redis.
-4. Si Redis n'a pas la valeur, l'API lit PostgreSQL.
-5. L'API remplit Redis avec un TTL court.
-6. L'API répond `302` avec l'adresse longue.
+1. The browser requests `/{code}`.
+2. The HTTP cache or the CDN can answer if the policy allows it.
+3. Otherwise the API reads Redis.
+4. If Redis does not have the value, the API reads PostgreSQL.
+5. The API fills Redis with a short TTL.
+6. The API responds `302` with the long address.
 
-### 6.2 Chemin d'écriture
+### 6.2 Write path
 
-1. Le compte envoie `POST /v1/urls`.
-2. L'API valide l'adresse, le schéma et l'alias.
-3. L'API génère un code et tente l'insertion.
-4. En cas de collision, elle réessaie avec un autre code.
-5. Elle renvoie `201` avec l'adresse courte.
+1. The account sends `POST /v1/urls`.
+2. The API validates the address, the scheme, and the alias.
+3. The API generates a code and attempts the insert.
+4. On a collision, it retries with another code.
+5. It returns `201` with the short address.
 
-### 6.3 Chemin des statistiques
+### 6.3 Statistics path
 
-1. La redirection émet un événement léger, sans bloquer la réponse.
-2. Une file absorbe les pics.
-3. Un agrégateur fait un `UPSERT` du compteur du jour.
-4. Si la file est pleine, on perd un événement plutôt que de ralentir la
-   redirection. Ce compromis doit être écrit.
+1. The redirect emits a lightweight event, without blocking the response.
+2. A queue absorbs the peaks.
+3. An aggregator performs an `UPSERT` of the day's counter.
+4. If the queue is full, we lose an event rather than slow down the redirect.
+   This trade-off must be written down.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Code HTTP | `302` | `301` | garder le contrôle sur expiration et suppression |
-| Génération | aléatoire base 62, 7 caractères | compteur séquentiel | ne pas révéler le volume et l'ordre des créations |
-| Base principale | PostgreSQL | clé-valeur dès le départ | transactions, unicité, requêtes simples |
-| Cache | Redis en lecture | pas de cache | absorber les lectures répétées |
-| Statistiques | agrégat asynchrone | écriture synchrone par clic | ne pas doubler le coût d'une redirection |
-| Suppression | logique puis purge | suppression immédiate | éviter les liens cassés pendant les sauvegardes |
-| Multi-région | non au départ | plusieurs régions | complexité sans besoin mesuré |
+| HTTP code | `302` | `301` | keep control over expiration and deletion |
+| Generation | random base 62, 7 characters | sequential counter | do not reveal the volume and order of creations |
+| Main database | PostgreSQL | key-value from the start | transactions, uniqueness, simple queries |
+| Cache | Redis for reads | no cache | absorb repeated reads |
+| Statistics | asynchronous aggregate | synchronous write per click | do not double the cost of a redirect |
+| Deletion | logical then purge | immediate deletion | avoid broken links during backups |
+| Multi-region | no at first | several regions | complexity without a measured need |
 
-### 7.1 Quand changer d'avis
+### 7.1 When to change your mind
 
-- Si les redirections dépassent la capacité mesurée de PostgreSQL malgré le
-  cache, on déplace la table des codes vers un magasin clé-valeur.
-- Si la latence vient de la distance réseau, on ajoute un cache en périphérie.
-- Si les statistiques coûtent trop cher, on échantillonne ou on agrège plus.
-- Si les abus augmentent, on ajoute une vérification de domaine et une liste
-  de blocage avant la création.
+- If redirections exceed the measured capacity of PostgreSQL despite the cache,
+  we move the code table to a key-value store.
+- If latency comes from network distance, we add an edge cache.
+- If statistics cost too much, we sample or aggregate more.
+- If abuse increases, we add domain verification and a blocklist before
+  creation.
 
-Chaque changement doit être déclenché par une mesure, pas par la peur.
+Every change must be triggered by a measurement, not by fear.
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Création | Usurpation d'un compte | authentification, clé d'API, quota par compte |
-| Création | Injection d'une adresse malveillante | schéma `http`/`https` uniquement, liste de blocage |
-| Redirection | Redirection ouverte vers un site de hameçonnage | analyse de domaine, signalement, expiration |
-| Redirection | Énumération des codes | codes aléatoires, pas de séquence |
-| Statistiques | Fuite d'information | compteur agrégé, pas d'adresse IP publique |
-| Service | Déni de service par créations massives | quota, CAPTCHA, limitation de débit |
-| Suppression | Suppression du lien d'un autre | contrôle du propriétaire, réponse 404 |
-| Journal | Fuite de secret ou de donnée personnelle | pas d'adresse complète dans les logs |
+| Creation | Account impersonation | authentication, API key, per-account quota |
+| Creation | Injection of a malicious address | `http`/`https` scheme only, blocklist |
+| Redirect | Open redirect to a phishing site | domain analysis, reporting, expiration |
+| Redirect | Code enumeration | random codes, no sequence |
+| Statistics | Information leak | aggregated counter, no public IP address |
+| Service | Denial of service through mass creations | quota, CAPTCHA, rate limiting |
+| Deletion | Deleting someone else's link | owner check, 404 response |
+| Log | Leak of a secret or personal data | no full address in the logs |
 
-### 8.2 Redirection ouverte
+### 8.2 Open redirect
 
-Une redirection ouverte permet à un attaquant d'utiliser le domaine de
-confiance du service pour envoyer vers un site malveillant. Mesures :
+An open redirect lets an attacker use the service's trusted domain to send
+users to a malicious site. Measures:
 
-- n'accepter que `http` et `https` ;
-- refuser les identifiants dans l'adresse (`https://user:pass@...`) ;
-- refuser les adresses locales ou privées si un analyseur les ouvre ;
-- vérifier le domaine avec une liste de réputation ;
-- proposer un bouton de signalement ;
-- expirer les liens inactifs.
+- accept only `http` and `https`;
+- refuse credentials in the address (`https://user:pass@...`);
+- refuse local or private addresses if an analyzer opens them;
+- check the domain against a reputation list;
+- provide a report button;
+- expire inactive links.
 
-Voir la fiche OWASP sur les redirections non validées.
+See the OWASP sheet on unvalidated redirects.
 
-### 8.3 SSRF et analyse des liens
+### 8.3 SSRF and link analysis
 
-Si le service visite l'adresse pour vérifier qu'elle répond, il peut être amené
-à joindre un service interne. Mesures :
+If the service visits the address to check that it responds, it may be led to
+reach an internal service. Measures:
 
-- analyse dans un environnement isolé ;
-- refus des adresses privées, de la boucle locale et des métadonnées cloud ;
-- délai maximal et taille de réponse maximale ;
-- suivi des redirections limité et contrôlé.
+- analyze in an isolated environment;
+- refuse private addresses, the loopback, and cloud metadata;
+- maximum timeout and maximum response size;
+- limited and controlled redirect following.
 
-Voir la fiche OWASP sur la prévention de la SSRF.
+See the OWASP sheet on preventing SSRF.
 
-### 8.4 Abus et hameçonnage
+### 8.4 Abuse and phishing
 
-- quota de création par compte et par adresse IP ;
-- vérification d'e-mail avant la création publique ;
-- liste de blocage de domaines ;
-- conservation d'une trace de création pour répondre aux signalements ;
-- procédure de suppression d'urgence ;
-- page de contact visible.
+- creation quota per account and per IP address;
+- email verification before public creation;
+- domain blocklist;
+- keeping a creation trace to respond to reports;
+- emergency deletion procedure;
+- visible contact page.
 
-### 8.5 Données personnelles
+### 8.5 Personal data
 
-- L'adresse IP et l'en-tête de navigateur peuvent être des données personnelles.
-- On agrège par jour et par lien ; on ne garde pas l'adresse IP complète.
-- On fixe une durée de conservation et une purge.
-- On documente la finalité et la base légale.
+- The IP address and browser header may be personal data.
+- We aggregate per day and per link; we do not keep the full IP address.
+- We set a retention period and a purge.
+- We document the purpose and the legal basis.
 
-### 8.6 Tests négatifs
+### 8.6 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
 | `long_url` = `javascript:alert(1)` | 400 |
 | `long_url` = `file:///etc/passwd` | 400 |
-| alias `admin` | 409 ou 400 selon la liste |
-| code inconnu | 404 |
-| code expiré | 410 ou 404 selon la politique |
-| suppression par un autre compte | 404 |
-| 1 000 créations en une minute | 429 |
-| code avec `../` | 400 ou 404 |
+| alias `admin` | 409 or 400 depending on the list |
+| unknown code | 404 |
+| expired code | 410 or 404 depending on the policy |
+| deletion by another account | 404 |
+| 1,000 creations in one minute | 429 |
+| code with `../` | 400 or 404 |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Il n'existe pas de raccourcisseur dans nos dépôts. On réutilise donc les
-conventions déjà écrites :
+There is no URL shortener in our repositories. We therefore reuse the
+conventions already written:
 
-- les erreurs au format RFC 9457 viennent de
+- RFC 9457 error format comes from
   [`../nestjs-de-zero/B4-reponses-serialisation/`](../nestjs-de-zero/B4-reponses-serialisation/) ;
-- l'authentification et le propriétaire viennent de
+- authentication and ownership come from
   [`../nestjs-de-zero/B5-authentification/`](../nestjs-de-zero/B5-authentification/) ;
-- la limitation de création peut réutiliser l'idée du limiteur de B5, mais pas
-  son stockage : B5 compte dans PostgreSQL, alors qu'un quota par compte à fort
-  débit demande un compteur atomique dans Redis (voir exercice 02).
+- creation limiting can reuse the idea of the rate limiter from B5, but not its
+  storage: B5 counts in PostgreSQL, whereas a per-account quota at high
+  throughput requires an atomic counter in Redis (see exercise 02).
 
-Ce qui manque et qu'il faudrait écrire : validation d'URL, liste de blocage,
-génération de code, cache de redirection, agrégation des clics.
+What is missing and should be written: URL validation, blocklist, code
+generation, redirect cache, click aggregation.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : créer, rediriger, expirer, supprimer, compter. La redirection
-   est le chemin critique ; la création peut être plus lente.
-2. **Échelle** : 1 000 000 de créations par jour et 100 000 000 de redirections
-   par jour, soit environ 12 écritures/s et 1 200 lectures/s en moyenne, 36 et
-   3 500/s au pic avec un facteur 3.
-3. **Code** : 7 caractères en base 62 donnent 3,5 × 10^12 combinaisons. Le nombre
-   attendu de collisions est d'environ 0,14 par jour ; une contrainte unique et
-   cinq essais suffisent.
-4. **API** : `POST /v1/urls`, `GET /{code}`, `DELETE /v1/urls/{code}`. Erreurs
-   RFC 9457. `302` pour garder le contrôle.
-5. **Données** : une table `urls` avec `code UNIQUE`, une table agrégée
-   `url_clicks_daily`. Pas d'événement brut par défaut.
-6. **Architecture** : API, Redis pour les lectures, PostgreSQL comme source de
-   vérité, file pour les statistiques. Le cache est optionnel au début, mais il
-   devient nécessaire si la mesure montre que PostgreSQL souffre.
-7. **Compromis** : `301` est plus rapide mais moins contrôlable ; un compteur
-   séquentiel est simple mais révèle le volume ; un magasin clé-valeur est plus
-   rapide mais ajoute une base à exploiter.
-8. **Sécurité** : refus des schémas dangereux, contrôle du propriétaire, quota,
-   liste de blocage, minimisation des données personnelles.
-9. **Exploitation** : mesurer p95 et p99, le taux de cache, les requêtes par
-   seconde et les collisions. Purger les liens expirés.
-10. **Ce qui ferait changer le design** : une mesure de latence, une hausse des
-    abus, ou un volume de clics qui rend l'agrégation insuffisante.
+1. **Need**: create, redirect, expire, delete, count. Redirection is the
+   critical path; creation can be slower.
+2. **Scale**: 1,000,000 creations per day and 100,000,000 redirects per day, or
+   about 12 writes/s and 1,200 reads/s on average, 36 and 3,500/s at peak with a
+   factor of 3.
+3. **Code**: 7 characters in base 62 give 3.5 × 10^12 combinations. The expected
+   number of collisions is about 0.14 per day; a unique constraint and five
+   attempts are enough.
+4. **API**: `POST /v1/urls`, `GET /{code}`, `DELETE /v1/urls/{code}`. RFC 9457
+   errors. `302` to keep control.
+5. **Data**: a `urls` table with `code UNIQUE`, an aggregated table
+   `url_clicks_daily`. No raw event by default.
+6. **Architecture**: API, Redis for reads, PostgreSQL as source of truth, queue
+   for statistics. The cache is optional at first, but it becomes necessary if
+   measurement shows that PostgreSQL is suffering.
+7. **Trade-offs**: `301` is faster but less controllable; a sequential counter is
+   simple but reveals the volume; a key-value store is faster but adds a database
+   to operate.
+8. **Security**: refuse dangerous schemes, owner check, quota, blocklist,
+   minimization of personal data.
+9. **Operations**: measure p95 and p99, cache hit rate, queries per second, and
+   collisions. Purge expired links.
+10. **What would change the design**: a latency measurement, a rise in abuse, or
+    a click volume that makes aggregation insufficient.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle écrit ses hypothèses avant ses calculs.
-- Elle ne met pas Redis partout : elle explique quand il devient utile.
-- Elle traite la redirection ouverte et la SSRF, pas seulement le mot de passe.
-- Elle choisit `302` et justifie, au lieu de recopier un choix.
-- Elle dit ce qu'elle ne fait pas : multi-région, statistiques temps réel,
-  QR codes.
+- It writes its assumptions before its calculations.
+- It does not put Redis everywhere: it explains when it becomes useful.
+- It addresses open redirect and SSRF, not only the password.
+- It chooses `302` and justifies it, instead of copying a choice.
+- It says what it does not do: multi-region, real-time statistics, QR codes.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Utiliser un compteur séquentiel sans réfléchir | il révèle le volume et permet l'énumération |
-| Choisir `301` pour « faire rapide » | on perd le contrôle sur l'expiration |
-| Écrire un événement par clic | le stockage explose ; agréger |
-| Mettre un cache sans politique d'invalidation | les liens supprimés restent actifs |
-| Oublier la contrainte d'unicité | les collisions deviennent des bugs |
-| Accepter n'importe quelle URL | redirection ouverte et hameçonnage |
+| Using a sequential counter without thinking | it reveals the volume and allows enumeration |
+| Choosing `301` to "go fast" | we lose control over expiration |
+| Writing one event per click | storage explodes; aggregate |
+| Adding a cache without an invalidation policy | deleted links stay active |
+| Forgetting the uniqueness constraint | collisions become bugs |
+| Accepting any URL | open redirect and phishing |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Comment génères-tu un code unique sans collision ?
+### Question 1 — How do you generate a unique code without collisions?
 
-**Réponse.** Je génère un code aléatoire de 7 caractères en base 62. La base a
-une contrainte `UNIQUE` sur `code`. J'essaie l'insertion ; si elle échoue pour
-cause de doublon, je génère un nouveau code, avec un maximum de cinq essais.
-Avec 3,5 × 10^12 combinaisons et 10^6 créations par jour, le nombre attendu de
-collisions est d'environ 0,14 par jour : les essais suffisent. J'évite un
-compteur séquentiel parce qu'il révèle le volume et permet d'énumérer les liens.
-Je peux aussi utiliser un identifiant distribué encodé en base 62, mais cela
-ajoute une dépendance et un préfixe temporel visible.
+**Answer.** I generate a random 7-character code in base 62. The database has a
+`UNIQUE` constraint on `code`. I attempt the insert; if it fails because of a
+duplicate, I generate a new code, with a maximum of five attempts. With
+3.5 × 10^12 combinations and 10^6 creations per day, the expected number of
+collisions is about 0.14 per day: the attempts are enough. I avoid a sequential
+counter because it reveals the volume and allows links to be enumerated. I can
+also use a distributed identifier encoded in base 62, but that adds a dependency
+and a visible time prefix.
 
-### Question 2 — Pourquoi 302 plutôt que 301 ?
+### Question 2 — Why 302 rather than 301?
 
-**Réponse.** Un `301` est une redirection permanente : le navigateur et les
-caches peuvent la garder longtemps. Un `302` est temporaire : le client revient
-au service à chaque fois. Comme je veux pouvoir expirer, modifier ou supprimer
-un lien, et compter les clics, je choisis `302`. Le coût est un peu plus de
-trafic. Si un lien est vraiment immuable et public, je peux autoriser un cache
-court avec `Cache-Control`, mais c'est une décision explicite.
+**Answer.** A `301` is a permanent redirect: the browser and caches can keep it
+for a long time. A `302` is temporary: the client comes back to the service
+every time. Since I want to be able to expire, modify, or delete a link, and
+count clicks, I choose `302`. The cost is a little more traffic. If a link is
+truly immutable and public, I can allow a short cache with `Cache-Control`, but
+that is an explicit decision.
 
-### Question 3 — Comment tiens-tu 3 500 redirections par seconde au pic ?
+### Question 3 — How do you sustain 3,500 redirects per second at peak?
 
-**Réponse.** D'abord avec un index unique sur `code` et une requête simple.
-Ensuite avec Redis en cache-aside : la plupart des redirections ne touchent pas
-PostgreSQL. Si la charge augmente encore, j'ajoute un cache en périphérie pour
-les liens publics, puis je peux déplacer le catalogue de codes vers un magasin
-clé-valeur. Je mesure la latence p95, le taux de succès du cache et les requêtes
-par seconde avant chaque ajout. Je ne passe pas en multi-région sans mesure :
-cela ajoute de la cohérence à gérer et des coûts.
+**Answer.** First with a unique index on `code` and a simple query. Then with
+Redis as cache-aside: most redirects do not touch PostgreSQL. If the load
+increases further, I add an edge cache for public links, then I can move the
+code catalog to a key-value store. I measure p95 latency, the cache hit rate,
+and queries per second before each addition. I do not go multi-region without
+measurement: it adds consistency to manage and costs.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | méthodes, codes, redirections |
-| RFC 3986 — URI | <https://www.rfc-editor.org/rfc/rfc3986.html> | structure d'une adresse |
-| MDN — Redirections HTTP | <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections> | différence entre les codes 3xx |
-| OWASP — Unvalidated Redirects and Forwards | <https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html> | redirection ouverte |
-| OWASP — SSRF Prevention | <https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html> | analyse d'adresse dangereuse |
-| PostgreSQL — Constraints | <https://www.postgresql.org/docs/current/ddl-constraints.html> | unicité, clés étrangères, `CHECK` |
-| PostgreSQL — CREATE INDEX | <https://www.postgresql.org/docs/current/sql-createindex.html> | index partiel et coût |
-| Redis — Strings | <https://redis.io/docs/latest/develop/data-types/strings/> | cache de valeurs simples |
-| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | format d'erreur |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
+| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | methods, codes, redirects |
+| RFC 3986 — URI | <https://www.rfc-editor.org/rfc/rfc3986.html> | structure of an address |
+| MDN — HTTP redirects | <https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections> | difference between 3xx codes |
+| OWASP — Unvalidated Redirects and Forwards | <https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html> | open redirect |
+| OWASP — SSRF Prevention | <https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html> | dangerous address analysis |
+| PostgreSQL — Constraints | <https://www.postgresql.org/docs/current/ddl-constraints.html> | uniqueness, foreign keys, `CHECK` |
+| PostgreSQL — CREATE INDEX | <https://www.postgresql.org/docs/current/sql-createindex.html> | partial index and cost |
+| Redis — Strings | <https://redis.io/docs/latest/develop/data-types/strings/> | caching simple values |
+| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | error format |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |

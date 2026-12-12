@@ -1,41 +1,41 @@
-# ADR-0003 — Erreurs RFC 9457 et logs JSON corrélés
+# ADR-0003 — RFC 9457 errors and correlated JSON logs
 
-- **Statut** : accepté
-- **Date** : 2026-12-08
-- **Décideur** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-12-08
+- **Decision maker**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Une API sans contrat d'erreur stable casse ses clients. Une API sans logs
-corrélés rend le support impossible : on ne sait pas quelle ligne de log
-correspond à quelle requête.
+An API without a stable error contract breaks its clients. An API without
+correlated logs makes support impossible: you do not know which log line
+corresponds to which request.
 
-## Décision
+## Decision
 
-1. **Erreurs** : un filtre global renvoie toujours
-   `application/problem+json` conforme à la RFC 9457 (`type`, `title`,
-   `status`, `detail`, `instance`, plus `errors` pour la validation). Une erreur
-   inconnue devient un `500` neutre ; le détail reste dans les logs.
-2. **Logs** : un middleware attribue un `X-Request-Id` (entrant s'il est sain,
-   sinon généré), le renvoie au client, et écrit une ligne JSON par requête avec
-   `method`, `path`, `status`, `durationMs` et `requestId`.
-3. **Interdits** : jamais de corps de requête, d'en-tête d'autorisation, de
-   cookie ou de mot de passe dans les logs.
+1. **Errors**: a global filter always returns `application/problem+json`
+   compliant with RFC 9457 (`type`, `title`, `status`, `detail`, `instance`,
+   plus `errors` for validation). An unknown error becomes a neutral `500`; the
+   detail stays in the logs.
+2. **Logs**: a middleware assigns an `X-Request-Id` (incoming if it is sound,
+   otherwise generated), returns it to the client, and writes one JSON line per
+   request with `method`, `path`, `status`, `durationMs` and `requestId`.
+3. **Prohibited**: never a request body, an authorization header, a cookie or a
+   password in the logs.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Format d'erreur maison** — rejeté : chaque client devrait apprendre un
-   format de plus, et les erreurs changeraient d'une route à l'autre.
-2. **Logs texte** — rejeté : difficiles à agréger et à corréler.
-3. **Tout journaliser pour déboguer** — rejeté : un journal ne doit pas devenir
-   une fuite de données personnelles ou de jetons.
+1. **Home-grown error format** — rejected: every client would have to learn one
+   more format, and errors would change from one route to another.
+2. **Text logs** — rejected: hard to aggregate and correlate.
+3. **Log everything for debugging** — rejected: a log must not become a leak of
+   personal data or tokens.
 
-## Conséquences
+## Consequences
 
-- **Positives** : un seul format d'erreur, des logs exploitables, une requête
-  traçable de bout en bout par son identifiant.
-- **Négatives** : un peu de code commun à maintenir ; il faudra ajouter les
-  métriques et les traces plus tard, car les logs ne suffisent pas.
-- **Conditions de retrait** : aucune prévue ; le format et la corrélation sont
-  des fondations.
+- **Positive**: a single error format, usable logs, a request traceable
+  end-to-end by its identifier.
+- **Negative**: a little shared code to maintain; metrics and traces will have
+  to be added later, because logs are not enough.
+- **Exit conditions**: none planned; the format and correlation are
+  foundations.

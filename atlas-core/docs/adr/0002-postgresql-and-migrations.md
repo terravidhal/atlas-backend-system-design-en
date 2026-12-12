@@ -1,40 +1,39 @@
-# ADR-0002 — PostgreSQL et migrations explicites
+# ADR-0002 — PostgreSQL and explicit migrations
 
-- **Statut** : accepté
-- **Date** : 2026-12-08
-- **Décideur** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-12-08
+- **Decision maker**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Les tâches ont des relations futures (workspaces, projets, commentaires) et des
-règles de cohérence (statut valide, titre borné). Les données sont la vérité du
-système. Le schéma doit être reproductible sur une base vide et ne doit jamais
-changer par surprise.
+Tasks have future relations (workspaces, projects, comments) and consistency
+rules (valid status, bounded title). The data is the truth of the system. The
+schema must be reproducible on an empty database and must never change by
+surprise.
 
-## Décision
+## Decision
 
-On utilise **PostgreSQL** et **TypeORM** avec :
+We use **PostgreSQL** and **TypeORM** with:
 
-- `synchronize: false` : le schéma ne change que par migration ;
-- une entité de persistance séparée du domaine ;
-- des migrations versionnées, avec `up` et `down` ;
-- une contrainte `CHECK` pour le statut, en plus de la validation côté code.
+- `synchronize: false`: the schema changes only through migration;
+- a persistence entity separate from the domain;
+- versioned migrations, with `up` and `down`;
+- a `CHECK` constraint for the status, in addition to code-side validation.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Base NoSQL** — rejeté : les contraintes et les relations sont utiles ici ;
-   aucun besoin de schéma flexible n'est mesuré.
-2. **`synchronize: true`** — rejeté : pratique en démonstration, dangereux dès
-   qu'il y a des données ; il peut supprimer ou modifier des colonnes.
-3. **Prisma** — possible, mais TypeORM est déjà le choix de référence du
-   programme et de la formation ; un changement mériterait un ADR dédié.
+1. **NoSQL database** — rejected: constraints and relations are useful here; no
+   need for a flexible schema has been measured.
+2. **`synchronize: true`** — rejected: practical in a demo, dangerous as soon as
+   there is data; it can drop or alter columns.
+3. **Prisma** — possible, but TypeORM is already the reference choice of the
+   curriculum and the course; a change would deserve a dedicated ADR.
 
-## Conséquences
+## Consequences
 
-- **Positives** : schéma explicite, migrations réversibles, contraintes qui
-  protègent même contre un accès SQL direct.
-- **Négatives** : il faut écrire les migrations à la main et les appliquer au
-  déploiement.
-- **Conditions de retrait** : changer d'ORM ou de base seulement après une
-  mesure ou un besoin clair, et via un nouvel ADR.
+- **Positive**: explicit schema, reversible migrations, constraints that protect
+  even against direct SQL access.
+- **Negative**: migrations must be written by hand and applied at deployment.
+- **Exit conditions**: change ORM or database only after a measurement or a
+  clear need, and via a new ADR.

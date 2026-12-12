@@ -1,112 +1,111 @@
-# A4 — Services, dépôt et injection de dépendances
+# A4 — Services, repository and dependency injection
 
-> **Durée** : 4 h · **Prérequis** : chapitre A3 · **Livrable** : un CRUD de notes
-> dont le service dépend d'une interface de dépôt, testé avec un faux dépôt.
+> **Duration**: 4 h · **Prerequisites**: chapter A3 · **Deliverable**: a notes CRUD
+> whose service depends on a repository interface, tested with a fake repository.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer ce qu'est une dépendance et pourquoi on ne l'instancie pas à la
-      main dans le service ;
-- [ ] distinguer le rôle du contrôleur, du service et du dépôt ;
-- [ ] écrire une interface de dépôt et une implémentation en mémoire ;
-- [ ] utiliser un jeton `Symbol` pour injecter une interface ;
-- [ ] enregistrer un provider avec `provide` et `useClass` ;
-- [ ] remplacer ce provider par un faux dépôt dans un test unitaire ;
-- [ ] remplacer un provider dans un test e2e avec `overrideProvider`.
+- [ ] explain what a dependency is and why we do not instantiate it by hand in
+      the service;
+- [ ] distinguish the role of the controller, the service and the repository;
+- [ ] write a repository interface and an in-memory implementation;
+- [ ] use a `Symbol` token to inject an interface;
+- [ ] register a provider with `provide` and `useClass`;
+- [ ] replace this provider with a fake repository in a unit test;
+- [ ] replace a provider in an e2e test with `overrideProvider`.
 
-**Pourquoi ce chapitre existe.** Au chapitre A3, `NotesService` créait lui-même
-son tableau et gérait à la fois les règles (404, dates, identifiants) et le
-stockage. Tant que tout tient dans un fichier, cela reste lisible. Mais le jour
-où l'on veut tester les règles sans base, changer de stockage ou réutiliser le
-service ailleurs, ce mélange devient un obstacle.
+**Why this chapter exists.** In chapter A3, `NotesService` created its own array
+and handled both the rules (404, dates, identifiers) and the storage. As long as
+everything fits in one file, it stays readable. But the day we want to test the
+rules without a database, change the storage or reuse the service elsewhere, this
+mixture becomes an obstacle.
 
-On sépare donc deux responsabilités :
+We therefore separate two responsibilities:
 
-- le **service** décide **quoi faire** : créer une note avec un identifiant et
-  des dates, refuser une note absente, etc. ;
-- le **dépôt** décide **où et comment stocker** : un tableau maintenant, une base
-  plus tard.
+- the **service** decides **what to do**: create a note with an identifier and
+  dates, reject a missing note, etc.;
+- the **repository** decides **where and how to store**: an array now, a database
+  later.
 
-Le service ne construit plus son dépôt. Il le **reçoit** : c'est l'injection de
-dépendances.
+The service no longer builds its repository. It **receives** it: this is
+dependency injection.
 
-**Ce que l'on ne fait pas encore.** On ne branche pas PostgreSQL, on ne fait pas
-d'authentification et on ne découpe pas encore l'application en plusieurs
-modules métier. Le chapitre A5 s'occupe du découpage en modules et du partage de
-providers. Ici, on reste sur un seul domaine : les notes.
+**What we do not do yet.** We do not connect PostgreSQL, we do not do
+authentication and we do not yet split the application into several business
+modules. Chapter A5 handles the split into modules and the sharing of providers.
+Here, we stay on a single domain: the notes.
 
-**Comment lire ce chapitre.** Le dossier `A4-services-depot-injection` contient
-le code final. Tu peux le lancer tout de suite, puis refaire les étapes dans
-l'ordre. Le contrat HTTP ne change pas : seules l'organisation interne et les
-tests changent.
+**How to read this chapter.** The `A4-services-depot-injection` folder contains
+the final code. You can run it right away, then redo the steps in order. The HTTP
+contract does not change: only the internal organization and the tests change.
 
-## 2. Arborescence
+## 2. File tree
 
 ```text
 A4-services-depot-injection/
   src/
-    main.ts                       crée l'application et écoute sur un port
-    app.module.ts                 module racine et ValidationPipe global
-    app.controller.ts             route d'exemple GET /
-    app.service.ts                service de l'exemple
+    main.ts                       creates the application and listens on a port
+    app.module.ts                 root module and global ValidationPipe
+    app.controller.ts             example route GET /
+    app.service.ts                example service
     sante/
-      sante.controller.ts         route GET /sante
-      sante.module.ts             module de la route de santé
+      sante.controller.ts         GET /sante route
+      sante.module.ts             module of the health route
     common/
-      validation.pipe.ts          ValidationPipe global hérité d'A3
+      validation.pipe.ts          global ValidationPipe inherited from A3
     notes/
-      note.interface.ts           types Note et DonneesNote
-      depot-notes.ts              interface DepotNotes + jeton DEPOT_NOTES
-      depot-notes.memoire.ts      implémentation en mémoire du dépôt
-      notes.service.ts            règles du cas d'usage
-      notes.service.spec.ts       tests unitaires avec un faux dépôt
-      notes.controller.ts         routes HTTP
-      notes.module.ts             assemblage des providers
+      note.interface.ts           Note and DonneesNote types
+      depot-notes.ts              DepotNotes interface + DEPOT_NOTES token
+      depot-notes.memoire.ts      in-memory implementation of the repository
+      notes.service.ts            rules of the use case
+      notes.service.spec.ts       unit tests with a fake repository
+      notes.controller.ts         HTTP routes
+      notes.module.ts             assembly of the providers
       dto/
-        create-note.dto.ts        règles de validation d'une création
-        update-note.dto.ts        règles de validation d'un remplacement
+        create-note.dto.ts        validation rules of a creation
+        update-note.dto.ts        validation rules of a replacement
   test/
-    app.e2e-spec.ts               test de la route d'exemple
-    sante.e2e-spec.ts             test de GET /sante
-    notes.e2e-spec.ts             tests du CRUD
-    notes-validation.e2e-spec.ts  tests des erreurs 400
-    notes-injection.e2e-spec.ts   test du remplacement du dépôt
+    app.e2e-spec.ts               test of the example route
+    sante.e2e-spec.ts             test of GET /sante
+    notes.e2e-spec.ts             tests of the CRUD
+    notes-validation.e2e-spec.ts  tests of the 400 errors
+    notes-injection.e2e-spec.ts   test of the repository replacement
     support/
-      faux-depot-notes.ts         doublure utilisée par les tests e2e
+      faux-depot-notes.ts         test double used by the e2e tests
   package.json
   package-lock.json
   GUIDE.md
 ```
 
-Chaque fichier important est expliqué dans la section 4.
+Each important file is explained in section 4.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir du code final du chapitre A3 | configuration et fichiers A3 | `npm ci` puis `npm run start:dev` | `chore(a4): initialize chapter from a3` |
-| 2 | Décrire le dépôt et l'implémenter en mémoire | `depot-notes.ts`, `depot-notes.memoire.ts` | `npm run typecheck` | `feat(a4): add notes repository abstraction` |
-| 3 | Injecter le dépôt dans le service | `notes.service.ts`, `notes.module.ts` | `npm run start:dev` démarre | `refactor(a4): inject notes repository into service` |
-| 4 | Tester le service avec un faux dépôt | `notes.service.spec.ts` | `npm run test:unit` | `test(a4): cover notes service with fake repository` |
-| 5 | Remplacer le provider dans un test e2e | `test/support/faux-depot-notes.ts`, `test/notes-injection.e2e-spec.ts` | `npm run test:e2e` | `test(a4): override notes repository in e2e` |
-| 6 | Écrire le README et ce guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a4): add chapter guide` |
+| 1 | Start from the final code of chapter A3 | configuration and A3 files | `npm ci` then `npm run start:dev` | `chore(a4): initialize chapter from a3` |
+| 2 | Describe the repository and implement it in memory | `depot-notes.ts`, `depot-notes.memoire.ts` | `npm run typecheck` | `feat(a4): add notes repository abstraction` |
+| 3 | Inject the repository into the service | `notes.service.ts`, `notes.module.ts` | `npm run start:dev` starts | `refactor(a4): inject notes repository into service` |
+| 4 | Test the service with a fake repository | `notes.service.spec.ts` | `npm run test:unit` | `test(a4): cover notes service with fake repository` |
+| 5 | Replace the provider in an e2e test | `test/support/faux-depot-notes.ts`, `test/notes-injection.e2e-spec.ts` | `npm run test:e2e` | `test(a4): override notes repository in e2e` |
+| 6 | Write the README and this guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a4): add chapter guide` |
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir du code final du chapitre A3
+#### Step 1 — Start from the final code of chapter A3
 
-**But.** Obtenir un projet qui démarre, avec le CRUD validé du chapitre A3 et
-des versions figées.
+**Goal.** Obtain a project that starts, with the validated CRUD of chapter A3 and
+pinned versions.
 
-**Commande.** Depuis la racine du dépôt `nestjs-de-zero` :
+**Command.** From the root of the `nestjs-de-zero` repository:
 
 ```bash
 cp -r A3-validation-dto-pipes A4-services-depot-injection
 ```
 
-Puis, dans le nouveau dossier, on adapte le nom du paquet :
+Then, in the new folder, we adapt the package name:
 
 ```json
 {
@@ -115,10 +114,10 @@ Puis, dans le nouveau dossier, on adapte le nom du paquet :
 }
 ```
 
-**Ce qui change.** Le dossier contient tout le chapitre A3. On vérifie que le
-projet démarre avant de déplacer du code.
+**What changes.** The folder contains all of chapter A3. We check that the project
+starts before moving code.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cd A4-services-depot-injection
@@ -126,7 +125,7 @@ npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -s http://localhost:3000/notes
@@ -143,23 +142,23 @@ git add A4-services-depot-injection
 git commit -m "chore(a4): initialize chapter from a3"
 ```
 
-#### Étape 2 — Décrire le dépôt et l'implémenter en mémoire
+#### Step 2 — Describe the repository and implement it in memory
 
-**But.** Séparer le stockage des règles du service.
+**Goal.** Separate the storage from the rules of the service.
 
-**Ce qui change.**
+**What changes.**
 
-- création de `src/notes/depot-notes.ts` : l'interface et le jeton
-  `DEPOT_NOTES` ;
-- création de `src/notes/depot-notes.memoire.ts` : une implémentation qui garde
-  les notes dans un tableau ;
-- `src/notes/note.interface.ts` ne change pas de forme, seuls les commentaires
-  sont adaptés.
+- creation of `src/notes/depot-notes.ts`: the interface and the `DEPOT_NOTES`
+  token;
+- creation of `src/notes/depot-notes.memoire.ts`: an implementation that keeps
+  the notes in an array;
+- `src/notes/note.interface.ts` does not change in shape, only the comments are
+  adapted.
 
-À cette étape, le service utilise encore son ancien tableau : rien ne change
-encore pour l'utilisateur.
+At this step, the service still uses its old array: nothing changes yet for the
+user.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
@@ -174,18 +173,18 @@ git add A4-services-depot-injection/src/notes/depot-notes.ts \
 git commit -m "feat(a4): add notes repository abstraction"
 ```
 
-#### Étape 3 — Injecter le dépôt dans le service
+#### Step 3 — Inject the repository into the service
 
-**But.** Faire dire au service « j'ai besoin d'un dépôt » au lieu de créer son
-stockage lui-même, puis brancher le provider dans le module.
+**Goal.** Make the service say "I need a repository" instead of creating its
+storage itself, then wire the provider in the module.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/notes/notes.service.ts` reçoit `DepotNotes` dans son constructeur ;
-- `src/notes/notes.module.ts` enregistre `NotesService` et le provider
-  `DEPOT_NOTES` avec `useClass`.
+- `src/notes/notes.service.ts` receives `DepotNotes` in its constructor;
+- `src/notes/notes.module.ts` registers `NotesService` and the `DEPOT_NOTES`
+  provider with `useClass`.
 
-**Vérification.** Le serveur démarre et le CRUD fonctionne :
+**Verification.** The server starts and the CRUD works:
 
 ```bash
 npm run start:dev
@@ -209,20 +208,21 @@ git add A4-services-depot-injection/src/notes/notes.service.ts \
 git commit -m "refactor(a4): inject notes repository into service"
 ```
 
-#### Étape 4 — Tester le service avec un faux dépôt
+#### Step 4 — Test the service with a fake repository
 
-**But.** Prouver les règles du service sans démarrer Nest et sans dépendre de
-l'implémentation mémoire.
+**Goal.** Prove the rules of the service without starting Nest and without
+depending on the in-memory implementation.
 
-**Ce qui change.** `src/notes/notes.service.spec.ts` construit un
-`FauxDepotNotes` local qui respecte l'interface, puis passe ce faux au service :
+**What changes.** `src/notes/notes.service.spec.ts` builds a local
+`FauxDepotNotes` that respects the interface, then passes this fake to the
+service:
 
 ```ts
 const depot = new FauxDepotNotes();
 const service = new NotesService(depot);
 ```
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -240,16 +240,17 @@ git add A4-services-depot-injection/src/notes/notes.service.spec.ts
 git commit -m "test(a4): cover notes service with fake repository"
 ```
 
-#### Étape 5 — Remplacer le provider dans un test e2e
+#### Step 5 — Replace the provider in an e2e test
 
-**But.** Prouver que Nest utilise réellement le provider qu'on lui donne, et que
-l'application entière fonctionne avec un autre dépôt.
+**Goal.** Prove that Nest really uses the provider we give it, and that the whole
+application works with another repository.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/support/faux-depot-notes.ts` : le faux dépôt partagé par les tests e2e ;
-- `test/notes-injection.e2e-spec.ts` : un test qui importe `AppModule`, puis
-  remplace seulement `DEPOT_NOTES`.
+- `test/support/faux-depot-notes.ts`: the fake repository shared by the e2e
+  tests;
+- `test/notes-injection.e2e-spec.ts`: a test that imports `AppModule`, then
+  replaces only `DEPOT_NOTES`.
 
 ```ts
 const moduleFixture = await Test.createTestingModule({
@@ -260,7 +261,7 @@ const moduleFixture = await Test.createTestingModule({
   .compile();
 ```
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:e2e
@@ -279,12 +280,12 @@ git add A4-services-depot-injection/test/support/faux-depot-notes.ts \
 git commit -m "test(a4): override notes repository in e2e"
 ```
 
-#### Étape 6 — Écrire le README et ce guide
+#### Step 6 — Write the README and this guide
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais écrit de
-provider NestJS : démarrage, explications, erreurs fréquentes et exercice.
+**Goal.** Make the chapter usable by someone who has never written a NestJS
+provider: start, explanations, common errors and exercise.
 
-**Vérification.** Les trois commandes de sortie doivent passer :
+**Verification.** The three exit commands must pass:
 
 ```bash
 npm run lint
@@ -299,34 +300,34 @@ git add A4-services-depot-injection/README.md A4-services-depot-injection/GUIDE.
 git commit -m "docs(a4): add chapter guide"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### Le trajet d'une requête dans ce chapitre
+### The path of a request in this chapter
 
 ```mermaid
 flowchart LR
-    C["Client HTTP"] --> Ctl["NotesController"]
+    C["HTTP client"] --> Ctl["NotesController"]
     Ctl --> Svc["NotesService"]
     Svc --> Int["DepotNotes<br/>(interface)"]
     Int --> Mem["DepotNotesMemoire"]
     Svc --> Err["NotFoundException<br/>404"]
 ```
 
-Le contrôleur ne connaît ni le tableau ni la future base. Le service connaît
-l'interface. Seul le module sait quelle implémentation est branchée.
+The controller knows neither the array nor the future database. The service knows
+the interface. Only the module knows which implementation is wired.
 
 ### `src/notes/depot-notes.ts`
 
-**Rôle.** Décrire ce que le service attend du stockage, et fournir le jeton
-d'injection.
+**Role.** Describe what the service expects from the storage, and provide the
+injection token.
 
 ```ts
 import type { Note } from './note.interface.js';
 
-// Un jeton d'injection est une valeur unique qui sert de nom au provider.
+// An injection token is a unique value that serves as the name of the provider.
 export const DEPOT_NOTES = Symbol('DEPOT_NOTES');
 
-// Le service dépend de cette interface, jamais de la classe concrète.
+// The service depends on this interface, never on the concrete class.
 export interface DepotNotes {
   lister(): Note[];
   trouver(id: number): Note | undefined;
@@ -337,30 +338,29 @@ export interface DepotNotes {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Symbol('DEPOT_NOTES')` crée une valeur unique. Deux Symbols différents ne
-   sont jamais égaux, même s'ils ont le même texte. On évite ainsi qu'un autre
-   provider nommé `'DEPOT_NOTES'` prenne la place du nôtre par erreur.
-2. `interface DepotNotes` décrit les méthodes nécessaires. Une interface
-   n'existe pas à l'exécution : elle ne sert qu'à TypeScript.
-3. `trouver` renvoie `Note | undefined` : le dépôt dit honnêtement qu'il peut ne
-   rien trouver. C'est le service qui transformera cela en `404`.
-4. `prochainId()` est une petite fuite du stockage dans le service. Elle est
-   assumée pour ce chapitre : elle permet au service de créer une note complète
-   avant de l'envoyer au dépôt. Un modèle plus avancé confierait l'identifiant à
-   la base (voir « Pour aller plus loin »).
+1. `Symbol('DEPOT_NOTES')` creates a unique value. Two different Symbols are never
+   equal, even if they have the same text. This prevents another provider named
+   `'DEPOT_NOTES'` from taking our place by mistake.
+2. `interface DepotNotes` describes the necessary methods. An interface does not
+   exist at runtime: it only serves TypeScript.
+3. `trouver` returns `Note | undefined`: the repository honestly says it may find
+   nothing. It is the service that will turn this into a `404`.
+4. `prochainId()` is a small leak of the storage into the service. It is accepted
+   for this chapter: it lets the service create a complete note before sending it
+   to the repository. A more advanced model would entrust the identifier to the
+   database (see "Going further").
 
-**À retenir.** Une interface décrit un contrat. Le service dépend du contrat, pas
-de l'implémentation.
+**Remember.** An interface describes a contract. The service depends on the
+contract, not on the implementation.
 
-**Piège.** Si tu oublies d'exporter `DEPOT_NOTES`, le module ne peut pas
-l'utiliser comme clé de provider. L'erreur est un import introuvable, pas une
-erreur d'injection.
+**Trap.** If you forget to export `DEPOT_NOTES`, the module cannot use it as a
+provider key. The error is a missing import, not an injection error.
 
 ### `src/notes/depot-notes.memoire.ts`
 
-**Rôle.** Implémenter le contrat avec un tableau en mémoire.
+**Role.** Implement the contract with an in-memory array.
 
 ```ts
 import { Injectable } from '@nestjs/common';
@@ -407,31 +407,30 @@ export class DepotNotesMemoire implements DepotNotes {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `implements DepotNotes` oblige TypeScript à vérifier que toutes les méthodes
-   du contrat sont présentes avec le bon type. Si tu en oublies une, le build
-   échoue.
-2. `@Injectable()` indique à Nest que cette classe peut être construite par le
-   conteneur. Nest peut aussi instancier une classe sans ce décorateur dans
-   certains cas, mais le décorateur rend l'intention explicite.
-3. `lister()` renvoie une copie (`[...this.notes]`) pour que l'appelant ne
-   modifie pas le tableau interne.
-4. `enregistrer()` ne fait rien de spécial en mémoire, car l'objet est déjà dans
-   le tableau. Une implémentation SQL ferait un `UPDATE`.
-5. `supprimer()` renvoie `false` quand l'identifiant est absent. Le service
-   transforme ce `false` en `NotFoundException`.
+1. `implements DepotNotes` forces TypeScript to check that all the methods of the
+   contract are present with the right type. If you forget one, the build fails.
+2. `@Injectable()` tells Nest that this class can be built by the container. Nest
+   can also instantiate a class without this decorator in some cases, but the
+   decorator makes the intention explicit.
+3. `lister()` returns a copy (`[...this.notes]`) so that the caller does not
+   modify the internal array.
+4. `enregistrer()` does nothing special in memory, because the object is already
+   in the array. A SQL implementation would do an `UPDATE`.
+5. `supprimer()` returns `false` when the identifier is missing. The service turns
+   this `false` into a `NotFoundException`.
 
-**À retenir.** L'implémentation peut changer sans toucher au service, tant que
-le contrat est respecté.
+**Remember.** The implementation can change without touching the service, as long
+as the contract is respected.
 
-**Piège.** Ne renvoie jamais directement `this.notes` : un appelant pourrait
-faire `service.lister().push(...)` et modifier le stockage sans passer par le
-dépôt.
+**Trap.** Never return `this.notes` directly: a caller could do
+`service.lister().push(...)` and modify the storage without going through the
+repository.
 
 ### `src/notes/notes.service.ts`
 
-**Rôle.** Porter les règles du cas d'usage et orchestrer le dépôt.
+**Role.** Carry the rules of the use case and orchestrate the repository.
 
 ```ts
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
@@ -491,33 +490,32 @@ export class NotesService {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Inject(DEPOT_NOTES)` est indispensable. `DepotNotes` est une interface :
-   elle disparaît à la compilation, donc Nest ne peut pas l'utiliser comme clé.
-   Le jeton, lui, existe à l'exécution.
-2. `private readonly depot` est une propriété du service. `readonly` empêche de
-   remplacer le dépôt après la construction.
-3. `trouver()` contient la règle métier « une note absente est un 404 ». Le
-   dépôt ne connaît pas HTTP et ne lève pas cette exception.
-4. `creer()` fabrique l'objet complet (identifiant, dates) puis le confie au
-   dépôt. Le service décide, le dépôt stocke.
-5. `remplacer()` réutilise `trouver()`, ce qui évite de dupliquer la règle du
-   404.
-6. `supprimer()` teste le booléen renvoyé par le dépôt.
+1. `@Inject(DEPOT_NOTES)` is essential. `DepotNotes` is an interface: it
+   disappears at compile time, so Nest cannot use it as a key. The token, on the
+   other hand, exists at runtime.
+2. `private readonly depot` is a property of the service. `readonly` prevents
+   replacing the repository after construction.
+3. `trouver()` contains the business rule "a missing note is a 404". The
+   repository does not know HTTP and does not throw this exception.
+4. `creer()` builds the complete object (identifier, dates) then hands it to the
+   repository. The service decides, the repository stores.
+5. `remplacer()` reuses `trouver()`, which avoids duplicating the 404 rule.
+6. `supprimer()` tests the boolean returned by the repository.
 
-**À retenir.** Un service peut dépendre d'autres providers. Il les déclare dans
-son constructeur ; Nest les fournit à la création.
+**Remember.** A service can depend on other providers. It declares them in its
+constructor; Nest provides them at creation.
 
-**Piège.** Si tu écris `private readonly depot: DepotNotes` sans `@Inject`,
-Nest essaie de construire une classe nommée `DepotNotes`. Comme c'est une
-interface, il échoue avec un message du type
+**Trap.** If you write `private readonly depot: DepotNotes` without `@Inject`,
+Nest tries to build a class named `DepotNotes`. Since it is an interface, it fails
+with a message such as
 `Nest can't resolve dependencies of the NotesService (?, ...)`.
 
 ### `src/notes/notes.module.ts`
 
-**Rôle.** Assembler les providers et dire quelle implémentation correspond au
-jeton.
+**Role.** Assemble the providers and say which implementation corresponds to the
+token.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -539,22 +537,22 @@ import { NotesService } from './notes.service.js';
 export class NotesModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `providers: [NotesService]` est la forme courte. Nest crée une instance et
-   l'utilise quand un constructeur demande `NotesService`.
-2. `provide: DEPOT_NOTES` choisit la clé demandée par le service.
-3. `useClass: DepotNotesMemoire` dit à Nest : « pour cette clé, construis un
-   `DepotNotesMemoire` ».
-4. Le module est le seul endroit qui connaît l'implémentation concrète. C'est
-   exactement ce qu'on veut : on pourra la remplacer ici, sans toucher au
-   service ni au contrôleur.
+1. `providers: [NotesService]` is the short form. Nest creates an instance and
+   uses it when a constructor asks for `NotesService`.
+2. `provide: DEPOT_NOTES` chooses the key requested by the service.
+3. `useClass: DepotNotesMemoire` tells Nest: "for this key, build a
+   `DepotNotesMemoire`".
+4. The module is the only place that knows the concrete implementation. This is
+   exactly what we want: we can replace it here, without touching the service or
+   the controller.
 
-**À retenir.** Un provider personnalisé associe une clé (`provide`) à une façon
-de construire la valeur (`useClass`, `useValue`, `useFactory` ou `useExisting`).
+**Remember.** A custom provider associates a key (`provide`) with a way to build
+the value (`useClass`, `useValue`, `useFactory` or `useExisting`).
 
-**Piège.** Si le provider n'est pas dans `providers`, Nest ne peut pas résoudre
-`DEPOT_NOTES`. Le message ressemble à :
+**Trap.** If the provider is not in `providers`, Nest cannot resolve
+`DEPOT_NOTES`. The message looks like:
 
 ```text
 Nest can't resolve dependencies of the NotesService (Symbol(DEPOT_NOTES), ?).
@@ -563,8 +561,8 @@ Please make sure that the argument DEPOT_NOTES at index [0] is available in the 
 
 ### `src/notes/notes.controller.ts`
 
-**Rôle.** Traduire HTTP en appels de service. Il ne change pas par rapport au
-chapitre A3.
+**Role.** Translate HTTP into service calls. It does not change compared to
+chapter A3.
 
 ```ts
 @Controller('notes')
@@ -583,12 +581,12 @@ export class NotesController {
 }
 ```
 
-**À retenir.** Le contrôleur ne sait pas que le service utilise un dépôt. Il
-appelle une méthode, c'est tout.
+**Remember.** The controller does not know that the service uses a repository. It
+calls a method, that is all.
 
 ### `src/notes/notes.service.spec.ts`
 
-**Rôle.** Tester les règles du service avec une doublure.
+**Role.** Test the rules of the service with a test double.
 
 ```ts
 class FauxDepotNotes implements DepotNotes {
@@ -649,31 +647,30 @@ describe('NotesService avec un faux dépôt', () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le faux dépôt respecte la même interface que le vrai. Il peut donc être
-   passé au constructeur sans erreur de type.
-2. `idsDemandes` et `notesEnregistrees` enregistrent les appels. On peut ainsi
-   vérifier non seulement le résultat, mais aussi que le service a bien demandé
-   la bonne chose.
-3. Le test unitaire ne démarre pas Nest et n'ouvre pas de port. Il est rapide et
-   précis.
-4. `new NotesService(depot)` fonctionne parce que le constructeur est public et
-   attend une interface. C'est l'avantage d'avoir séparé le contrat du
-   stockage.
+1. The fake repository respects the same interface as the real one. It can
+   therefore be passed to the constructor without a type error.
+2. `idsDemandes` and `notesEnregistrees` record the calls. This way we can check
+   not only the result, but also that the service really asked for the right
+   thing.
+3. The unit test does not start Nest and does not open a port. It is fast and
+   precise.
+4. `new NotesService(depot)` works because the constructor is public and expects
+   an interface. This is the advantage of separating the contract from the
+   storage.
 
-**À retenir.** Un faux dépôt n'est pas un mock magique : c'est une petite classe
-qui respecte le contrat et permet d'observer les interactions. On préfère un
-faux lisible à une simulation complète.
+**Remember.** A fake repository is not a magic mock: it is a small class that
+respects the contract and lets us observe the interactions. We prefer a readable
+fake to a complete simulation.
 
-**Piège.** Si tu ajoutes une méthode à `DepotNotes` et que tu oublies de
-l'implémenter dans le faux, TypeScript te le signale avec
+**Trap.** If you add a method to `DepotNotes` and forget to implement it in the
+fake, TypeScript reports it with
 `Class 'FauxDepotNotes' incorrectly implements interface 'DepotNotes'`.
 
 ### `test/notes-injection.e2e-spec.ts`
 
-**Rôle.** Prouver que le provider peut être remplacé dans l'application
-complète.
+**Role.** Prove that the provider can be replaced in the complete application.
 
 ```ts
 const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -687,52 +684,52 @@ app = moduleFixture.createNestApplication();
 await app.init();
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. On importe le vrai `AppModule` : contrôleur, service, validation et routes
-   sont ceux de l'application.
-2. `overrideProvider(DEPOT_NOTES)` cible uniquement ce provider.
-3. `useValue(fauxDepot)` fournit une instance déjà construite.
-4. L'ordre compte : `overrideProvider` doit être appelé **avant** `.compile()`.
-5. Le test peut alors vérifier que `fauxDepot.notes` a reçu la note créée par
+1. We import the real `AppModule`: controller, service, validation and routes are
+   those of the application.
+2. `overrideProvider(DEPOT_NOTES)` targets only this provider.
+3. `useValue(fauxDepot)` provides an already built instance.
+4. The order matters: `overrideProvider` must be called **before** `.compile()`.
+5. The test can then check that `fauxDepot.notes` received the note created over
    HTTP.
 
-**À retenir.** `overrideProvider` est l'outil officiel de Nest pour remplacer une
-dépendance dans un test d'intégration ou e2e.
+**Remember.** `overrideProvider` is the official Nest tool to replace a dependency
+in an integration or e2e test.
 
-**Piège.** Si tu oublies `.compile()`, la méthode suivante n'existe pas. Si tu
-appelles `overrideProvider` après `compile()`, le remplacement est ignoré.
+**Trap.** If you forget `.compile()`, the next method does not exist. If you call
+`overrideProvider` after `compile()`, the replacement is ignored.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `Nest can't resolve dependencies of the NotesService (?, ...)` | `@Inject(DEPOT_NOTES)` absent ou provider non enregistré | ajouter l'import et le provider dans le module |
-| `Nest can't resolve dependencies ... Symbol(DEPOT_NOTES)` | le provider n'est pas dans `providers` | ajouter `{ provide: DEPOT_NOTES, useClass: DepotNotesMemoire }` |
-| `Cannot find module './depot-notes'` | import relatif sans extension `.js` | écrire `./depot-notes.js` |
-| `Class 'FauxDepotNotes' incorrectly implements interface 'DepotNotes'` | une méthode du contrat manque | ajouter la méthode ou corriger sa signature |
-| Le test unitaire ne compile pas | le constructeur du service a changé | passer le faux dépôt dans `new NotesService(depot)` |
-| `overrideProvider` semble sans effet | appel après `compile()` | appeler `overrideProvider` avant `.compile()` |
-| Une note absente renvoie `500` | le dépôt lève une erreur inattendue ou le service ne teste pas `undefined` | garder `if (!note) throw new NotFoundException(...)` |
-| `Cannot find name 'DEPOT_NOTES'` | import oublié | `import { DEPOT_NOTES } from './depot-notes.js';` |
-| Le serveur ne démarre pas, port occupé | un autre processus écoute sur 3000 | lancer `PORT=3001 npm run start:dev` |
+| `Nest can't resolve dependencies of the NotesService (?, ...)` | `@Inject(DEPOT_NOTES)` missing or provider not registered | add the import and the provider in the module |
+| `Nest can't resolve dependencies ... Symbol(DEPOT_NOTES)` | the provider is not in `providers` | add `{ provide: DEPOT_NOTES, useClass: DepotNotesMemoire }` |
+| `Cannot find module './depot-notes'` | relative import without `.js` extension | write `./depot-notes.js` |
+| `Class 'FauxDepotNotes' incorrectly implements interface 'DepotNotes'` | a method of the contract is missing | add the method or fix its signature |
+| The unit test does not compile | the constructor of the service changed | pass the fake repository in `new NotesService(depot)` |
+| `overrideProvider` seems to have no effect | call after `compile()` | call `overrideProvider` before `.compile()` |
+| A missing note returns `500` | the repository throws an unexpected error or the service does not test `undefined` | keep `if (!note) throw new NotFoundException(...)` |
+| `Cannot find name 'DEPOT_NOTES'` | missing import | `import { DEPOT_NOTES } from './depot-notes.js';` |
+| The server does not start, port busy | another process is listening on 3000 | run `PORT=3001 npm run start:dev` |
 
 ### `Nest can't resolve dependencies of the NotesService`
 
-Le message complet ressemble à :
+The full message looks like:
 
 ```text
 Nest can't resolve dependencies of the NotesService (?, Symbol(DEPOT_NOTES)).
 Please make sure that the argument DEPOT_NOTES at index [0] is available in the NotesModule context.
 ```
 
-Trois causes possibles :
+Three possible causes:
 
-1. le provider `DEPOT_NOTES` n'est pas déclaré dans `NotesModule` ;
-2. le service n'a pas `@Inject(DEPOT_NOTES)` ;
-3. le module n'est pas importé par `AppModule`.
+1. the `DEPOT_NOTES` provider is not declared in `NotesModule`;
+2. the service does not have `@Inject(DEPOT_NOTES)`;
+3. the module is not imported by `AppModule`.
 
-Vérifie les trois, dans cet ordre. Puis relance :
+Check the three, in this order. Then restart:
 
 ```bash
 npm run start:dev
@@ -740,31 +737,31 @@ npm run start:dev
 
 ### `Cannot find module './depot-notes'`
 
-Le projet est en modules ES (`"type": "module"`). Les imports relatifs doivent
-porter l'extension `.js`, même si le fichier source est un `.ts` :
+The project is in ES modules (`"type": "module"`). Relative imports must carry the
+`.js` extension, even if the source file is a `.ts`:
 
 ```ts
 import { DEPOT_NOTES } from './depot-notes.js';
 ```
 
-C'est TypeScript qui transforme `.js` en `.ts` à la compilation, puis Node
-trouve le `.js` généré.
+It is TypeScript that turns `.js` into `.ts` at compile time, then Node finds the
+generated `.js`.
 
-### Le faux dépôt ne compile pas
+### The fake repository does not compile
 
-TypeScript compare la classe au contrat :
+TypeScript compares the class with the contract:
 
 ```text
 Class 'FauxDepotNotes' incorrectly implements interface 'DepotNotes'.
 Property 'enregistrer' is missing in type 'FauxDepotNotes'.
 ```
 
-Ajoute la méthode manquante. Ne mets pas `as any` : le but du contrat est
-justement de t'obliger à implémenter ce que le service utilise.
+Add the missing method. Do not put `as any`: the whole point of the contract is
+precisely to force you to implement what the service uses.
 
-### Un test e2e ignore le faux dépôt
+### An e2e test ignores the fake repository
 
-Vérifie l'ordre :
+Check the order:
 
 ```ts
 const moduleFixture = await Test.createTestingModule({
@@ -775,38 +772,38 @@ const moduleFixture = await Test.createTestingModule({
   .compile();
 ```
 
-`overrideProvider` doit être avant `compile()`. Si le test passe mais que le
-faux dépôt reste vide, c'est souvent que le test utilise encore une autre
-instance ou que l'application a été créée sans passer par `moduleFixture`.
+`overrideProvider` must come before `compile()`. If the test passes but the fake
+repository stays empty, it is often because the test still uses another instance,
+or because the application was created without going through `moduleFixture`.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajouter une route `GET /notes/statistiques` qui renvoie le nombre de notes :
+Add a route `GET /notes/statistiques` that returns the number of notes:
 
 ```json
 { "total": 0 }
 ```
 
-Contraintes :
+Constraints:
 
-- [ ] le calcul vit dans le service, pas dans le contrôleur ;
-- [ ] le dépôt expose une méthode `compter(): number` ;
-- [ ] le faux dépôt de test l'implémente aussi ;
-- [ ] la route est déclarée avant `GET /notes/:id`, sinon `statistiques` est
-      interprété comme un identifiant ;
-- [ ] un test e2e couvre le cas vide et le cas avec deux notes.
+- [ ] the computation lives in the service, not in the controller;
+- [ ] the repository exposes a `compter(): number` method;
+- [ ] the test fake repository implements it too;
+- [ ] the route is declared before `GET /notes/:id`, otherwise `statistiques` is
+      interpreted as an identifier;
+- [ ] an e2e test covers the empty case and the case with two notes.
 
-### Indice
+### Hint
 
-Ajoute la méthode au contrat `DepotNotes`, puis implémente-la dans les deux
-dépôts. Dans le contrôleur, l'ordre des décorateurs `@Get` compte : Nest choisit
-la première route qui correspond.
+Add the method to the `DepotNotes` contract, then implement it in both
+repositories. In the controller, the order of the `@Get` decorators matters: Nest
+chooses the first matching route.
 
-### Correction
+### Solution
 
-`src/notes/depot-notes.ts` :
+`src/notes/depot-notes.ts`:
 
 ```ts
 export interface DepotNotes {
@@ -816,12 +813,12 @@ export interface DepotNotes {
   ajouter(note: Note): Note;
   enregistrer(note: Note): Note;
   supprimer(id: number): boolean;
-  // Nouvelle règle de lecture : le dépôt sait compter ses lignes.
+  // New read rule: the repository knows how to count its rows.
   compter(): number;
 }
 ```
 
-`src/notes/depot-notes.memoire.ts` :
+`src/notes/depot-notes.memoire.ts`:
 
 ```ts
   compter(): number {
@@ -829,28 +826,28 @@ export interface DepotNotes {
   }
 ```
 
-`src/notes/notes.service.ts` :
+`src/notes/notes.service.ts`:
 
 ```ts
-  // Le service expose le cas d'usage ; il ne décide pas comment compter.
+  // The service exposes the use case; it does not decide how to count.
   compter(): number {
     return this.depot.compter();
   }
 ```
 
-`src/notes/notes.controller.ts` :
+`src/notes/notes.controller.ts`:
 
 ```ts
-  // Cette route doit être déclarée AVANT @Get(':id').
-  // Sinon Nest lit « statistiques » comme un identifiant et ParseIntPipe
-  // répond 400.
+  // This route must be declared BEFORE @Get(':id').
+  // Otherwise Nest reads "statistiques" as an identifier and ParseIntPipe
+  // answers 400.
   @Get('statistiques')
   statistiques(): { total: number } {
     return { total: this.notesService.compter() };
   }
 ```
 
-Dans les deux faux dépôts de test, ajoute :
+In both test fake repositories, add:
 
 ```ts
   compter(): number {
@@ -858,7 +855,7 @@ Dans les deux faux dépôts de test, ajoute :
   }
 ```
 
-`test/notes-statistiques.e2e-spec.ts` :
+`test/notes-statistiques.e2e-spec.ts`:
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -911,7 +908,7 @@ describe('GET /notes/statistiques (e2e)', () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm test
@@ -919,43 +916,41 @@ npm run lint
 npm run build
 ```
 
-Résultat attendu : les tests existants passent toujours, les deux nouveaux
-tests aussi.
+Expected result: the existing tests still pass, and the two new tests too.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une nouvelle capacité de lecture s'ajoute au contrat du dépôt, puis se propage
-au service, au contrôleur et aux doublures de test. L'ordre des routes est une
-règle NestJS indépendante de l'injection : une route fixe doit être déclarée
-avant une route paramétrée du même préfixe.
+A new read capability is added to the repository contract, then propagates to the
+service, the controller and the test doubles. The order of the routes is a NestJS
+rule independent of injection: a fixed route must be declared before a
+parameterized route with the same prefix.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Providers** — <https://docs.nestjs.com/providers> — la base de
-  l'injection de dépendances : `@Injectable`, constructeur, portée et
-  enregistrement.
+- **NestJS — Providers** — <https://docs.nestjs.com/providers> — the basis of
+  dependency injection: `@Injectable`, constructor, scope and registration.
 - **NestJS — Custom providers** — <https://docs.nestjs.com/fundamentals/custom-providers>
-  — `useClass`, `useValue`, `useFactory`, `useExisting` et les jetons
-  d'injection. À lire avant d'écrire un provider qui dépend de la configuration.
+  — `useClass`, `useValue`, `useFactory`, `useExisting` and the injection tokens.
+  Read it before writing a provider that depends on configuration.
 - **NestJS — Testing** — <https://docs.nestjs.com/fundamentals/testing> —
-  `Test.createTestingModule`, `overrideProvider`, `overrideGuard` et les
-  stratégies de test officielles.
+  `Test.createTestingModule`, `overrideProvider`, `overrideGuard` and the official
+  test strategies.
 - **Martin Fowler — Repository** — <https://martinfowler.com/eaaCatalog/repository.html>
-  — l'origine du pattern « dépôt » : une façade qui se comporte comme une
-  collection en mémoire.
+  — the origin of the "repository" pattern: a facade that behaves like an
+  in-memory collection.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] Les tests e2e passent, car le chapitre ajoute des routes.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] The e2e tests pass, because the chapter adds routes.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.

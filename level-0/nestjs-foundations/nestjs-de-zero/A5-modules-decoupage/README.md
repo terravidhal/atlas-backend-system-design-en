@@ -1,48 +1,47 @@
-# Chapitre A5 — Modules : découper notes et étiquettes
+# Chapter A5 — Modules: splitting notes and labels
 
-Ce dossier est un projet NestJS complet et autonome. Il reprend l'architecture
-du chapitre A4 et la découpe en modules :
+This folder is a complete, self-contained NestJS project. It picks up the
+architecture of chapter A4 and splits it into modules:
 
-- `NotesModule` : le CRUD des notes ;
-- `EtiquettesModule` : le CRUD des étiquettes ;
-- `PartageModule` : un provider commun, `HorlogeService`, exporté vers les deux
-  modules métier.
+- `NotesModule`: the CRUD of notes;
+- `EtiquettesModule`: the CRUD of labels;
+- `PartageModule`: a shared provider, `HorlogeService`, exported to both business
+  modules.
 
-Le module des notes importe le module des étiquettes pour vérifier qu'une
-étiquette référencée existe vraiment. C'est un exemple concret de frontière
-entre modules.
+The notes module imports the labels module to check that a referenced label really
+exists. It is a concrete example of a boundary between modules.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md).
+The step-by-step guide, the file explanations, the common errors and the corrected
+exercise are in [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- expliquer à quoi sert un module NestJS ;
-- découper une application en modules métier ;
-- utiliser `imports` pour consommer un provider exporté ;
-- utiliser `exports` pour rendre un provider visible aux autres modules ;
-- créer un module partagé et éviter de dupliquer un service ;
-- tester les frontières entre modules en e2e.
+- explain what a NestJS module is for;
+- split an application into business modules;
+- use `imports` to consume an exported provider;
+- use `exports` to make a provider visible to other modules;
+- create a shared module and avoid duplicating a service;
+- test the boundaries between modules in e2e.
 
-## Prérequis
+## Prerequisites
 
-- Avoir terminé le chapitre A4 (ou lire son code).
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Aucune base de données, aucun Docker, aucun compte externe.
+- Have finished chapter A4 (or read its code).
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, shipped with Node.js.
+- No database, no Docker, no external account.
 
-## Démarrage rapide
+## Quick start
 
-Depuis ce dossier :
+From this folder:
 
 ```bash
 npm ci
 npm run start:dev
 ```
 
-Créer une étiquette :
+Create a label:
 
 ```bash
 curl -s -X POST http://localhost:3000/etiquettes \
@@ -54,7 +53,7 @@ curl -s -X POST http://localhost:3000/etiquettes \
 {"id":1,"nom":"Travail","couleur":"#2563eb","creeLe":"...","modifieLe":"..."}
 ```
 
-Créer une note qui référence l'étiquette `1` :
+Create a note that references label `1`:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -66,32 +65,32 @@ curl -s -X POST http://localhost:3000/notes \
 {"id":1,"titre":"Réunion","contenu":"Préparer les slides","etiquetteIds":[1],"creeLe":"...","modifieLe":"..."}
 ```
 
-## Les routes
+## The routes
 
 ### Notes
 
-| Méthode | Route | Corps | Succès | Erreurs |
+| Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| `GET` | `/notes` | — | `200` + tableau | — |
+| `GET` | `/notes` | — | `200` + array | — |
 | `GET` | `/notes/:id` | — | `200` + note | `400`, `404` |
-| `POST` | `/notes` | `{ "titre", "contenu", "etiquetteIds?" }` | `201` | `400`, `404` si étiquette inconnue |
+| `POST` | `/notes` | `{ "titre", "contenu", "etiquetteIds?" }` | `201` | `400`, `404` if unknown label |
 | `PUT` | `/notes/:id` | `{ "titre", "contenu", "etiquetteIds?" }` | `200` | `400`, `404` |
 | `DELETE` | `/notes/:id` | — | `204` | `400`, `404` |
 
-### Étiquettes
+### Labels
 
-| Méthode | Route | Corps | Succès | Erreurs |
+| Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| `GET` | `/etiquettes` | — | `200` + tableau | — |
-| `GET` | `/etiquettes/:id` | — | `200` + étiquette | `400`, `404` |
+| `GET` | `/etiquettes` | — | `200` + array | — |
+| `GET` | `/etiquettes/:id` | — | `200` + label | `400`, `404` |
 | `POST` | `/etiquettes` | `{ "nom", "couleur?" }` | `201` | `400` |
 | `PUT` | `/etiquettes/:id` | `{ "nom", "couleur?" }` | `200` | `400`, `404` |
 | `DELETE` | `/etiquettes/:id` | — | `204` | `400`, `404` |
 
-## Tests et qualité
+## Tests and quality
 
 ```bash
-npm test        # tests unitaires puis tests e2e
+npm test        # unit tests then e2e tests
 npm run test:unit
 npm run test:e2e
 npm run lint
@@ -99,14 +98,14 @@ npm run build
 npm run typecheck
 ```
 
-Résultat attendu sur ce chapitre :
+Expected result on this chapter:
 
 ```text
 Test Files  5 passed (5)
-     Tests  15 passed (15)    (tests unitaires)
+     Tests  15 passed (15)    (unit tests)
 
 Test Files  8 passed (8)
-     Tests  37 passed (37)    (tests e2e)
+     Tests  37 passed (37)    (e2e tests)
 ```
 
 ## Structure
@@ -114,45 +113,45 @@ Test Files  8 passed (8)
 ```text
 A5-modules-decoupage/
   src/
-    main.ts                         point d'entrée : crée l'application
-    app.module.ts                   module racine : branche les modules métier
-    sante/                          route GET /sante
+    main.ts                         entry point: creates the application
+    app.module.ts                   root module: wires the business modules
+    sante/                          GET /sante route
     common/
-      validation.pipe.ts            validation globale héritée d'A3
+      validation.pipe.ts            global validation inherited from A3
     partage/
-      horloge.service.ts            provider commun aux deux domaines
-      partage.module.ts             module partagé qui exporte l'horloge
+      horloge.service.ts            provider shared by both domains
+      partage.module.ts             shared module that exports the clock
     notes/
-      note.interface.ts             types Note et DonneesNote
-      depot-notes.ts                contrat du dépôt et jeton DEPOT_NOTES
-      depot-notes.memoire.ts        implémentation en mémoire
-      notes.service.ts              règles des notes et vérification des étiquettes
-      notes.service.spec.ts         tests unitaires avec doublures
-      notes.controller.ts           routes HTTP des notes
-      notes.module.ts               imports et providers du domaine notes
+      note.interface.ts             Note and DonneesNote types
+      depot-notes.ts                repository contract and DEPOT_NOTES token
+      depot-notes.memoire.ts        in-memory implementation
+      notes.service.ts              notes rules and label verification
+      notes.service.spec.ts         unit tests with test doubles
+      notes.controller.ts           HTTP routes of notes
+      notes.module.ts               imports and providers of the notes domain
       dto/
-        create-note.dto.ts          validation d'une note
-        update-note.dto.ts          validation d'un remplacement
+        create-note.dto.ts          validation of a note
+        update-note.dto.ts          validation of a replacement
     etiquettes/
-      etiquette.interface.ts        types Etiquette et DonneesEtiquette
-      depot-etiquettes.ts           contrat du dépôt et jeton
-      depot-etiquettes.memoire.ts   implémentation en mémoire
-      etiquettes.service.ts         règles des étiquettes
-      etiquettes.service.spec.ts    tests unitaires
-      etiquettes.controller.ts      routes HTTP des étiquettes
-      etiquettes.module.ts          module autonome qui exporte son service
+      etiquette.interface.ts        Etiquette and DonneesEtiquette types
+      depot-etiquettes.ts           repository contract and token
+      depot-etiquettes.memoire.ts   in-memory implementation
+      etiquettes.service.ts         labels rules
+      etiquettes.service.spec.ts    unit tests
+      etiquettes.controller.ts      HTTP routes of labels
+      etiquettes.module.ts          standalone module that exports its service
       dto/
-        create-etiquette.dto.ts     validation d'une étiquette
-        update-etiquette.dto.ts     validation d'un remplacement
+        create-etiquette.dto.ts     validation of a label
+        update-etiquette.dto.ts     validation of a replacement
   test/
-    etiquettes.e2e-spec.ts          CRUD des étiquettes
-    etiquettes-validation.e2e-spec.ts erreurs 400 des étiquettes
-    modules.e2e-spec.ts             frontière notes ↔ étiquettes
-    notes.e2e-spec.ts               CRUD des notes
-    notes-validation.e2e-spec.ts    erreurs 400 des notes
-    notes-injection.e2e-spec.ts     remplacement du dépôt des notes
+    etiquettes.e2e-spec.ts          CRUD of labels
+    etiquettes-validation.e2e-spec.ts 400 errors of labels
+    modules.e2e-spec.ts             notes ↔ labels boundary
+    notes.e2e-spec.ts               CRUD of notes
+    notes-validation.e2e-spec.ts    400 errors of notes
+    notes-injection.e2e-spec.ts     replacement of the notes repository
     support/
-      faux-depot-notes.ts           doublure utilisée par les tests e2e
+      faux-depot-notes.ts           test double used by the e2e tests
   package.json
   package-lock.json
   GUIDE.md
@@ -160,31 +159,31 @@ A5-modules-decoupage/
 
 ## Versions
 
-Les versions sont figées et vérifiées le 4 décembre 2026 avec `npm view` :
+The versions are pinned and verified on 4 December 2026 with `npm view`:
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `@nestjs/cli` | `12.0.15` |
 | TypeScript | `6.0.3` |
 | Vitest | `5.1.2` |
 
-Aucune dépendance nouvelle n'est ajoutée dans ce chapitre. La liste complète est
-dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md). Le projet fonctionne aussi
-avec Node 22.22.3+ et Node 24.15+.
+No new dependency is added in this chapter. The full list is in
+[`../docs/VERSIONS.md`](../docs/VERSIONS.md). The project also works with
+Node 22.22.3+ and Node 24.15+.
 
 ## Sources
 
-- NestJS — Modules : <https://docs.nestjs.com/modules>
-- NestJS — Providers : <https://docs.nestjs.com/providers>
-- NestJS — Custom providers : <https://docs.nestjs.com/fundamentals/custom-providers>
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- Martin Fowler — Bounded Context : <https://martinfowler.com/bliki/BoundedContext.html>
+- NestJS — Modules: <https://docs.nestjs.com/modules>
+- NestJS — Providers: <https://docs.nestjs.com/providers>
+- NestJS — Custom providers: <https://docs.nestjs.com/fundamentals/custom-providers>
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- Martin Fowler — Bounded Context: <https://martinfowler.com/bliki/BoundedContext.html>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

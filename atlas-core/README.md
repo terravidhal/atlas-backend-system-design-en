@@ -1,39 +1,39 @@
 # atlas-core
 
-`atlas-core` est le **fil rouge** d'Atlas : un SaaS de gestion de tâches
-multi-tenant, construit avec NestJS et PostgreSQL. C'est la même application qui
-grandit niveau après niveau. Ce dépôt en publie l'état qui sert de socle au
-niveau 0 ; les briques des niveaux suivants s'ajouteront au même code, chacune
-après une mesure.
+`atlas-core` is the **golden thread** of Atlas: a multi-tenant task-management
+SaaS built with NestJS and PostgreSQL. It is the same application that grows
+level after level. This repository publishes the state that serves as the
+foundation for level 0; the building blocks of the following levels will be
+added to the same code, each one after a measurement.
 
-## Ce que fait l'application
+## What the application does
 
-- comptes avec mot de passe Argon2id, jeton d'accès court et refresh opaque
-  avec rotation ;
-- workspaces, adhésions et contrôle d'accès par ressource ;
-- tâches CRUD, pagination et filtre par statut ;
-- santé `GET /health` et `GET /health/ready` ;
-- métriques Prometheus sur `GET /metrics` ;
-- logs JSON avec `X-Request-Id` et traces W3C `traceparent` ;
-- erreurs `application/problem+json` (RFC 9457) ;
-- contrat OpenAPI 3.1 versionné et tests de contrat ;
-- migrations TypeORM versionnées et réversibles ;
-- image Docker multi-étapes, healthcheck, retour arrière.
+- accounts with Argon2id passwords, a short-lived access token and an opaque
+  refresh token with rotation;
+- workspaces, memberships and per-resource access control;
+- task CRUD, pagination and filtering by status;
+- health at `GET /health` and `GET /health/ready`;
+- Prometheus metrics on `GET /metrics`;
+- JSON logs with `X-Request-Id` and W3C `traceparent` traces;
+- errors as `application/problem+json` (RFC 9457);
+- versioned OpenAPI 3.1 contract and contract tests;
+- versioned and reversible TypeORM migrations;
+- multi-stage Docker image, healthcheck, rollback.
 
-## Démarrage rapide (5 minutes)
+## Quick start (5 minutes)
 
-Prérequis : Node.js 24.7+ et npm. En cinq minutes, tu obtiens une API qui
-répond, une base migrée et des tests verts.
+Prerequisites: Node.js 24.7+ and npm. In five minutes you get a responding API,
+a migrated database and green tests.
 
 ```bash
 cp .env.example .env
 npm ci
-npm run db:start          # PostgreSQL jetable, ou ta propre base
+npm run db:start          # disposable PostgreSQL, or your own database
 npm run migration:run
 npm run start:dev
 ```
 
-Vérifier :
+Check:
 
 ```bash
 curl -s http://127.0.0.1:3000/health
@@ -41,8 +41,8 @@ curl -s http://127.0.0.1:3000/health/ready
 curl -s http://127.0.0.1:3000/metrics
 ```
 
-Tous les identifiants de `.env.example` sont des **valeurs de test locales**.
-Le fichier `.env` est ignoré par Git ; seul `.env.example` est versionné.
+All credentials in `.env.example` are **local test values**. The `.env` file is
+ignored by Git; only `.env.example` is versioned.
 
 ## Tests
 
@@ -53,28 +53,27 @@ npm run build
 npm test
 ```
 
-`npm test` enchaîne quatre suites :
+`npm test` runs four suites in sequence:
 
-| Script | Ce qu'il vérifie |
+| Script | What it checks |
 |---|---|
-| `npm run test:unit` | domaine, configuration, erreurs, sécurité, services |
-| `npm run test:integration` | vraies migrations, vraie base PostgreSQL |
-| `npm run test:e2e` | vraies routes HTTP avec supertest |
-| `npm run test:contract` | réponses réelles contre `openapi.yaml` |
+| `npm run test:unit` | domain, configuration, errors, security, services |
+| `npm run test:integration` | real migrations, real PostgreSQL database |
+| `npm run test:e2e` | real HTTP routes with supertest |
+| `npm run test:contract` | real responses against `openapi.yaml` |
 
-Les tests d'intégration et de bout en bout démarrent une vraie base
-PostgreSQL. Un test qui mocke la base ne prouve rien sur les migrations ou les
-contraintes.
+The integration and end-to-end tests start a real PostgreSQL database. A test
+that mocks the database proves nothing about migrations or constraints.
 
 ## Docker
 
-Construire l'image de production :
+Build the production image:
 
 ```bash
 docker build --target production -t atlas-core:local .
 ```
 
-Démo locale :
+Local demo:
 
 ```bash
 cp .env.example .env
@@ -83,86 +82,85 @@ curl -s http://127.0.0.1:3000/health/ready
 docker compose -p atlas-core down -v
 ```
 
-Vérifier le déploiement complet (migrations, healthcheck, parcours authentifié,
-rollback, ré-application) :
+Verify a full deployment (migrations, healthcheck, authenticated flow, rollback,
+re-application):
 
 ```bash
 POSTGRES_PORT_LOCAL=55445 PORT_LOCAL=3100 \
   sudo sh scripts/compose-smoke.sh
 ```
 
-Le script nettoie conteneurs et volume dans un `trap`, même en cas d'échec.
+The script cleans up containers and the volume in a `trap`, even on failure.
 
-## Mesurer
+## Measuring
 
-Les lanceurs sont dans `load/`. Ils écoutent uniquement sur `127.0.0.1` et
-utilisent leurs propres ports.
+The load runners live in `load/`. They listen only on `127.0.0.1` and use their
+own ports.
 
 ```bash
-# Baseline v0 : un plateau à 20 req/s
+# Baseline v0: a plateau at 20 req/s
 npm run build
 timeout --signal=INT --kill-after=30s 150s \
   node load/baseline-runner.mjs
 
-# Paliers 40 / 80 / 160 req/s
+# Load steps 40 / 80 / 160 req/s
 node load/knee-runner.mjs --rates=40,80,160 --duration=20 --warmup=8
 
-# Baseline finale authentifiée
+# Final authenticated baseline
 node load/knee-final-runner.mjs
 
-# Coût du hachage et du login
+# Cost of hashing and login
 node load/auth-measure.mjs
 ```
 
-Quand `k6` est installé, `load/baseline.js` et `load/knee.js` décrivent le même
-scénario. Les résultats utiles sont résumés dans `docs/BASELINE-V0.md` et dans
-`../level-0/`. Les journaux bruts restent locaux : ils ne sont pas publiés.
+When `k6` is installed, `load/baseline.js` and `load/knee.js` describe the same
+scenario. The useful results are summarized in `docs/BASELINE-V0.md` and in
+`../level-0/`. Raw logs stay local: they are not published.
 
 ## Structure
 
 ```text
 src/
-  auth/           comptes, jetons, gardes
-  users/          domaine utilisateur
-  workspaces/     workspaces, adhésions, garde d'accès
-  tasks/          domaine, service, contrôleur, dépôt SQL
-  database/       connexion TypeORM et entités
-  config/         validation de l'environnement
-  common/         erreurs RFC 9457, logs JSON
-  health/         sondes de vie et de disponibilité
-  observability/  métriques, traces, corrélation
-migrations/       schéma versionné
-test/             intégration, bout en bout, contrat
-load/             scénarios de charge
-scripts/          outils de build, smoke et OpenAPI
-contract/         source TypeScript du contrat OpenAPI
-docs/             architecture, données, observabilité, runbook, sécurité, ADR
+  auth/           accounts, tokens, guards
+  users/          user domain
+  workspaces/     workspaces, memberships, access guard
+  tasks/          domain, service, controller, SQL repository
+  database/       TypeORM connection and entities
+  config/         environment validation
+  common/         RFC 9457 errors, JSON logs
+  health/         liveness and readiness probes
+  observability/  metrics, traces, correlation
+migrations/       versioned schema
+test/             integration, end-to-end, contract
+load/             load scenarios
+scripts/          build, smoke and OpenAPI tools
+contract/         TypeScript source of the OpenAPI contract
+docs/             architecture, data, observability, runbook, security, ADR
 ```
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md) — contexte et conteneurs (C4) ;
-- [docs/data-model.md](docs/data-model.md) — entités, contraintes, index ;
-- [docs/observability.md](docs/observability.md) — logs, métriques, traces ;
-- [docs/runbook.md](docs/runbook.md) — démarrer, arrêter, incident, retour arrière ;
-- [docs/security.md](docs/security.md) — secrets, isolation, modèle de menace ;
-- [docs/BASELINE-V0.md](docs/BASELINE-V0.md) — chiffres de départ et reproduction ;
-- [docs/adr/](docs/adr/) — décisions d'architecture.
+- [docs/architecture.md](docs/architecture.md) — context and containers (C4);
+- [docs/data-model.md](docs/data-model.md) — entities, constraints, indexes;
+- [docs/observability.md](docs/observability.md) — logs, metrics, traces;
+- [docs/runbook.md](docs/runbook.md) — start, stop, incident, rollback;
+- [docs/security.md](docs/security.md) — secrets, isolation, threat model;
+- [docs/BASELINE-V0.md](docs/BASELINE-V0.md) — starting figures and reproduction;
+- [docs/adr/](docs/adr/) — architecture decisions.
 
-Le cours correspondant est dans [../level-0/](../level-0/README.md).
+The corresponding course is in [../level-0/](../level-0/README.md).
 
-## Sécurité
+## Security
 
-- aucun secret dans le dépôt ; les valeurs de `.env.example` sont des valeurs
-  de test locales ;
-- ports de démonstration liés à `127.0.0.1` ;
-- conteneur API en lecture seule, utilisateur non privilégié, `cap_drop: ALL`,
-  `no-new-privileges` ;
-- les journaux ne contiennent ni corps de requête, ni en-têtes, ni cookies ;
-- les erreurs inconnues deviennent un `500` neutre ; le détail reste dans les
-  logs serveur.
+- no secret in the repository; the values in `.env.example` are local test
+  values;
+- demo ports bound to `127.0.0.1`;
+- API container read-only, non-privileged user, `cap_drop: ALL`,
+  `no-new-privileges`;
+- logs contain neither request bodies, nor headers, nor cookies;
+- unknown errors become a neutral `500`; the detail stays in the server logs.
 
-## Licence
+## License
 
-Code sous licence MIT. Voir [../LICENSE](../LICENSE). Les textes du dépôt sont
-sous CC BY 4.0 ; voir [../LICENSE-docs](../LICENSE-docs).
+Code under the MIT license. See [../LICENSE](../LICENSE). The texts in the
+repository are under CC BY 4.0; see [../LICENSE-docs](../LICENSE-docs).

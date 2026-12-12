@@ -1,8 +1,8 @@
-# Mesures
+# Measurements
 
-Les journaux bruts et les exports chiffrés ne sont pas publiés dans ce dépôt :
-ils contiennent des chemins de machine et des jetons de test éphémères.
+Raw logs and figure exports are not published in this repository: they contain
+machine paths and ephemeral test tokens.
 
-Les résultats utiles sont résumés, avec la machine, la charge, la date et les
-chiffres, dans `level-0/` et dans `atlas-core/docs/BASELINE-V0.md`. Pour
-refaire une campagne, utilise les lanceurs de `load/`.
+The useful results are summarized, with the machine, the load, the date and the
+figures, in `level-0/` and in `atlas-core/docs/BASELINE-V0.md`. To redo a
+campaign, use the runners in `load/`.

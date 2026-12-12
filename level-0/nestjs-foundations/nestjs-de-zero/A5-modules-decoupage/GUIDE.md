@@ -1,95 +1,94 @@
-# A5 — Modules : découper notes et étiquettes
+# A5 — Modules: splitting notes and labels
 
-> **Durée** : 4 h · **Prérequis** : chapitre A4 · **Livrable** : une API avec
-> deux modules métier et un module partagé, dont les frontières sont testées.
+> **Duration**: 4 h · **Prerequisites**: chapter A4 · **Deliverable**: an API with
+> two business modules and a shared module, whose boundaries are tested.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer ce qu'est un module NestJS et pourquoi il existe ;
-- [ ] découper deux domaines (`notes`, `etiquettes`) en modules séparés ;
-- [ ] utiliser `imports` pour consommer un provider exporté ;
-- [ ] utiliser `exports` pour rendre un provider visible aux autres modules ;
-- [ ] créer un module partagé sans dupliquer le provider ;
-- [ ] comprendre pourquoi un provider non exporté reste privé ;
-- [ ] tester une frontière entre deux modules en e2e.
+- [ ] explain what a NestJS module is and why it exists;
+- [ ] split two domains (`notes`, `etiquettes`) into separate modules;
+- [ ] use `imports` to consume an exported provider;
+- [ ] use `exports` to make a provider visible to other modules;
+- [ ] create a shared module without duplicating the provider;
+- [ ] understand why a non-exported provider stays private;
+- [ ] test a boundary between two modules in e2e.
 
-**Pourquoi ce chapitre existe.** Au chapitre A4, tout le domaine vivait dans un
-seul module. Tant que l'application ne fait que des notes, c'est suffisant. Mais
-un carnet réel range ses notes avec des étiquettes : deux sujets proches, mais
-pas identiques. Si on met tout dans `NotesModule`, le module grossit, les
-responsabilités se mélangent et les tests deviennent moins lisibles.
+**Why this chapter exists.** In chapter A4, the whole domain lived in a single
+module. As long as the application only does notes, that is enough. But a real
+notebook files its notes with labels: two close subjects, but not identical. If
+we put everything in `NotesModule`, the module grows, the responsibilities mix
+and the tests become less readable.
 
-Un **module** est une frontière. Il regroupe ce qui appartient au même sujet et
-décide ce qu'il montre aux autres. NestJS applique cette règle : un provider
-déclaré dans un module est **privé par défaut**. Pour qu'un autre module puisse
-l'injecter, il faut l'**exporter**, puis l'**importer** de l'autre côté.
+A **module** is a boundary. It groups what belongs to the same subject and decides
+what it shows to others. NestJS applies this rule: a provider declared in a module
+is **private by default**. For another module to inject it, it must **export** it,
+then **import** it on the other side.
 
-**Ce que l'on ne fait pas encore.** On ne branche pas PostgreSQL et on ne découpe
-pas encore en services réseau. Ici, « module » signifie un module NestJS dans
-une seule application : c'est un monolithe modulaire. Le chapitre B2 ajoutera la
-base de données, et le parcours atlas expliquera plus tard quand un module
-pourrait devenir un service séparé.
+**What we do not do yet.** We do not connect PostgreSQL and we do not yet split
+into network services. Here, "module" means a NestJS module in a single
+application: it is a modular monolith. Chapter B2 will add the database, and the
+atlas track will explain later when a module could become a separate service.
 
-**Comment lire ce chapitre.** Le dossier `A5-modules-decoupage` contient le code
-final. Tu peux le lancer tout de suite, puis refaire les étapes dans l'ordre. Les
-routes des notes restent compatibles avec A4 ; les étiquettes sont nouvelles.
+**How to read this chapter.** The `A5-modules-decoupage` folder contains the final
+code. You can run it right away, then redo the steps in order. The notes routes
+stay compatible with A4; the labels are new.
 
-## 2. Arborescence
+## 2. File tree
 
 ```text
 A5-modules-decoupage/
   src/
-    main.ts                         crée l'application et écoute sur un port
-    app.module.ts                   module racine : branche les domaines
-    app.controller.ts               route d'exemple GET /
-    app.service.ts                  service de l'exemple
-    sante/                          route GET /sante
+    main.ts                         creates the application and listens on a port
+    app.module.ts                   root module: wires the domains
+    app.controller.ts               example route GET /
+    app.service.ts                  example service
+    sante/                          GET /sante route
     common/
-      validation.pipe.ts            ValidationPipe global hérité d'A3
+      validation.pipe.ts            global ValidationPipe inherited from A3
     partage/
-      horloge.service.ts            provider commun (date ISO)
-      partage.module.ts             module partagé : exporte HorlogeService
+      horloge.service.ts            common provider (ISO date)
+      partage.module.ts             shared module: exports HorlogeService
     notes/
       note.interface.ts             Note, DonneesNote
-      depot-notes.ts                contrat + jeton DEPOT_NOTES
-      depot-notes.memoire.ts        stockage des notes en mémoire
-      notes.service.ts              règles des notes + vérification des étiquettes
-      notes.service.spec.ts         tests unitaires avec doublures
-      notes.controller.ts           routes HTTP des notes
-      notes.module.ts               assemble et importe les modules nécessaires
+      depot-notes.ts                contract + DEPOT_NOTES token
+      depot-notes.memoire.ts        in-memory storage of notes
+      notes.service.ts              notes rules + label verification
+      notes.service.spec.ts         unit tests with test doubles
+      notes.controller.ts           HTTP routes of notes
+      notes.module.ts               assembles and imports the needed modules
       dto/
-        create-note.dto.ts          validation d'une note
-        update-note.dto.ts          validation d'un remplacement
+        create-note.dto.ts          validation of a note
+        update-note.dto.ts          validation of a replacement
     etiquettes/
       etiquette.interface.ts        Etiquette, DonneesEtiquette
-      depot-etiquettes.ts           contrat + jeton DEPOT_ETIQUETTES
-      depot-etiquettes.memoire.ts   stockage des étiquettes en mémoire
-      etiquettes.service.ts         règles des étiquettes
-      etiquettes.service.spec.ts    tests unitaires
-      etiquettes.controller.ts      routes HTTP des étiquettes
-      etiquettes.module.ts          module qui exporte EtiquettesService
+      depot-etiquettes.ts           contract + DEPOT_ETIQUETTES token
+      depot-etiquettes.memoire.ts   in-memory storage of labels
+      etiquettes.service.ts         labels rules
+      etiquettes.service.spec.ts    unit tests
+      etiquettes.controller.ts      HTTP routes of labels
+      etiquettes.module.ts          module that exports EtiquettesService
       dto/
-        create-etiquette.dto.ts     validation d'une étiquette
-        update-etiquette.dto.ts     validation d'un remplacement
+        create-etiquette.dto.ts     validation of a label
+        update-etiquette.dto.ts     validation of a replacement
   test/
-    app.e2e-spec.ts                 route d'exemple
-    sante.e2e-spec.ts               route de santé
-    notes.e2e-spec.ts               CRUD des notes
-    notes-validation.e2e-spec.ts    erreurs 400 des notes
-    notes-injection.e2e-spec.ts     remplacement du dépôt des notes
-    etiquettes.e2e-spec.ts          CRUD des étiquettes
-    etiquettes-validation.e2e-spec.ts erreurs 400 des étiquettes
-    modules.e2e-spec.ts             frontière notes ↔ étiquettes
+    app.e2e-spec.ts                 example route
+    sante.e2e-spec.ts               health route
+    notes.e2e-spec.ts               CRUD of notes
+    notes-validation.e2e-spec.ts    400 errors of notes
+    notes-injection.e2e-spec.ts     replacement of the notes repository
+    etiquettes.e2e-spec.ts          CRUD of labels
+    etiquettes-validation.e2e-spec.ts 400 errors of labels
+    modules.e2e-spec.ts             notes ↔ labels boundary
     support/
-      faux-depot-notes.ts           doublure des tests e2e
+      faux-depot-notes.ts           test double of the e2e tests
   package.json
   package-lock.json
   GUIDE.md
 ```
 
-## 3. Les modules en un schéma
+## 3. The modules in one diagram
 
 ```mermaid
 flowchart TD
@@ -98,49 +97,49 @@ flowchart TD
     App --> Notes["NotesModule"]
     App --> Etiquettes["EtiquettesModule"]
 
-    Notes -->|importe| Partage["PartageModule"]
-    Etiquettes -->|importe| Partage
-    Notes -->|importe| Etiquettes
+    Notes -->|imports| Partage["PartageModule"]
+    Etiquettes -->|imports| Partage
+    Notes -->|imports| Etiquettes
 
-    Partage -->|exporte| Horloge["HorlogeService"]
-    Etiquettes -->|exporte| SvcEtiquettes["EtiquettesService"]
+    Partage -->|exports| Horloge["HorlogeService"]
+    Etiquettes -->|exports| SvcEtiquettes["EtiquettesService"]
 ```
 
-Deux flèches différentes :
+Two different arrows:
 
-- **importer** un module, c'est vouloir utiliser ce qu'il exporte ;
-- **exporter** un provider, c'est l'autoriser à sortir du module.
+- **importing** a module means wanting to use what it exports;
+- **exporting** a provider means allowing it to leave the module.
 
-`NotesModule` importe `PartageModule` et `EtiquettesModule` parce que son service
-injecte `HorlogeService` et `EtiquettesService`. `EtiquettesModule` importe
-`PartageModule` pour la même raison.
+`NotesModule` imports `PartageModule` and `EtiquettesModule` because its service
+injects `HorlogeService` and `EtiquettesService`. `EtiquettesModule` imports
+`PartageModule` for the same reason.
 
-## 4. Les étapes — 1 commit = 1 étape
+## 4. The steps — 1 commit = 1 step
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir du code final du chapitre A4 | configuration et fichiers A4 | `npm ci` puis `npm run start:dev` | `chore(a5): initialize chapter from a4` |
-| 2 | Créer le module partagé et son horloge | `partage/*`, `notes.service.ts` | `npm run typecheck` | `feat(a5): add shared clock module` |
-| 3 | Ajouter le domaine des étiquettes | `etiquettes/*`, `app.module.ts` | `curl /etiquettes` répond | `feat(a5): add tags module` |
-| 4 | Importer et exporter entre modules | `etiquettes.module.ts`, `notes.module.ts` | `npm run start:dev` démarre | `refactor(a5): wire module imports and exports` |
-| 5 | Vérifier les étiquettes depuis les notes | `notes.service.ts`, `notes.dto` | une étiquette inconnue renvoie `404` | `feat(a5): validate note tags across modules` |
-| 6 | Tester les frontières en e2e | `test/modules.e2e-spec.ts` | `npm test` | `test(a5): cover module boundaries` |
-| 7 | Écrire le README et ce guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a5): add chapter guide` |
+| 1 | Start from the final code of chapter A4 | configuration and A4 files | `npm ci` then `npm run start:dev` | `chore(a5): initialize chapter from a4` |
+| 2 | Create the shared module and its clock | `partage/*`, `notes.service.ts` | `npm run typecheck` | `feat(a5): add shared clock module` |
+| 3 | Add the labels domain | `etiquettes/*`, `app.module.ts` | `curl /etiquettes` answers | `feat(a5): add tags module` |
+| 4 | Import and export between modules | `etiquettes.module.ts`, `notes.module.ts` | `npm run start:dev` starts | `refactor(a5): wire module imports and exports` |
+| 5 | Verify the labels from the notes | `notes.service.ts`, `notes.dto` | an unknown label returns `404` | `feat(a5): validate note tags across modules` |
+| 6 | Test the boundaries in e2e | `test/modules.e2e-spec.ts` | `npm test` | `test(a5): cover module boundaries` |
+| 7 | Write the README and this guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a5): add chapter guide` |
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir du code final du chapitre A4
+#### Step 1 — Start from the final code of chapter A4
 
-**But.** Obtenir un projet qui démarre, avec le CRUD des notes et l'injection du
-dépôt déjà en place.
+**Goal.** Obtain a project that starts, with the notes CRUD and the repository
+injection already in place.
 
-**Commande.** Depuis la racine du dépôt `nestjs-de-zero` :
+**Command.** From the root of the `nestjs-de-zero` repository:
 
 ```bash
 cp -r A4-services-depot-injection A5-modules-decoupage
 ```
 
-Puis, dans le nouveau dossier, on adapte le nom du paquet :
+Then, in the new folder, we adapt the package name:
 
 ```json
 {
@@ -149,7 +148,7 @@ Puis, dans le nouveau dossier, on adapte le nom du paquet :
 }
 ```
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cd A5-modules-decoupage
@@ -172,20 +171,19 @@ git add A5-modules-decoupage
 git commit -m "chore(a5): initialize chapter from a4"
 ```
 
-#### Étape 2 — Créer le module partagé et son horloge
+#### Step 2 — Create the shared module and its clock
 
-**But.** Sortir la lecture de l'heure dans un provider commun, pour que les
-notes et les étiquettes utilisent la même règle et que les tests puissent la
-remplacer par une horloge fixe.
+**Goal.** Move the reading of the time into a common provider, so that the notes
+and the labels use the same rule and the tests can replace it with a fixed clock.
 
-**Ce qui change.**
+**What changes.**
 
-- création de `src/partage/horloge.service.ts` ;
-- création de `src/partage/partage.module.ts` avec `exports: [HorlogeService]` ;
-- `src/notes/notes.service.ts` injecte `HorlogeService` au lieu d'appeler
-  `new Date()` directement.
+- creation of `src/partage/horloge.service.ts`;
+- creation of `src/partage/partage.module.ts` with `exports: [HorlogeService]`;
+- `src/notes/notes.service.ts` injects `HorlogeService` instead of calling
+  `new Date()` directly.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
@@ -199,18 +197,18 @@ git add A5-modules-decoupage/src/partage \
 git commit -m "feat(a5): add shared clock module"
 ```
 
-#### Étape 3 — Ajouter le domaine des étiquettes
+#### Step 3 — Add the labels domain
 
-**But.** Créer un second domaine complet, avec son contrôleur, son service, son
-dépôt et ses DTO.
+**Goal.** Create a second complete domain, with its controller, its service, its
+repository and its DTOs.
 
-**Ce qui change.**
+**What changes.**
 
-- création du dossier `src/etiquettes/` ;
-- `src/app.module.ts` importe `EtiquettesModule` pour exposer les routes ;
-- le `ValidationPipe` global du chapitre A3 s'applique aussi aux nouveaux DTO.
+- creation of the `src/etiquettes/` folder;
+- `src/app.module.ts` imports `EtiquettesModule` to expose the routes;
+- the global `ValidationPipe` of chapter A3 also applies to the new DTOs.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run start:dev
@@ -234,17 +232,17 @@ git add A5-modules-decoupage/src/etiquettes \
 git commit -m "feat(a5): add tags module"
 ```
 
-#### Étape 4 — Importer et exporter entre modules
+#### Step 4 — Import and export between modules
 
-**But.** Rendre `HorlogeService` et `EtiquettesService` visibles là où ils sont
-nécessaires, sans les recopier.
+**Goal.** Make `HorlogeService` and `EtiquettesService` visible where they are
+needed, without copying them.
 
-**Ce qui change.**
+**What changes.**
 
-- `EtiquettesModule` importe `PartageModule` et exporte `EtiquettesService` ;
-- `NotesModule` importe `PartageModule` et `EtiquettesModule`.
+- `EtiquettesModule` imports `PartageModule` and exports `EtiquettesService`;
+- `NotesModule` imports `PartageModule` and `EtiquettesModule`.
 
-**Vérification.** L'application démarre sans erreur de dépendance :
+**Verification.** The application starts without a dependency error:
 
 ```bash
 npm run start:dev
@@ -258,18 +256,18 @@ git add A5-modules-decoupage/src/etiquettes/etiquettes.module.ts \
 git commit -m "refactor(a5): wire module imports and exports"
 ```
 
-#### Étape 5 — Vérifier les étiquettes depuis les notes
+#### Step 5 — Verify the labels from the notes
 
-**But.** Empêcher une note de référencer une étiquette qui n'existe pas, sans
-que le module des notes lise directement le dépôt des étiquettes.
+**Goal.** Prevent a note from referencing a label that does not exist, without the
+notes module reading the labels repository directly.
 
-**Ce qui change.**
+**What changes.**
 
-- `CreateNoteDto` accepte `etiquetteIds` (facultatif, tableau d'entiers uniques) ;
-- `NotesService` appelle `EtiquettesService.trouver()` pour chaque identifiant ;
-- `Note` stocke `etiquetteIds`.
+- `CreateNoteDto` accepts `etiquetteIds` (optional, array of unique integers);
+- `NotesService` calls `EtiquettesService.trouver()` for each identifier;
+- `Note` stores `etiquetteIds`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -290,20 +288,19 @@ git add A5-modules-decoupage/src/notes/notes.service.ts \
 git commit -m "feat(a5): validate note tags across modules"
 ```
 
-#### Étape 6 — Tester les frontières en e2e
+#### Step 6 — Test the boundaries in e2e
 
-**But.** Prouver que les deux modules travaillent ensemble, et que la règle
-« une étiquette doit exister » fonctionne sur de vraies routes HTTP.
+**Goal.** Prove that the two modules work together, and that the rule "a label
+must exist" works on real HTTP routes.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/etiquettes.e2e-spec.ts` ;
-- `test/etiquettes-validation.e2e-spec.ts` ;
-- `test/modules.e2e-spec.ts` ;
-- mise à jour des tests existants quand le modèle de note gagne
-  `etiquetteIds`.
+- `test/etiquettes.e2e-spec.ts`;
+- `test/etiquettes-validation.e2e-spec.ts`;
+- `test/modules.e2e-spec.ts`;
+- update of the existing tests when the note model gains `etiquetteIds`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -311,10 +308,10 @@ npm test
 
 ```text
 Test Files  5 passed (5)
-     Tests  15 passed (15)    (tests unitaires)
+     Tests  15 passed (15)    (unit tests)
 
 Test Files  8 passed (8)
-     Tests  37 passed (37)    (tests e2e)
+     Tests  37 passed (37)    (e2e tests)
 ```
 
 **Commit.**
@@ -324,12 +321,12 @@ git add A5-modules-decoupage/test
 git commit -m "test(a5): cover module boundaries"
 ```
 
-#### Étape 7 — Écrire le README et ce guide
+#### Step 7 — Write the README and this guide
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais découpé
-une application en modules.
+**Goal.** Make the chapter usable by someone who has never split an application
+into modules.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -344,12 +341,12 @@ git add A5-modules-decoupage/README.md A5-modules-decoupage/GUIDE.md
 git commit -m "docs(a5): add chapter guide"
 ```
 
-## 5. Explication fichier par fichier
+## 5. File-by-file explanation
 
 ### `src/partage/horloge.service.ts`
 
-**Rôle.** Fournir l'heure courante au format ISO 8601 à tous les modules qui en
-ont besoin.
+**Role.** Provide the current time in ISO 8601 format to all the modules that need
+it.
 
 ```ts
 import { Injectable } from '@nestjs/common';
@@ -362,24 +359,24 @@ export class HorlogeService {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Injectable()` permet à Nest de construire et d'injecter ce service.
-2. `maintenant()` centralise la lecture du temps. Si un jour on veut utiliser un
-   fuseau ou une source de temps différente, on ne modifie qu'un fichier.
-3. Dans les tests, on peut remplacer cette méthode par une valeur fixe : les
-   dates ne dépendent plus de l'instant où le test s'exécute.
+1. `@Injectable()` lets Nest build and inject this service.
+2. `maintenant()` centralizes the reading of time. If one day we want to use a
+   time zone or a different time source, we modify only one file.
+3. In the tests, we can replace this method with a fixed value: the dates no
+   longer depend on the instant the test runs.
 
-**À retenir.** Un provider partagé ne doit pas contenir de règle propre à un
-domaine. L'horloge est un bon candidat : elle sert aux notes et aux étiquettes,
-mais ne connaît ni l'un ni l'autre.
+**Remember.** A shared provider must not contain a rule specific to one domain.
+The clock is a good candidate: it serves the notes and the labels, but knows
+neither.
 
-**Piège.** Ne mets pas de logique métier ici. Un service partagé trop riche
-finit par recréer un module fourre-tout.
+**Trap.** Do not put business logic here. A shared service that is too rich ends
+up recreating a catch-all module.
 
 ### `src/partage/partage.module.ts`
 
-**Rôle.** Déclarer le provider et l'exporter.
+**Role.** Declare the provider and export it.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -392,25 +389,24 @@ import { HorlogeService } from './horloge.service.js';
 export class PartageModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `providers: [HorlogeService]` crée l'instance dans ce module.
-2. `exports: [HorlogeService]` la publie. Sans cette ligne, les modules qui
-   importent `PartageModule` ne pourraient pas l'injecter.
-3. Un module partagé n'a pas besoin de contrôleur : il ne expose pas de route,
-   seulement des providers.
+1. `providers: [HorlogeService]` creates the instance in this module.
+2. `exports: [HorlogeService]` publishes it. Without this line, the modules that
+   import `PartageModule` could not inject it.
+3. A shared module does not need a controller: it exposes no route, only
+   providers.
 
-**À retenir.** `providers` = « je construis » ; `exports` = « j'autorise les
-autres à l'utiliser ». Les deux sont nécessaires pour partager un service.
+**Remember.** `providers` = "I build"; `exports` = "I allow others to use it".
+Both are necessary to share a service.
 
-**Piège.** Déclarer `HorlogeService` à la fois dans `PartageModule` et dans
-`NotesModule` crée **deux instances différentes**. En mémoire, cela peut
-sembler marcher, mais les données ne sont plus partagées. Déclare un provider
-partagé une seule fois, dans son module partagé.
+**Trap.** Declaring `HorlogeService` both in `PartageModule` and in `NotesModule`
+creates **two different instances**. In memory, it may seem to work, but the data
+is no longer shared. Declare a shared provider once, in its shared module.
 
 ### `src/etiquettes/etiquette.interface.ts`
 
-**Rôle.** Décrire l'étiquette et les données acceptées à l'entrée.
+**Role.** Describe the label and the data accepted on input.
 
 ```ts
 export interface Etiquette {
@@ -427,12 +423,12 @@ export interface DonneesEtiquette {
 }
 ```
 
-**À retenir.** Le modèle métier reste simple et indépendant de NestJS. Les DTO
-validés vivent dans le dossier `dto/` et ne sont pas le modèle stocké.
+**Remember.** The business model stays simple and independent of NestJS. The
+validated DTOs live in the `dto/` folder and are not the stored model.
 
 ### `src/etiquettes/dto/create-etiquette.dto.ts`
 
-**Rôle.** Valider le corps d'une création d'étiquette.
+**Role.** Validate the body of a label creation.
 
 ```ts
 import {
@@ -458,21 +454,21 @@ export class CreateEtiquetteDto {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@IsOptional()` permet d'omettre `couleur`. S'il est présent, les règles
-   suivantes s'appliquent quand même.
-2. `@Matches(...)` impose un format hexadécimal à six chiffres. On évite ainsi
-   les couleurs impossibles à afficher côté client.
-3. Le DTO ne choisit pas la couleur par défaut. C'est une décision métier, donc
-   elle appartient au service.
+1. `@IsOptional()` lets you omit `couleur`. If it is present, the following rules
+   still apply.
+2. `@Matches(...)` imposes a six-digit hexadecimal format. This avoids colors that
+   are impossible to display on the client side.
+3. The DTO does not choose the default color. It is a business decision, so it
+   belongs to the service.
 
-**À retenir.** Un DTO valide la forme ; le service applique les valeurs par
-défaut et les règles métier.
+**Remember.** A DTO validates the shape; the service applies the default values
+and the business rules.
 
 ### `src/etiquettes/etiquettes.service.ts`
 
-**Rôle.** Porter les règles des étiquettes et utiliser le provider partagé.
+**Role.** Carry the labels rules and use the shared provider.
 
 ```ts
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
@@ -505,28 +501,27 @@ export class EtiquettesService {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `HorlogeService` est un provider de classe : pas besoin de `@Inject`, le type
-   suffit à Nest pour trouver le jeton.
-2. `DEPOT_ETIQUETTES` est une interface : il faut le jeton `Symbol` et
-   `@Inject`.
-3. `nom.trim()` nettoie les espaces autour du nom. C'est une petite règle
-   métier, à sa place dans le service.
-4. `donnees.couleur ?? COULEUR_PAR_DEFAUT` applique la valeur par défaut
-   seulement si la couleur est absente ou `null`.
+1. `HorlogeService` is a class provider: no need for `@Inject`, the type is enough
+   for Nest to find the token.
+2. `DEPOT_ETIQUETTES` is an interface: you need the `Symbol` token and `@Inject`.
+3. `nom.trim()` cleans the spaces around the name. It is a small business rule, in
+   its place in the service.
+4. `donnees.couleur ?? COULEUR_PAR_DEFAUT` applies the default value only if the
+   color is missing or `null`.
 
-**À retenir.** Un service peut mélanger des providers locaux (son dépôt) et des
-providers importés (l'horloge). Le module doit fournir les deux.
+**Remember.** A service can mix local providers (its repository) and imported
+providers (the clock). The module must provide both.
 
-**Piège.** Si `EtiquettesModule` n'importe pas `PartageModule`, Nest ne peut pas
-résoudre `HorlogeService`, même si le provider existe ailleurs. La visibilité est
-locale au module et à ses imports.
+**Trap.** If `EtiquettesModule` does not import `PartageModule`, Nest cannot
+resolve `HorlogeService`, even if the provider exists elsewhere. Visibility is
+local to the module and its imports.
 
 ### `src/etiquettes/etiquettes.module.ts`
 
-**Rôle.** Déclarer le domaine des étiquettes, importer le module partagé et
-exporter le service pour les autres modules.
+**Role.** Declare the labels domain, import the shared module and export the
+service for the other modules.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -551,27 +546,26 @@ import { EtiquettesService } from './etiquettes.service.js';
 export class EtiquettesModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `imports: [PartageModule]` donne accès à `HorlogeService`.
-2. `providers` contient le service local et le dépôt local.
-3. `exports: [EtiquettesService]` autorise `NotesModule` à injecter ce service.
-   On n'exporte pas le dépôt : il reste un détail interne. C'est une bonne
-   frontière : les autres modules passent par le service, pas par le stockage.
-4. `EtiquettesController` est déclaré ici : ses routes sont branchées quand le
-   module est importé par `AppModule`.
+1. `imports: [PartageModule]` gives access to `HorlogeService`.
+2. `providers` contains the local service and the local repository.
+3. `exports: [EtiquettesService]` allows `NotesModule` to inject this service. We
+   do not export the repository: it stays an internal detail. This is a good
+   boundary: the other modules go through the service, not through the storage.
+4. `EtiquettesController` is declared here: its routes are wired when the module
+   is imported by `AppModule`.
 
-**À retenir.** On exporte le service public, pas l'implémentation du stockage.
-Cela permet de changer le dépôt sans casser les autres modules.
+**Remember.** We export the public service, not the storage implementation. This
+lets us change the repository without breaking the other modules.
 
-**Piège.** Si tu oublies `exports: [EtiquettesService]`, `NotesModule` reçoit
-une erreur du type `Nest can't resolve dependencies of the NotesService (...)`
-à l'index du service des étiquettes, même si `EtiquettesModule` est bien importé.
+**Trap.** If you forget `exports: [EtiquettesService]`, `NotesModule` receives an
+error such as `Nest can't resolve dependencies of the NotesService (...)` at the
+index of the labels service, even if `EtiquettesModule` is properly imported.
 
 ### `src/notes/notes.service.ts`
 
-**Rôle.** Utiliser les providers importés pour valider les étiquettes d'une
-note.
+**Role.** Use the imported providers to validate the labels of a note.
 
 ```ts
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
@@ -613,28 +607,28 @@ export class NotesService {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le service des notes ne connaît pas le dépôt des étiquettes. Il passe par
-   `EtiquettesService`, le service public exporté par l'autre module.
-2. `this.etiquettes.trouver(id)` lève une `NotFoundException` si l'étiquette
-   n'existe pas. La note n'est alors jamais créée.
-3. `return [...ids]` renvoie une copie du tableau. Le service ne stocke pas la
-   référence reçue du DTO.
-4. `donnees.etiquetteIds ?? []` traite le cas où le client n'envoie pas de
-   champ. Le DTO l'autorise, le service choisit le comportement par défaut.
+1. The notes service does not know the labels repository. It goes through
+   `EtiquettesService`, the public service exported by the other module.
+2. `this.etiquettes.trouver(id)` throws a `NotFoundException` if the label does
+   not exist. The note is then never created.
+3. `return [...ids]` returns a copy of the array. The service does not store the
+   reference received from the DTO.
+4. `donnees.etiquetteIds ?? []` handles the case where the client does not send
+   the field. The DTO allows it, the service chooses the default behavior.
 
-**À retenir.** Une dépendance entre modules passe par un service exporté, pas
-par un accès direct au dépôt de l'autre module. C'est ce qui garde les frontières
-nettes.
+**Remember.** A dependency between modules goes through an exported service, not
+through direct access to the other module's repository. This is what keeps the
+boundaries clean.
 
-**Piège.** Si tu importes `DepotEtiquettes` directement dans `NotesService`,
-tu recrées un couplage au stockage de l'autre domaine. Le module des étiquettes
-perd la liberté de changer son implémentation.
+**Trap.** If you import `DepotEtiquettes` directly in `NotesService`, you recreate
+a coupling to the storage of the other domain. The labels module loses the
+freedom to change its implementation.
 
 ### `src/notes/notes.module.ts`
 
-**Rôle.** Déclarer explicitement les modules dont le domaine a besoin.
+**Role.** Explicitly declare the modules the domain needs.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -659,25 +653,25 @@ import { NotesService } from './notes.service.js';
 export class NotesModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `imports: [PartageModule, EtiquettesModule]` correspond exactement aux deux
-   providers importés par `NotesService`.
-2. On ne remet pas `HorlogeService` ni `EtiquettesService` dans `providers` :
-   cela créerait des doublons ou des erreurs de résolution.
-3. `DEPOT_NOTES` reste local : il n'est pas exporté, car aucun autre module n'a
-   besoin de lire directement le stockage des notes.
+1. `imports: [PartageModule, EtiquettesModule]` matches exactly the two providers
+   imported by `NotesService`.
+2. We do not put `HorlogeService` or `EtiquettesService` back in `providers`: this
+   would create duplicates or resolution errors.
+3. `DEPOT_NOTES` stays local: it is not exported, because no other module needs to
+   read the notes storage directly.
 
-**À retenir.** La liste `imports` d'un module est la carte de ses dépendances
-externes. Si elle est incomplète, Nest échoue au démarrage, pas à l'exécution de
-la route.
+**Remember.** The `imports` list of a module is the map of its external
+dependencies. If it is incomplete, Nest fails at startup, not at the execution of
+the route.
 
-**Piège.** Importer un module ne suffit pas si le provider n'est pas exporté.
-`imports` ouvre la porte ; `exports` décide de ce qui peut passer.
+**Trap.** Importing a module is not enough if the provider is not exported.
+`imports` opens the door; `exports` decides what may pass.
 
 ### `src/app.module.ts`
 
-**Rôle.** Brancher les domaines de l'application.
+**Role.** Wire the domains of the application.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -703,26 +697,26 @@ import { SanteModule } from './sante/sante.module.js';
 export class AppModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `NotesModule` et `EtiquettesModule` sont listés une fois : leurs contrôleurs
-   sont branchés et leurs providers deviennent disponibles dans l'application.
-2. `PartageModule` n'est pas listé dans `AppModule`. Il est importé par les
-   modules qui en ont besoin. C'est volontaire : la dépendance reste locale et
-   visible à l'endroit où elle sert.
-3. Le `ValidationPipe` global est toujours un provider `APP_PIPE`. Il s'applique
-   donc aux DTO des étiquettes comme à ceux des notes.
+1. `NotesModule` and `EtiquettesModule` are listed once: their controllers are
+   wired and their providers become available in the application.
+2. `PartageModule` is not listed in `AppModule`. It is imported by the modules
+   that need it. This is deliberate: the dependency stays local and visible where
+   it is used.
+3. The global `ValidationPipe` is still an `APP_PIPE` provider. It therefore
+   applies to the labels DTOs as well as the notes DTOs.
 
-**À retenir.** `AppModule` est la racine, pas un fourre-tout. Il liste les
-domaines ; chaque domaine gère ses propres dépendances.
+**Remember.** `AppModule` is the root, not a catch-all. It lists the domains; each
+domain manages its own dependencies.
 
-**Piège.** Ajouter `PartageModule` à `AppModule` ne rend pas `HorlogeService`
-visible dans `NotesModule` pour autant. La visibilité se joue dans les `imports`
-de `NotesModule`.
+**Trap.** Adding `PartageModule` to `AppModule` does not make `HorlogeService`
+visible in `NotesModule` for all that. Visibility is decided in the `imports` of
+`NotesModule`.
 
 ### `test/modules.e2e-spec.ts`
 
-**Rôle.** Tester la frontière entre les deux modules sur de vraies routes.
+**Role.** Test the boundary between the two modules on real routes.
 
 ```ts
 it('accepte une note qui référence une étiquette existante', async () => {
@@ -757,46 +751,47 @@ it('refuse une note qui référence une étiquette inconnue', async () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le test passe par HTTP : il prouve le branchement réel des modules, pas
-   seulement l'injection dans un service isolé.
-2. Le premier test crée une étiquette, puis utilise son identifiant dans une
-   note. C'est exactement le scénario d'un client réel.
-3. Le second test prouve que l'erreur du module des étiquettes traverse
-   correctement le module des notes.
-4. Chaque test recrée l'application : les dépôts en mémoire repartent de zéro.
+1. The test goes through HTTP: it proves the real wiring of the modules, not only
+   the injection in an isolated service.
+2. The first test creates a label, then uses its identifier in a note. This is
+   exactly the scenario of a real client.
+3. The second test proves that the error of the labels module correctly crosses
+   the notes module.
+4. Each test recreates the application: the in-memory repositories start again
+   from zero.
 
-**À retenir.** Un test de frontière vérifie deux choses : le cas où la
-dépendance existe, et le cas où elle manque.
+**Remember.** A boundary test checks two things: the case where the dependency
+exists, and the case where it is missing.
 
-**Piège.** Un test qui injecte directement les services ne prouve pas que les
-modules sont correctement importés et exportés. Pour cela, il faut passer par
+**Trap.** A test that injects the services directly does not prove that the
+modules are correctly imported and exported. For that, you must go through
 `AppModule`.
 
-## 6. Erreurs fréquentes
+## 6. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `Nest can't resolve dependencies of the NotesService (Symbol(DEPOT_NOTES), ?, ?)` | `NotesModule` n'importe pas `PartageModule` ou `EtiquettesModule` | ajouter les deux modules dans `imports` |
-| `Nest can't resolve dependencies of the EtiquettesService (Symbol(DEPOT_ETIQUETTES), ?)` | `EtiquettesModule` n'importe pas `PartageModule` | ajouter `PartageModule` dans `imports` |
-| `Nest can't resolve dependencies ... EtiquettesService` | `EtiquettesModule` n'exporte pas `EtiquettesService` | ajouter `exports: [EtiquettesService]` |
-| Les étiquettes se dupliquent ou se perdent | `HorlogeService` ou un dépôt est déclaré dans deux modules | déclarer chaque provider une seule fois |
-| Une note accepte une étiquette inexistante | `NotesService` n'appelle pas `EtiquettesService.trouver()` | vérifier `verifierEtiquettes` |
-| `Cannot find module '../partage/partage.module'` | import sans extension `.js` | écrire `../partage/partage.module.js` |
-| `A circular dependency has been detected` | `NotesModule` importe `EtiquettesModule` et l'inverse | revoir la direction : un seul module doit dépendre de l'autre |
-| `GET /etiquettes/abc` renvoie `500` au lieu de `400` | `ParseIntPipe` absent | ajouter `@Param('id', ParseIntPipe)` |
-| Le test e2e ne voit pas une route | le module du contrôleur n'est pas importé par `AppModule` | ajouter le module dans `imports` |
-| `EADDRINUSE` | un autre processus écoute sur le port 3000 | `PORT=3001 npm run start:dev` |
+| `Nest can't resolve dependencies of the NotesService (Symbol(DEPOT_NOTES), ?, ?)` | `NotesModule` does not import `PartageModule` or `EtiquettesModule` | add both modules in `imports` |
+| `Nest can't resolve dependencies of the EtiquettesService (Symbol(DEPOT_ETIQUETTES), ?)` | `EtiquettesModule` does not import `PartageModule` | add `PartageModule` in `imports` |
+| `Nest can't resolve dependencies ... EtiquettesService` | `EtiquettesModule` does not export `EtiquettesService` | add `exports: [EtiquettesService]` |
+| The labels are duplicated or lost | `HorlogeService` or a repository is declared in two modules | declare each provider once |
+| A note accepts a non-existent label | `NotesService` does not call `EtiquettesService.trouver()` | check `verifierEtiquettes` |
+| `Cannot find module '../partage/partage.module'` | import without `.js` extension | write `../partage/partage.module.js` |
+| `A circular dependency has been detected` | `NotesModule` imports `EtiquettesModule` and vice versa | review the direction: only one module should depend on the other |
+| `GET /etiquettes/abc` returns `500` instead of `400` | `ParseIntPipe` missing | add `@Param('id', ParseIntPipe)` |
+| The e2e test does not see a route | the controller's module is not imported by `AppModule` | add the module in `imports` |
+| `EADDRINUSE` | another process is listening on port 3000 | `PORT=3001 npm run start:dev` |
 
-### Importer ne suffit pas : il faut exporter
+### Importing is not enough: you must export
 
-`imports: [EtiquettesModule]` dans `NotesModule` signifie : « je veux utiliser
-ce que ce module exporte ». Si `EtiquettesModule` ne contient pas
-`exports: [EtiquettesService]`, le service reste privé et Nest ne peut pas
-l'injecter dans `NotesService`.
+`imports: [EtiquettesModule]` in `NotesModule` means: "I want to use what this
+module exports". If `EtiquettesModule` does not contain
+`exports: [EtiquettesService]`, the service stays private and Nest cannot inject
+it into `NotesService`.
 
-Le message ressemble à :
+The message looks like:
 
 ```text
 Nest can't resolve dependencies of the NotesService
@@ -805,22 +800,21 @@ Please make sure that the argument EtiquettesService at index [2]
 is available in the NotesModule context.
 ```
 
-Vérifie d'abord l'export, puis l'import.
+Check the export first, then the import.
 
-### Deux instances du même provider
+### Two instances of the same provider
 
-Si tu écris `providers: [HorlogeService]` dans `PartageModule` **et** dans
-`NotesModule`, Nest construit deux objets différents. En apparence, tout
-fonctionne : les deux horloges lisent la même heure. Mais si le provider garde
-un état (un cache, un compteur, une connexion), les modules ne partagent plus cet
-état.
+If you write `providers: [HorlogeService]` in `PartageModule` **and** in
+`NotesModule`, Nest builds two different objects. On the surface, everything
+works: both clocks read the same time. But if the provider keeps a state (a
+cache, a counter, a connection), the modules no longer share that state.
 
-Règle simple : un provider partagé est déclaré une seule fois, dans son module
-partagé, puis exporté et importé.
+Simple rule: a shared provider is declared once, in its shared module, then
+exported and imported.
 
-### Dépendance circulaire
+### Circular dependency
 
-Une dépendance circulaire arrive quand deux modules s'importent mutuellement :
+A circular dependency happens when two modules import each other:
 
 ```ts
 // etiquettes.module.ts
@@ -829,25 +823,25 @@ imports: [NotesModule] // ❌
 imports: [EtiquettesModule]
 ```
 
-Nest peut parfois le tolérer avec `forwardRef`, mais c'est un pansement. Le plus
-souvent, le cycle signale que les responsabilités sont mal découpées. Dans ce
-chapitre, la direction est claire : les notes dépendent des étiquettes, jamais
-l'inverse. Si tu as besoin d'un service des notes dans le module des étiquettes,
-demande-toi si la règle n'appartient pas à un troisième module.
+Nest can sometimes tolerate it with `forwardRef`, but it is a bandage. Most often,
+the cycle signals that the responsibilities are poorly split. In this chapter, the
+direction is clear: the notes depend on the labels, never the reverse. If you
+need a notes service in the labels module, ask yourself whether the rule does not
+belong to a third module.
 
-### Pourquoi la note renvoie 404 et non 400
+### Why the note returns 404 and not 400
 
-Le `404` ne vient pas de la validation du corps : le format des identifiants est
-valide. Il vient du service des étiquettes, qui ne trouve pas la ressource. C'est
-une erreur métier de référence absente, pas une erreur de syntaxe. Le client doit
-comprendre qu'il a envoyé un identifiant qui n'existe pas.
+The `404` does not come from the body validation: the format of the identifiers is
+valid. It comes from the labels service, which does not find the resource. It is a
+business error of missing reference, not a syntax error. The client must
+understand that it sent an identifier that does not exist.
 
-## 7. Exercice corrigé
+## 7. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajouter une route `GET /notes/:id/etiquettes` qui renvoie les étiquettes
-complètes d'une note :
+Add a route `GET /notes/:id/etiquettes` that returns the complete labels of a
+note:
 
 ```json
 [
@@ -855,33 +849,33 @@ complètes d'une note :
 ]
 ```
 
-Contraintes :
+Constraints:
 
-- [ ] la route renvoie `404` si la note n'existe pas ;
-- [ ] elle utilise `EtiquettesService`, jamais le dépôt des étiquettes ;
-- [ ] une note sans étiquette renvoie un tableau vide ;
-- [ ] un test e2e couvre les trois cas : note absente, note sans étiquette,
-      note avec une étiquette.
+- [ ] the route returns `404` if the note does not exist;
+- [ ] it uses `EtiquettesService`, never the labels repository;
+- [ ] a note without a label returns an empty array;
+- [ ] an e2e test covers the three cases: missing note, note without a label,
+      note with a label.
 
-### Indice
+### Hint
 
-Le module des notes importe déjà `EtiquettesModule`. Ajoute une méthode au
-`NotesService` qui récupère la note, puis transforme `note.etiquetteIds` en
-objets via `this.etiquettes.trouver(id)`. Dans le contrôleur, place la route
-avant `@Get(':id')` ? Ici, non : `:id/etiquettes` contient deux segments, il n'y
-a pas de conflit avec `:id`.
+The notes module already imports `EtiquettesModule`. Add a method to
+`NotesService` that retrieves the note, then turns `note.etiquetteIds` into
+objects via `this.etiquettes.trouver(id)`. In the controller, place the route
+before `@Get(':id')`? Here, no: `:id/etiquettes` contains two segments, there is
+no conflict with `:id`.
 
-### Correction
+### Solution
 
-`src/notes/notes.service.ts` :
+`src/notes/notes.service.ts`:
 
 ```ts
 import type { Etiquette } from '../etiquettes/etiquette.interface.js';
 
-// ... dans la classe NotesService
+// ... in the NotesService class
 
-  // On part de la note pour connaître ses identifiants, puis on demande
-  // chaque étiquette au service exporté par EtiquettesModule.
+  // We start from the note to know its identifiers, then we ask
+  // each label to the service exported by EtiquettesModule.
   listerEtiquettes(id: number): Etiquette[] {
     const note = this.trouver(id);
 
@@ -891,24 +885,24 @@ import type { Etiquette } from '../etiquettes/etiquette.interface.js';
   }
 ```
 
-`src/notes/notes.controller.ts` :
+`src/notes/notes.controller.ts`:
 
 ```ts
-  // GET /notes/:id/etiquettes : deux segments, donc aucun conflit
-  // avec GET /notes/:id.
+  // GET /notes/:id/etiquettes: two segments, so no conflict
+  // with GET /notes/:id.
   @Get(':id/etiquettes')
   listerEtiquettes(@Param('id', ParseIntPipe) id: number): Etiquette[] {
     return this.notesService.listerEtiquettes(id);
   }
 ```
 
-N'oublie pas l'import du type dans le contrôleur :
+Do not forget the type import in the controller:
 
 ```ts
 import type { Etiquette } from '../etiquettes/etiquette.interface.js';
 ```
 
-`test/notes-etiquettes.e2e-spec.ts` :
+`test/notes-etiquettes.e2e-spec.ts`:
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -979,7 +973,7 @@ describe('GET /notes/:id/etiquettes (e2e)', () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm test
@@ -987,39 +981,39 @@ npm run lint
 npm run build
 ```
 
-Résultat attendu : les 15 tests unitaires et les 37 tests e2e existants passent
-toujours, et les trois nouveaux tests aussi.
+Expected result: the 15 existing unit tests and the 37 existing e2e tests still
+pass, and the three new tests too.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un module peut exposer plusieurs cas d'usage à partir du même service exporté.
-La route de lecture reste dans le module des notes, mais la donnée appartient au
-module des étiquettes. On obtient une composition propre : chaque module reste
-responsable de ses données, et les autres passent par son service public.
+A module can expose several use cases from the same exported service. The read
+route stays in the notes module, but the data belongs to the labels module. We get
+a clean composition: each module stays responsible for its data, and the others go
+through its public service.
 
-## 8. Pour aller plus loin
+## 8. Going further
 
-- **NestJS — Modules** — <https://docs.nestjs.com/modules> — la référence sur
-  `imports`, `exports`, les modules globaux et les modules partagés.
-- **NestJS — Providers** — <https://docs.nestjs.com/providers> — comment un
-  provider est résolu, et pourquoi un module doit l'exporter pour le partager.
+- **NestJS — Modules** — <https://docs.nestjs.com/modules> — the reference on
+  `imports`, `exports`, global modules and shared modules.
+- **NestJS — Providers** — <https://docs.nestjs.com/providers> — how a provider
+  is resolved, and why a module must export it to share it.
 - **NestJS — Custom providers** — <https://docs.nestjs.com/fundamentals/custom-providers>
-  — `useClass`, `useValue`, `useFactory`, `useExisting` et les jetons.
+  — `useClass`, `useValue`, `useFactory`, `useExisting` and the tokens.
 - **Martin Fowler — Bounded Context** — <https://martinfowler.com/bliki/BoundedContext.html>
-  — la notion de frontière métier qui inspire le découpage en modules.
+  — the notion of a business boundary that inspires the split into modules.
 
-## 9. Checklist de sortie
+## 9. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] Les tests e2e passent, car le chapitre ajoute des routes.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] The e2e tests pass, because the chapter adds routes.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.

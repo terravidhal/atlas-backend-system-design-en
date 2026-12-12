@@ -1,277 +1,277 @@
-# Dossier « Organisation, découpage, estimation et tests » — [Nom du projet]
+# Design dossier "Organization, breakdown, estimation and tests" — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [C-2, C-7]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Builds on**: [C-2, C-7]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, for you to validate.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis dans l'ordre : méthode, backlog, estimation, tests, DoD, rituels.
-- Supprime les crochets `[...]`.
-- Aucun nom de ville ni de pays dans les exemples.
-- Les estimations sont des fourchettes, pas des promesses.
-- Les choix sont marqués « proposé, à valider par toi ».
+- Fill in in order: method, backlog, estimation, tests, DoD, rituals.
+- Delete the brackets `[...]`.
+- No city or country names in the examples.
+- Estimates are ranges, not promises.
+- The choices are marked "proposed, for you to validate".
 
 ---
 
-## 1. Contexte et méthode
+## 1. Context and method
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Projet | [nom] |
-| Taille de l'équipe | [nombre ou rôles] |
-| Disponibilité | [heures par semaine] |
-| Méthode proposée | [Scrum allégé / Kanban / flux simple] |
-| Itération | [durée] |
-| Outil de suivi | [tableau / issue tracker] |
-| Date | [AAAA-MM-JJ] |
+| Project | [name] |
+| Team size | [number or roles] |
+| Availability | [hours per week] |
+| Proposed method | [lightweight Scrum / Kanban / simple flow] |
+| Iteration | [duration] |
+| Tracking tool | [board / issue tracker] |
+| Date | [YYYY-MM-DD] |
 
-### Pourquoi cette méthode
+### Why this method
 
-[Deux ou trois phrases : nature du travail, fréquence des interruptions, besoin
-de retour, taille de l'équipe.]
+[Two or three sentences: nature of the work, frequency of interruptions, need
+for feedback, team size.]
 
-### Ce qu'on ne fait pas
+### What we do not do
 
-| Pratique écartée | Raison |
+| Discarded practice | Reason |
 |---|---|
-| [rituel] | [pas de décision produite] |
-| [métrique] | [mauvaise incitation] |
+| [ritual] | [no decision produced] |
+| [metric] | [wrong incentive] |
 
 ---
 
 ## 2. Backlog
 
-### 2.1 Épopées
+### 2.1 Epics
 
-| ID | Épopée | Valeur attendue | Priorité |
+| ID | Epic | Expected value | Priority |
 |---|---|---|---|
-| E-01 | [épopée] | [valeur] | [Must] |
+| E-01 | [epic] | [value] | [Must] |
 | E-02 | [ ] | [ ] | [ ] |
 | E-03 | [ ] | [ ] | [ ] |
 
 ### 2.2 Stories
 
-| ID | Story | Épopée | Valeur | Priorité | Estimation |
+| ID | Story | Epic | Value | Priority | Estimate |
 |---|---|---|---|---|---|
-| S-01 | En tant que [acteur], je veux [action], afin de [valeur] | [E-01] | [valeur] | [Must] | [fourchette] |
+| S-01 | As a [actor], I want [action], so that [value] | [E-01] | [value] | [Must] | [range] |
 | S-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-03 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-04 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-05 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-06 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 2.3 Critères d'acceptation
+### 2.3 Acceptance criteria
 
-#### S-01 — [titre]
+#### S-01 — [title]
 
 ```text
-Étant donné [contexte],
-quand [action],
-alors [résultat attendu].
+Given [context],
+when [action],
+then [expected result].
 
-Étant donné [contexte d'erreur],
-quand [action],
-alors [erreur attendue].
+Given [error context],
+when [action],
+then [expected error].
 ```
 
-#### S-02 — [titre]
+#### S-02 — [title]
 
 ```text
-Étant donné [contexte],
-quand [action],
-alors [résultat attendu].
+Given [context],
+when [action],
+then [expected result].
 ```
 
 ### 2.4 INVEST
 
-| Story | Indépendante | Négociable | Utile | Estimable | Petite | Testable |
+| Story | Independent | Negotiable | Valuable | Estimable | Small | Testable |
 |---|---|---|---|---|---|---|
-| S-01 | [oui/non] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| S-01 | [yes/no] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-02 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-03 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 2.5 Tranches verticales
+### 2.5 Vertical slices
 
-| Story | Route | Service | Donnée | Test | Valeur visible |
+| Story | Route | Service | Data | Test | Visible value |
 |---|---|---|---|---|---|
-| S-01 | [route] | [service] | [table] | [test] | [valeur] |
+| S-01 | [route] | [service] | [table] | [test] | [value] |
 | S-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
 ## 3. Estimation
 
-### 3.1 Références
+### 3.1 References
 
-| Story de référence | Points | Pourquoi |
+| Reference story | Points | Why |
 |---|---|---|
-| [story simple] | 1 | [critère] |
-| [story moyenne] | 3 | [critère] |
-| [story complexe] | 8 | [critère] |
+| [simple story] | 1 | [criterion] |
+| [medium story] | 3 | [criterion] |
+| [complex story] | 8 | [criterion] |
 
-### 3.2 Estimations
+### 3.2 Estimates
 
-| Story | Optimiste | Probable | Pessimiste | Formule | Fourchette retenue |
+| Story | Optimistic | Likely | Pessimistic | Formula | Retained range |
 |---|---|---|---|---|---|
-| S-01 | [ ] | [ ] | [ ] | [(O + 4P + Pe) ÷ 6] | [ ] |
+| S-01 | [ ] | [ ] | [ ] | [(O + 4L + P) ÷ 6] | [ ] |
 | S-02 | [ ] | [ ] | [ ] | [ ] | [ ] |
 | S-03 | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-### 3.3 Hypothèses et incertitudes
+### 3.3 Assumptions and uncertainties
 
-| ID | Hypothèse | Impact si fausse | Spike prévu |
+| ID | Assumption | Impact if wrong | Planned spike |
 |---|---|---|---|
-| H-01 | [ ] | [ ] | [oui/non] |
+| H-01 | [ ] | [ ] | [yes/no] |
 | H-02 | [ ] | [ ] | [ ] |
 
-### 3.4 Capacité de l'itération
+### 3.4 Iteration capacity
 
-| Élément | Valeur |
+| Element | Value |
 |---|---|
-| Jours disponibles | [ ] |
-| Réunions et support | [ ] |
-| Congés | [ ] |
-| Capacité nette | [ ] |
-| Engagement proposé | [ ] |
+| Days available | [ ] |
+| Meetings and support | [ ] |
+| Leave | [ ] |
+| Net capacity | [ ] |
+| Proposed commitment | [ ] |
 
-**Rappel.** La vélocité sert à planifier, pas à juger les personnes.
+**Reminder.** Velocity is for planning, not for judging people.
 
 ---
 
-## 4. Stratégie de tests
+## 4. Test strategy
 
-### 4.1 Niveaux
+### 4.1 Levels
 
-| Niveau | Ce qu'on teste | Outil | Commande | Fréquence |
+| Level | What we test | Tool | Command | Frequency |
 |---|---|---|---|---|
-| Unitaire | [règles] | [Jest/Vitest] | `npm test` | chaque push |
-| Intégration | [repository + base] | [Testcontainers] | `npm run test:integration` | chaque push |
-| Contrat | [OpenAPI] | [linter] | `npm run lint:api` | chaque push |
-| E2E API | [routes] | [supertest] | `npm run test:e2e` | chaque push |
-| Sécurité | [accès, rôles] | [tests] | [commande] | chaque push |
-| Charge | [lecture/écriture] | [k6] | `k6 run ...` | avant mise en service |
-| Interface | [parcours] | [outil] | [commande] | si interface |
+| Unit | [rules] | [Jest/Vitest] | `npm test` | every push |
+| Integration | [repository + database] | [Testcontainers] | `npm run test:integration` | every push |
+| Contract | [OpenAPI] | [linter] | `npm run lint:api` | every push |
+| API E2E | [routes] | [supertest] | `npm run test:e2e` | every push |
+| Security | [access, roles] | [tests] | [command] | every push |
+| Load | [read/write] | [k6] | `k6 run ...` | before go-live |
+| Interface | [journeys] | [tool] | [command] | if there is a UI |
 
-### 4.2 Ce qu'on teste par risque
+### 4.2 What we test by risk
 
-| Risque | Zone | Niveau de test | Justification |
+| Risk | Area | Test level | Justification |
 |---|---|---|---|
-| Élevé | [paiement / droits / suppression] | [unitaire + intégration + e2e] | [impact] |
-| Moyen | [création] | [unitaire + e2e] | [impact] |
-| Faible | [liste] | [unitaire] | [impact] |
+| High | [payment / permissions / deletion] | [unit + integration + e2e] | [impact] |
+| Medium | [creation] | [unit + e2e] | [impact] |
+| Low | [listing] | [unit] | [impact] |
 
-### 4.3 Cas négatifs
+### 4.3 Negative cases
 
-| ID | Cas | Résultat attendu | Niveau |
+| ID | Case | Expected result | Level |
 |---|---|---|---|
-| N-01 | sans jeton | 401 | e2e |
-| N-02 | rôle insuffisant | 403 | e2e |
-| N-03 | objet d'un autre | 403 ou 404 | e2e |
-| N-04 | corps invalide | 400 | e2e |
-| N-05 | doublon | 409 | intégration |
-| N-06 | conflit de dates | 409 | e2e |
-| N-07 | fichier trop lourd | 413 ou 400 | e2e |
-| N-08 | erreur interne | 500 sans détail | e2e |
+| N-01 | without a token | 401 | e2e |
+| N-02 | insufficient role | 403 | e2e |
+| N-03 | someone else's object | 403 or 404 | e2e |
+| N-04 | invalid body | 400 | e2e |
+| N-05 | duplicate | 409 | integration |
+| N-06 | date conflict | 409 | e2e |
+| N-07 | file too large | 413 or 400 | e2e |
+| N-08 | internal error | 500 without detail | e2e |
 
-### 4.4 Données de test
+### 4.4 Test data
 
-| Type | Source | Nettoyage |
+| Type | Source | Cleanup |
 |---|---|---|
-| Base de test | [conteneur / base dédiée] | [reset par test] |
-| Fichiers | [fixtures] | [suppression] |
-| Comptes | [jeu de données] | [recréation] |
-| Secrets | [valeurs factices] | jamais de vrai secret |
+| Test database | [container / dedicated database] | [reset per test] |
+| Files | [fixtures] | [deletion] |
+| Accounts | [seed data] | [recreation] |
+| Secrets | [dummy values] | never a real secret |
 
-### 4.5 Tests fragiles
+### 4.5 Flaky tests
 
-| Test | Symptôme | Décision | Ticket |
+| Test | Symptom | Decision | Ticket |
 |---|---|---|---|
-| [test] | [échec intermittent] | [corriger / retirer] | [lien] |
+| [test] | [intermittent failure] | [fix / remove] | [link] |
 | [ ] | [ ] | [ ] | [ ] |
 
 ---
 
 ## 5. Definition of Ready
 
-- [ ] L'acteur et la valeur sont clairs.
-- [ ] Les critères d'acceptation existent.
-- [ ] Les dépendances sont identifiées.
-- [ ] Les questions bloquantes sont levées.
-- [ ] La story tient dans l'itération.
-- [ ] Le contrat ou la maquette est disponible si nécessaire.
+- [ ] The actor and the value are clear.
+- [ ] The acceptance criteria exist.
+- [ ] The dependencies are identified.
+- [ ] The blocking questions are resolved.
+- [ ] The story fits within the iteration.
+- [ ] The contract or the mockup is available if needed.
 
 ---
 
 ## 6. Definition of Done
 
 ```markdown
-# Definition of Done — [projet]
+# Definition of Done — [project]
 
-Une story est terminée quand :
+A story is done when:
 
 ## Code
-- [ ] Le code est relu.
-- [ ] Le style du projet est respecté.
-- [ ] Aucun secret n'est ajouté au dépôt.
-- [ ] Aucune dépendance inutile n'est ajoutée.
+- [ ] The code is reviewed.
+- [ ] The project style is followed.
+- [ ] No secret is added to the repository.
+- [ ] No unnecessary dependency is added.
 
 ## Tests
-- [ ] Les tests unitaires couvrent la règle métier.
-- [ ] Les tests d'intégration couvrent la base si nécessaire.
-- [ ] Les tests e2e couvrent le cas heureux et un cas d'erreur.
-- [ ] Les tests passent en local et en CI.
-- [ ] Aucun test ignoré sans ticket.
+- [ ] Unit tests cover the business rule.
+- [ ] Integration tests cover the database if needed.
+- [ ] E2E tests cover the happy path and an error case.
+- [ ] Tests pass locally and in CI.
+- [ ] No test is skipped without a ticket.
 
-## Contrat et données
-- [ ] Le contrat OpenAPI est à jour.
-- [ ] La migration est versionnée et réversible.
-- [ ] Les index nécessaires existent.
+## Contract and data
+- [ ] The OpenAPI contract is up to date.
+- [ ] The migration is versioned and reversible.
+- [ ] The necessary indexes exist.
 
-## Sécurité
-- [ ] L'autorisation est testée, y compris en négatif.
-- [ ] Les entrées sont validées.
-- [ ] Les erreurs ne révèlent pas de détail interne.
-- [ ] Aucune vulnérabilité critique connue dans les dépendances.
+## Security
+- [ ] Authorization is tested, including negatively.
+- [ ] Inputs are validated.
+- [ ] Errors do not reveal internal detail.
+- [ ] No known critical vulnerability in the dependencies.
 
-## Exploitation
-- [ ] Les logs utiles sont ajoutés, sans donnée sensible.
-- [ ] Les métriques ou alertes nécessaires existent.
-- [ ] La configuration est documentée.
-- [ ] La sauvegarde ou la reprise est vérifiée si nécessaire.
+## Operations
+- [ ] Useful logs are added, without sensitive data.
+- [ ] The necessary metrics or alerts exist.
+- [ ] The configuration is documented.
+- [ ] Backup or recovery is verified if needed.
 
-## Produit
-- [ ] Les critères d'acceptation sont démontrés.
-- [ ] La documentation est mise à jour si nécessaire.
-- [ ] La story est déployable sans travail manuel caché.
+## Product
+- [ ] The acceptance criteria are demonstrated.
+- [ ] Documentation is updated if needed.
+- [ ] The story is deployable without hidden manual work.
 ```
 
-### Ce qui n'est pas dans la DoD
+### What is not in the DoD
 
-| Élément | Pourquoi |
+| Element | Why |
 |---|---|
-| [tâche] | [spécifique à une story, donc critère d'acceptation] |
-| [tâche] | [pas vérifiable] |
+| [task] | [specific to a story, hence an acceptance criterion] |
+| [task] | [not verifiable] |
 
 ---
 
-## 7. Rituels
+## 7. Rituals
 
-| Rituel | Quand | Durée | Sortie attendue |
+| Ritual | When | Duration | Expected output |
 |---|---|---|---|
-| Raffinage | [fréquence] | [durée] | stories prêtes |
-| Planification | [fréquence] | [durée] | objectif et engagement |
-| Daily | [fréquence] | [durée] | obstacles |
-| Revue | [fréquence] | [durée] | retour |
-| Rétrospective | [fréquence] | [durée] | actions |
-| Revue de code | [déclencheur] | [durée] | merge ou corrections |
+| Refinement | [frequency] | [duration] | stories ready |
+| Planning | [frequency] | [duration] | goal and commitment |
+| Daily | [frequency] | [duration] | obstacles |
+| Review | [frequency] | [duration] | feedback |
+| Retrospective | [frequency] | [duration] | actions |
+| Code review | [trigger] | [duration] | merge or corrections |
 
-### Actions de rétrospective
+### Retrospective actions
 
-| ID | Action | Responsable | Échéance | Vérification |
+| ID | Action | Owner | Due date | Verification |
 |---|---|---|---|---|
 | A-01 | [ ] | [ ] | [ ] | [ ] |
 | A-02 | [ ] | [ ] | [ ] | [ ] |
@@ -279,27 +279,27 @@ Une story est terminée quand :
 
 ---
 
-## 8. Indicateurs
+## 8. Indicators
 
-| Indicateur | Définition | Usage | Seuil d'alerte |
+| Indicator | Definition | Use | Alert threshold |
 |---|---|---|---|
-| Lead time | demande → livraison | trouver les attentes | [ ] |
-| Cycle time | début → fin | trouver les blocages | [ ] |
-| Débit | éléments terminés par période | tendance | [ ] |
-| WIP | travail en cours | limiter | [ ] |
-| Défauts échappés | bugs après livraison | qualité | [ ] |
-| Tests fragiles | échecs intermittents | confiance | [ ] |
+| Lead time | request → delivery | find the waiting times | [ ] |
+| Cycle time | start → end | find the blockages | [ ] |
+| Throughput | items completed per period | trend | [ ] |
+| WIP | work in progress | limit | [ ] |
+| Escaped defects | bugs after delivery | quality | [ ] |
+| Flaky tests | intermittent failures | confidence | [ ] |
 
-**Rappel.** Un indicateur sert à poser une question, pas à classer des
-personnes.
+**Reminder.** An indicator is used to ask a question, not to rank
+people.
 
 ---
 
-## 9. Risques et dépendances
+## 9. Risks and dependencies
 
-| ID | Risque / dépendance | Impact | Mitigation | Statut |
+| ID | Risk / dependency | Impact | Mitigation | Status |
 |---|---|---|---|---|
-| R-01 | [ ] | [ ] | [ ] | [ouvert] |
+| R-01 | [ ] | [ ] | [ ] | [open] |
 | R-02 | [ ] | [ ] | [ ] | [ ] |
 | R-03 | [ ] | [ ] | [ ] | [ ] |
 
@@ -307,36 +307,36 @@ personnes.
 
 ## 10. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [Agile Manifesto] | [URL] | [valeurs] |
-| [Scrum Guide 2020] | [URL] | [DoD, incrément] |
+| [Agile Manifesto] | [URL] | [values] |
+| [Scrum Guide 2020] | [URL] | [DoD, increment] |
 | [User Stories Applied] | [URL] | [stories] |
-| [INVEST] | [URL] | [qualité des stories] |
-| [Test Pyramid] | [URL] | [stratégie] |
-| [ISO/IEC/IEEE 29119] | [URL] | [processus de test] |
+| [INVEST] | [URL] | [story quality] |
+| [Test Pyramid] | [URL] | [strategy] |
+| [ISO/IEC/IEEE 29119] | [URL] | [test process] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien
-vérifié. Voir `SOURCES.md`.
+Reminder: sources must be official or recognized, with a verified link.
+See `SOURCES.md`.
 
 ---
 
-## 11. Checklist de sortie
+## 11. Exit checklist
 
-- [ ] La méthode est choisie et justifiée.
-- [ ] Les épopées et stories sont écrites avec une valeur.
-- [ ] Chaque story a des critères d'acceptation.
-- [ ] Chaque story est une tranche verticale.
-- [ ] Les stories respectent INVEST.
-- [ ] Les estimations sont relatives et en fourchette.
-- [ ] La capacité de l'itération est calculée.
-- [ ] La stratégie de tests couvre plusieurs niveaux.
-- [ ] Les cas négatifs sont listés.
-- [ ] Les tests fragiles sont traités.
-- [ ] La Definition of Ready existe.
-- [ ] La Definition of Done est courte et vérifiable.
-- [ ] Les rituels produisent une décision ou un artefact.
-- [ ] Les indicateurs ont un usage défini.
-- [ ] Les actions de rétrospective ont un responsable et une échéance.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
+- [ ] The method is chosen and justified.
+- [ ] The epics and stories are written with a value.
+- [ ] Each story has acceptance criteria.
+- [ ] Each story is a vertical slice.
+- [ ] The stories follow INVEST.
+- [ ] The estimates are relative and given as ranges.
+- [ ] The iteration capacity is calculated.
+- [ ] The test strategy covers several levels.
+- [ ] The negative cases are listed.
+- [ ] The flaky tests are handled.
+- [ ] The Definition of Ready exists.
+- [ ] The Definition of Done is short and verifiable.
+- [ ] The rituals produce a decision or an artifact.
+- [ ] The indicators have a defined use.
+- [ ] The retrospective actions have an owner and a due date.
+- [ ] The choices are marked "proposed, for you to validate".
+- [ ] No city or country name appears.

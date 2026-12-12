@@ -1,99 +1,97 @@
-# A2 — Routes, paramètres et corps de requête
+# A2 — Routes, parameters and request body
 
-> **Durée** : 3 h · **Prérequis** : chapitre A1 · **Livrable** : un CRUD de notes
-> en mémoire, avec des tests unitaires et e2e.
+> **Duration**: 3 h · **Prerequisites**: chapter A1 · **Deliverable**: a notes CRUD
+> in memory, with unit and e2e tests.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre une route, un paramètre de chemin et un
-      corps de requête ;
-- [ ] choisir la méthode HTTP et le code de statut adaptés à chaque opération ;
-- [ ] écrire un contrôleur qui reçoit `@Param()` et `@Body()` ;
-- [ ] déplacer le stockage dans un service injecté ;
-- [ ] répondre `404` quand une note n'existe pas ;
-- [ ] couvrir chaque route avec un test e2e.
+- [ ] explain the difference between a route, a path parameter and a request
+      body;
+- [ ] choose the HTTP method and the status code suited to each operation;
+- [ ] write a controller that receives `@Param()` and `@Body()`;
+- [ ] move the storage into an injected service;
+- [ ] return `404` when a note does not exist;
+- [ ] cover each route with an e2e test.
 
-**Pourquoi ce chapitre existe.** Au chapitre A1, l'API savait seulement dire
-« je vais bien ». Une vraie API doit lire des ressources, en créer, en modifier
-et en supprimer. Ce chapitre montre le vocabulaire HTTP de base : une route, un
-identifiant dans l'URL, un corps JSON et le bon code de réponse. On garde les
-notes en mémoire pour rester concentré sur HTTP ; la base de données arrivera
-dans le projet B.
+**Why this chapter exists.** In chapter A1, the API could only say "I am fine". A
+real API must read resources, create them, modify them and delete them. This
+chapter shows the basic HTTP vocabulary: a route, an identifier in the URL, a
+JSON body and the right response code. We keep the notes in memory to stay
+focused on HTTP; the database will arrive in project B.
 
-**Ce que l'on ne fait pas encore.** On ne valide pas encore le corps de la
-requête : si un client oublie `titre`, NestJS accepte quand même la note. C'est
-volontaire, et c'est le sujet du chapitre A3. On ne branche pas de base de
-données, on ne gère pas l'authentification et on ne découpe pas encore les
-modules en couches profondes.
+**What we do not do yet.** We do not validate the request body yet: if a client
+forgets `titre`, NestJS still accepts the note. This is deliberate, and it is the
+subject of chapter A3. We do not connect a database, we do not handle
+authentication and we do not yet split the modules into deep layers.
 
-**Comment lire ce chapitre.** Le dossier `A2-routes-parametres-corps` contient
-déjà le code final. Tu peux le lancer tout de suite, puis refaire les étapes
-dans l'ordre pour comprendre comment on y arrive. Le code du chapitre A1 est
-conservé : `GET /` et `GET /sante` fonctionnent toujours.
+**How to read this chapter.** The `A2-routes-parametres-corps` folder already
+contains the final code. You can run it right away, then redo the steps in order
+to understand how we get there. The code of chapter A1 is kept: `GET /` and
+`GET /sante` still work.
 
-## 2. Arborescence
+## 2. File tree
 
-### 2.1 Ce que le chapitre A1 apporte
+### 2.1 What chapter A1 provides
 
 ```text
 src/
-  main.ts                     point d'entrée
-  app.module.ts               module racine
+  main.ts                     entry point
+  app.module.ts               root module
   app.controller.ts           GET /
-  app.service.ts              service de l'exemple
+  app.service.ts              example service
   sante/                      GET /sante
 test/
-  app.e2e-spec.ts             test e2e de GET /
-  sante.e2e-spec.ts           test e2e de GET /sante
+  app.e2e-spec.ts             e2e test of GET /
+  sante.e2e-spec.ts           e2e test of GET /sante
 ```
 
-Ces fichiers ne changent pas, sauf `app.module.ts` qui doit maintenant importer
-le module des notes.
+These files do not change, except `app.module.ts`, which must now import the
+notes module.
 
-### 2.2 Ce que ce chapitre ajoute
+### 2.2 What this chapter adds
 
 ```text
 src/
   notes/
-    note.interface.ts         types Note et DonneesNote
-    notes.module.ts           module du domaine « notes »
-    notes.controller.ts       routes HTTP du CRUD
-    notes.service.ts          stockage en mémoire et règles simples
-    notes.service.spec.ts     tests unitaires du service
+    note.interface.ts         Note and DonneesNote types
+    notes.module.ts           module of the "notes" domain
+    notes.controller.ts       HTTP routes of the CRUD
+    notes.service.ts          in-memory storage and simple rules
+    notes.service.spec.ts     unit tests of the service
 test/
-  notes.e2e-spec.ts           tests e2e du CRUD
+  notes.e2e-spec.ts           e2e tests of the CRUD
 ```
 
-Chaque fichier est expliqué dans la section 4. Si un fichier n'est pas expliqué
-ici, il n'a rien à faire dans ce chapitre.
+Each file is explained in section 4. If a file is not explained here, it has no
+place in this chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir du code final du chapitre A1 | configuration et fichiers A1 | `npm ci` puis `npm run start:dev` | `chore(a2): initialize chapter from a1` |
-| 2 | Ajouter le modèle et le service | `note.interface.ts`, `notes.service.ts` | `npm run test:unit` après l'étape 4 | `feat(a2): add in-memory notes service` |
-| 3 | Exposer les routes et brancher le module | `notes.controller.ts`, `notes.module.ts`, `app.module.ts` | `curl http://localhost:3000/notes` | `feat(a2): expose notes crud routes` |
-| 4 | Tester le service en unitaire | `notes.service.spec.ts` | `npm run test:unit` | `test(a2): cover notes service` |
-| 5 | Tester les routes en e2e | `test/notes.e2e-spec.ts` | `npm test` | `test(a2): cover notes routes` |
-| 6 | Écrire le README et ce guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a2): add chapter guide` |
+| 1 | Start from the final code of chapter A1 | configuration and A1 files | `npm ci` then `npm run start:dev` | `chore(a2): initialize chapter from a1` |
+| 2 | Add the model and the service | `note.interface.ts`, `notes.service.ts` | `npm run test:unit` after step 4 | `feat(a2): add in-memory notes service` |
+| 3 | Expose the routes and wire the module | `notes.controller.ts`, `notes.module.ts`, `app.module.ts` | `curl http://localhost:3000/notes` | `feat(a2): expose notes crud routes` |
+| 4 | Unit test the service | `notes.service.spec.ts` | `npm run test:unit` | `test(a2): cover notes service` |
+| 5 | E2e test the routes | `test/notes.e2e-spec.ts` | `npm test` | `test(a2): cover notes routes` |
+| 6 | Write the README and this guide | `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(a2): add chapter guide` |
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir du code final du chapitre A1
+#### Step 1 — Start from the final code of chapter A1
 
-**But.** Obtenir un projet qui démarre, avec le code du chapitre précédent et
-des versions figées.
+**Goal.** Obtain a project that starts, with the code of the previous chapter and
+pinned versions.
 
-**Commande.** Depuis la racine du dépôt `nestjs-de-zero` :
+**Command.** From the root of the `nestjs-de-zero` repository:
 
 ```bash
 cp -r A1-premier-controleur A2-routes-parametres-corps
 ```
 
-Puis, dans le nouveau dossier, on adapte le nom du paquet dans `package.json` :
+Then, in the new folder, we adapt the package name in `package.json`:
 
 ```json
 {
@@ -102,10 +100,10 @@ Puis, dans le nouveau dossier, on adapte le nom du paquet dans `package.json` :
 }
 ```
 
-**Ce qui change.** Le dossier contient tout le chapitre A1. On vérifie que le
-projet démarre avant d'ajouter du code.
+**What changes.** The folder contains all of chapter A1. We check that the project
+starts before adding code.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cd A2-routes-parametres-corps
@@ -113,7 +111,7 @@ npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -s http://localhost:3000/sante
@@ -130,16 +128,15 @@ git add A2-routes-parametres-corps
 git commit -m "chore(a2): initialize chapter from a1"
 ```
 
-#### Étape 2 — Ajouter le modèle et le service
+#### Step 2 — Add the model and the service
 
-**But.** Décrire une note et créer un service qui la stocke en mémoire.
+**Goal.** Describe a note and create a service that stores it in memory.
 
-**Ce qui change.** Création de `src/notes/note.interface.ts` et de
-`src/notes/notes.service.ts`. Le service n'est pas encore branché : aucune route
-ne l'utilise.
+**What changes.** Creation of `src/notes/note.interface.ts` and
+`src/notes/notes.service.ts`. The service is not wired yet: no route uses it.
 
-**Vérification.** Le serveur démarre toujours. À cette étape, le service n'est
-pas encore visible par HTTP. On le testera à l'étape 4.
+**Verification.** The server still starts. At this step, the service is not yet
+visible over HTTP. We will test it in step 4.
 
 **Commit.**
 
@@ -148,16 +145,16 @@ git add A2-routes-parametres-corps/src/notes/note.interface.ts A2-routes-paramet
 git commit -m "feat(a2): add in-memory notes service"
 ```
 
-#### Étape 3 — Exposer les routes et brancher le module
+#### Step 3 — Expose the routes and wire the module
 
-**But.** Traduire chaque opération du service en route HTTP, puis rendre le
-module visible dans l'application.
+**Goal.** Translate each operation of the service into an HTTP route, then make
+the module visible in the application.
 
-**Ce qui change.** Création de `src/notes/notes.controller.ts` et de
-`src/notes/notes.module.ts`. Modification de `src/app.module.ts` pour ajouter
-`NotesModule` dans `imports`.
+**What changes.** Creation of `src/notes/notes.controller.ts` and
+`src/notes/notes.module.ts`. Modification of `src/app.module.ts` to add
+`NotesModule` in `imports`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl -s http://localhost:3000/notes
@@ -167,7 +164,7 @@ curl -s http://localhost:3000/notes
 []
 ```
 
-Puis on crée une note :
+Then we create a note:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -186,14 +183,14 @@ git add A2-routes-parametres-corps/src/notes/notes.controller.ts A2-routes-param
 git commit -m "feat(a2): expose notes crud routes"
 ```
 
-#### Étape 4 — Tester le service en unitaire
+#### Step 4 — Unit test the service
 
-**But.** Prouver les règles de stockage sans démarrer HTTP : création, lecture,
-remplacement, suppression et note absente.
+**Goal.** Prove the storage rules without starting HTTP: creation, reading,
+replacement, deletion and missing note.
 
-**Ce qui change.** Création de `src/notes/notes.service.spec.ts`.
+**What changes.** Creation of `src/notes/notes.service.spec.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -204,7 +201,7 @@ Test Files  3 passed (3)
      Tests  9 passed (9)
 ```
 
-Trois fichiers : les deux tests hérités de A1 et le nouveau test du service.
+Three files: the two tests inherited from A1 and the new service test.
 
 **Commit.**
 
@@ -213,14 +210,14 @@ git add A2-routes-parametres-corps/src/notes/notes.service.spec.ts
 git commit -m "test(a2): cover notes service"
 ```
 
-#### Étape 5 — Tester les routes en e2e
+#### Step 5 — E2e test the routes
 
-**But.** Prouver que chaque route existe, renvoie le bon code et le bon corps.
+**Goal.** Prove that each route exists, returns the right code and the right body.
 
-**Ce qui change.** Création de `test/notes.e2e-spec.ts`. Chaque test recrée
-l'application pour repartir d'un stockage vide.
+**What changes.** Creation of `test/notes.e2e-spec.ts`. Each test recreates the
+application to start again from empty storage.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -228,10 +225,10 @@ npm test
 
 ```text
 Test Files  3 passed (3)
-     Tests  9 passed (9)      (tests unitaires)
+     Tests  9 passed (9)      (unit tests)
 
 Test Files  3 passed (3)
-     Tests  10 passed (10)    (tests e2e)
+     Tests  10 passed (10)    (e2e tests)
 ```
 
 **Commit.**
@@ -241,15 +238,14 @@ git add A2-routes-parametres-corps/test/notes.e2e-spec.ts
 git commit -m "test(a2): cover notes routes"
 ```
 
-#### Étape 6 — Écrire le README et ce guide
+#### Step 6 — Write the README and this guide
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais vu
-NestJS : démarrage en deux commandes, explication des fichiers, erreurs
-fréquentes et exercice.
+**Goal.** Make the chapter usable by someone who has never seen NestJS: start in
+two commands, explain the files, common errors and exercise.
 
-**Ce qui change.** Création de `README.md` et `GUIDE.md`.
+**What changes.** Creation of `README.md` and `GUIDE.md`.
 
-**Vérification.** Les trois commandes de sortie doivent passer :
+**Verification.** The three exit commands must pass:
 
 ```bash
 npm run lint
@@ -264,43 +260,43 @@ git add A2-routes-parametres-corps/README.md A2-routes-parametres-corps/GUIDE.md
 git commit -m "docs(a2): add chapter guide"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le vocabulaire HTTP du chapitre
+### 4.1 The HTTP vocabulary of the chapter
 
-Une requête HTTP se lit comme une phrase :
+An HTTP request reads like a sentence:
 
 ```text
 POST /notes/1?lang=fr
 ^    ^      ^     ^
 |    |      |     |
-|    |      |     paramètre de requête (query)
-|    |      paramètre de chemin (path)
+|    |      |     query parameter (query)
+|    |      path parameter (path)
 |    route
-méthode HTTP
+HTTP method
 ```
 
-- **La méthode** dit ce que l'on veut faire : `GET` lit, `POST` crée, `PUT`
-  remplace, `DELETE` supprime.
-- **La route** dit sur quelle ressource on agit. Ici, la ressource est au
-  pluriel : `/notes`.
-- **Le paramètre de chemin** désigne une note précise : `/notes/1`.
-- **Le corps** transporte les données envoyées par le client, en JSON pour une
-  API REST.
-- **Le code de statut** dit ce qui s'est passé : `200` OK, `201` créé, `204`
-  supprimé sans contenu, `400` requête invalide, `404` ressource absente.
+- **The method** says what we want to do: `GET` reads, `POST` creates, `PUT`
+  replaces, `DELETE` deletes.
+- **The route** says which resource we act on. Here, the resource is plural:
+  `/notes`.
+- **The path parameter** designates a precise note: `/notes/1`.
+- **The body** carries the data sent by the client, in JSON for a REST API.
+- **The status code** says what happened: `200` OK, `201` created, `204` deleted
+  without content, `400` invalid request, `404` missing resource.
 
-Dans cette API, `GET` et `DELETE` n'utilisent pas de corps : les données
-utiles sont dans l'URL. C'est pour cela que le tableau des routes indique « — »
-dans la colonne « Corps » pour ces deux méthodes.
+In this API, `GET` and `DELETE` do not use a body: the useful data is in the URL.
+This is why the routes table shows "—" in the "Body" column for these two
+methods.
 
 ### `src/notes/note.interface.ts`
 
-**Rôle.** Décrire la forme d'une note et celle des données acceptées en entrée.
+**Role.** Describe the shape of a note and the shape of the data accepted on
+input.
 
 ```ts
-// Le modèle métier de ce chapitre : une note du carnet.
-// Les noms métier restent en français, comme dans le reste de la formation.
+// The business model of this chapter: a notebook note.
+// The business names stay in French, like in the rest of the course.
 export interface Note {
   id: number;
   titre: string;
@@ -309,33 +305,33 @@ export interface Note {
   modifieLe: string;
 }
 
-// Les données qu'un client a le droit d'envoyer pour créer ou remplacer une note.
-// Au chapitre A3, cette forme sera remplacée par des DTO validés à l'exécution.
+// The data a client is allowed to send to create or replace a note.
+// In chapter A3, this shape will be replaced by DTOs validated at runtime.
 export interface DonneesNote {
   titre: string;
   contenu: string;
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `id`, `creeLe` et `modifieLe` sont calculés par le serveur : le client ne les
-   envoie pas. C'est pour cela qu'ils ne sont pas dans `DonneesNote`.
-2. Les dates sont des chaînes ISO 8601 (`2026-12-04T07:16:15.982Z`), faciles à
-   transporter en JSON.
-3. Une interface TypeScript disparaît à la compilation : elle aide seulement à
-   écrire du code correct. Elle ne vérifie rien à l'exécution. Le chapitre A3
-   ajoutera cette vérification avec des DTO et `class-validator`.
+1. `id`, `creeLe` and `modifieLe` are computed by the server: the client does
+   not send them. This is why they are not in `DonneesNote`.
+2. The dates are ISO 8601 strings (`2026-12-04T07:16:15.982Z`), easy to transport
+   in JSON.
+3. A TypeScript interface disappears at compile time: it only helps to write
+   correct code. It checks nothing at runtime. Chapter A3 will add this check
+   with DTOs and `class-validator`.
 
-**À retenir.** On sépare ce que le serveur renvoie (`Note`) de ce que le client
-a le droit d'envoyer (`DonneesNote`).
+**Remember.** We separate what the server returns (`Note`) from what the client
+is allowed to send (`DonneesNote`).
 
-**Piège.** Si tu mets `id` dans `DonneesNote`, un client pourra proposer un
-identifiant et entrer en conflit avec le compteur du serveur.
+**Trap.** If you put `id` in `DonneesNote`, a client could propose an identifier
+and conflict with the server counter.
 
 ### `src/notes/notes.service.ts`
 
-**Rôle.** Stocker les notes et appliquer les règles simples du CRUD.
+**Role.** Store the notes and apply the simple rules of the CRUD.
 
 ```ts
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -399,33 +395,33 @@ export class NotesService {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Injectable()` indique que Nest peut créer et fournir cette classe. Le
-   contrôleur la recevra par son constructeur.
-2. `private readonly notes: Note[] = []` est le stockage. Il vit tant que
-   l'application tourne. Un redémarrage vide le tableau.
-3. `lister()` renvoie `[...this.notes]`, une copie. Sans les crochets, un
-   appelant pourrait modifier le tableau interne du service.
-4. `trouver()` lève `NotFoundException`. NestJS transforme cette exception en
-   réponse `404` avec un message JSON.
-5. `creer()` incrémente `prochainId` après avoir construit la note. L'identifiant
-   est donc unique tant que le serveur tourne.
-6. `remplacer()` réutilise `trouver()` : la règle « la note doit exister » est
-   écrite une seule fois.
-7. `supprimer()` utilise `findIndex` puis `splice`. Si l'index vaut `-1`, la note
-   n'existe pas et on répond `404`.
+1. `@Injectable()` indicates that Nest can create and provide this class. The
+   controller will receive it through its constructor.
+2. `private readonly notes: Note[] = []` is the storage. It lives as long as the
+   application runs. A restart empties the array.
+3. `lister()` returns `[...this.notes]`, a copy. Without the brackets, a caller
+   could modify the internal array of the service.
+4. `trouver()` throws `NotFoundException`. NestJS turns this exception into a
+   `404` response with a JSON message.
+5. `creer()` increments `prochainId` after building the note. The identifier is
+   therefore unique as long as the server runs.
+6. `remplacer()` reuses `trouver()`: the rule "the note must exist" is written
+   once.
+7. `supprimer()` uses `findIndex` then `splice`. If the index is `-1`, the note
+   does not exist and we answer `404`.
 
-**À retenir.** Un service contient la logique réutilisable. Le contrôleur ne
-doit pas savoir comment les notes sont stockées.
+**Remember.** A service contains the reusable logic. The controller must not know
+how the notes are stored.
 
-**Piège.** `lister()` renvoie une copie du tableau, mais les objets `Note` à
-l'intérieur sont les mêmes. Pour ce chapitre, c'est suffisant. Une vraie
-persistance résoudra ce problème autrement.
+**Trap.** `lister()` returns a copy of the array, but the `Note` objects inside
+are the same. For this chapter, it is enough. Real persistence will solve this
+problem differently.
 
 ### `src/notes/notes.controller.ts`
 
-**Rôle.** Déclarer les routes HTTP et déléguer au service.
+**Role.** Declare the HTTP routes and delegate to the service.
 
 ```ts
 import {
@@ -478,33 +474,34 @@ export class NotesController {
 }
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Controller('notes')` préfixe toutes les routes par `/notes`.
-2. `@Get()` sans argument répond à `GET /notes`. Le chemin final est la
-   concaténation du préfixe et du décorateur de méthode.
-3. `@Get(':id')` répond à `GET /notes/:id`. Les deux routes cohabitent :
-   `/notes` et `/notes/1` sont différents.
-4. `@Param('id', ParseIntPipe)` récupère le segment `:id` et le convertit en
-   entier. `GET /notes/abc` répond `400` au lieu de chercher la note `"abc"`.
-5. `@Body()` récupère le corps JSON. NestJS le parse déjà : on reçoit un objet
-   JavaScript, pas une chaîne.
-6. `@Post()` renvoie `201` par défaut. C'est le code attendu après une création.
-7. `@Delete()` renvoie `200` par défaut. `@HttpCode(HttpStatus.NO_CONTENT)`
-   force `204`, car une suppression n'a rien à renvoyer.
-8. La méthode `supprimer()` ne fait pas `return` du résultat : elle renvoie
-   `void`, et le corps de la réponse reste vide.
+1. `@Controller('notes')` prefixes all the routes with `/notes`.
+2. `@Get()` without an argument answers `GET /notes`. The final path is the
+   concatenation of the prefix and the method decorator.
+3. `@Get(':id')` answers `GET /notes/:id`. The two routes coexist: `/notes` and
+   `/notes/1` are different.
+4. `@Param('id', ParseIntPipe)` reads the `:id` segment and converts it into an
+   integer. `GET /notes/abc` answers `400` instead of looking for the note
+   `"abc"`.
+5. `@Body()` reads the JSON body. NestJS already parses it: we receive a
+   JavaScript object, not a string.
+6. `@Post()` returns `201` by default. It is the expected code after a creation.
+7. `@Delete()` returns `200` by default. `@HttpCode(HttpStatus.NO_CONTENT)` forces
+   `204`, because a deletion has nothing to return.
+8. The `supprimer()` method does not `return` the result: it returns `void`, and
+   the response body stays empty.
 
-**À retenir.** Un contrôleur mince lit la requête, appelle le service et renvoie
-le résultat. Il ne calcule pas les identifiants et ne stocke rien.
+**Remember.** A thin controller reads the request, calls the service and returns
+the result. It does not compute identifiers and stores nothing.
 
-**Piège.** Si tu ajoutes plus tard une route fixe comme `GET /notes/statistiques`,
-déclare-la **avant** `@Get(':id')`. Sinon, `:id` peut intercepter
-`statistiques`. Garde toujours les routes fixes avant les routes paramétrées.
+**Trap.** If you later add a fixed route such as `GET /notes/statistiques`,
+declare it **before** `@Get(':id')`. Otherwise, `:id` may intercept
+`statistiques`. Always keep fixed routes before parameterized routes.
 
 ### `src/notes/notes.module.ts`
 
-**Rôle.** Regrouper le contrôleur et le service du domaine « notes ».
+**Role.** Group the controller and the service of the "notes" domain.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -518,22 +515,22 @@ import { NotesService } from './notes.service.js';
 export class NotesModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `controllers` déclare les routes HTTP du module.
-2. `providers` déclare les classes que Nest peut injecter. Ici, `NotesService`
-   sera créé une fois et partagé à l'intérieur du module.
+1. `controllers` declares the HTTP routes of the module.
+2. `providers` declares the classes Nest can inject. Here, `NotesService` will be
+   created once and shared inside the module.
 
-**À retenir.** Un module est une frontière. Le contrôleur et le service qui vont
-ensemble vivent dans le même module.
+**Remember.** A module is a boundary. The controller and the service that belong
+together live in the same module.
 
-**Piège.** Déclarer `NotesController` dans `AppModule` sans importer
-`NotesModule` fonctionnerait, mais le service ne serait pas fourni au bon
-endroit. On garde le découpage par domaine.
+**Trap.** Declaring `NotesController` in `AppModule` without importing
+`NotesModule` would work, but the service would not be provided in the right
+place. We keep the split by domain.
 
 ### `src/app.module.ts`
 
-**Rôle.** Module racine : il rend les modules visibles pour Nest.
+**Role.** Root module: it makes the modules visible to Nest.
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -550,20 +547,20 @@ import { SanteModule } from './sante/sante.module.js';
 export class AppModule {}
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `imports: [SanteModule, NotesModule]` active les deux modules.
-2. `AppController` et `AppService` restent l'exemple du chapitre A1.
+1. `imports: [SanteModule, NotesModule]` activates both modules.
+2. `AppController` and `AppService` stay the example of chapter A1.
 
-**À retenir.** Une route `404` alors que le contrôleur existe signifie presque
-toujours que son module n'est pas importé ici.
+**Remember.** A `404` route while the controller exists almost always means that
+its module is not imported here.
 
-**Piège.** Ajouter un module dans `imports` ne suffit pas si le fichier du module
-n'est pas importé en haut du fichier avec la bonne extension `.js`.
+**Trap.** Adding a module in `imports` is not enough if the module file is not
+imported at the top of the file with the right `.js` extension.
 
 ### `src/notes/notes.service.spec.ts`
 
-**Rôle.** Tester le service seul, sans HTTP.
+**Role.** Test the service alone, without HTTP.
 
 ```ts
 import { NotFoundException } from '@nestjs/common';
@@ -590,23 +587,23 @@ describe('NotesService', () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `new NotesService()` suffit : le service n'a aucune dépendance à injecter.
-2. `beforeEach` recrée un service neuf pour chaque test. Un test ne dépend donc
-   pas de l'ordre d'exécution.
-3. `toThrow(NotFoundException)` vérifie le type de l'erreur, pas seulement le
-   message. C'est plus robuste.
+1. `new NotesService()` is enough: the service has no dependency to inject.
+2. `beforeEach` recreates a fresh service for each test. A test therefore does
+   not depend on the execution order.
+3. `toThrow(NotFoundException)` checks the type of the error, not only the
+   message. It is more robust.
 
-**À retenir.** Un test unitaire est rapide et isole une règle. Il ne prouve pas
-que la route est branchée : c'est le rôle du test e2e.
+**Remember.** A unit test is fast and isolates a rule. It does not prove that the
+route is wired: that is the role of the e2e test.
 
-**Piège.** Si tu réutilises le même service entre les tests, les identifiants
-continuent d'augmenter et les assertions `id === 1` échouent.
+**Trap.** If you reuse the same service between tests, the identifiers keep
+increasing and the `id === 1` assertions fail.
 
 ### `test/notes.e2e-spec.ts`
 
-**Rôle.** Monter l'application complète et appeler les routes avec `supertest`.
+**Role.** Mount the full application and call the routes with `supertest`.
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -643,94 +640,93 @@ describe('Notes (e2e)', () => {
 });
 ```
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `createTestingModule({ imports: [AppModule] })` construit la vraie
-   application, avec les modules et l'injection de dépendances.
-2. `beforeEach` évite qu'un test dépende des notes créées par un autre.
-3. `request(app.getHttpServer()).post('/notes').send({...})` envoie un vrai
-   corps JSON.
-4. `afterEach` ferme l'application pour libérer les ressources.
+1. `createTestingModule({ imports: [AppModule] })` builds the real application,
+   with the modules and dependency injection.
+2. `beforeEach` prevents a test from depending on the notes created by another.
+3. `request(app.getHttpServer()).post('/notes').send({...})` sends a real JSON
+   body.
+4. `afterEach` closes the application to release resources.
 
-**À retenir.** Un test e2e vérifie le contrat HTTP : route, méthode, code de
-statut, en-têtes et corps.
+**Remember.** An e2e test checks the HTTP contract: route, method, status code,
+headers and body.
 
-**Piège.** Si tu oublies `NotesModule` dans `AppModule`, tous ces tests
-renvoient `404`. C'est exactement l'erreur que le test doit attraper.
+**Trap.** If you forget `NotesModule` in `AppModule`, all these tests return
+`404`. This is exactly the error the test must catch.
 
-### `package.json`, `tsconfig.json` et les configurations
+### `package.json`, `tsconfig.json` and the configurations
 
-**Rôle.** Mêmes outils que le chapitre A1. Aucune nouvelle dépendance n'est
-nécessaire : NestJS fournit `ParseIntPipe`, `NotFoundException` et les
-décorateurs HTTP.
+**Role.** Same tools as chapter A1. No new dependency is needed: NestJS provides
+`ParseIntPipe`, `NotFoundException` and the HTTP decorators.
 
-Points importants :
+Important points:
 
-1. les versions restent exactes, sans `^` ni `latest` ;
-2. le projet est en ESM, donc les imports relatifs finissent par `.js` ;
-3. `npm test` lance les tests unitaires puis les tests e2e ;
-4. `npm run lint` analyse `src/` et `test/` avec oxlint.
+1. the versions stay exact, without `^` or `latest`;
+2. the project is in ESM, so the relative imports end with `.js`;
+3. `npm test` runs the unit tests then the e2e tests;
+4. `npm run lint` analyzes `src/` and `test/` with oxlint.
 
-**Piège.** Modifier `package.json` sans régénérer `package-lock.json` casse
-`npm ci`. Ici, aucune dépendance ne change, donc le verrou de A1 reste valide
-après avoir changé le nom du paquet.
+**Trap.** Modifying `package.json` without regenerating `package-lock.json`
+breaks `npm ci`. Here, no dependency changes, so the lock from A1 stays valid
+after changing the package name.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `{"message":"Cannot GET /notes","statusCode":404}` | `NotesModule` n'est pas dans `imports` de `AppModule` | ajouter `NotesModule` dans `imports` |
-| `GET /notes/abc` renvoie `400` | `ParseIntPipe` refuse un identifiant non numérique | utiliser un identifiant entier, par exemple `/notes/1` |
-| `GET /notes/1` renvoie `404` après un redémarrage | le stockage est en mémoire et a été vidé | recréer la note ; ce comportement est normal |
-| Le corps reçu est vide alors que le client envoie du JSON | l'en-tête `Content-Type: application/json` manque | ajouter l'en-tête dans `curl` ou dans le client |
-| `POST /notes` répond `201` avec `titre: null` | le corps est incomplet ; A2 ne valide pas encore | c'est corrigé au chapitre A3 |
-| `Error [ERR_MODULE_NOT_FOUND]` | un import relatif n'a pas l'extension `.js` | écrire `./notes.service.js` |
-| `EADDRINUSE: address already in use :::3000` | un autre processus écoute sur le port 3000 | lancer avec `PORT=3001 npm run start:dev` |
-| Les tests e2e renvoient `404` mais les tests unitaires passent | le module n'est pas branché dans `AppModule` | ajouter `NotesModule` dans `imports` |
+| `{"message":"Cannot GET /notes","statusCode":404}` | `NotesModule` is not in `imports` of `AppModule` | add `NotesModule` in `imports` |
+| `GET /notes/abc` returns `400` | `ParseIntPipe` rejects a non-numeric identifier | use an integer identifier, for example `/notes/1` |
+| `GET /notes/1` returns `404` after a restart | the storage is in memory and was emptied | recreate the note; this behavior is normal |
+| The received body is empty while the client sends JSON | the `Content-Type: application/json` header is missing | add the header in `curl` or in the client |
+| `POST /notes` answers `201` with `titre: null` | the body is incomplete; A2 does not validate yet | this is fixed in chapter A3 |
+| `Error [ERR_MODULE_NOT_FOUND]` | a relative import has no `.js` extension | write `./notes.service.js` |
+| `EADDRINUSE: address already in use :::3000` | another process is listening on port 3000 | run with `PORT=3001 npm run start:dev` |
+| The e2e tests return `404` but the unit tests pass | the module is not wired in `AppModule` | add `NotesModule` in `imports` |
 
-### Le `404` sur `/notes`
+### The `404` on `/notes`
 
-Message exact :
+Exact message:
 
 ```json
 {"message":"Cannot GET /notes","error":"Not Found","statusCode":404}
 ```
 
-Cause : le module n'est pas importé. Vérifie `src/app.module.ts` :
+Cause: the module is not imported. Check `src/app.module.ts`:
 
 ```ts
 imports: [SanteModule, NotesModule],
 ```
 
-Puis relance et vérifie :
+Then restart and check:
 
 ```bash
 curl -s http://localhost:3000/notes
 ```
 
-Tu dois obtenir `[]` ou la liste des notes.
+You should get `[]` or the list of notes.
 
-### Le `400` sur `/notes/abc`
+### The `400` on `/notes/abc`
 
-Message exact :
+Exact message:
 
 ```json
 {"message":"Validation failed (numeric string is expected)","error":"Bad Request","statusCode":400}
 ```
 
-Cause : `ParseIntPipe` convertit le paramètre en entier. `abc` n'est pas un
-entier, donc NestJS refuse la requête avant d'appeler le contrôleur.
+Cause: `ParseIntPipe` converts the parameter into an integer. `abc` is not an
+integer, so NestJS rejects the request before calling the controller.
 
-Correction : appeler la route avec un identifiant numérique :
+Fix: call the route with a numeric identifier:
 
 ```bash
 curl -s http://localhost:3000/notes/1
 ```
 
-### Le corps JSON vide
+### The empty JSON body
 
-Si `curl` n'envoie pas `Content-Type: application/json`, NestJS ne sait pas que
-le corps est du JSON. La bonne commande est :
+If `curl` does not send `Content-Type: application/json`, NestJS does not know
+that the body is JSON. The correct command is:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -738,42 +734,41 @@ curl -s -X POST http://localhost:3000/notes \
   -d '{"titre":"Courses","contenu":"Acheter du pain"}'
 ```
 
-Vérifie ensuite avec :
+Then check with:
 
 ```bash
 curl -s http://localhost:3000/notes
 ```
 
-### Les notes disparaissent
+### The notes disappear
 
-Ce n'est pas une erreur : `NotesService` garde les notes dans un tableau. Un
-redémarrage de `npm run start:dev` crée un nouveau service et vide le tableau.
-Le projet B remplacera ce stockage par une base de données.
+This is not an error: `NotesService` keeps the notes in an array. A restart of
+`npm run start:dev` creates a new service and empties the array. Project B will
+replace this storage with a database.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajouter un filtre de recherche à la liste : `GET /notes?recherche=pain` doit
-renvoyer seulement les notes dont le titre ou le contenu contient le mot
-`pain`, sans tenir compte de la casse.
+Add a search filter to the list: `GET /notes?recherche=pain` must return only
+the notes whose title or content contains the word `pain`, ignoring case.
 
-### Contraintes
+### Constraints
 
-- [ ] la recherche est facultative : sans `recherche`, la route renvoie tout ;
-- [ ] la recherche ne modifie pas le stockage ;
-- [ ] la route doit être testée en e2e ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] le contrôleur reste mince : il passe le paramètre au service.
+- [ ] the search is optional: without `recherche`, the route returns everything;
+- [ ] the search does not modify the storage;
+- [ ] the route must be tested in e2e;
+- [ ] no new dependency;
+- [ ] the controller stays thin: it passes the parameter to the service.
 
-### Indice
+### Hint
 
-Le décorateur `@Query('recherche')` lit un paramètre de requête. Côté service,
-`toLowerCase()` et `includes()` suffisent.
+The `@Query('recherche')` decorator reads a query parameter. On the service side,
+`toLowerCase()` and `includes()` are enough.
 
-### Correction
+### Solution
 
-`src/notes/notes.controller.ts` :
+`src/notes/notes.controller.ts`:
 
 ```ts
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
@@ -784,17 +779,17 @@ import { NotesService } from './notes.service.js';
 export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 
-  // `recherche` vient de l'URL : /notes?recherche=pain
+  // `recherche` comes from the URL: /notes?recherche=pain
   @Get()
   lister(@Query('recherche') recherche?: string): Note[] {
     return this.notesService.lister(recherche);
   }
 
-  // ... le reste du contrôleur ne change pas
+  // ... the rest of the controller does not change
 }
 ```
 
-`src/notes/notes.service.ts` :
+`src/notes/notes.service.ts`:
 
 ```ts
 lister(recherche?: string): Note[] {
@@ -814,7 +809,7 @@ lister(recherche?: string): Note[] {
 }
 ```
 
-`test/notes-recherche.e2e-spec.ts` :
+`test/notes-recherche.e2e-spec.ts`:
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -873,20 +868,19 @@ describe('GET /notes?recherche= (e2e)', () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run test:e2e
 ```
 
-Résultat attendu : tous les tests e2e passent, y compris les nouveaux. À la
-main :
+Expected result: all the e2e tests pass, including the new ones. By hand:
 
 ```bash
 npm run start:dev
 ```
 
-Puis, dans un second terminal :
+Then, in a second terminal:
 
 ```bash
 curl -s -X POST http://localhost:3000/notes \
@@ -899,35 +893,34 @@ curl -s "http://localhost:3000/notes?recherche=PAIN"
 [{"id":1,"titre":"Courses","contenu":"Acheter du pain","creeLe":"...","modifieLe":"..."}]
 ```
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un paramètre de requête (`@Query`) ne désigne pas une ressource, il modifie la
-façon de la lire. Le contrôleur le transmet au service, qui garde la règle de
-filtrage. C'est la même séparation que pour `@Param` et `@Body` : HTTP d'un
-côté, logique métier de l'autre.
+A query parameter (`@Query`) does not designate a resource, it modifies the way to
+read it. The controller passes it to the service, which keeps the filtering rule.
+It is the same separation as for `@Param` and `@Body`: HTTP on one side, business
+logic on the other.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Controllers** — <https://docs.nestjs.com/controllers> — les
-  décorateurs `@Get`, `@Post`, `@Param`, `@Body`, `@Query` et les codes de
-  statut.
-- **NestJS — Pipes** — <https://docs.nestjs.com/pipes> — le rôle de
-  `ParseIntPipe`, puis de `ValidationPipe` au chapitre A3.
-- **MDN — Méthodes HTTP** — <https://developer.mozilla.org/fr/docs/Web/HTTP/Methods>
-  — la signification de `GET`, `POST`, `PUT` et `DELETE`.
+- **NestJS — Controllers** — <https://docs.nestjs.com/controllers> — the `@Get`,
+  `@Post`, `@Param`, `@Body`, `@Query` decorators and the status codes.
+- **NestJS — Pipes** — <https://docs.nestjs.com/pipes> — the role of
+  `ParseIntPipe`, then of `ValidationPipe` in chapter A3.
+- **MDN — HTTP methods** — <https://developer.mozilla.org/fr/docs/Web/HTTP/Methods>
+  — the meaning of `GET`, `POST`, `PUT` and `DELETE`.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe (tests unitaires et e2e).
-- [ ] Les tests e2e passent, car le chapitre ajoute des routes.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes (unit and e2e tests).
+- [ ] The e2e tests pass, because the chapter adds routes.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.

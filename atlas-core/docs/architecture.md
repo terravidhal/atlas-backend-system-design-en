@@ -1,49 +1,49 @@
-# Architecture — semaines 1 à 5
+# Architecture — weeks 1 to 5
 
-## 1. Contexte
+## 1. Context
 
 ```mermaid
 flowchart LR
-    Client["Client HTTP<br/>(curl, test, futur front)"] --> API["atlas-core<br/>NestJS"]
+    Client["HTTP client<br/>(curl, test, future frontend)"] --> API["atlas-core<br/>NestJS"]
     API --> PG[("PostgreSQL")]
-    API --> Logs["Logs JSON<br/>stdout"]
+    API --> Logs["JSON logs<br/>stdout"]
 ```
 
-Le système est volontairement petit : un processus NestJS, une base
-PostgreSQL, des logs. Aucun cache, aucune file, aucun broker.
+The system is deliberately small: one NestJS process, one PostgreSQL database,
+logs. No cache, no queue, no broker.
 
-## 2. Conteneurs
+## 2. Containers
 
 ```mermaid
 flowchart LR
-    subgraph Host["Machine (machine de labo partagée)"]
-        subgraph API["Conteneur API (NestJS)"]
-            HTTP["Contrôleurs HTTP"]
+    subgraph Host["Machine (shared lab machine)"]
+        subgraph API["API container (NestJS)"]
+            HTTP["HTTP controllers"]
             GUARDS["JwtAuthGuard<br/>WorkspaceAccessGuard"]
-            SVC["Services applicatifs"]
-            DOM["Domaine"]
-            REPO["Adaptateurs TypeORM"]
+            SVC["Application services"]
+            DOM["Domain"]
+            REPO["TypeORM adapters"]
         end
-        subgraph DB["Conteneur PostgreSQL"]
+        subgraph DB["PostgreSQL container"]
             TABLES[("users, refresh_tokens,<br/>workspaces, members, tasks")]
         end
-        LOGS["stdout JSON"]
+        LOGS["JSON stdout"]
     end
     HTTP --> GUARDS --> SVC --> DOM
     SVC --> REPO --> TABLES
     HTTP --> LOGS
 ```
 
-## 3. Composants
+## 3. Components
 
 ```mermaid
 flowchart TB
     subgraph App["AppModule"]
-        Config["ConfigModule<br/>env validé"]
+        Config["ConfigModule<br/>validated env"]
         Users["UsersModule"]
         Auth["AuthModule<br/>Argon2id, JWT, refresh"]
-        Workspaces["WorkspacesModule<br/>membres, rôles"]
-        Tasks["TasksModule<br/>tâches imbriquées"]
+        Workspaces["WorkspacesModule<br/>members, roles"]
+        Tasks["TasksModule<br/>nested tasks"]
         Health["HealthModule"]
         Database["DatabaseModule<br/>TypeORM"]
     end
@@ -59,7 +59,7 @@ flowchart TB
     Config -.-> App
 ```
 
-## 4. Séquence — se connecter
+## 4. Sequence — logging in
 
 ```mermaid
 sequenceDiagram
@@ -77,11 +77,11 @@ sequenceDiagram
     Svc->>Hash: verify(password, hash)
     Hash-->>Svc: true/false
     Svc->>Tokens: create(refresh hash, family)
-    Svc-->>Auth: access JWT + refresh opaque
+    Svc-->>Auth: access JWT + opaque refresh
     Auth-->>Client: 200 {accessToken, refreshToken}
 ```
 
-## 5. Séquence — lire une tâche protégée
+## 5. Sequence — reading a protected task
 
 ```mermaid
 sequenceDiagram
@@ -93,17 +93,17 @@ sequenceDiagram
     participant Svc as TasksService
     participant Repo as TypeOrmTaskRepository
     Client->>Jwt: GET /workspaces/:wid/tasks/:id + Bearer
-    Jwt->>Jwt: vérifier signature, type, expiration
-    Jwt->>Ws: utilisateur authentifié
-    Ws->>Ws: adhésion à :wid ? sinon 404
-    Ws->>Ctl: OK (membre)
+    Jwt->>Jwt: verify signature, type, expiration
+    Jwt->>Ws: authenticated user
+    Ws->>Ws: membership in :wid? otherwise 404
+    Ws->>Ctl: OK (member)
     Ctl->>Svc: findOne(wid, id)
     Svc->>Repo: findById(id, wid)
-    Repo-->>Svc: tâche ou null
-    Svc-->>Client: 200 ou 404
+    Repo-->>Svc: task or null
+    Svc-->>Client: 200 or 404
 ```
 
-## 6. Séquence — erreur d'isolation
+## 6. Sequence — isolation error
 
 ```mermaid
 sequenceDiagram
@@ -111,22 +111,22 @@ sequenceDiagram
     actor Alice
     participant Ws as WorkspaceAccessGuard
     participant Filter as HttpExceptionFilter
-    Alice->>Ws: GET /workspaces/<workspace-de-Bob>
-    Ws->>Ws: aucune adhésion
+    Alice->>Ws: GET /workspaces/<bob-workspace>
+    Ws->>Ws: no membership
     Ws-->>Filter: NotFoundException
     Filter-->>Alice: 404 application/problem+json
 ```
 
-## 7. Règles de dépendance
+## 7. Dependency rules
 
-- Un contrôleur ne contient pas de règle métier.
-- Un service applicatif orchestre le cas d'usage ; il ne connaît pas HTTP.
-- Le domaine ne dépend ni de Nest ni de TypeORM.
-- `users` possède la table `users`, `auth` possède les refresh tokens,
-  `workspaces` possède les workspaces et les adhésions, `tasks` possède les tâches.
-- Un module ne lit pas les tables d'un autre module : il passe par son service ou
-  par un garde exporté.
-- Toute route de workspace ou de tâche passe par `JwtAuthGuard` **et**
+- A controller contains no business rule.
+- An application service orchestrates the use case; it knows nothing about HTTP.
+- The domain depends neither on Nest nor on TypeORM.
+- `users` owns the `users` table, `auth` owns the refresh tokens, `workspaces`
+  owns the workspaces and the memberships, `tasks` owns the tasks.
+- A module does not read another module's tables: it goes through its service or
+  an exported guard.
+- Every workspace or task route goes through `JwtAuthGuard` **and**
   `WorkspaceAccessGuard`.
-- Le dépôt des tâches filtre **toujours** par `workspace_id`, même si le garde a
-  déjà dit oui.
+- The task repository **always** filters by `workspace_id`, even if the guard has
+  already said yes.

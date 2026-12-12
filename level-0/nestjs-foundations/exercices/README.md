@@ -1,297 +1,297 @@
-# Exercices de conception — backend
+# Design exercises — backend
 
-> **Statut** : parcours proposé, à relire par toi.
-> **Public** : débutant qui a fini le projet A « Carnet » et les modules C-1 à C-10.
-> **But** : s'entraîner à concevoir un backend complet en 45 minutes, puis comparer
-> sa réponse à un corrigé.
-> **Dossier** : `exercices/`, un fichier par exercice.
-
----
-
-## 1. Ce que tu vas apprendre
-
-Chaque exercice reprend la méthode du dossier [`../../design/`](../../design/) :
-
-1. comprendre le besoin (C-1) ;
-2. écrire un petit cahier des charges (C-2) ;
-3. estimer l'échelle avec des hypothèses explicites ;
-4. dessiner l'API et le modèle de données (C-3, C-6) ;
-5. proposer une architecture (C-4, C-8) ;
-6. justifier les choix et les compromis ;
-7. traiter la sécurité dès la conception (C-7) ;
-8. relier l'exercice à notre code quand il existe.
-
-Le but n'est pas de trouver « la » bonne réponse. Le but est de produire une
-réponse **cohérente**, avec des hypothèses visibles et des décisions justifiées.
+> **Status**: proposed track, to be reviewed by you.
+> **Audience**: a beginner who has finished project A "Notebook" and modules C-1 to C-10.
+> **Goal**: practice designing a complete backend in 45 minutes, then compare
+> your answer with a solution.
+> **Folder**: `exercices/`, one file per exercise.
 
 ---
 
-## 2. Le parcours
+## 1. What you will learn
 
-Les dix exercices sont écrits. On les fait dans l'ordre, un par semaine, en
-parallèle du projet B.
+Each exercise follows the method of the [`../../design/`](../../design/) folder:
 
-| N° | Exercice | Niveau | Thème principal | État |
+1. understand the need (C-1);
+2. write a small set of specifications (C-2);
+3. estimate the scale with explicit assumptions;
+4. draw the API and the data model (C-3, C-6);
+5. propose an architecture (C-4, C-8);
+6. justify the choices and the trade-offs;
+7. address security from the design stage (C-7);
+8. link the exercise to our code when it exists.
+
+The goal is not to find "the" right answer. The goal is to produce a
+**coherent** answer, with visible assumptions and justified decisions.
+
+---
+
+## 2. The track
+
+The ten exercises are written. We do them in order, one per week, alongside
+project B.
+
+| No. | Exercise | Level | Main theme | State |
 |---|---|---|---|---|
-| 01 | [Raccourcisseur d'URL](01-url-shortener.md) | facile | lecture massive, cache, redirection | écrit |
-| 02 | [Limiteur de requêtes](02-rate-limiter.md) | facile | compteur distribué, atomicité | écrit |
-| 03 | [Cache distribué](03-distributed-cache.md) | moyen | cohérence, invalidation, montée en charge | écrit |
-| 04 | [Système de connexion](04-login-system.md) | moyen | sessions, mots de passe, abus | écrit |
-| 05 | [Service de notifications](05-notification-service.md) | moyen | file durable, reprise, idempotence | écrit |
-| 06 | [File de tâches planifiées](06-scheduled-job-queue.md) | moyen | planification, bail, reprise | écrit |
-| 07 | [Paiement](07-payment.md) | moyen | transactions, idempotence, webhooks | écrit |
-| 08 | [Recherche et autocomplétion](08-search-autocomplete.md) | difficile | index inversé, classement, fraîcheur | écrit |
-| 09 | [Fil d'actualité](09-activity-feed.md) | difficile | fan-out, cache, suppression | écrit |
-| 10 | [Réservation et billetterie](10-ticketing-reservation.md) | difficile | forte concurrence, stock, paiement | écrit |
+| 01 | [URL shortener](01-url-shortener.md) | easy | massive reads, cache, redirection | written |
+| 02 | [Rate limiter](02-rate-limiter.md) | easy | distributed counter, atomicity | written |
+| 03 | [Distributed cache](03-distributed-cache.md) | medium | consistency, invalidation, scaling | written |
+| 04 | [Login system](04-login-system.md) | medium | sessions, passwords, abuse | written |
+| 05 | [Notification service](05-notification-service.md) | medium | durable queue, recovery, idempotency | written |
+| 06 | [Scheduled job queue](06-scheduled-job-queue.md) | medium | scheduling, lease, recovery | written |
+| 07 | [Payment](07-payment.md) | medium | transactions, idempotency, webhooks | written |
+| 08 | [Search and autocomplete](08-search-autocomplete.md) | difficult | inverted index, ranking, freshness | written |
+| 09 | [Activity feed](09-activity-feed.md) | difficult | fan-out, cache, deletion | written |
+| 10 | [Reservation and ticketing](10-ticketing-reservation.md) | difficult | high concurrency, inventory, payment | written |
 
-L'ordre est progressif. Les exercices 01 à 03 se font sans base de données
-distribuée obligatoire : PostgreSQL et Redis suffisent pour réfléchir. Les
-exercices 04 à 07 ajoutent les comptes, les files durables, la planification et
-l'argent. Les exercices difficiles ajoutent trois problèmes distincts :
-l'indexation et le classement (08), le fan-out et le cache de fil (09), et la
-très forte concurrence sur le stock (10).
+The order is progressive. Exercises 01 to 03 are done without a mandatory
+distributed database: PostgreSQL and Redis are enough to think. Exercises 04 to
+07 add accounts, durable queues, scheduling, and money. The difficult exercises
+add three distinct problems: indexing and ranking (08), fan-out and feed caching
+(09), and very high concurrency on the inventory (10).
 
-### Pourquoi ces trois exercices difficiles
+### Why these three difficult exercises
 
-La liste source contient plus de trois cas difficiles. On a gardé les trois plus
-utiles pour toi, en couvrant **trois problèmes différents** plutôt que trois
-variantes du même :
+The source list contains more than three difficult cases. We kept the three most
+useful for you, covering **three different problems** rather than three variants
+of the same one:
 
-- **08, recherche et autocomplétion** : c'est le sujet le plus réutilisé d'un
-  produit à l'autre, il relie le capstone « recherche » et l'e-commerce de
-  l'atlas, et il montre le passage de PostgreSQL à un moteur dédié. C'est aussi
-  l'exercice où un faux lien de la liste source (« Autocomplete » vers un autre
-  sujet) aurait piégé une reprise naïve : on vérifie donc les sources.
-- **09, fil d'actualité** : il relie le capstone « fil », il enseigne le fan-out,
-  le compromis écriture/lecture et le cache borné, et il fait réfléchir aux
-  comptes très suivis.
-- **10, réservation et billetterie** : il relie le capstone « billetterie », il
-  pousse la concurrence et les transactions à leur maximum, et il réutilise
-  directement la règle de non-chevauchement déjà écrite dans B2.
+- **08, search and autocomplete**: it is the most reused topic from one product to
+  another, it links the "search" capstone and the atlas e-commerce, and it shows
+  the move from PostgreSQL to a dedicated engine. It is also the exercise where a
+  false link in the source list ("Autocomplete" pointing to another topic) would
+  have trapped a naive reuse: we therefore verify the sources.
+- **09, activity feed**: it links the "feed" capstone, it teaches fan-out, the
+  write/read trade-off, and bounded caching, and it makes you think about highly
+  followed accounts.
+- **10, reservation and ticketing**: it links the "ticketing" capstone, it pushes
+  concurrency and transactions to their maximum, and it directly reuses the
+  non-overlap rule already written in B2.
 
-Le chat temps réel n'a pas été retenu comme exercice séparé : la livraison et la
-reprise sont déjà travaillées dans l'exercice 05, et le transport temps réel
-(WebSocket, WebRTC) est traité par les chapitres « chat » et « visio » de
-l'atlas. Les trois cas retenus couvrent mieux tes besoins produit.
+Real-time chat was not kept as a separate exercise: delivery and recovery are
+already covered in exercise 05, and real-time transport (WebSocket, WebRTC) is
+covered by the "chat" and "video" chapters of the atlas. The three retained cases
+better cover your product needs.
 
-La réservation et la billetterie restent un exercice difficile, pas un
-capstone : l'atlas garde les capstones complets, avec leurs mesures réelles.
+Reservation and ticketing remain a difficult exercise, not a capstone: the atlas
+keeps the complete capstones, with their real measurements.
 
 ---
 
-## 3. Comment s'entraîner : 45 minutes seul, puis le corrigé
+## 3. How to practice: 45 minutes alone, then the solution
 
-Le protocole est toujours le même. Chronomètre en main.
+The protocol is always the same. Stopwatch in hand.
 
-### Avant de commencer
+### Before starting
 
-- Ouvre seulement le fichier de l'exercice. Ne lis pas le corrigé.
-- Prends une feuille ou un fichier vide.
-- Écris la date et le numéro de l'exercice.
+- Open only the exercise file. Do not read the solution.
+- Take a sheet of paper or an empty file.
+- Write the date and the exercise number.
 
-### Les 45 minutes
+### The 45 minutes
 
-| Temps | Étape | Ce que tu écris |
+| Time | Step | What you write |
 |---:|---|---|
-| 3 min | Lire l'énoncé | Acteurs, besoin, ce qui est hors périmètre |
-| 7 min | C-1 et C-2 | Problème, cas d'usage, règles, contraintes, critères d'acceptation |
-| 10 min | Échelle | Hypothèses numérotées, calculs posés, résultats |
-| 10 min | API et données | Routes, codes HTTP, tables, clés, index |
-| 10 min | Architecture | Un schéma, les flux, les composants |
-| 5 min | Choix, compromis, sécurité | Décisions, alternatives refusées, menaces |
+| 3 min | Read the statement | Actors, need, what is out of scope |
+| 7 min | C-1 and C-2 | Problem, use cases, rules, constraints, acceptance criteria |
+| 10 min | Scale | Numbered assumptions, calculations set out, results |
+| 10 min | API and data | Routes, HTTP codes, tables, keys, indexes |
+| 10 min | Architecture | One diagram, the flows, the components |
+| 5 min | Choices, trade-offs, security | Decisions, rejected alternatives, threats |
 
-Si tu bloques, n'arrête pas : écris « hypothèse à vérifier » et continue. Une
-hypothèse explicite vaut mieux qu'un chiffre inventé.
+If you get stuck, do not stop: write "assumption to verify" and continue. An
+explicit assumption is better than an invented figure.
 
-### Après les 45 minutes
+### After the 45 minutes
 
-1. Lis le corrigé en entier.
-2. Compare avec ta réponse, point par point, avec la grille ci-dessous.
-3. Note trois écarts : un oubli, une erreur de calcul, une décision non justifiée.
-4. Le lendemain, refais l'exercice en 20 minutes, sans regarder le corrigé.
+1. Read the whole solution.
+2. Compare it with your answer, point by point, with the grid below.
+3. Note three gaps: a forgotten item, a calculation error, an unjustified
+   decision.
+4. The next day, redo the exercise in 20 minutes, without looking at the
+   solution.
 
-### Grille d'auto-évaluation
+### Self-assessment grid
 
-| Point | Question | Oui / Non |
+| Point | Question | Yes / No |
 |---|---|---|
-| Besoin | Le problème est écrit sans nommer une technologie | |
-| Acteurs | Chaque acteur a des droits et des interdits | |
-| Périmètre | Ce qui est inclus et exclu est clair | |
-| Hypothèses | Chaque chiffre est marqué comme hypothèse | |
-| Calculs | Les divisions et multiplications sont posées | |
-| Pic | Le facteur de pic est écrit et justifié | |
-| API | Les routes et les codes HTTP sont cohérents | |
-| Données | Les clés, index et contraintes sont nommés | |
-| Schéma | Le schéma montre les flux et les composants | |
-| Compromis | Chaque choix a une alternative refusée | |
-| Sécurité | Au moins cinq menaces ont une réponse | |
-| Code | Le lien avec notre code est exact ou absent | |
-| Entretien | Je peux répondre aux trois questions sans lire | |
+| Need | The problem is written without naming a technology | |
+| Actors | Each actor has permissions and prohibitions | |
+| Scope | What is included and excluded is clear | |
+| Assumptions | Each figure is marked as an assumption | |
+| Calculations | The divisions and multiplications are set out | |
+| Peak | The peak factor is written and justified | |
+| API | The routes and HTTP codes are coherent | |
+| Data | The keys, indexes, and constraints are named | |
+| Diagram | The diagram shows the flows and the components | |
+| Trade-offs | Each choice has a rejected alternative | |
+| Security | At least five threats have a response | |
+| Code | The link with our code is exact or absent | |
+| Interview | I can answer the three questions without reading | |
 
 ---
 
-## 4. Les règles du dossier
+## 4. The rules of the folder
 
-- **Français simple.** Une idée par phrase. On définit un mot avant de l'utiliser.
-- **Aucun chiffre inventé présenté comme réel.** Tout nombre est une hypothèse de
-  travail, ou le résultat d'un calcul à partir d'une hypothèse.
-- **Sources vérifiées.** Chaque lien cité a été ouvert, son statut HTTP et son
-  sujet ont été contrôlés. Voir la section 6.
-- **Aucun texte recopié.** La liste
+- **Plain English.** One idea per sentence. We define a word before using it.
+- **No invented figure presented as real.** Every number is a working
+  assumption, or the result of a calculation from an assumption.
+- **Verified sources.** Each cited link was opened, its HTTP status and its topic
+  were checked. See section 6.
+- **No copied text.** The
   [ashishps1/awesome-system-design-resources](https://github.com/ashishps1/awesome-system-design-resources)
-  est sous licence GPL-3.0. On peut citer ses liens, jamais recopier son texte.
-  Un lien n'est repris que si son sujet correspond vraiment.
-- **Aucun nom de ville ni de pays** dans les exemples.
-- **Aucun secret** dans un document.
-- **Les décisions sont proposées**, pas présentées comme prises par toi.
+  list is under GPL-3.0. We may cite its links, never copy its text. A link is
+  reused only if its topic really matches.
+- **No city or country names** in the examples.
+- **No secret** in a document.
+- **Decisions are proposed**, not presented as taken by you.
 
 ---
 
-## 5. À quoi ressemble une bonne réponse
+## 5. What a good answer looks like
 
-Une bonne réponse n'est pas la plus longue. Elle :
+A good answer is not the longest. It:
 
-- dit clairement ce qu'elle **ne** fait pas ;
-- écrit ses **hypothèses** avant ses calculs ;
-- propose une **petite** architecture, puis explique quand ajouter une brique ;
-- nomme le **goulot** et la **mesure** qui permettra de le confirmer ;
-- traite la **sécurité** en négatif : qui ne doit pas pouvoir faire quoi ;
-- reste **stable** : si une hypothèse change, on sait quelle décision change aussi.
+- clearly says what it does **not** do;
+- writes its **assumptions** before its calculations;
+- proposes a **small** architecture, then explains when to add a building block;
+- names the **bottleneck** and the **measurement** that will confirm it;
+- addresses **security** in the negative: who must not be able to do what;
+- stays **stable**: if an assumption changes, we know which decision changes too.
 
 ---
 
-## 6. Vérification des sources
+## 6. Source verification
 
-Les liens de ce dossier ont été ouverts le **5 décembre 2026**. Pour chacun, le
-statut HTTP final a été lu et le titre de la page a été vérifié. Un lien qui
-redirige vers une page sans rapport avec le sujet n'est pas retenu.
+The links in this folder were opened on **December 5, 2026**. For each one, the
+final HTTP status was read and the page title was checked. A link that redirects
+to a page unrelated to the topic is not kept.
 
-Cette vérification compte : une liste de liens peut contenir des erreurs. Par
-exemple, un lien annoncé comme « autocomplétion » peut pointer vers une page qui
-n'a rien à voir. On ne reprend donc jamais un lien de confiance : on l'ouvre.
+This verification matters: a list of links can contain errors. For example, a
+link announced as "autocomplete" may point to a page that has nothing to do with
+it. We therefore never reuse a link on trust: we open it.
 
-Les sources communes aux exercices :
+The sources common to the exercises:
 
-| Source | Lien | Sert à |
+| Source | Link | Used for |
 |---|---|---|
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
-| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulaire, estimations |
-| System Design 101 | <https://github.com/ByteByteGoHq/system-design-101> | schémas mentaux |
-| System Design (cours) | <https://github.com/karanpratapsingh/system-design> | parcours ordonné |
-| InterviewReady Resources | <https://github.com/InterviewReady/system-design-resources> | sujets avancés |
-| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | méthodes, codes, redirections |
-| RFC 9111 — HTTP Caching | <https://www.rfc-editor.org/rfc/rfc9111.html> | cache HTTP |
-| RFC 6585 — Additional HTTP Status Codes | <https://www.rfc-editor.org/rfc/rfc6585.html> | code 429 |
-| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | format d'erreur |
-| OWASP Top 10 API Security 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | risques d'API |
-| OWASP ASVS | <https://asvs.owasp.org/> | vérification de sécurité |
-| OpenAPI 3.1.0 | <https://spec.openapis.org/oas/v3.1.0.html> | contrat d'API |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary, estimates |
+| System Design 101 | <https://github.com/ByteByteGoHq/system-design-101> | mental models |
+| System Design (course) | <https://github.com/karanpratapsingh/system-design> | ordered track |
+| InterviewReady Resources | <https://github.com/InterviewReady/system-design-resources> | advanced topics |
+| RFC 9110 — HTTP Semantics | <https://www.rfc-editor.org/rfc/rfc9110.html> | methods, codes, redirects |
+| RFC 9111 — HTTP Caching | <https://www.rfc-editor.org/rfc/rfc9111.html> | HTTP cache |
+| RFC 6585 — Additional HTTP Status Codes | <https://www.rfc-editor.org/rfc/rfc6585.html> | 429 code |
+| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | error format |
+| OWASP Top 10 API Security 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | API risks |
+| OWASP ASVS | <https://asvs.owasp.org/> | security verification |
+| OpenAPI 3.1.0 | <https://spec.openapis.org/oas/v3.1.0.html> | API contract |
 
-Chaque exercice ajoute ses propres lectures, également vérifiées.
+Each exercise adds its own readings, also verified.
 
 ---
 
-## 7. Lien avec notre code
+## 7. Link with our code
 
-Le dossier relie les exercices au code existant quand c'est honnête. Il ne
-prétend pas qu'un composant existe s'il n'existe pas.
+The folder links the exercises to the existing code when it is honest. It does
+not claim that a component exists if it does not.
 
-| Exercice | Code existant | Ce qu'on réutilise | Ce qui manque |
+| Exercise | Existing code | What we reuse | What is missing |
 |---|---|---|---|
-| 01 | `nestjs-de-zero` B4 et B5 | erreurs RFC 9457, authentification, limiteur | aucun raccourcisseur |
-| 02 | `nestjs-de-zero` B5 | limiteur d'essais de connexion | compteur atomique distribué |
-| 03 | `nestjs-de-zero` B5 | lecture de session à chaque requête | aucun cache distribué |
-| 04 | `nestjs-de-zero` B5 | sessions serveur, cookie, Argon2id, limiteur | réinitialisation, MFA, cache de session |
-| 05 | `certifstudio` | envoi d'e-mails par lots avec statut | file durable et reprise automatique |
-| 06 | `certifstudio` | cron protégé par un secret, lots bornés | file durable, bail, file morte |
-| 07 | aucun code de paiement | — | tout le système de paiement |
-| 08 | `certifstudio` + `nestjs-de-zero` B4 | recherche `%mot%`, pagination `skip`/`take` | index de recherche, outbox, cache de suggestions |
-| 09 | `nestjs-de-zero` B2, B4, B5 | index chronologique, pagination, identité | abonnements, outbox de diffusion, fil Redis |
-| 10 | `nestjs-de-zero` B2, B4, B5 | contrainte `EXCLUDE`, pagination, identité | stock atomique, salle d'attente, commandes |
+| 01 | `nestjs-de-zero` B4 and B5 | RFC 9457 errors, authentication, rate limiter | no URL shortener |
+| 02 | `nestjs-de-zero` B5 | login attempt rate limiter | distributed atomic counter |
+| 03 | `nestjs-de-zero` B5 | session read on each request | no distributed cache |
+| 04 | `nestjs-de-zero` B5 | server sessions, cookie, Argon2id, rate limiter | reset, MFA, session cache |
+| 05 | `certifstudio` | batch email send with status | durable queue and automatic recovery |
+| 06 | `certifstudio` | cron protected by a secret, bounded batches | durable queue, lease, dead-letter queue |
+| 07 | no payment code | — | the whole payment system |
+| 08 | `certifstudio` + `nestjs-de-zero` B4 | `%word%` search, `skip`/`take` pagination | search index, outbox, suggestion cache |
+| 09 | `nestjs-de-zero` B2, B4, B5 | chronological index, pagination, identity | follows, fan-out outbox, Redis feed |
+| 10 | `nestjs-de-zero` B2, B4, B5 | `EXCLUDE` constraint, pagination, identity | atomic inventory, waiting room, orders |
 
-Chemins utiles pour l'exercice 02 :
+Useful paths for exercise 02:
 
-- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:36` — fenêtre
-  de 15 minutes et seuil de 5 essais ;
-- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:67` — comptage
-  avant de vérifier le mot de passe ;
-- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:180` — calcul
-  du `Retry-After` ;
+- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:36` — 15-minute
+  window and threshold of 5 attempts;
+- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:67` — counting
+  before verifying the password;
+- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:180` —
+  `Retry-After` computation;
 - `../nestjs-de-zero/B5-authentification/src/base-de-donnees/entites/tentative-connexion.entity.ts:8`
-  — une ligne par échec, avec une empreinte d'e-mail ;
+  — one row per failure, with an email fingerprint;
 - `../nestjs-de-zero/B5-authentification/docs/06-authentication.md:218` —
-  explication de la limite et de ses manques.
+  explanation of the limit and its gaps.
 
-Chemins utiles pour l'exercice 03 :
+Useful paths for exercise 03:
 
 - `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:117` —
-  `validerSession` lit la base à chaque requête ;
+  `validerSession` reads the database on each request;
 - `../nestjs-de-zero/B5-authentification/src/auth/infrastructure/depot-session.typeorm.ts:30`
-  — lecture de la session.
+  — session read.
 
-Chemins utiles pour l'exercice 04 :
+Useful paths for exercise 04:
 
 - `../nestjs-de-zero/B5-authentification/src/utilisateurs/infrastructure/hacheur-argon2.ts:15`
-  — Argon2id et ses paramètres ;
-- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:33` — durée
-  de session de 8 heures ;
-- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:117` —
-  validation de la session ;
+  — Argon2id and its parameters;
+- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:33` — 8-hour
+  session duration;
+- `../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:117` — session
+  validation;
 - `../nestjs-de-zero/B5-authentification/src/auth/infrastructure/cookies.ts:54`
-  — attributs du cookie ;
+  — cookie attributes;
 - `../nestjs-de-zero/B5-authentification/src/auth/infrastructure/generateur-jeton.ts:6`
-  — jeton de 32 octets.
+  — 32-byte token.
 
-Pour l'exercice 05, le code existe dans un autre dépôt (`certifstudio`) :
-`lib/certs/send.ts:28` envoie les certificats par petits lots et enregistre
-`emailedAt` (`:73`) ou `emailError` (`:40`) ; `lib/certs/send-limits.ts:2` fixe
-la taille du lot à 5. C'est un début de file, pas encore une file durable.
+For exercise 05, the code exists in another repository (`certifstudio`):
+`lib/certs/send.ts:28` sends the certificates in small batches and records
+`emailedAt` (`:73`) or `emailError` (`:40`); `lib/certs/send-limits.ts:2` sets
+the batch size to 5. It is a beginning of a queue, not yet a durable queue.
 
-Pour l'exercice 06, le même dépôt montre un cron protégé par `CRON_SECRET` :
-`app/api/cron/rattrapage/route.ts:9` et `vercel.json:3`. Il n'y a pas encore de
-file de tâches datées.
+For exercise 06, the same repository shows a cron protected by `CRON_SECRET`:
+`app/api/cron/rattrapage/route.ts:9` and `vercel.json:3`. There is not yet a
+queue of dated jobs.
 
-L'exercice 07 n'a aucun code correspondant dans nos dépôts. On ne relie que
-l'authentification de B5 et, pour le rapprochement, la tâche planifiée de
-l'exercice 06.
+Exercise 07 has no corresponding code in our repositories. We link only the
+authentication of B5 and, for reconciliation, the scheduled job of exercise 06.
 
-Chemins utiles pour l'exercice 08 :
+Useful paths for exercise 08:
 
-- `certifstudio/lib/certs/registry-export.ts:15` — `PAGE_SIZE = 50` ;
-- `certifstudio/lib/certs/registry-export.ts:29` — requête tronquée à 100
-  caractères ;
-- `certifstudio/lib/certs/registry-export.ts:48` à `:52` — recherche
-  `ilike '%q%'` sur quatre colonnes ;
-- `certifstudio/lib/certs/registry-export.ts:82` à `:84` — tri et pagination
-  par `offset` ;
+- `certifstudio/lib/certs/registry-export.ts:15` — `PAGE_SIZE = 50`;
+- `certifstudio/lib/certs/registry-export.ts:29` — query truncated to 100
+  characters;
+- `certifstudio/lib/certs/registry-export.ts:48` to `:52` — `ilike '%q%'` search
+  on four columns;
+- `certifstudio/lib/certs/registry-export.ts:82` to `:84` — sort and pagination
+  by `offset`;
 - `../nestjs-de-zero/B4-reponses-serialisation/src/catalogue/infrastructure/depot-materiel.typeorm.ts:24`
-  à `:28` — `findAndCount` avec `skip` et `take`.
+  to `:28` — `findAndCount` with `skip` and `take`.
 
-Le chemin de `certifstudio` peut varier selon la machine : le dépôt est ailleurs
-que `system-design`. Les chemins ci-dessus sont donc relatifs au dépôt
-`certifstudio`, pas à ce dossier.
+The path of `certifstudio` can vary depending on the machine: the repository is
+elsewhere than `system-design`. The paths above are therefore relative to the
+`certifstudio` repository, not to this folder.
 
-Chemins utiles pour l'exercice 09 :
+Useful paths for exercise 09:
 
 - `../nestjs-de-zero/B4-reponses-serialisation/src/catalogue/infrastructure/depot-materiel.typeorm.ts:24`
-  à `:28` — pagination par décalage, à remplacer par un curseur ;
+  to `:28` — offset pagination, to be replaced by a cursor;
 - `../nestjs-de-zero/B2-base-de-donnees-orm/migrations/1764850100000-AjouterContraintesEtIndex.ts:29`
-  — index `materiel_cree_le_idx`, utile pour un tri chronologique ;
-- `certifstudio/lib/certs/registry-export.ts:82` à `:84` — `orderBy` et
-  `offset` sur un registre stable.
+  — `materiel_cree_le_idx` index, useful for a chronological sort;
+- `certifstudio/lib/certs/registry-export.ts:82` to `:84` — `orderBy` and
+  `offset` on a stable registry.
 
-Chemins utiles pour l'exercice 10 :
+Useful paths for exercise 10:
 
 - `../nestjs-de-zero/B2-base-de-donnees-orm/migrations/1764850100000-AjouterContraintesEtIndex.ts:17`
-  à `:22` — contrainte `pas_de_chevauchement` (`EXCLUDE USING gist`) ;
+  to `:22` — `pas_de_chevauchement` constraint (`EXCLUDE USING gist`);
 - `../nestjs-de-zero/B2-base-de-donnees-orm/docs/00-data-model.md:109`
-  à `:114` — la même règle expliquée ;
-- l'expiration des réservations reprend l'[exercice 06](06-scheduled-job-queue.md) ;
-- l'idempotence du paiement reprend l'[exercice 07](07-payment.md).
+  to `:114` — the same rule explained;
+- the expiration of reservations reuses [exercise 06](06-scheduled-job-queue.md) ;
+- payment idempotency reuses [exercise 07](07-payment.md).
 
 ---
 
-## 8. Prochaine étape
+## 8. Next step
 
-Ouvre [`01-url-shortener.md`](01-url-shortener.md). Lance un
-chronomètre de 45 minutes. Écris ta réponse. Ensuite seulement, lis le corrigé.
+Open [`01-url-shortener.md`](01-url-shortener.md). Start a 45-minute
+stopwatch. Write your answer. Only then read the solution.

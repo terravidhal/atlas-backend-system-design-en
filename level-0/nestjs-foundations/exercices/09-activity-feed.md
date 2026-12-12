@@ -1,224 +1,224 @@
-# 09 — Fil d'actualité
+# 09 — Activity feed
 
-> **Niveau** : difficile.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Une petite communauté veut un fil d'actualité : des personnes publient des
-messages, en suivent d'autres, et voient un fil personnalisé. Le service doit :
-
-- afficher les messages des personnes suivies, du plus récent au plus ancien ;
-- rester rapide quand une personne suit beaucoup de comptes ;
-- gérer les comptes très suivis, qui ont beaucoup plus de lecteurs que la moyenne ;
-- permettre de bloquer ou masquer un compte ;
-- retirer immédiatement un message supprimé du fil ;
-- ne pas recalculer tout le fil à chaque ouverture ;
-- encaisser un pic sans perdre de messages ;
-- grandir sans être réécrit.
-
-Un compte peut être public ou privé. Un message peut être public, réservé aux
-abonnés, ou privé.
-
-**Hors périmètre** : publicité, recommandation par apprentissage automatique,
-messagerie privée, diffusion vidéo en direct, monétisation.
+> **Level**: difficult.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+A small community wants an activity feed: people publish messages, follow others,
+and see a personalized feed. The service must:
 
-| Question | Pourquoi elle compte |
+- display the messages of the people followed, from newest to oldest;
+- stay fast when a person follows many accounts;
+- handle highly followed accounts, which have far more readers than average;
+- allow blocking or hiding an account;
+- immediately remove a deleted message from the feed;
+- not recompute the whole feed on each open;
+- absorb a peak without losing messages;
+- grow without being rewritten.
+
+An account can be public or private. A message can be public, restricted to
+followers, or private.
+
+**Out of scope**: advertising, recommendation by machine learning, private
+messaging, live video broadcast, monetization.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui publie, qui lit ? | Le débit d'écriture et de lecture n'est pas symétrique |
-| Combien de personnes suivies en moyenne ? | Le coût du pré-calcul en dépend |
-| Y a-t-il des comptes très suivis ? | Ils cassent un calcul naïf |
-| Le fil est-il chronologique ou classé ? | Le classement ajoute du calcul et du stockage |
-| Que voit-on quand un compte est bloqué ? | Il faut filtrer au bon endroit |
-| Que devient un message supprimé ? | Le retirer de millions de fils est coûteux |
-| Compte-t-on les vues ? | Chaque vue peut devenir une écriture |
-| Quelles données personnelles ? | Abonnements, lectures, blocages, contenu |
+| Who publishes, who reads? | Write and read throughput are not symmetric |
+| How many people followed on average? | The cost of precomputation depends on it |
+| Are there highly followed accounts? | They break a naive calculation |
+| Is the feed chronological or ranked? | Ranking adds computation and storage |
+| What do we see when an account is blocked? | We must filter in the right place |
+| What happens to a deleted message? | Removing it from millions of feeds is expensive |
+| Do we count views? | Each view can become a write |
+| What personal data? | Follows, reads, blocks, content |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Réponse attendue |
+| Question | Expected answer |
 |---|---|
-| Fonction obligatoire | publier, suivre, lire un fil paginé |
-| Fonction obligatoire | retirer un message supprimé du fil |
-| Fonction obligatoire | respecter les blocages et les comptes privés |
-| Fonction obligatoire | absorber un pic de publication |
-| Fonction optionnelle | classement par affinité |
-| Critère d'acceptation | le fil s'ouvre en moins de 300 ms au p95 |
-| Critère d'acceptation | un message publié apparaît en moins de 5 s pour un lecteur normal |
-| Critère d'acceptation | un message supprimé disparaît du fil |
-| Contrainte | un compte très suivi ne bloque pas la publication des autres |
-| Refus | recalculer tout le fil à chaque ouverture |
+| Mandatory function | publish, follow, read a paginated feed |
+| Mandatory function | remove a deleted message from the feed |
+| Mandatory function | respect blocks and private accounts |
+| Mandatory function | absorb a publication peak |
+| Optional function | ranking by affinity |
+| Acceptance criterion | the feed opens in less than 300 ms at p95 |
+| Acceptance criterion | a published message appears in less than 5 s for a normal reader |
+| Acceptance criterion | a deleted message disappears from the feed |
+| Constraint | a highly followed account does not block other people's publishing |
+| Refusal | recomputing the whole feed on each open |
 
-**Règle** : une exigence sans critère observable n'est pas une exigence.
+**Rule**: a requirement without an observable criterion is not a requirement.
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**, pas une mesure réelle. La
-dernière colonne indique comment les remplacer.
+The values are **working assumptions**, not a real measurement. The last column
+says how to replace them.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Comptes | 20 000 000 | compter la table |
-| H-02 | Comptes actifs par jour | 8 000 000 | mesurer les connexions |
-| H-03 | Lectures de fil par actif et par jour | 10 | mesurer l'application |
-| H-04 | Messages publiés par jour | 2 000 000 | compter la table |
-| H-05 | Abonnés moyens par auteur | 150 | mesurer les abonnements |
-| H-06 | Facteur de pic | 3 fois la moyenne | mesurer l'heure chargée |
-| H-07 | Messages par page de fil | 20 | décision produit |
-| H-08 | Utilisateurs très actifs mis en cache | 2 000 000 | mesure |
-| H-09 | Entrées de fil en cache par utilisateur | 200 | mesure |
-| H-10 | Taille d'une entrée de fil en mémoire | 100 octets | mesure Redis |
-| H-11 | Taille moyenne d'un message | 1 000 octets | mesurer la base |
-| H-12 | Seuil de « compte très suivi » | 100 000 abonnés | décision produit |
-| H-13 | Nombre de comptes très suivis | 500 | mesure |
-| H-14 | Messages par jour de ces comptes | 5 000 | mesure |
-| H-15 | Débit d'un worker de diffusion | 2 000 entrées/s | banc d'essai |
-| H-16 | Durée de conservation du fil pré-calculé | 30 jours | décision produit |
+| H-01 | Accounts | 20,000,000 | count the table |
+| H-02 | Active accounts per day | 8,000,000 | measure logins |
+| H-03 | Feed reads per active user per day | 10 | measure the application |
+| H-04 | Messages published per day | 2,000,000 | count the table |
+| H-05 | Average followers per author | 150 | measure follows |
+| H-06 | Peak factor | 3 times the average | measure the busy hour |
+| H-07 | Messages per feed page | 20 | product decision |
+| H-08 | Very active users cached | 2,000,000 | measurement |
+| H-09 | Feed entries cached per user | 200 | measurement |
+| H-10 | Size of a feed entry in memory | 100 bytes | Redis measurement |
+| H-11 | Average size of a message | 1,000 bytes | measure the database |
+| H-12 | "Highly followed account" threshold | 100,000 followers | product decision |
+| H-13 | Number of highly followed accounts | 500 | measurement |
+| H-14 | Messages per day from these accounts | 5,000 | measurement |
+| H-15 | Throughput of a fan-out worker | 2,000 entries/s | benchmark |
+| H-16 | Retention of the precomputed feed | 30 days | product decision |
 
-### 3.2 Lectures
+### 3.2 Reads
 
 ```text
-lectures de fil par jour = 8 000 000 × 10
-                         = 80 000 000
-lectures moyennes/s      = 80 000 000 / 86 400
-                         ≈ 926/s
-pic                      = 926 × 3
-                         = 2 778 lectures/s
+feed reads per day = 8,000,000 × 10
+                   = 80,000,000
+average reads/s    = 80,000,000 / 86,400
+                   ≈ 926/s
+peak               = 926 × 3
+                   = 2,778 reads/s
 ```
 
 ### 3.3 Publications
 
 ```text
-messages par jour = 2 000 000
-messages/s        = 2 000 000 / 86 400
-                  ≈ 23,1/s
-pic               = 23,1 × 3
-                  ≈ 69/s
+messages per day = 2,000,000
+messages/s       = 2,000,000 / 86,400
+                 ≈ 23.1/s
+peak             = 23.1 × 3
+                 ≈ 69/s
 ```
 
-### 3.4 Coût de la diffusion en écriture
+### 3.4 Cost of write fan-out
 
-Si chaque message est copié dans le fil de chaque abonné :
+If each message is copied into the feed of each follower:
 
 ```text
-entrées de fil par jour = 2 000 000 × 150
-                        = 300 000 000
-entrées/s en moyenne    = 300 000 000 / 86 400
-                        ≈ 3 472/s
-pic                     = 3 472 × 3
-                        ≈ 10 417 entrées/s
+feed entries per day = 2,000,000 × 150
+                     = 300,000,000
+average entries/s    = 300,000,000 / 86,400
+                     ≈ 3,472/s
+peak                 = 3,472 × 3
+                     ≈ 10,417 entries/s
 ```
 
-C'est le cœur du problème : **une publication coûte 150 écritures**, alors
-qu'une lecture ne coûte qu'une lecture. Le pré-calcul coûte cher en écriture.
+This is the heart of the problem: **a publication costs 150 writes**, whereas a
+read costs only one read. Precomputation is expensive in writes.
 
-### 3.5 Stockage du fil pré-calculé
+### 3.5 Storage of the precomputed feed
 
 ```text
-entrées par jour = 300 000 000
-taille d'une entrée = 100 octets (identifiant + score + surcoût)
-volume par jour = 300 000 000 × 100
-                = 30 000 000 000 octets
-                = 30 Go par jour
-30 jours        = 900 Go
+entries per day = 300,000,000
+size of an entry = 100 bytes (identifier + score + overhead)
+volume per day = 300,000,000 × 100
+               = 30,000,000,000 bytes
+               = 30 GB per day
+30 days        = 900 GB
 ```
 
-Ce chiffre montre qu'on ne garde pas tout. On borne le fil de chaque utilisateur
-à quelques centaines d'entrées, et on recalcule le reste à la demande.
+This figure shows that we do not keep everything. We bound each user's feed to a
+few hundred entries, and recompute the rest on demand.
 
-### 3.6 Cache des fils actifs
+### 3.6 Cache of active feeds
 
 ```text
-utilisateurs en cache = 2 000 000
-entrées par utilisateur = 200
-entrées totales = 2 000 000 × 200
-                = 400 000 000
-mémoire = 400 000 000 × 100 octets
-        = 40 000 000 000 octets
-        = 40 Go
+users in cache = 2,000,000
+entries per user = 200
+total entries = 2,000,000 × 200
+              = 400,000,000
+memory = 400,000,000 × 100 bytes
+       = 40,000,000,000 bytes
+       = 40 GB
 ```
 
-Si on mettait les 8 000 000 d'actifs en cache avec 500 entrées, on atteindrait
-400 Go. On garde donc un cache borné aux utilisateurs très actifs, et les autres
-paient un calcul à la lecture.
+If we cached all 8,000,000 active users with 500 entries, we would reach 400 GB.
+We therefore keep a cache bounded to very active users, and the others pay for a
+computation on read.
 
-### 3.7 Comptes très suivis
+### 3.7 Highly followed accounts
 
-Avec 500 comptes à plus de 100 000 abonnés, une seule publication peut viser des
-millions de fils.
+With 500 accounts having more than 100,000 followers, a single publication can
+target millions of feeds.
 
 ```text
-si un compte a 10 000 000 d'abonnés
-une publication = 10 000 000 d'écritures
-à 2 000 écritures/s par worker = 5 000 s ≈ 83 minutes
+if an account has 10,000,000 followers
+one publication = 10,000,000 writes
+at 2,000 writes/s per worker = 5,000 s ≈ 83 minutes
 ```
 
-Une diffusion en écriture pour ces comptes est donc inadaptée. On les traite
-autrement : on ne copie pas leurs messages, on les **lit à la demande** quand un
-abonné ouvre son fil.
+Write fan-out for these accounts is therefore unsuitable. We treat them
+differently: we do not copy their messages, we **read them on demand** when a
+follower opens their feed.
 
-### 3.8 Nombre de workers de diffusion
+### 3.8 Number of fan-out workers
 
-Pour les comptes normaux :
+For normal accounts:
 
 ```text
-entrées au pic = 10 417/s
-capacité d'un worker = 2 000/s
-workers = 10 417 / 2 000
-        ≈ 5,2
-donc 6 workers, plus 1 pour la panne = 7
+entries at peak = 10,417/s
+capacity of a worker = 2,000/s
+workers = 10,417 / 2,000
+        ≈ 5.2
+so 6 workers, plus 1 for failure = 7
 ```
 
-### 3.9 Retard et arriéré
+### 3.9 Delay and backlog
 
-Si les workers s'arrêtent une minute au pic :
+If the workers stop for one minute at peak:
 
 ```text
-arriéré = 10 417 × 60
-        ≈ 625 000 entrées
-temps de reprise avec 1 worker de marge = 625 000 / 2 000
-                                        ≈ 313 s ≈ 5 minutes
+backlog = 10,417 × 60
+        ≈ 625,000 entries
+recovery time with 1 spare worker = 625,000 / 2,000
+                                  ≈ 313 s ≈ 5 minutes
 ```
 
-Ce calcul justifie une alerte sur l'âge du message le plus ancien, pas seulement
-sur la taille de la file.
+This calculation justifies an alert on the age of the oldest message, not only on
+the queue size.
 
-### 3.10 Stockage des messages
+### 3.10 Message storage
 
 ```text
-messages par jour = 2 000 000 × 1 000 octets
-                  = 2 000 000 000 octets
-                  = 2 Go par jour
-30 jours          = 60 Go
-avec index et marge × 1,5 ≈ 90 Go
+messages per day = 2,000,000 × 1,000 bytes
+                 = 2,000,000,000 bytes
+                 = 2 GB per day
+30 days          = 60 GB
+with index and margin × 1.5 ≈ 90 GB
 ```
 
-### 3.11 Ce qu'il faut mesurer ensuite
+### 3.11 What to measure next
 
-| Mesure | Pourquoi |
+| Measurement | Why |
 |---|---|
-| latence d'ouverture du fil (p95, p99) | expérience réelle |
-| retard de diffusion | fraîcheur du fil |
-| âge de l'entrée la plus ancienne | détecter un blocage |
-| taille du fil par utilisateur | ajuster la borne |
-| taux de cache | savoir qui paie le calcul |
-| abonnés par auteur | repérer les comptes très suivis |
-| lectures par utilisateur | dimensionner le cache |
-| suppressions en attente | vérifier la propagation |
+| feed opening latency (p95, p99) | real experience |
+| fan-out delay | feed freshness |
+| age of the oldest entry | detect a blockage |
+| feed size per user | adjust the bound |
+| cache rate | know who pays for the computation |
+| followers per author | spot highly followed accounts |
+| reads per user | size the cache |
+| pending deletions | verify propagation |
 
 ---
 
@@ -226,26 +226,26 @@ avec index et marge × 1,5 ≈ 90 Go
 
 ### 4.1 Routes
 
-| Méthode | Route | Rôle | Accès |
+| Method | Route | Role | Access |
 |---|---|---|---|
-| `POST` | `/v1/messages` | publier | compte |
-| `DELETE` | `/v1/messages/{id}` | supprimer | auteur |
-| `GET` | `/v1/fil` | lire son fil | compte |
-| `POST` | `/v1/abonnements/{id}` | suivre un compte | compte |
-| `DELETE` | `/v1/abonnements/{id}` | ne plus suivre | compte |
-| `GET` | `/v1/comptes/{id}/messages` | messages d'un compte | selon visibilité |
-| `POST` | `/v1/blocages/{id}` | bloquer un compte | compte |
+| `POST` | `/v1/messages` | publish | account |
+| `DELETE` | `/v1/messages/{id}` | delete | author |
+| `GET` | `/v1/feed` | read one's feed | account |
+| `POST` | `/v1/abonnements/{id}` | follow an account | account |
+| `DELETE` | `/v1/abonnements/{id}` | unfollow | account |
+| `GET` | `/v1/comptes/{id}/messages` | messages of an account | depending on visibility |
+| `POST` | `/v1/blocages/{id}` | block an account | account |
 
-### 4.2 Publier
+### 4.2 Publish
 
 ```http
 POST /v1/messages
-Authorization: Bearer <jeton>
+Authorization: Bearer <token>
 Idempotency-Key: 9f2c-2026-12-05-001
 Content-Type: application/json
 
 {
-  "corps": "Bonjour, je prête une perceuse ce week-end.",
+  "corps": "Hi, I'm lending out a drill this weekend.",
   "visibilite": "abonnes"
 }
 ```
@@ -262,13 +262,13 @@ Content-Type: application/json
 }
 ```
 
-La clé d'idempotence évite de créer deux messages si le client réessaie après
-une coupure réseau.
+The idempotency key prevents creating two messages if the client retries after a
+network interruption.
 
-### 4.3 Lire le fil
+### 4.3 Read the feed
 
 ```http
-GET /v1/fil?limit=20&cursor=eyJ0IjoiMjAyNi0xMi0wNVQwOTo1OTowMFoifQ
+GET /v1/feed?limit=20&cursor=eyJ0IjoiMjAyNi0xMi0wNVQwOTo1OTowMFoifQ
 ```
 
 ```json
@@ -277,7 +277,7 @@ GET /v1/fil?limit=20&cursor=eyJ0IjoiMjAyNi0xMi0wNVQwOTo1OTowMFoifQ
     {
       "id": "m_01J...",
       "auteur": { "id": "u_456", "nom": "Camille", "verifie": false },
-      "corps": "Bonjour, je prête une perceuse ce week-end.",
+      "corps": "Hi, I'm lending out a drill this weekend.",
       "cree_le": "2026-12-05T10:00:00Z"
     }
   ],
@@ -285,38 +285,38 @@ GET /v1/fil?limit=20&cursor=eyJ0IjoiMjAyNi0xMi0wNVQwOTo1OTowMFoifQ
 }
 ```
 
-On utilise un **curseur**, pas un numéro de page. Un fil change sans arrêt : une
-pagination par `OFFSET` peut afficher deux fois le même message ou en sauter.
+We use a **cursor**, not a page number. A feed changes constantly: pagination by
+`OFFSET` can display the same message twice or skip some.
 
-### 4.4 Supprimer
+### 4.4 Delete
 
 ```http
 DELETE /v1/messages/m_01J...
-Authorization: Bearer <jeton>
+Authorization: Bearer <token>
 ```
 
 ```http
 HTTP/1.1 204 No Content
 ```
 
-La suppression est logique d'abord : on pose une date `supprime_le`. Le fil
-filtre les messages supprimés et une tâche retire les copies en cache.
+Deletion is logical first: we set a `supprime_le` date. The feed filters deleted
+messages and a job removes the cached copies.
 
-### 4.5 Codes d'erreur
+### 4.5 Error codes
 
-| Cas | Code | `type` |
+| Case | Code | `type` |
 |---|---:|---|
-| Non authentifié | 401 | `.../authentification-requise` |
-| Message d'un autre compte | 404 | `.../message-introuvable` |
-| Compte bloqué | 403 | `.../acces-refuse` |
-| Message trop long | 422 | `.../message-trop-long` |
-| Trop de publications | 429 | `.../trop-de-publications` |
+| Not authenticated | 401 | `.../authentication-required` |
+| Message from another account | 404 | `.../message-not-found` |
+| Blocked account | 403 | `.../access-denied` |
+| Message too long | 422 | `.../message-too-long` |
+| Too many publications | 429 | `.../too-many-publications` |
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Comptes, abonnements, messages
+### 5.1 Accounts, follows, messages
 
 ```sql
 CREATE TABLE comptes (
@@ -351,7 +351,7 @@ CREATE INDEX messages_auteur_cree_idx
   WHERE supprime_le IS NULL;
 ```
 
-### 5.2 Blocages et masquages
+### 5.2 Blocks and hides
 
 ```sql
 CREATE TABLE blocages (
@@ -362,10 +362,10 @@ CREATE TABLE blocages (
 );
 ```
 
-Un blocage est lu au moment de construire le fil, pas seulement à l'abonnement.
-Bloquer doit retirer immédiatement les messages déjà présents.
+A block is read at the moment the feed is built, not only at the follow. Blocking
+must immediately remove messages already present.
 
-### 5.3 Boîte de sortie pour la diffusion
+### 5.3 Outbox for fan-out
 
 ```sql
 CREATE TABLE outbox_diffusion (
@@ -381,358 +381,345 @@ CREATE INDEX outbox_diffusion_a_traiter_idx
   WHERE traite_le IS NULL;
 ```
 
-Le message et l'ordre de diffusion sont écrits dans la même transaction. Un
-relais lit les lignes non traitées et les envoie aux workers.
+The message and the fan-out order are written in the same transaction. A relay
+reads the unprocessed rows and sends them to the workers.
 
-### 5.4 Fil pré-calculé
+### 5.4 Precomputed feed
 
-Deux choix :
+Two choices:
 
-- **Redis** : un ensemble trié par utilisateur, score = date ou score de
-  classement. Très rapide, mais la mémoire coûte cher.
-- **PostgreSQL** : une table `fil_entrees (abonne_id, message_id, score)`. Plus
-  simple à sauvegarder, plus lent.
+- **Redis**: a sorted set per user, score = date or ranking score. Very fast, but
+  memory is expensive.
+- **PostgreSQL**: a `fil_entrees (abonne_id, message_id, score)` table. Simpler to
+  back up, slower.
 
-Choix proposé : **Redis pour le fil chaud**, avec une table PostgreSQL comme
-journal de reconstruction. On garde au plus 200 entrées par utilisateur en
-mémoire.
+Proposed choice: **Redis for the hot feed**, with a PostgreSQL table as a rebuild
+log. We keep at most 200 entries per user in memory.
 
 ```text
-clé    : fil:{abonne_id}
+key    : fil:{abonne_id}
 type   : sorted set
-score  : date de publication en millisecondes
-membre : message_id
-borne  : ZREMRANGEBYRANK pour ne garder que les 200 plus récents
+score  : publication date in milliseconds
+member : message_id
+bound  : ZREMRANGEBYRANK to keep only the 200 most recent
 ```
 
-### 5.5 Lecture des comptes très suivis
+### 5.5 Reading highly followed accounts
 
-On ne copie pas leurs messages. On tient une liste des comptes très suivis que
-chaque utilisateur suit, et au moment de lire le fil, on fusionne :
+We do not copy their messages. We keep a list of the highly followed accounts
+that each user follows, and when reading the feed, we merge:
 
-1. les entrées pré-calculées des comptes normaux ;
-2. les derniers messages des comptes très suivis, lus directement.
+1. the precomputed entries of normal accounts;
+2. the latest messages of highly followed accounts, read directly.
 
-Cette fusion garde le fil frais sans écrire des millions de lignes.
+This merge keeps the feed fresh without writing millions of rows.
 
-### 5.6 Suppression et tombstones
+### 5.6 Deletion and tombstones
 
-Une suppression ne doit pas laisser un message visible. On écrit
-`supprime_le`, on filtre à la lecture, puis on retire les entrées de cache. Pour
-un message très partagé, on peut garder un **tombstone** pendant un temps court :
-la lecture renvoie « supprimé » au lieu de laisser un trou inexpliqué.
+A deletion must not leave a message visible. We write `supprime_le`, filter on
+read, then remove the cache entries. For a widely shared message, we can keep a
+**tombstone** for a short time: the read returns "deleted" instead of leaving an
+unexplained hole.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    A["Auteur"] -->|"POST /v1/messages"| API["API messages"]
-    API -->|"transaction"| PG[("PostgreSQL<br/>messages<br/>abonnements<br/>outbox")]
-    PG -->|"relais outbox"| Q["File de diffusion"]
-    Q --> W1["Worker diffusion"]
-    Q --> W2["Worker diffusion"]
-    W1 -->|"ZADD borné"| R[("Redis<br/>fils chauds")]
-    W2 -->|"ZADD borné"| R
-    L["Lecteur"] -->|"GET /v1/fil"| FAPI["API fil"]
-    FAPI -->|"lire le fil chaud"| R
-    FAPI -->|"fusion"| CELEB["Messages des comptes<br/>très suivis"]
+    A["Author"] -->|"POST /v1/messages"| API["Messages API"]
+    API -->|"transaction"| PG[("PostgreSQL<br/>messages<br/>follows<br/>outbox")]
+    PG -->|"outbox relay"| Q["Fan-out queue"]
+    Q --> W1["Fan-out worker"]
+    Q --> W2["Fan-out worker"]
+    W1 -->|"bounded ZADD"| R[("Redis<br/>hot feeds")]
+    W2 -->|"bounded ZADD"| R
+    L["Reader"] -->|"GET /v1/feed"| FAPI["Feed API"]
+    FAPI -->|"read the hot feed"| R
+    FAPI -->|"merge"| CELEB["Messages of<br/>highly followed accounts"]
     CELEB --> PG
-    FAPI -->|"filtrer blocages<br/>et suppressions"| PG
-    FAPI -->|"réponse paginée"| L
+    FAPI -->|"filter blocks<br/>and deletions"| PG
+    FAPI -->|"paginated response"| L
     FAPI -.->|"cache miss"| PG
-    R -.->|"TTL et borne"| R
+    R -.->|"TTL and bound"| R
 ```
 
-### 6.1 Chemin de publication
+### 6.1 Publication path
 
-1. L'auteur publie un message.
-2. La même transaction écrit le message et une ligne d'outbox.
-3. L'API répond `201` sans attendre la diffusion.
-4. Le relais pousse l'ordre dans la file.
-5. Un worker lit les abonnés de l'auteur.
-6. Pour chaque abonné normal, il ajoute l'identifiant du message dans son fil
-   Redis et borne la taille.
-7. Pour un compte très suivi, il n'écrit rien : la lecture le fera.
-8. En cas d'échec, le message reste dans la file et sera repris.
+1. The author publishes a message.
+2. The same transaction writes the message and an outbox row.
+3. The API responds `201` without waiting for the fan-out.
+4. The relay pushes the order into the queue.
+5. A worker reads the author's followers.
+6. For each normal follower, it adds the message identifier to their Redis feed
+   and bounds the size.
+7. For a highly followed account, it writes nothing: the read will do it.
+8. On failure, the message stays in the queue and will be resumed.
 
-### 6.2 Chemin de lecture
+### 6.2 Read path
 
-1. Le lecteur demande son fil avec un curseur.
-2. L'API lit les entrées du fil chaud dans Redis.
-3. Elle ajoute les derniers messages des comptes très suivis.
-4. Elle filtre les blocages, les comptes privés non autorisés et les messages
-   supprimés.
-5. Elle renvoie la page et un curseur.
+1. The reader requests their feed with a cursor.
+2. The API reads the hot feed entries in Redis.
+3. It adds the latest messages of highly followed accounts.
+4. It filters blocks, unauthorized private accounts, and deleted messages.
+5. It returns the page and a cursor.
 
-### 6.3 Suppression
+### 6.3 Deletion
 
-1. L'auteur supprime son message.
-2. On pose `supprime_le` et on écrit un ordre de retrait.
-3. Les workers retirent l'entrée des fils en cache.
-4. La lecture filtre de toute façon les messages supprimés.
-5. Une purge supprime les données après le délai légal.
+1. The author deletes their message.
+2. We set `supprime_le` and write a removal order.
+3. The workers remove the entry from the cached feeds.
+4. The read filters deleted messages anyway.
+5. A purge deletes the data after the legal delay.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 Diffusion en écriture ou en lecture
+### 7.1 Write or read fan-out
 
-| Sujet | Diffusion en écriture | Diffusion en lecture |
+| Topic | Write fan-out | Read fan-out |
 |---|---|---|
-| Latence de lecture | très faible | dépend du nombre de suivis |
-| Coût d'écriture | élevé (un par abonné) | faible |
-| Comptes très suivis | explose | géré naturellement |
-| Fraîcheur | avance lente | immédiate |
-| Stockage | important | faible |
+| Read latency | very low | depends on the number of follows |
+| Write cost | high (one per follower) | low |
+| Highly followed accounts | explodes | handled naturally |
+| Freshness | slow advance | immediate |
+| Storage | significant | low |
 
-Choix proposé : **hybride**. Diffusion en écriture pour les comptes normaux,
-diffusion en lecture pour les comptes très suivis. C'est le compromis qui tient
-les deux extrêmes.
+Proposed choice: **hybrid**. Write fan-out for normal accounts, read fan-out for
+highly followed accounts. This is the trade-off that holds both extremes.
 
-### 7.2 Chronologique ou classé
+### 7.2 Chronological or ranked
 
-| Sujet | Chronologique | Classé |
+| Topic | Chronological | Ranked |
 |---|---|---|
-| Simplicité | forte | faible |
-| Fraîcheur | immédiate | dépend du score |
-| Qualité perçue | dépend de l'utilisateur | meilleure si bien réglé |
-| Coût | faible | calcul et données de clic |
+| Simplicity | high | low |
+| Freshness | immediate | depends on the score |
+| Perceived quality | depends on the user | better if well tuned |
+| Cost | low | computation and click data |
 
-Choix proposé : **chronologique au départ**, avec un champ de score prêt pour
-plus tard. On n'ajoute pas de classement sans données et sans mesure.
+Proposed choice: **chronological at first**, with a score field ready for later.
+We do not add ranking without data and without measurement.
 
-### 7.3 Redis ou PostgreSQL pour le fil
+### 7.3 Redis or PostgreSQL for the feed
 
-| Sujet | Redis | PostgreSQL |
+| Topic | Redis | PostgreSQL |
 |---|---|---|
-| Vitesse | très bonne | bonne |
-| Mémoire | chère | disque |
-| Sauvegarde | à prévoir | native |
-| Reconstruction | possible depuis la base | directe |
+| Speed | very good | good |
+| Memory | expensive | disk |
+| Backup | to plan | native |
+| Rebuild | possible from the database | direct |
 
-Choix proposé : **Redis pour le fil chaud**, PostgreSQL comme source de vérité
-et journal de reconstruction.
+Proposed choice: **Redis for the hot feed**, PostgreSQL as source of truth and
+rebuild log.
 
-### 7.4 Comparaison des décisions
+### 7.4 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Diffusion | hybride | tout en écriture | comptes très suivis |
-| Pagination | curseur | `OFFSET` | fil mouvant |
-| Source de vérité | PostgreSQL | Redis seul | durabilité |
-| File | durable | mémoire du processus | reprise après panne |
-| Suppression | logique + purge | suppression immédiate | cohérence et preuve |
-| Blocage | filtre à la lecture | retirer à l'abonnement | effet immédiat |
-| Cache | borné par utilisateur | illimité | mémoire |
-| Classement | chronologique | apprentissage | pas de données |
+| Fan-out | hybrid | all write | highly followed accounts |
+| Pagination | cursor | `OFFSET` | moving feed |
+| Source of truth | PostgreSQL | Redis alone | durability |
+| Queue | durable | process memory | resume after failure |
+| Deletion | logical + purge | immediate deletion | consistency and evidence |
+| Block | filter on read | remove at follow | immediate effect |
+| Cache | bounded per user | unlimited | memory |
+| Ranking | chronological | machine learning | no data |
 
-### 7.5 Quand changer d'avis
+### 7.5 When to change your mind
 
-- Si le retard de diffusion dépasse le seuil, on ajoute des workers ou on
-  regroupe les écritures.
-- Si la lecture des comptes très suivis coûte trop, on met en cache leurs
-  derniers messages.
-- Si le fil chaud coûte trop cher, on réduit sa taille ou on ne garde que les
-  utilisateurs actifs.
-- Si les blocages ne sont pas immédiats, on invalide le fil à chaque blocage.
+- If the fan-out delay exceeds the threshold, we add workers or group the writes.
+- If reading highly followed accounts costs too much, we cache their latest
+  messages.
+- If the hot feed costs too much, we reduce its size or keep only active users.
+- If blocks are not immediate, we invalidate the feed on each block.
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Compte | Usurpation d'identité | authentification, session, jeton |
-| Message | Publication au nom d'un autre | contrôle de l'auteur |
-| Message | Injection HTML ou script | échappement, pas de HTML brut |
-| Fil | Fuite d'un compte privé | filtre de visibilité à la lecture |
-| Fil | Contournement d'un blocage | filtre des deux côtés |
-| Service | Spam et robots | limite de publication, vérification |
-| Service | Extraction massive du fil | quotas, pagination bornée |
-| Suppression | Message supprimé encore visible | filtre + retrait du cache |
-| Web | CSRF sur les actions | jeton anti-CSRF, cookie adapté |
-| Journal | Fuite de contenu privé | pas de contenu dans les journaux |
+| Account | Identity impersonation | authentication, session, token |
+| Message | Publishing on behalf of another | author check |
+| Message | HTML or script injection | escaping, no raw HTML |
+| Feed | Leak of a private account | visibility filter on read |
+| Feed | Bypass of a block | two-way filter |
+| Service | Spam and bots | publication limit, verification |
+| Service | Mass extraction of the feed | quotas, bounded pagination |
+| Deletion | Deleted message still visible | filter + cache removal |
+| Web | CSRF on actions | anti-CSRF token, suitable cookie |
+| Log | Leak of private content | no content in the logs |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **Visibilité** : un message « abonnés » ne doit sortir que pour un abonné
-  autorisé. Le filtre doit être dans la requête, pas seulement dans l'interface.
-- **Blocage** : si A bloque B, B ne doit pas voir A et A ne doit pas voir B. On
-  filtre dans les deux sens.
-- **HTML** : le corps du message est du texte. Si on autorise un format enrichi,
-  on utilise une liste blanche de balises et on échappe le reste.
-- **Suppression** : le cache peut garder une copie. La lecture doit filtrer, et
-  un ordre de retrait doit nettoyer le cache. On mesure le délai de disparition.
-- **Spam** : une limite par compte et par IP, une vérification du compte, et une
-  détection des schémas répétitifs. On ne bloque pas un compte légitime qui
-  publie beaucoup une fois.
-- **Extraction** : le fil est privé, mais un compte peut suivre beaucoup de
-  personnes et copier. On borne la pagination et on détecte les rythmes
-  anormaux.
-- **Données personnelles** : abonnements, blocages et lectures sont sensibles.
-  On limite la conservation et l'accès. On ne met pas le contenu privé dans les
-  journaux.
-- **CSRF** : les actions comme suivre, bloquer ou supprimer passent par des
-  requêtes authentifiées. On protège avec un jeton ou un cookie `SameSite`.
+- **Visibility**: a "followers" message must only go out to an authorized
+  follower. The filter must be in the query, not only in the interface.
+- **Blocking**: if A blocks B, B must not see A and A must not see B. We filter in
+  both directions.
+- **HTML**: the message body is text. If we allow a rich format, we use a tag
+  allowlist and escape the rest.
+- **Deletion**: the cache may keep a copy. The read must filter, and a removal
+  order must clean the cache. We measure the disappearance delay.
+- **Spam**: a limit per account and per IP, account verification, and detection of
+  repetitive patterns. We do not block a legitimate account that publishes a lot
+  once.
+- **Extraction**: the feed is private, but an account can follow many people and
+  copy. We bound pagination and detect abnormal rhythms.
+- **Personal data**: follows, blocks, and reads are sensitive. We limit retention
+  and access. We do not put private content in the logs.
+- **CSRF**: actions such as follow, block, or delete go through authenticated
+  requests. We protect them with a token or a `SameSite` cookie.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| Lire le fil d'un autre | refusé ou filtre |
-| Message d'un compte privé non suivi | absent |
-| Compte bloqué | absent dans les deux sens |
-| Message supprimé | absent après le délai |
-| Message avec `<script>` | échappé |
-| 1 000 publications en une minute | `429` |
-| Curseur forgé | refusé ou ignoré |
-| `limit=100000` | borné |
-| Abonnement à soi-même | refusé |
-| Rejeu de publication avec la même clé | un seul message |
-| Worker arrêté | reprise sans perte |
+| Read another's feed | refused or filtered |
+| Message from a private account not followed | absent |
+| Blocked account | absent in both directions |
+| Deleted message | absent after the delay |
+| Message with `<script>` | escaped |
+| 1,000 publications in one minute | `429` |
+| Forged cursor | refused or ignored |
+| `limit=100000` | bounded |
+| Following oneself | refused |
+| Publication replay with the same key | a single message |
+| Worker stopped | resumed without loss |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Il n'existe pas encore de fil d'actualité dans nos dépôts. Deux briques déjà
-écrites montrent le point de départ et la limite.
+There is not yet an activity feed in our repositories. Two already-written
+building blocks show the starting point and the limit.
 
-**Pagination par décalage dans B4** :
+**Offset pagination in B4**:
 
 - `../nestjs-de-zero/B4-reponses-serialisation/src/catalogue/infrastructure/depot-materiel.typeorm.ts:24`
-  à `:28` : `findAndCount` avec `skip` et `take`.
+  to `:28`: `findAndCount` with `skip` and `take`.
 - `../nestjs-de-zero/B2-base-de-donnees-orm/migrations/1764850100000-AjouterContraintesEtIndex.ts`
-  crée l'index `materiel_cree_le_idx`, qui sert un tri chronologique.
+  creates the `materiel_cree_le_idx` index, which serves a chronological sort.
 
-Un fil d'actualité qui change en permanence ne peut pas utiliser `OFFSET` sans
-risque de doublon ou de trou. On garde l'idée de l'index sur la date, mais on
-passe à un curseur.
+An activity feed that constantly changes cannot use `OFFSET` without the risk of a
+duplicate or a hole. We keep the idea of the date index, but move to a cursor.
 
-**Liste triée dans Certifstudio** :
+**Sorted list in Certifstudio**:
 
-- `lib/certs/registry-export.ts:82` à `:84` : `orderBy(issuedAt desc)` avec
-  `limit(PAGE_SIZE)` et `offset`. `PAGE_SIZE = 50` (`:15`).
+- `lib/certs/registry-export.ts:82` to `:84`: `orderBy(issuedAt desc)` with
+  `limit(PAGE_SIZE)` and `offset`. `PAGE_SIZE = 50` (`:15`).
 
-C'est un bon modèle pour un registre stable. Pour un fil, la même requête
-coûterait plus cher à chaque page profonde, et le contenu bougerait entre deux
-pages.
+This is a good model for a stable registry. For a feed, the same query would cost
+more on each deep page, and the content would move between two pages.
 
-**Identité et droits** : on réutilise l'authentification et la session de
+**Identity and permissions**: we reuse the authentication and session of
 [`../nestjs-de-zero/B5-authentification/`](../nestjs-de-zero/B5-authentification/).
-Le contrôle du propriétaire d'un message suit le même principe que le contrôle
-d'une ressource dans B5.
+The ownership check of a message follows the same principle as the check of a
+resource in B5.
 
-Ce qui manque et qu'il faudrait écrire : la table d'abonnements, l'outbox de
-diffusion, les workers, le fil Redis borné, la fusion des comptes très suivis,
-la propagation des suppressions et des blocages.
+What is missing and should be written: the follows table, the fan-out outbox, the
+workers, the bounded Redis feed, the merge of highly followed accounts, the
+propagation of deletions and blocks.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : publier, suivre, lire un fil personnalisé, retirer un message
-   supprimé, respecter blocages et comptes privés.
-2. **Échelle** : 80 000 000 de lectures et 2 000 000 de messages par jour, soit
-   environ 926 lectures/s et 23 messages/s en moyenne, 2 778 et 69/s au pic.
-3. **Diffusion** : 150 abonnés en moyenne donnent 300 000 000 d'entrées par jour,
-   soit environ 3 472/s et 10 417/s au pic. C'est le coût dominant.
-4. **Hybride** : diffusion en écriture pour les comptes normaux, en lecture pour
-   les comptes très suivis. Un compte à 10 000 000 d'abonnés ne peut pas être
-   copié.
-5. **Cache** : 2 000 000 d'utilisateurs × 200 entrées × 100 octets = 40 Go.
-   On ne met pas tout le monde en cache.
-6. **API** : publication idempotente, fil paginé par curseur, suppression
-   logique, routes d'abonnement et de blocage.
-7. **Données** : comptes, abonnements, messages, blocages, outbox. Redis pour le
-   fil chaud, PostgreSQL comme source de vérité.
-8. **Fiabilité** : file durable, workers idempotents, reprise après panne,
-   alerte sur l'âge du message le plus ancien.
-9. **Sécurité** : visibilité et blocage filtrés à la lecture, contenu échappé,
-   quotas anti-spam, CSRF, minimisation des journaux.
-10. **Mesure** : latence du fil, retard de diffusion, taille du cache, abonnés
-    par auteur, délai de disparition d'un message supprimé.
+1. **Need**: publish, follow, read a personalized feed, remove a deleted message,
+   respect blocks and private accounts.
+2. **Scale**: 80,000,000 reads and 2,000,000 messages per day, or about 926 reads/s
+   and 23 messages/s on average, 2,778 and 69/s at peak.
+3. **Fan-out**: 150 followers on average give 300,000,000 entries per day, or about
+   3,472/s and 10,417/s at peak. This is the dominant cost.
+4. **Hybrid**: write fan-out for normal accounts, read fan-out for highly followed
+   accounts. An account with 10,000,000 followers cannot be copied.
+5. **Cache**: 2,000,000 users × 200 entries × 100 bytes = 40 GB. We do not cache
+   everyone.
+6. **API**: idempotent publication, cursor-paginated feed, logical deletion,
+   follow and block routes.
+7. **Data**: accounts, follows, messages, blocks, outbox. Redis for the hot feed,
+   PostgreSQL as source of truth.
+8. **Reliability**: durable queue, idempotent workers, resume after failure, alert
+   on the age of the oldest message.
+9. **Security**: visibility and blocks filtered on read, escaped content,
+   anti-spam quotas, CSRF, log minimization.
+10. **Measurement**: feed latency, fan-out delay, cache size, followers per author,
+    disappearance delay of a deleted message.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle calcule le coût de la diffusion au lieu de dire « on pré-calcule ».
-- Elle nomme le problème des comptes très suivis et propose l'hybride.
-- Elle choisit un curseur, pas `OFFSET`.
-- Elle traite la suppression et le blocage comme des filtres de lecture.
-- Elle borne le cache et explique qui paie le calcul.
-- Elle mesure le retard, pas seulement le débit.
+- It calculates the cost of fan-out instead of saying "we precompute".
+- It names the highly followed accounts problem and proposes the hybrid.
+- It chooses a cursor, not `OFFSET`.
+- It treats deletion and blocking as read filters.
+- It bounds the cache and explains who pays for the computation.
+- It measures the delay, not only the throughput.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Tout pré-calculer pour tout le monde | hybride, borne, cache ciblé |
-| Recopier un message à 10 000 000 d'abonnés | diffusion en lecture |
-| Pagination par `OFFSET` | curseur |
-| Compter sur le cache seul comme source | PostgreSQL source de vérité |
-| Oublier de filtrer les comptes privés | filtre dans la requête |
-| Supprimer seulement en base | retirer du cache + filtre |
-| Une file en mémoire | file durable |
-| Aucune alerte sur le retard | âge du plus ancien message |
-| Garder tout le contenu dans les journaux | minimiser |
+| Precomputing everything for everyone | hybrid, bound, targeted cache |
+| Copying a message to 10,000,000 followers | read fan-out |
+| `OFFSET` pagination | cursor |
+| Relying on the cache alone as the source | PostgreSQL source of truth |
+| Forgetting to filter private accounts | filter in the query |
+| Deleting only in the database | remove from the cache + filter |
+| An in-memory queue | durable queue |
+| No alert on the delay | age of the oldest message |
+| Keeping all content in the logs | minimize |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Diffusion en écriture ou en lecture ?
+### Question 1 — Write or read fan-out?
 
-**Réponse.** Les deux, selon le compte. Pour un compte normal, je pré-calcule le
-fil de ses abonnés : la lecture devient très rapide. Pour un compte très suivi,
-je ne pré-calcule pas, car une publication créerait des millions d'écritures. Je
-lis ses derniers messages à la demande et je les fusionne avec le fil
-pré-calculé. Je mesure le retard de diffusion et la latence de lecture pour
-ajuster le seuil. Ce seuil n'est pas une constante sacrée : il dépend du coût
-d'écriture, de la mémoire et du nombre d'abonnés. L'hybride évite les deux
-extrêmes.
+**Answer.** Both, depending on the account. For a normal account, I precompute the
+feed of its followers: reading becomes very fast. For a highly followed account, I
+do not precompute, because a publication would create millions of writes. I read
+its latest messages on demand and merge them with the precomputed feed. I measure
+the fan-out delay and the read latency to adjust the threshold. This threshold is
+not a sacred constant: it depends on the write cost, the memory, and the number of
+followers. The hybrid avoids both extremes.
 
-### Question 2 — Comment classes-tu le fil et comment le gardes-tu frais ?
+### Question 2 — How do you rank the feed and keep it fresh?
 
-**Réponse.** Je commence chronologique, parce que c'est simple et prévisible. Je
-stocke un score prêt pour un classement futur, mais je n'ajoute pas
-d'apprentissage sans données. La fraîcheur vient de la diffusion : un message
-normal est copié dans les fils par des workers, avec un petit retard mesuré. Un
-message d'un compte très suivi est lu à la demande, donc immédiat. Je surveille
-l'âge du message le plus ancien dans la file. Si le retard grandit, j'ajoute des
-workers ou je regroupe les écritures. Je ne promets pas un temps réel que la
-file ne peut pas tenir.
+**Answer.** I start chronological, because it is simple and predictable. I store a
+score ready for future ranking, but I do not add machine learning without data.
+Freshness comes from the fan-out: a normal message is copied into the feeds by
+workers, with a small measured delay. A message from a highly followed account is
+read on demand, so it is immediate. I monitor the age of the oldest message in the
+queue. If the delay grows, I add workers or group the writes. I do not promise a
+real time that the queue cannot hold.
 
-### Question 3 — Comment fais-tu disparaître un message supprimé de tous les fils ?
+### Question 3 — How do you make a deleted message disappear from all feeds?
 
-**Réponse.** Je pose d'abord une date de suppression dans la source de vérité,
-puis j'écris un ordre de retrait. La lecture filtre de toute façon les messages
-supprimés : même si une copie reste dans un cache, elle n'est pas affichée. Les
-workers retirent ensuite l'entrée des fils en cache. Pour un message très
-partagé, je peux écrire un tombstone pour expliquer le retrait. Je mesure le
-délai entre la suppression et la disparition effective. La suppression en base
-seule ne suffit pas, et le cache seul ne suffit pas non plus : il faut le filtre
-et le nettoyage.
+**Answer.** I first set a deletion date in the source of truth, then write a
+removal order. The read filters deleted messages anyway: even if a copy remains in
+a cache, it is not displayed. The workers then remove the entry from the cached
+feeds. For a widely shared message, I can write a tombstone to explain the
+removal. I measure the delay between the deletion and the effective
+disappearance. Deleting in the database alone is not enough, and the cache alone
+is not enough either: we need both the filter and the cleanup.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| Microsoft — Materialized View Pattern | <https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view> | pré-calculer une vue pour lire vite |
-| Microsoft — CQRS Pattern | <https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs> | séparer lecture et écriture |
-| PostgreSQL — Materialized Views | <https://www.postgresql.org/docs/current/rules-materializedviews.html> | vue matérialisée dans la base |
-| Redis — Sorted sets | <https://redis.io/docs/latest/develop/data-types/sorted-sets/> | fil trié et borné en mémoire |
-| Apache Kafka — Introduction | <https://kafka.apache.org/intro> | file durable et diffusion |
-| RFC 9111 — HTTP Caching | <https://www.rfc-editor.org/rfc/rfc9111.html> | cache HTTP et fraîcheur |
-| AWS Builder Center — Caching challenges and strategies | <https://aws.amazon.com/builders-library/caching-challenges-and-strategies/> | stratégies de cache |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
-| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulaire et estimations |
-| System Design 101 | <https://github.com/ByteByteGoHq/system-design-101> | schémas mentaux |
+| Microsoft — Materialized View Pattern | <https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view> | precompute a view to read fast |
+| Microsoft — CQRS Pattern | <https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs> | separate read and write |
+| PostgreSQL — Materialized Views | <https://www.postgresql.org/docs/current/rules-materializedviews.html> | materialized view in the database |
+| Redis — Sorted sets | <https://redis.io/docs/latest/develop/data-types/sorted-sets/> | sorted and bounded feed in memory |
+| Apache Kafka — Introduction | <https://kafka.apache.org/intro> | durable queue and fan-out |
+| RFC 9111 — HTTP Caching | <https://www.rfc-editor.org/rfc/rfc9111.html> | HTTP cache and freshness |
+| AWS Builder Center — Caching challenges and strategies | <https://aws.amazon.com/builders-library/caching-challenges-and-strategies/> | cache strategies |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary and estimates |
+| System Design 101 | <https://github.com/ByteByteGoHq/system-design-101> | mental models |

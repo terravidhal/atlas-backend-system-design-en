@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **23**
-- Pending (`todo`): **261**
+- Translated (`done`): **73**
+- Pending (`todo`): **211**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -18,18 +18,18 @@ French source counterpart.
 | 1 | `CHANGELOG.md` | `CHANGELOG.md` | done |
 | 2 | `CONTRIBUTING.md` | `CONTRIBUTING.md` | done |
 | 3 | `README.md` | `README.md` | done |
-| 4 | `atlas-core/README.md` | `atlas-core/README.md` | todo |
-| 5 | `atlas-core/docs/BASELINE-V0.md` | `atlas-core/docs/BASELINE-V0.md` | todo |
-| 6 | `atlas-core/docs/adr/0001-modular-monolith.md` | `atlas-core/docs/adr/0001-modular-monolith.md` | todo |
-| 7 | `atlas-core/docs/adr/0002-postgresql-and-migrations.md` | `atlas-core/docs/adr/0002-postgresql-and-migrations.md` | todo |
-| 8 | `atlas-core/docs/adr/0003-problem-details-and-json-logs.md` | `atlas-core/docs/adr/0003-problem-details-and-json-logs.md` | todo |
-| 9 | `atlas-core/docs/adr/0004-auth-and-workspace-isolation.md` | `atlas-core/docs/adr/0004-auth-and-workspace-isolation.md` | todo |
-| 10 | `atlas-core/docs/architecture.md` | `atlas-core/docs/architecture.md` | todo |
-| 11 | `atlas-core/docs/data-model.md` | `atlas-core/docs/data-model.md` | todo |
-| 12 | `atlas-core/docs/observability.md` | `atlas-core/docs/observability.md` | todo |
-| 13 | `atlas-core/docs/runbook.md` | `atlas-core/docs/runbook.md` | todo |
-| 14 | `atlas-core/docs/securite.md` | `atlas-core/docs/security.md` | todo |
-| 15 | `atlas-core/mesures/README.md` | `atlas-core/mesures/README.md` | todo |
+| 4 | `atlas-core/README.md` | `atlas-core/README.md` | done |
+| 5 | `atlas-core/docs/BASELINE-V0.md` | `atlas-core/docs/BASELINE-V0.md` | done |
+| 6 | `atlas-core/docs/adr/0001-modular-monolith.md` | `atlas-core/docs/adr/0001-modular-monolith.md` | done |
+| 7 | `atlas-core/docs/adr/0002-postgresql-and-migrations.md` | `atlas-core/docs/adr/0002-postgresql-and-migrations.md` | done |
+| 8 | `atlas-core/docs/adr/0003-problem-details-and-json-logs.md` | `atlas-core/docs/adr/0003-problem-details-and-json-logs.md` | done |
+| 9 | `atlas-core/docs/adr/0004-auth-and-workspace-isolation.md` | `atlas-core/docs/adr/0004-auth-and-workspace-isolation.md` | done |
+| 10 | `atlas-core/docs/architecture.md` | `atlas-core/docs/architecture.md` | done |
+| 11 | `atlas-core/docs/data-model.md` | `atlas-core/docs/data-model.md` | done |
+| 12 | `atlas-core/docs/observability.md` | `atlas-core/docs/observability.md` | done |
+| 13 | `atlas-core/docs/runbook.md` | `atlas-core/docs/runbook.md` | done |
+| 14 | `atlas-core/docs/securite.md` | `atlas-core/docs/security.md` | done |
+| 15 | `atlas-core/mesures/README.md` | `atlas-core/mesures/README.md` | done |
 | 16 | `docs/STRUCTURE.md` | `docs/STRUCTURE.md` | done |
 | 17 | `niveau-0/01-fondations-nestjs.md` | `level-0/01-nestjs-foundations.md` | done |
 | 18 | `niveau-0/02-observabilite-et-premiere-baseline.md` | `level-0/02-observability-and-first-baseline.md` | done |
@@ -39,49 +39,49 @@ French source counterpart.
 | 22 | `niveau-0/06-mesure-conteneurisee.md` | `level-0/06-containerized-measurement.md` | done |
 | 23 | `niveau-0/README.md` | `level-0/README.md` | done |
 | 24 | `niveau-0/conception/C-1-etude-prealable.md` | `level-0/design/C-1-preliminary-study.md` | done |
-| 25 | `niveau-0/conception/C-10-dossier-de-conception-complet.md` | `level-0/design/C-10-complete-design-dossier.md` | todo |
+| 25 | `niveau-0/conception/C-10-dossier-de-conception-complet.md` | `level-0/design/C-10-complete-design-dossier.md` | done |
 | 26 | `niveau-0/conception/C-2-cahier-des-charges.md` | `level-0/design/C-2-specifications.md` | done |
 | 27 | `niveau-0/conception/C-3-merise.md` | `level-0/design/C-3-merise.md` | done |
-| 28 | `niveau-0/conception/C-4-uml-c4.md` | `level-0/design/C-4-uml-c4.md` | todo |
-| 29 | `niveau-0/conception/C-5-ddd-event-storming.md` | `level-0/design/C-5-ddd-event-storming.md` | todo |
-| 30 | `niveau-0/conception/C-6-choisir-sa-base.md` | `level-0/design/C-6-choosing-your-database.md` | todo |
-| 31 | `niveau-0/conception/C-7-securite-des-la-conception.md` | `level-0/design/C-7-security-by-design.md` | todo |
-| 32 | `niveau-0/conception/C-8-architecture-hebergement.md` | `level-0/design/C-8-hosting-architecture.md` | todo |
-| 33 | `niveau-0/conception/C-9-organisation-tests.md` | `level-0/design/C-9-test-organization.md` | todo |
+| 28 | `niveau-0/conception/C-4-uml-c4.md` | `level-0/design/C-4-uml-c4.md` | done |
+| 29 | `niveau-0/conception/C-5-ddd-event-storming.md` | `level-0/design/C-5-ddd-event-storming.md` | done |
+| 30 | `niveau-0/conception/C-6-choisir-sa-base.md` | `level-0/design/C-6-choosing-your-database.md` | done |
+| 31 | `niveau-0/conception/C-7-securite-des-la-conception.md` | `level-0/design/C-7-security-by-design.md` | done |
+| 32 | `niveau-0/conception/C-8-architecture-hebergement.md` | `level-0/design/C-8-hosting-architecture.md` | done |
+| 33 | `niveau-0/conception/C-9-organisation-tests.md` | `level-0/design/C-9-test-organization.md` | done |
 | 34 | `niveau-0/conception/README.md` | `level-0/design/README.md` | done |
-| 35 | `niveau-0/conception/SOURCES.md` | `level-0/design/SOURCES.md` | todo |
+| 35 | `niveau-0/conception/SOURCES.md` | `level-0/design/SOURCES.md` | done |
 | 36 | `niveau-0/conception/modeles/C-1-etude-prealable.md` | `level-0/design/modeles/C-1-preliminary-study.md` | done |
-| 37 | `niveau-0/conception/modeles/C-10-dossier-de-conception-complet.md` | `level-0/design/modeles/C-10-complete-design-dossier.md` | todo |
+| 37 | `niveau-0/conception/modeles/C-10-dossier-de-conception-complet.md` | `level-0/design/modeles/C-10-complete-design-dossier.md` | done |
 | 38 | `niveau-0/conception/modeles/C-2-cahier-des-charges.md` | `level-0/design/modeles/C-2-specifications.md` | done |
 | 39 | `niveau-0/conception/modeles/C-3-merise.md` | `level-0/design/modeles/C-3-merise.md` | done |
-| 40 | `niveau-0/conception/modeles/C-4-uml-c4.md` | `level-0/design/modeles/C-4-uml-c4.md` | todo |
-| 41 | `niveau-0/conception/modeles/C-5-ddd-event-storming.md` | `level-0/design/modeles/C-5-ddd-event-storming.md` | todo |
-| 42 | `niveau-0/conception/modeles/C-6-choisir-sa-base.md` | `level-0/design/modeles/C-6-choosing-your-database.md` | todo |
-| 43 | `niveau-0/conception/modeles/C-7-securite-des-la-conception.md` | `level-0/design/modeles/C-7-security-by-design.md` | todo |
-| 44 | `niveau-0/conception/modeles/C-8-architecture-hebergement.md` | `level-0/design/modeles/C-8-hosting-architecture.md` | todo |
-| 45 | `niveau-0/conception/modeles/C-9-organisation-tests.md` | `level-0/design/modeles/C-9-test-organization.md` | todo |
+| 40 | `niveau-0/conception/modeles/C-4-uml-c4.md` | `level-0/design/modeles/C-4-uml-c4.md` | done |
+| 41 | `niveau-0/conception/modeles/C-5-ddd-event-storming.md` | `level-0/design/modeles/C-5-ddd-event-storming.md` | done |
+| 42 | `niveau-0/conception/modeles/C-6-choisir-sa-base.md` | `level-0/design/modeles/C-6-choosing-your-database.md` | done |
+| 43 | `niveau-0/conception/modeles/C-7-securite-des-la-conception.md` | `level-0/design/modeles/C-7-security-by-design.md` | done |
+| 44 | `niveau-0/conception/modeles/C-8-architecture-hebergement.md` | `level-0/design/modeles/C-8-hosting-architecture.md` | done |
+| 45 | `niveau-0/conception/modeles/C-9-organisation-tests.md` | `level-0/design/modeles/C-9-test-organization.md` | done |
 | 46 | `niveau-0/fondations-nestjs/README.md` | `level-0/nestjs-foundations/README.md` | todo |
-| 47 | `niveau-0/fondations-nestjs/exercices/01-raccourcisseur-url.md` | `level-0/nestjs-foundations/exercices/01-url-shortener.md` | todo |
-| 48 | `niveau-0/fondations-nestjs/exercices/02-limiteur-requetes.md` | `level-0/nestjs-foundations/exercices/02-rate-limiter.md` | todo |
-| 49 | `niveau-0/fondations-nestjs/exercices/03-cache-distribue.md` | `level-0/nestjs-foundations/exercices/03-distributed-cache.md` | todo |
-| 50 | `niveau-0/fondations-nestjs/exercices/04-systeme-connexion.md` | `level-0/nestjs-foundations/exercices/04-login-system.md` | todo |
-| 51 | `niveau-0/fondations-nestjs/exercices/05-service-notifications.md` | `level-0/nestjs-foundations/exercices/05-notification-service.md` | todo |
-| 52 | `niveau-0/fondations-nestjs/exercices/06-file-taches-planifiees.md` | `level-0/nestjs-foundations/exercices/06-scheduled-job-queue.md` | todo |
-| 53 | `niveau-0/fondations-nestjs/exercices/07-paiement.md` | `level-0/nestjs-foundations/exercices/07-payment.md` | todo |
-| 54 | `niveau-0/fondations-nestjs/exercices/08-recherche-autocompletion.md` | `level-0/nestjs-foundations/exercices/08-search-autocomplete.md` | todo |
-| 55 | `niveau-0/fondations-nestjs/exercices/09-fil-actualite.md` | `level-0/nestjs-foundations/exercices/09-activity-feed.md` | todo |
-| 56 | `niveau-0/fondations-nestjs/exercices/10-reservation-billetterie.md` | `level-0/nestjs-foundations/exercices/10-ticketing-reservation.md` | todo |
-| 57 | `niveau-0/fondations-nestjs/exercices/README.md` | `level-0/nestjs-foundations/exercices/README.md` | todo |
-| 58 | `niveau-0/fondations-nestjs/nestjs-de-zero/A1-premier-controleur/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A1-premier-controleur/GUIDE.md` | todo |
-| 59 | `niveau-0/fondations-nestjs/nestjs-de-zero/A1-premier-controleur/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A1-premier-controleur/README.md` | todo |
-| 60 | `niveau-0/fondations-nestjs/nestjs-de-zero/A2-routes-parametres-corps/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A2-routes-parametres-corps/GUIDE.md` | todo |
-| 61 | `niveau-0/fondations-nestjs/nestjs-de-zero/A2-routes-parametres-corps/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A2-routes-parametres-corps/README.md` | todo |
-| 62 | `niveau-0/fondations-nestjs/nestjs-de-zero/A3-validation-dto-pipes/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A3-validation-dto-pipes/GUIDE.md` | todo |
-| 63 | `niveau-0/fondations-nestjs/nestjs-de-zero/A3-validation-dto-pipes/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A3-validation-dto-pipes/README.md` | todo |
-| 64 | `niveau-0/fondations-nestjs/nestjs-de-zero/A4-services-depot-injection/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A4-services-depot-injection/GUIDE.md` | todo |
-| 65 | `niveau-0/fondations-nestjs/nestjs-de-zero/A4-services-depot-injection/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A4-services-depot-injection/README.md` | todo |
-| 66 | `niveau-0/fondations-nestjs/nestjs-de-zero/A5-modules-decoupage/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A5-modules-decoupage/GUIDE.md` | todo |
-| 67 | `niveau-0/fondations-nestjs/nestjs-de-zero/A5-modules-decoupage/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A5-modules-decoupage/README.md` | todo |
+| 47 | `niveau-0/fondations-nestjs/exercices/01-raccourcisseur-url.md` | `level-0/nestjs-foundations/exercices/01-url-shortener.md` | done |
+| 48 | `niveau-0/fondations-nestjs/exercices/02-limiteur-requetes.md` | `level-0/nestjs-foundations/exercices/02-rate-limiter.md` | done |
+| 49 | `niveau-0/fondations-nestjs/exercices/03-cache-distribue.md` | `level-0/nestjs-foundations/exercices/03-distributed-cache.md` | done |
+| 50 | `niveau-0/fondations-nestjs/exercices/04-systeme-connexion.md` | `level-0/nestjs-foundations/exercices/04-login-system.md` | done |
+| 51 | `niveau-0/fondations-nestjs/exercices/05-service-notifications.md` | `level-0/nestjs-foundations/exercices/05-notification-service.md` | done |
+| 52 | `niveau-0/fondations-nestjs/exercices/06-file-taches-planifiees.md` | `level-0/nestjs-foundations/exercices/06-scheduled-job-queue.md` | done |
+| 53 | `niveau-0/fondations-nestjs/exercices/07-paiement.md` | `level-0/nestjs-foundations/exercices/07-payment.md` | done |
+| 54 | `niveau-0/fondations-nestjs/exercices/08-recherche-autocompletion.md` | `level-0/nestjs-foundations/exercices/08-search-autocomplete.md` | done |
+| 55 | `niveau-0/fondations-nestjs/exercices/09-fil-actualite.md` | `level-0/nestjs-foundations/exercices/09-activity-feed.md` | done |
+| 56 | `niveau-0/fondations-nestjs/exercices/10-reservation-billetterie.md` | `level-0/nestjs-foundations/exercices/10-ticketing-reservation.md` | done |
+| 57 | `niveau-0/fondations-nestjs/exercices/README.md` | `level-0/nestjs-foundations/exercices/README.md` | done |
+| 58 | `niveau-0/fondations-nestjs/nestjs-de-zero/A1-premier-controleur/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A1-premier-controleur/GUIDE.md` | done |
+| 59 | `niveau-0/fondations-nestjs/nestjs-de-zero/A1-premier-controleur/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A1-premier-controleur/README.md` | done |
+| 60 | `niveau-0/fondations-nestjs/nestjs-de-zero/A2-routes-parametres-corps/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A2-routes-parametres-corps/GUIDE.md` | done |
+| 61 | `niveau-0/fondations-nestjs/nestjs-de-zero/A2-routes-parametres-corps/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A2-routes-parametres-corps/README.md` | done |
+| 62 | `niveau-0/fondations-nestjs/nestjs-de-zero/A3-validation-dto-pipes/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A3-validation-dto-pipes/GUIDE.md` | done |
+| 63 | `niveau-0/fondations-nestjs/nestjs-de-zero/A3-validation-dto-pipes/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A3-validation-dto-pipes/README.md` | done |
+| 64 | `niveau-0/fondations-nestjs/nestjs-de-zero/A4-services-depot-injection/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A4-services-depot-injection/GUIDE.md` | done |
+| 65 | `niveau-0/fondations-nestjs/nestjs-de-zero/A4-services-depot-injection/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A4-services-depot-injection/README.md` | done |
+| 66 | `niveau-0/fondations-nestjs/nestjs-de-zero/A5-modules-decoupage/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/A5-modules-decoupage/GUIDE.md` | done |
+| 67 | `niveau-0/fondations-nestjs/nestjs-de-zero/A5-modules-decoupage/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/A5-modules-decoupage/README.md` | done |
 | 68 | `niveau-0/fondations-nestjs/nestjs-de-zero/B1-conception/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/B1-conception/GUIDE.md` | todo |
 | 69 | `niveau-0/fondations-nestjs/nestjs-de-zero/B1-conception/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/B1-conception/README.md` | todo |
 | 70 | `niveau-0/fondations-nestjs/nestjs-de-zero/B1-conception/docs/00-projet.md` | `level-0/nestjs-foundations/nestjs-de-zero/B1-conception/docs/00-project.md` | todo |
@@ -294,8 +294,8 @@ French source counterpart.
 | 277 | `niveau-0/fondations-nestjs/projet-01/docs/adr/README.md` | `level-0/nestjs-foundations/projet-01/docs/adr/README.md` | todo |
 | 278 | `programme/CAS-REELS.md` | `curriculum/REAL-WORLD-CASES.md` | done |
 | 279 | `programme/CATALOGUE.md` | `curriculum/CATALOG.md` | done |
-| 280 | `programme/LABO.md` | `curriculum/LAB.md` | todo |
+| 280 | `programme/LABO.md` | `curriculum/LAB.md` | done |
 | 281 | `programme/METHODE.md` | `curriculum/METHOD.md` | done |
 | 282 | `programme/PROGRAMME.md` | `curriculum/CURRICULUM.md` | done |
 | 283 | `programme/README.md` | `curriculum/README.md` | done |
-| 284 | `programme/SOURCES.md` | `curriculum/SOURCES.md` | todo |
+| 284 | `programme/SOURCES.md` | `curriculum/SOURCES.md` | done |

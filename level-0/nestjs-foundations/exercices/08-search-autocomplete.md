@@ -1,192 +1,190 @@
-# 08 — Recherche et autocomplétion
+# 08 — Search and autocomplete
 
-> **Niveau** : difficile.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Un catalogue en ligne vend des objets de seconde main. Il veut une barre de
-recherche qui :
-
-- propose des suggestions **pendant** que la personne tape ;
-- retrouve un objet même avec une faute de frappe ou un accent oublié ;
-- classe les résultats par pertinence, puis par popularité ;
-- filtre par catégorie, prix et disponibilité ;
-- affiche le nombre de résultats par filtre ;
-- reste rapide au pic et supporte les robots qui scannent le catalogue ;
-- garde l'index à jour quand un objet est ajouté, modifié ou retiré.
-
-La recherche est publique. La création et la modification des objets demandent
-un compte vendeur. Le catalogue doit grandir sans être réécrit.
-
-**Hors périmètre** : publicité, recommandation personnalisée, recherche d'images,
-traduction automatique, correction grammaticale de la requête.
+> **Level**: difficult.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+An online catalog sells second-hand items. It wants a search bar that:
 
-| Question | Pourquoi elle compte |
+- offers suggestions **while** the person types;
+- finds an item even with a typo or a missing accent;
+- ranks results by relevance, then by popularity;
+- filters by category, price, and availability;
+- displays the number of results per filter;
+- stays fast at peak and supports bots that scan the catalog;
+- keeps the index up to date when an item is added, modified, or removed.
+
+Search is public. Creating and modifying items requires a seller account. The
+catalog must grow without being rewritten.
+
+**Out of scope**: advertising, personalized recommendation, image search,
+automatic translation, grammatical correction of the query.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui cherche, qui publie ? | La lecture est publique, l'écriture est contrôlée |
-| Que cherche-t-on : un titre, une description, une catégorie ? | Chaque champ a un poids différent |
-| Quelles fautes sont fréquentes ? | Accents, pluriels, fautes de frappe, synonymes |
-| Quelle fraîcheur exige l'index ? | Un objet vendu doit disparaître vite |
-| Quels filtres sont indispensables ? | Le nombre de filtres change le coût |
-| Que se passe-t-il si l'index est en retard ? | Résultat absent, prix faux, objet vendu affiché |
-| Comment mesure-t-on la qualité ? | Cliquer sur le premier résultat, abandon, reformulation |
-| Quel est le risque d'abus ? | Robots, requêtes coûteuses, extraction du catalogue |
-| Quelles données personnelles ? | Requêtes tapées, adresse IP, historique |
+| Who searches, who publishes? | Reads are public, writes are controlled |
+| What are we searching: a title, a description, a category? | Each field has a different weight |
+| Which typos are frequent? | Accents, plurals, typos, synonyms |
+| What freshness does the index require? | A sold item must disappear quickly |
+| Which filters are essential? | The number of filters changes the cost |
+| What happens if the index is behind? | Missing result, wrong price, sold item displayed |
+| How do we measure quality? | Clicking the first result, abandonment, reformulation |
+| What is the risk of abuse? | Bots, expensive queries, catalog extraction |
+| What personal data? | Typed queries, IP address, history |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Réponse attendue |
+| Question | Expected answer |
 |---|---|
-| Fonction obligatoire | rechercher par texte et proposer des suggestions |
-| Fonction obligatoire | tolérer une petite faute ou un accent |
-| Fonction obligatoire | filtrer et compter par facette |
-| Fonction obligatoire | indexer un changement en moins d'une minute |
-| Fonction optionnelle | synonymes métier, tri par prix |
-| Critère d'acceptation | une recherche répond en moins de 200 ms au p95 |
-| Critère d'acceptation | une suggestion répond en moins de 100 ms au p95 |
-| Critère d'acceptation | un objet retiré n'apparaît plus après la limite d'indexation |
-| Contrainte | une requête ne peut pas faire tomber le service |
-| Refus | indexer en écrivant deux fois sans mécanisme de reprise |
+| Mandatory function | search by text and offer suggestions |
+| Mandatory function | tolerate a small typo or an accent |
+| Mandatory function | filter and count by facet |
+| Mandatory function | index a change in less than one minute |
+| Optional function | business synonyms, sort by price |
+| Acceptance criterion | a search responds in less than 200 ms at p95 |
+| Acceptance criterion | a suggestion responds in less than 100 ms at p95 |
+| Acceptance criterion | a removed item no longer appears after the indexing limit |
+| Constraint | a query cannot bring the service down |
+| Refusal | indexing by writing twice without a recovery mechanism |
 
-**Règle** : une exigence sans critère observable n'est pas une exigence.
+**Rule**: a requirement without an observable criterion is not a requirement.
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**. Elles servent à poser les calculs,
-pas à décrire un système réel. La dernière colonne dit comment les remplacer par
-une mesure.
+The values are **working assumptions**. They are used to set up the
+calculations, not to describe a real system. The last column says how to replace
+them with a measurement.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Objets dans le catalogue | 10 000 000 | compter la table |
-| H-02 | Recherches complètes par jour | 50 000 000 | compter les journaux |
-| H-03 | Suggestions par recherche | 4 | mesurer le front |
-| H-04 | Facteur de pic | 4 fois la moyenne | mesurer l'heure chargée |
-| H-05 | Taille de texte indexée par objet | 1 000 octets | mesurer un échantillon |
-| H-06 | Surcoût de l'index inversé | × 3 | mesurer la taille sur disque |
-| H-07 | Copies de l'index | 2 | choix d'exploitation |
-| H-08 | Requêtes distinctes populaires | 5 000 000 | compter les requêtes |
-| H-09 | Taille d'une suggestion | 100 octets | mesurer Redis |
-| H-10 | Part servie par le cache | 60 % | mesurer le taux de succès |
-| H-11 | Objets modifiés par jour | 1 000 000 | compter les écritures |
-| H-12 | Résultats par page | 20 | décision produit |
+| H-01 | Items in the catalog | 10,000,000 | count the table |
+| H-02 | Full searches per day | 50,000,000 | count the logs |
+| H-03 | Suggestions per search | 4 | measure the front end |
+| H-04 | Peak factor | 4 times the average | measure the busy hour |
+| H-05 | Indexed text size per item | 1,000 bytes | measure a sample |
+| H-06 | Inverted index overhead | × 3 | measure the size on disk |
+| H-07 | Index copies | 2 | operations choice |
+| H-08 | Distinct popular queries | 5,000,000 | count the queries |
+| H-09 | Size of a suggestion | 100 bytes | measure Redis |
+| H-10 | Share served by the cache | 60% | measure the hit rate |
+| H-11 | Items modified per day | 1,000,000 | count the writes |
+| H-12 | Results per page | 20 | product decision |
 
-### 3.2 Recherches complètes
+### 3.2 Full searches
 
 ```text
-recherches par jour      = 50 000 000
-secondes dans une journée = 86 400
-recherches moyennes/s    = 50 000 000 / 86 400
-                         ≈ 578,7
-arrondi                  ≈ 579 recherches/s
-pic                      = 579 × 4
-                         = 2 316 recherches/s
+searches per day       = 50,000,000
+seconds in a day       = 86,400
+average searches/s     = 50,000,000 / 86,400
+                       ≈ 578.7
+rounded                ≈ 579 searches/s
+peak                   = 579 × 4
+                       = 2,316 searches/s
 ```
 
 ### 3.3 Suggestions
 
-Chaque recherche complète est précédée de quatre appels de suggestion.
+Each full search is preceded by four suggestion calls.
 
 ```text
-suggestions par jour = 50 000 000 × 4
-                     = 200 000 000
-suggestions moyennes/s = 200 000 000 / 86 400
-                       ≈ 2 315/s
-pic                    = 2 315 × 4
-                       = 9 260/s
+suggestions per day = 50,000,000 × 4
+                    = 200,000,000
+average suggestions/s = 200,000,000 / 86,400
+                      ≈ 2,315/s
+peak                  = 2,315 × 4
+                      = 9,260/s
 ```
 
-### 3.4 Débit total au pic
+### 3.4 Total throughput at peak
 
 ```text
-total au pic = recherches + suggestions
-             = 2 316 + 9 260
-             = 11 576 requêtes/s
+total at peak = searches + suggestions
+              = 2,316 + 9,260
+              = 11,576 requests/s
 ```
 
-Avec un cache qui sert 60 % des requêtes, le moteur de recherche voit environ :
+With a cache that serves 60% of requests, the search engine sees about:
 
 ```text
-requêtes jusqu'au moteur = 11 576 × (1 - 60 %)
-                         = 11 576 × 0,40
-                         ≈ 4 630 requêtes/s
+requests reaching the engine = 11,576 × (1 - 60%)
+                             = 11,576 × 0.40
+                             ≈ 4,630 requests/s
 ```
 
-Ce chiffre est une hypothèse : le cache des suggestions est souvent meilleur que
-celui des recherches complètes. Il faut le mesurer séparément.
+This figure is an assumption: the suggestion cache is often better than the cache
+of full searches. It must be measured separately.
 
-### 3.5 Taille de l'index
+### 3.5 Index size
 
 ```text
-texte brut = 10 000 000 × 1 000 octets
-           = 10 000 000 000 octets
-           = 10 Go
-index inversé = 10 Go × 3
-              = 30 Go
-avec 2 copies = 30 Go × 2
-              = 60 Go
+raw text = 10,000,000 × 1,000 bytes
+         = 10,000,000,000 bytes
+         = 10 GB
+inverted index = 10 GB × 3
+               = 30 GB
+with 2 copies = 30 GB × 2
+              = 60 GB
 ```
 
-### 3.6 Dictionnaire de suggestions
+### 3.6 Suggestion dictionary
 
 ```text
-suggestions = 5 000 000 × 100 octets
-            = 500 000 000 octets
-            = 500 Mo
-avec 2 copies = 1 Go
+suggestions = 5,000,000 × 100 bytes
+            = 500,000,000 bytes
+            = 500 MB
+with 2 copies = 1 GB
 ```
 
-### 3.7 Écritures et indexation
+### 3.7 Writes and indexing
 
 ```text
-objets modifiés/s = 1 000 000 / 86 400
-                  ≈ 11,6/s
-pic               = 11,6 × 4
-                  ≈ 46/s
+items modified/s = 1,000,000 / 86,400
+                 ≈ 11.6/s
+peak             = 11.6 × 4
+                 ≈ 46/s
 ```
 
-Une modification d'objet ne doit pas bloquer la recherche. On accepte un petit
-retard d'indexation, à condition de le mesurer et de l'annoncer.
+An item change must not block search. We accept a small indexing delay, provided
+that it is measured and announced.
 
-### 3.8 Découpage de l'index
+### 3.8 Index splitting
 
 ```text
-taille d'un index primaire = 30 Go / 3 partitions
-                           = 10 Go par partition
-avec 2 copies              = 60 Go au total
+size of a primary index = 30 GB / 3 partitions
+                        = 10 GB per partition
+with 2 copies           = 60 GB total
 ```
 
-Trois partitions suffisent pour ce volume. Ce n'est pas la seule découpe
-possible : on peut partitionner par catégorie ou par date, mais cela crée des
-partitions inégales.
+Three partitions are enough for this volume. This is not the only possible split:
+we could partition by category or by date, but that creates uneven partitions.
 
-### 3.9 Ce qu'il faut mesurer ensuite
+### 3.9 What to measure next
 
-| Mesure | Pourquoi |
+| Measurement | Why |
 |---|---|
-| latence p95 et p99 de la recherche | vérifier le critère d'acceptation |
-| latence des suggestions | la frappe doit rester fluide |
-| taux de succès du cache | savoir s'il sert vraiment |
-| retard d'indexation | objet vendu encore visible ou non |
-| requêtes sans résultat | détecter un problème de synonymes |
-| taux de clic sur le premier résultat | mesurer la qualité |
-| coût CPU par requête | dimensionner les partitions |
-| requêtes les plus lentes | protéger le service |
+| search latency p95 and p99 | verify the acceptance criterion |
+| suggestion latency | typing must stay fluid |
+| cache hit rate | know whether it is really useful |
+| indexing delay | sold item still visible or not |
+| queries with no results | detect a synonym problem |
+| click-through rate on the first result | measure quality |
+| CPU cost per query | size the partitions |
+| slowest queries | protect the service |
 
 ---
 
@@ -194,38 +192,38 @@ partitions inégales.
 
 ### 4.1 Routes
 
-| Méthode | Route | Rôle | Accès |
+| Method | Route | Role | Access |
 |---|---|---|---|
-| `GET` | `/v1/search` | rechercher | publique |
-| `GET` | `/v1/suggest` | suggérer pendant la frappe | publique |
-| `POST` | `/v1/search/feedback` | signaler un clic | publique, limité |
-| `GET` | `/v1/search/status` | retard d'indexation | administrateur |
+| `GET` | `/v1/search` | search | public |
+| `GET` | `/v1/suggest` | suggest while typing | public |
+| `POST` | `/v1/search/feedback` | report a click | public, limited |
+| `GET` | `/v1/search/status` | indexing delay | administrator |
 
-### 4.2 Recherche
+### 4.2 Search
 
 ```http
-GET /v1/search?q=chaise%20bois&categorie=meubles&prix_max=5000&page=1&limit=20
+GET /v1/search?q=wooden%20chair&categorie=furniture&prix_max=5000&page=1&limit=20
 ```
 
 ```json
 {
-  "requete": "chaise bois",
+  "requete": "wooden chair",
   "total": 1240,
   "items": [
     {
       "id": "a_123",
-      "titre": "Chaise en bois massif",
+      "titre": "Solid wood chair",
       "prix_cents": 4500,
-      "categorie": "meubles",
+      "categorie": "furniture",
       "disponible": true,
       "score": 12.4,
-      "extrait": "Chaise en <em>bois</em> massif, très bon état"
+      "extrait": "Solid <em>wood</em> chair, very good condition"
     }
   ],
   "facettes": {
     "categorie": [
-      { "valeur": "meubles", "nombre": 980 },
-      { "valeur": "jardin", "nombre": 260 }
+      { "valeur": "furniture", "nombre": 980 },
+      { "valeur": "garden", "nombre": 260 }
     ],
     "disponible": [
       { "valeur": true, "nombre": 1100 },
@@ -238,54 +236,53 @@ GET /v1/search?q=chaise%20bois&categorie=meubles&prix_max=5000&page=1&limit=20
 }
 ```
 
-Points importants :
+Important points:
 
-- `extrait` contient un balisage de surbrillance. Il doit être échappé côté
-  serveur pour éviter une injection HTML.
-- `page` et `limit` sont bornés : page maximale 100, `limit` maximal 50. Une
-  pagination profonde coûte cher.
-- Les facettes sont calculées sur l'ensemble des résultats, pas seulement sur la
-  page affichée.
+- `extrait` contains highlight markup. It must be escaped server-side to avoid an
+  HTML injection.
+- `page` and `limit` are bounded: maximum page 100, maximum `limit` 50. Deep
+  pagination is expensive.
+- Facets are computed over the whole result set, not only over the displayed page.
 
 ### 4.3 Suggestions
 
 ```http
-GET /v1/suggest?q=cha&limit=8
+GET /v1/suggest?q=ch&limit=8
 ```
 
 ```json
 {
   "items": [
-    { "texte": "chaise", "type": "categorie" },
-    { "texte": "chaise de bureau", "type": "requete" },
-    { "texte": "chaise en bois", "type": "requete" },
-    { "texte": "chauffage", "type": "categorie" }
+    { "texte": "chair", "type": "category" },
+    { "texte": "desk chair", "type": "query" },
+    { "texte": "wooden chair", "type": "query" },
+    { "texte": "heating", "type": "category" }
   ]
 }
 ```
 
-Une suggestion ne doit pas déclencher une recherche complète. Le front attend
-une petite réponse, avec un délai court.
+A suggestion must not trigger a full search. The front end expects a small
+response, with a short delay.
 
-### 4.4 Erreurs
+### 4.4 Errors
 
-Format RFC 9457 :
+RFC 9457 format:
 
-| Cas | Code | `type` |
+| Case | Code | `type` |
 |---|---:|---|
-| Requête vide | 400 | `.../requete-vide` |
-| Requête trop longue | 400 | `.../requete-trop-longue` |
-| Trop de requêtes | 429 | `.../trop-de-requetes` |
-| Moteur indisponible | 503 | `.../recherche-indisponible` |
+| Empty query | 400 | `.../empty-query` |
+| Query too long | 400 | `.../query-too-long` |
+| Too many requests | 429 | `.../too-many-requests` |
+| Engine unavailable | 503 | `.../search-unavailable` |
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Source de vérité
+### 5.1 Source of truth
 
-La source de vérité reste PostgreSQL. L'index de recherche est une **copie
-dérivée** : on peut le reconstruire à partir de la base.
+The source of truth remains PostgreSQL. The search index is a **derived copy**: it
+can be rebuilt from the database.
 
 ```sql
 CREATE TABLE objets (
@@ -308,12 +305,11 @@ CREATE INDEX objets_categorie_dispo_idx
   WHERE supprime_le IS NULL;
 ```
 
-### 5.2 Boîte de sortie pour l'indexation
+### 5.2 Outbox for indexing
 
-Écrire dans PostgreSQL puis dans le moteur de recherche, sans protection, c'est
-le problème de la **double écriture** : si le second écrit échoue, les deux
-systèmes divergent. On écrit donc l'ordre d'indexation dans la même transaction
-que la modification.
+Writing to PostgreSQL then to the search engine, without protection, is the
+**double write** problem: if the second write fails, the two systems diverge. We
+therefore write the indexing order in the same transaction as the modification.
 
 ```sql
 CREATE TABLE outbox_indexation (
@@ -329,54 +325,53 @@ CREATE INDEX outbox_indexation_a_traiter_idx
   WHERE traite_le IS NULL;
 ```
 
-Un relais lit les lignes non traitées et les envoie au moteur. Chaque envoi est
-idempotent : réindexer deux fois le même objet donne le même résultat.
+A relay reads the unprocessed rows and sends them to the engine. Each send is
+idempotent: reindexing the same item twice gives the same result.
 
-### 5.3 Index de recherche
+### 5.3 Search index
 
-L'index contient seulement les champs utiles et un numéro de version pour
-ignorer un message plus ancien qu'un autre.
+The index contains only the useful fields and a version number to ignore a message
+older than another.
 
 ```text
 index objets
-  id            clé
-  titre         texte, poids fort
-  description   texte, poids moyen
-  mots_cles     texte, poids fort
-  categorie     mot-clé
-  prix_cents    entier
-  disponible    booléen
+  id            key
+  titre         text, strong weight
+  description   text, medium weight
+  mots_cles     text, strong weight
+  categorie     keyword
+  prix_cents    integer
+  disponible    boolean
   maj_le        date
-  version       entier
+  version       integer
 ```
 
-Le champ `version` augmente à chaque modification. Un message d'indexation
-ancien ne doit pas écraser un message récent.
+The `version` field increases on each modification. An old indexing message must
+not overwrite a recent message.
 
 ### 5.4 Suggestions
 
-Deux approches possibles :
+Two possible approaches:
 
-- **dans le moteur** : un champ de complétion ou un analyseur à préfixes ;
-- **dans Redis** : un ensemble trié par popularité, par préfixe.
+- **in the engine**: a completion field or a prefix analyzer;
+- **in Redis**: a sorted set by popularity, per prefix.
 
-Pour démarrer, on peut remplir un ensemble trié Redis avec les requêtes
-populaires :
+To start, we can fill a Redis sorted set with the popular queries:
 
 ```text
-clé   : suggest:{prefixe}
-type  : sorted set
-score : nombre de recherches sur 30 jours
-membre: texte suggéré
+key    : suggest:{prefix}
+type   : sorted set
+score  : number of searches over 30 days
+member : suggested text
 ```
 
-On garde seulement les préfixes utiles (1 à 20 caractères) et les 20 meilleures
-suggestions par préfixe. Construire **tous** les préfixes de toutes les requêtes
-coûte trop cher : on ne garde que les préfixes des requêtes populaires.
+We keep only the useful prefixes (1 to 20 characters) and the top 20 suggestions
+per prefix. Building **all** the prefixes of all the queries costs too much: we
+keep only the prefixes of popular queries.
 
-### 5.5 Journal de qualité
+### 5.5 Quality log
 
-On garde un journal agrégé, pas chaque frappe :
+We keep an aggregated log, not each keystroke:
 
 ```sql
 CREATE TABLE recherche_journal (
@@ -389,324 +384,322 @@ CREATE TABLE recherche_journal (
 );
 ```
 
-On stocke une empreinte de la requête, pas le texte brut, sauf si une finalité
-claire le justifie. Une requête peut contenir des données personnelles.
+We store a fingerprint of the query, not the raw text, unless a clear purpose
+justifies it. A query may contain personal data.
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    C["Navigateur"] -->|"GET /suggest"| API["API de recherche"]
+    C["Browser"] -->|"GET /suggest"| API["Search API"]
     C -->|"GET /search"| API
-    API -->|"lire les suggestions"| SC[("Redis<br/>suggestions")]
-    API -->|"lire le cache"| RC[("Redis<br/>résultats")]
-    RC -->|"miss"| SE["Moteur de recherche"]
-    SE -->|"interroger"| S1["Partition 1"]
-    SE -->|"interroger"| S2["Partition 2"]
-    SE -->|"interroger"| S3["Partition 3"]
-    V["Compte vendeur"] -->|"modifier un objet"| API2["API catalogue"]
-    API2 -->|"transaction"| PG[("PostgreSQL<br/>source de vérité")]
-    PG -->|"relais outbox"| IDX["Indexeur"]
-    IDX -->|"upsert idempotent"| SE
-    IDX -.->|"mettre à jour"| SC
-    API -->|"événement de clic"| Q["File analytique"]
-    Q --> AGG["Agrégateur"]
-    AGG -->|"suggestions populaires"| SC
+    API -->|"read suggestions"| SC[("Redis<br/>suggestions")]
+    API -->|"read the cache"| RC[("Redis<br/>results")]
+    RC -->|"miss"| SE["Search engine"]
+    SE -->|"query"| S1["Partition 1"]
+    SE -->|"query"| S2["Partition 2"]
+    SE -->|"query"| S3["Partition 3"]
+    V["Seller account"] -->|"modify an item"| API2["Catalog API"]
+    API2 -->|"transaction"| PG[("PostgreSQL<br/>source of truth")]
+    PG -->|"outbox relay"| IDX["Indexer"]
+    IDX -->|"idempotent upsert"| SE
+    IDX -.->|"update"| SC
+    API -->|"click event"| Q["Analytics queue"]
+    Q --> AGG["Aggregator"]
+    AGG -->|"popular suggestions"| SC
 ```
 
-### 6.1 Chemin d'une recherche
+### 6.1 Search path
 
-1. Le navigateur appelle `/v1/suggest` après un court délai de frappe.
-2. L'API lit le cache de suggestions et répond en moins de 100 ms.
-3. Quand la personne valide, le navigateur appelle `/v1/search`.
-4. L'API vérifie le cache de résultats. En cas de succès, elle répond.
-5. Sinon, elle interroge le moteur, qui répartit la requête sur les partitions.
-6. Elle met le résultat en cache avec une durée courte, puis répond.
-7. Le clic éventuel est envoyé à la file analytique, sans bloquer la réponse.
+1. The browser calls `/v1/suggest` after a short typing delay.
+2. The API reads the suggestion cache and responds in less than 100 ms.
+3. When the person validates, the browser calls `/v1/search`.
+4. The API checks the result cache. On a hit, it responds.
+5. Otherwise, it queries the engine, which distributes the query over the
+   partitions.
+6. It caches the result with a short duration, then responds.
+7. The possible click is sent to the analytics queue, without blocking the
+   response.
 
-### 6.2 Chemin d'indexation
+### 6.2 Indexing path
 
-1. Le vendeur modifie un objet dans PostgreSQL.
-2. La même transaction écrit une ligne `outbox_indexation`.
-3. Un relais lit la ligne et envoie un `upsert` au moteur.
-4. Le moteur applique le document si sa `version` est plus récente.
-5. Le relais marque la ligne comme traitée.
-6. Si le moteur est indisponible, la ligne reste à traiter et sera reprise.
+1. The seller modifies an item in PostgreSQL.
+2. The same transaction writes an `outbox_indexation` row.
+3. A relay reads the row and sends an `upsert` to the engine.
+4. The engine applies the document if its `version` is more recent.
+5. The relay marks the row as processed.
+6. If the engine is unavailable, the row remains to be processed and will be
+   resumed.
 
-### 6.3 Retard d'indexation
+### 6.3 Indexing delay
 
-On mesure `now() - max(maj_le)` des objets non encore traités. On expose un
-indicateur et on alerte au-delà d'un seuil, par exemple une minute. Un objet
-vendu peut rester visible quelques secondes : c'est un compromis accepté, écrit
-et surveillé.
+We measure `now() - max(maj_le)` of the items not yet processed. We expose an
+indicator and alert beyond a threshold, for example one minute. A sold item may
+stay visible for a few seconds: this is an accepted trade-off, written down and
+monitored.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 PostgreSQL seul ou moteur dédié
+### 7.1 PostgreSQL alone or a dedicated engine
 
-| Sujet | PostgreSQL (texte intégral + trigrammes) | Moteur dédié |
+| Topic | PostgreSQL (full text + trigrams) | Dedicated engine |
 |---|---|---|
-| Mise en place | simple, une base de moins | un service de plus |
-| Pertinence | correcte | meilleure, réglable |
-| Facettes | possible mais coûteux | native |
-| Très gros volume | limité | conçu pour |
-| Cohérence | même transaction | copie à synchroniser |
+| Setup | simple, one less database | one more service |
+| Relevance | correct | better, tunable |
+| Facets | possible but expensive | native |
+| Very large volume | limited | designed for it |
+| Consistency | same transaction | copy to synchronize |
 
-Choix proposé : **commencer avec PostgreSQL**, parce que la base existe déjà et
-que le volume initial ne justifie pas un second système. On passe au moteur
-dédié quand une mesure montre que la pertinence, les facettes ou la latence ne
-tiennent plus. Ce passage se prépare dès le début avec une outbox, pour ne pas
-avoir à réécrire la synchronisation.
+Proposed choice: **start with PostgreSQL**, because the database already exists
+and the initial volume does not justify a second system. We move to the dedicated
+engine when a measurement shows that relevance, facets, or latency no longer
+hold. This move is prepared from the start with an outbox, so that the
+synchronization does not have to be rewritten.
 
-### 7.2 Autocomplétion
+### 7.2 Autocomplete
 
-| Méthode | Avantage | Défaut |
+| Method | Advantage | Drawback |
 |---|---|---|
-| `LIKE 'prefixe%'` | simple | dépend des index, pas de tolérance |
-| Trigrammes | tolère les fautes | plus de mémoire et de calcul |
-| Préfixes (edge n-gram) | rapide | index plus gros |
-| Champ de complétion | très rapide | moins flexible |
-| Cache Redis | excellent pour le populaire | ne couvre pas l'inédit |
+| `LIKE 'prefix%'` | simple | depends on indexes, no tolerance |
+| Trigrams | tolerates typos | more memory and computation |
+| Prefixes (edge n-gram) | fast | larger index |
+| Completion field | very fast | less flexible |
+| Redis cache | excellent for the popular | does not cover the novel |
 
-Choix proposé : **cache des préfixes populaires + préfixes de l'index** pour le
-reste. On ne reconstruit pas tous les préfixes possibles.
+Proposed choice: **cache of popular prefixes + index prefixes** for the rest. We
+do not rebuild all possible prefixes.
 
-### 7.3 Classement
+### 7.3 Ranking
 
-Au départ : score plein texte (BM25 ou équivalent), puis un petit bonus de
-popularité et de fraîcheur. On n'ajoute pas d'apprentissage automatique sans
-données de clic suffisantes.
+At first: full-text score (BM25 or equivalent), then a small popularity and
+freshness bonus. We do not add machine learning without enough click data.
 
 ```text
-score = score_texte + 0,2 × popularité_normalisée + 0,1 × fraîcheur
+score = text_score + 0.2 × normalized_popularity + 0.1 × freshness
 ```
 
-Ces coefficients sont des **hypothèses de réglage**, pas une vérité. On les
-évalue avec un jeu de requêtes et de clics attendus.
+These coefficients are **tuning assumptions**, not a truth. We evaluate them with
+a set of queries and expected clicks.
 
-### 7.4 Comparaison des décisions
+### 7.4 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Source de vérité | PostgreSQL | moteur de recherche seul | reconstruire l'index |
-| Synchronisation | outbox | double écriture directe | éviter la divergence |
-| Pagination | page bornée + curseur | page profonde illimitée | coût et mémoire |
-| Suggestions | cache + préfixes | `%mot%` à chaque frappe | trop lent |
-| Faute de frappe | trigrammes ou moteur | correction maison | complexe et fragile |
-| Facettes | moteur ou agrégats | compter page par page | faux total |
-| Multi-région | non au départ | répliques mondiales | complexité sans mesure |
+| Source of truth | PostgreSQL | search engine alone | rebuild the index |
+| Synchronization | outbox | direct double write | avoid divergence |
+| Pagination | bounded page + cursor | unlimited deep page | cost and memory |
+| Suggestions | cache + prefixes | `%word%` on each keystroke | too slow |
+| Typo | trigrams or engine | in-house correction | complex and fragile |
+| Facets | engine or aggregates | count page by page | wrong total |
+| Multi-region | no at first | global replicas | complexity without measurement |
 
-### 7.5 Quand changer d'avis
+### 7.5 When to change your mind
 
-- Si p95 dépasse 200 ms malgré le cache, on ajoute une partition ou on passe au
-  moteur dédié.
-- Si les requêtes sans résultat dépassent un seuil, on ajoute des synonymes et
-  une tolérance aux fautes.
-- Si l'indexation prend du retard, on augmente les relais ou on regroupe les
-  messages.
-- Si les robots coûtent trop cher, on limite le débit et on réserve les facettes
-  aux clients identifiés.
+- If p95 exceeds 200 ms despite the cache, we add a partition or move to the
+  dedicated engine.
+- If queries with no results exceed a threshold, we add synonyms and typo
+  tolerance.
+- If indexing falls behind, we add relays or group the messages.
+- If bots cost too much, we rate limit and reserve the facets for identified
+  clients.
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Requête | Injection dans la syntaxe du moteur | valider et construire la requête côté serveur |
-| Requête | Requête très coûteuse | longueur bornée, délai maximal, termes limités |
-| Service | Déni de service par suggestions | limite de débit par IP et par session |
-| Catalogue | Extraction massive par un robot | quotas, pagination bornée, détection |
-| Résultat | XSS dans l'extrait surligné | échapper le contenu, baliser uniquement les termes |
-| Index | Fuite d'un objet masqué | filtre de visibilité dans la requête |
-| Journal | Requêtes personnelles stockées | empreinte, durée de conservation courte |
-| Compte | Modification d'un objet d'autrui | contrôle du propriétaire côté API |
-| Cache | Résultat d'un autre locataire | clé de cache avec identifiant de locataire |
+| Query | Injection into the engine syntax | validate and build the query server-side |
+| Query | Very expensive query | bounded length, maximum delay, limited terms |
+| Service | Denial of service through suggestions | rate limit per IP and per session |
+| Catalog | Mass extraction by a bot | quotas, bounded pagination, detection |
+| Result | XSS in the highlighted excerpt | escape the content, mark up only the terms |
+| Index | Leak of a masked item | visibility filter in the query |
+| Log | Personal queries stored | fingerprint, short retention period |
+| Account | Modification of someone else's item | owner check on the API side |
+| Cache | Result of another tenant | cache key with tenant identifier |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **Injection de requête** : on ne colle jamais le texte utilisateur dans un
-  langage de requête. On utilise l'API du moteur, qui sépare les termes et la
-  syntaxe.
-- **Coût d'une requête** : une requête très longue ou un joker peut coûter cher.
-  On borne la longueur, le nombre de termes et le temps d'exécution.
-- **Surbrillance** : l'extrait est construit par le serveur. On échappe les
-  balises du contenu et on n'insère que nos propres balises `<em>`.
-- **Visibilité** : un objet supprimé ou masqué doit être filtré dans la requête,
-  pas seulement dans l'affichage. Sinon il reste trouvable.
-- **Scraping** : le catalogue est public, mais un robot peut le copier. On limite
-  le débit, on borne la pagination et on détecte les schémas anormaux.
-- **Données personnelles** : une requête peut révéler une intention. On agrège
-  et on minimise. On documente la finalité et la durée.
-- **Cache** : la clé doit inclure les filtres et le locataire. Sinon un résultat
-  privé peut être servi à un autre client.
+- **Query injection**: we never paste user text into a query language. We use the
+  engine API, which separates the terms and the syntax.
+- **Cost of a query**: a very long query or a wildcard can be expensive. We bound
+  the length, the number of terms, and the execution time.
+- **Highlighting**: the excerpt is built by the server. We escape the content's
+  tags and insert only our own `<em>` tags.
+- **Visibility**: a deleted or masked item must be filtered in the query, not only
+  in the display. Otherwise it remains findable.
+- **Scraping**: the catalog is public, but a bot can copy it. We rate limit, bound
+  pagination, and detect abnormal patterns.
+- **Personal data**: a query can reveal an intent. We aggregate and minimize. We
+  document the purpose and the duration.
+- **Cache**: the key must include the filters and the tenant. Otherwise a private
+  result can be served to another client.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| `q` de 10 000 caractères | `400` ou requête tronquée, jamais un blocage |
-| `q` avec des caractères de syntaxe | traités comme du texte |
-| 1 000 suggestions en une minute | `429` |
-| Objet supprimé | absent des résultats après le délai |
-| Objet masqué d'un autre vendeur | jamais renvoyé |
-| Contenu avec `<script>` | échappé dans l'extrait |
-| `limit=100000` | borné à 50 |
-| `page=100000` | refusé ou borné |
-| Moteur arrêté | `503` propre, pas de boucle |
-| Cache vidé | les résultats restent corrects |
+| `q` of 10,000 characters | `400` or truncated query, never a blockage |
+| `q` with syntax characters | treated as text |
+| 1,000 suggestions in one minute | `429` |
+| Deleted item | absent from the results after the delay |
+| Item masked from another seller | never returned |
+| Content with `<script>` | escaped in the excerpt |
+| `limit=100000` | bounded to 50 |
+| `page=100000` | refused or bounded |
+| Engine stopped | clean `503`, no loop |
+| Cache cleared | results remain correct |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Il n'existe pas encore de moteur de recherche dans nos dépôts. En revanche,
-Certifstudio possède déjà une recherche de registre, et elle montre exactement le
-point de bascule de cet exercice.
+There is not yet a search engine in our repositories. However, Certifstudio
+already has a registry search, and it shows exactly the tipping point of this
+exercise.
 
-| Sujet | Fichier | Ce qu'on y trouve |
+| Topic | File | What we find there |
 |---|---|---|
-| Taille de page | `lib/certs/registry-export.ts:15` | `PAGE_SIZE = 50` |
-| Limite d'export | `lib/certs/registry-export.ts:17` | `EXPORT_MAX = 50_000` |
-| Requête bornée | `lib/certs/registry-export.ts:29` | `q` tronqué à 100 caractères |
-| Recherche par sous-chaîne | `lib/certs/registry-export.ts:48` à `:52` | `ilike '%q%'` sur quatre colonnes |
-| Tri et pagination | `lib/certs/registry-export.ts:82` à `:84` | `orderBy`, `limit`, `offset` |
+| Page size | `lib/certs/registry-export.ts:15` | `PAGE_SIZE = 50` |
+| Export limit | `lib/certs/registry-export.ts:17` | `EXPORT_MAX = 50_000` |
+| Bounded query | `lib/certs/registry-export.ts:29` | `q` truncated to 100 characters |
+| Substring search | `lib/certs/registry-export.ts:48` to `:52` | `ilike '%q%'` on four columns |
+| Sort and pagination | `lib/certs/registry-export.ts:82` to `:84` | `orderBy`, `limit`, `offset` |
 
-Pourquoi ce code est correct **à son échelle** : il cherche dans les certificats
-d'un seul compte, avec un volume faible. Une recherche `%mot%` sur quatre
-colonnes reste acceptable quand il y a quelques milliers de lignes.
+Why this code is correct **at its scale**: it searches within the certificates of
+a single account, with a low volume. A `%word%` search on four columns remains
+acceptable when there are a few thousand rows.
 
-Pourquoi il ne suffit plus à l'échelle de cet exercice : un motif qui commence
-par `%` ne peut pas utiliser un index B-tree classique. PostgreSQL doit lire les
-lignes. Avec des millions d'objets, il faut soit un index GIN de trigrammes
-(`pg_trgm`), soit un index de texte intégral, soit un moteur dédié.
+Why it is no longer enough at the scale of this exercise: a pattern that starts
+with `%` cannot use a classic B-tree index. PostgreSQL must read the rows. With
+millions of items, we need either a GIN trigram index (`pg_trgm`), or a full-text
+index, or a dedicated engine.
 
-Dans `nestjs-de-zero`, la pagination de B4 utilise aussi un décalage :
+In `nestjs-de-zero`, the B4 pagination also uses an offset:
 
 - `../nestjs-de-zero/B4-reponses-serialisation/src/catalogue/infrastructure/depot-materiel.typeorm.ts:24`
-  à `:28` : `findAndCount` avec `skip` et `take`.
+  to `:28`: `findAndCount` with `skip` and `take`.
 
-C'est simple et lisible pour un catalogue de petite taille. Une recherche à
-grande échelle préfère une pagination par curseur, car `OFFSET` oblige la base à
-parcourir les lignes précédentes.
+This is simple and readable for a small catalog. A search at large scale prefers
+cursor pagination, because `OFFSET` forces the database to scan the previous rows.
 
-À réutiliser : les erreurs RFC 9457 de
+To reuse: the RFC 9457 errors of
 [`../nestjs-de-zero/B4-reponses-serialisation/`](../nestjs-de-zero/B4-reponses-serialisation/),
-l'authentification et le propriétaire de
+the authentication and ownership of
 [`../nestjs-de-zero/B5-authentification/`](../nestjs-de-zero/B5-authentification/),
-et la contrainte d'unicité de B2 comme modèle de garantie côté base.
+and the uniqueness constraint of B2 as a model of a database-level guarantee.
 
-Ce qui manque et qu'il faudrait écrire : un index de recherche, une outbox
-d'indexation, un relais idempotent, un cache de suggestions, un journal de
-qualité.
+What is missing and should be written: a search index, an indexing outbox, an
+idempotent relay, a suggestion cache, a quality log.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : rechercher et suggérer pendant la frappe, tolérer les fautes,
-   filtrer, classer, rester à jour.
-2. **Échelle** : 50 000 000 de recherches et 200 000 000 de suggestions par jour,
-   soit environ 579 recherches/s et 2 315 suggestions/s en moyenne, 2 316 et
-   9 260/s au pic avec un facteur 4.
-3. **Cache** : avec 60 % de succès, le moteur voit environ 4 630 requêtes/s au
-   pic. Le cache des suggestions est le premier levier.
-4. **Index** : 10 Go de texte, environ 30 Go avec l'index inversé, 60 Go avec
-   deux copies. Trois partitions donnent 10 Go primaires par partition.
-5. **Source de vérité** : PostgreSQL. L'index est une copie reconstructible.
-6. **Synchronisation** : outbox transactionnelle, relais idempotent, numéro de
-   version pour ignorer un message ancien.
-7. **API** : `/v1/search`, `/v1/suggest`, `/v1/search/feedback`, pagination
-   bornée, erreurs RFC 9457.
-8. **Données** : objets, outbox, index dérivé, suggestions populaires, journal
-   agrégé. Pas de frappe brute conservée par défaut.
-9. **Sécurité** : requête construite côté serveur, longueur et délai bornés,
-   extraits échappés, visibilité filtrée, quotas anti-robots.
-10. **Mesure** : latence p95, taux de cache, retard d'indexation, requêtes sans
-    résultat, clics sur le premier résultat.
+1. **Need**: search and suggest while typing, tolerate typos, filter, rank, stay
+   up to date.
+2. **Scale**: 50,000,000 searches and 200,000,000 suggestions per day, or about
+   579 searches/s and 2,315 suggestions/s on average, 2,316 and 9,260/s at peak
+   with a factor of 4.
+3. **Cache**: with 60% hits, the engine sees about 4,630 requests/s at peak. The
+   suggestion cache is the first lever.
+4. **Index**: 10 GB of text, about 30 GB with the inverted index, 60 GB with two
+   copies. Three partitions give 10 GB primary per partition.
+5. **Source of truth**: PostgreSQL. The index is a rebuildable copy.
+6. **Synchronization**: transactional outbox, idempotent relay, version number to
+   ignore an old message.
+7. **API**: `/v1/search`, `/v1/suggest`, `/v1/search/feedback`, bounded pagination,
+   RFC 9457 errors.
+8. **Data**: items, outbox, derived index, popular suggestions, aggregated log. No
+   raw keystroke kept by default.
+9. **Security**: query built server-side, bounded length and delay, escaped
+   excerpts, filtered visibility, anti-bot quotas.
+10. **Measurement**: p95 latency, cache rate, indexing delay, queries with no
+    result, clicks on the first result.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle commence par PostgreSQL et explique **quand** ajouter un moteur dédié.
-- Elle montre le coût des suggestions, souvent oublié.
-- Elle traite la double écriture avec une outbox, pas avec de l'espoir.
-- Elle borne la pagination et le temps de requête.
-- Elle échappe la surbrillance.
-- Elle mesure la qualité, pas seulement la latence.
+- It starts with PostgreSQL and explains **when** to add a dedicated engine.
+- It shows the cost of suggestions, often forgotten.
+- It addresses double writes with an outbox, not with hope.
+- It bounds pagination and query time.
+- It escapes the highlighting.
+- It measures quality, not only latency.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Interroger la base à chaque frappe | cache et index de préfixes |
-| Coller la requête dans la syntaxe du moteur | API du moteur, termes séparés |
-| Écrire en base puis dans l'index sans outbox | double écriture, divergence |
-| Compter les facettes sur la page affichée | faux total |
-| Autoriser `limit=100000` | borner la taille |
-| Garder le texte brut de chaque requête | empreinte et agrégat |
-| Oublier la visibilité dans la requête | objet masqué encore trouvable |
-| Croire que l'index est toujours à jour | mesurer le retard et l'exposer |
+| Querying the database on each keystroke | cache and prefix index |
+| Pasting the query into the engine syntax | engine API, separated terms |
+| Writing to the database then to the index without an outbox | double write, divergence |
+| Counting facets on the displayed page | wrong total |
+| Allowing `limit=100000` | bound the size |
+| Keeping the raw text of each query | fingerprint and aggregate |
+| Forgetting visibility in the query | masked item still findable |
+| Believing the index is always up to date | measure the delay and expose it |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — PostgreSQL suffit-il, ou faut-il un moteur de recherche dédié ?
+### Question 1 — Is PostgreSQL enough, or do we need a dedicated search engine?
 
-**Réponse.** Je commence avec PostgreSQL, parce qu'il offre le texte intégral et
-les trigrammes, et que la base est déjà là. Cela évite d'exploiter un second
-système et de synchroniser deux sources trop tôt. Je passe à un moteur dédié
-quand une mesure le justifie : pertinence insuffisante, facettes trop coûteuses,
-latence au-delà du budget, ou volume que la base ne tient plus. Pour ne pas
-réécrire la synchronisation le jour du passage, je prépare dès le début une
-outbox et un relais idempotent. Le moteur dédié n'est donc pas un choix de
-départ, c'est une réponse à une mesure.
+**Answer.** I start with PostgreSQL, because it offers full text and trigrams, and
+the database is already there. This avoids operating a second system and
+synchronizing two sources too early. I move to a dedicated engine when a
+measurement justifies it: insufficient relevance, facets that are too expensive,
+latency beyond the budget, or a volume the database can no longer hold. To avoid
+rewriting the synchronization on the day of the move, I prepare an outbox and an
+idempotent relay from the start. The dedicated engine is therefore not a starting
+choice, it is a response to a measurement.
 
-### Question 2 — Comment construis-tu une autocomplétion rapide et à jour ?
+### Question 2 — How do you build a fast and up-to-date autocomplete?
 
-**Réponse.** Je sépare deux cas. Pour les préfixes populaires, je remplis un cache
-avec les meilleures suggestions, construites à partir des recherches agrégées.
-Pour l'inédit, j'utilise un index de préfixes dans le moteur. Je borne la
-longueur, le nombre de suggestions et le temps de réponse, et j'ajoute un petit
-délai côté navigateur pour ne pas envoyer une requête par touche. La fraîcheur a
-un coût : plus je reconstruis souvent, plus je consomme. Je mesure le retard et
-je l'annonce plutôt que de promettre un temps réel impossible.
+**Answer.** I separate two cases. For popular prefixes, I fill a cache with the
+best suggestions, built from aggregated searches. For the novel, I use a prefix
+index in the engine. I bound the length, the number of suggestions, and the
+response time, and I add a small delay on the browser side so as not to send a
+request per keypress. Freshness has a cost: the more often I rebuild, the more I
+consume. I measure the delay and announce it rather than promise an impossible
+real time.
 
-### Question 3 — Comment gardes-tu l'index cohérent avec la base ?
+### Question 3 — How do you keep the index consistent with the database?
 
-**Réponse.** Je n'écris jamais en base puis dans l'index sans protection. La
-modification et l'ordre d'indexation sont écrits dans la même transaction, dans
-une table d'outbox. Un relais lit les ordres non traités et envoie un `upsert`
-idempotent au moteur. Chaque document porte un numéro de version : un message
-ancien ne doit pas écraser un message récent. Le relais peut rejouer un message
-sans dommage. Je surveille le retard d'indexation et je peux reconstruire tout
-l'index à partir de la base si nécessaire. La base reste la source de vérité.
+**Answer.** I never write to the database then to the index without protection.
+The modification and the indexing order are written in the same transaction, in an
+outbox table. A relay reads the unprocessed orders and sends an idempotent
+`upsert` to the engine. Each document carries a version number: an old message
+must not overwrite a recent message. The relay can replay a message without harm.
+I monitor the indexing delay and can rebuild the whole index from the database if
+necessary. The database remains the source of truth.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| PostgreSQL — Full Text Search | <https://www.postgresql.org/docs/current/textsearch.html> | recherche texte sans moteur externe |
-| PostgreSQL — Controlling Text Search | <https://www.postgresql.org/docs/current/textsearch-controls.html> | classement, requêtes, surbrillance |
-| PostgreSQL — pg_trgm | <https://www.postgresql.org/docs/current/pgtrgm.html> | tolérance aux fautes et `%mot%` |
-| PostgreSQL — GIN Indexes | <https://www.postgresql.org/docs/current/gin.html> | index adapté au texte et aux tableaux |
-| Elasticsearch — search-as-you-type | <https://www.elastic.co/guide/en/elasticsearch/reference/current/search-as-you-type.html> | complétion par préfixes |
-| Elasticsearch — Reference | <https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html> | index, analyseurs, requêtes |
-| Apache Lucene Core | <https://lucene.apache.org/core/> | index inversé et recherche |
-| Algolia — Documentation | <https://www.algolia.com/doc/> | recherche gérée, suggestions |
-| Meilisearch — Documentation | <https://www.meilisearch.com/docs> | moteur open source, tolérance aux fautes |
-| Typesense — Documentation | <https://typesense.org/docs/> | moteur open source, facettes |
-| Redis — Sorted sets | <https://redis.io/docs/latest/develop/data-types/sorted-sets/> | suggestions classées par popularité |
-| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | abus de ressources et d'accès |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
-| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulaire et estimations |
+| PostgreSQL — Full Text Search | <https://www.postgresql.org/docs/current/textsearch.html> | text search without an external engine |
+| PostgreSQL — Controlling Text Search | <https://www.postgresql.org/docs/current/textsearch-controls.html> | ranking, queries, highlighting |
+| PostgreSQL — pg_trgm | <https://www.postgresql.org/docs/current/pgtrgm.html> | typo tolerance and `%word%` |
+| PostgreSQL — GIN Indexes | <https://www.postgresql.org/docs/current/gin.html> | index suited to text and arrays |
+| Elasticsearch — search-as-you-type | <https://www.elastic.co/guide/en/elasticsearch/reference/current/search-as-you-type.html> | prefix completion |
+| Elasticsearch — Reference | <https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html> | index, analyzers, queries |
+| Apache Lucene Core | <https://lucene.apache.org/core/> | inverted index and search |
+| Algolia — Documentation | <https://www.algolia.com/doc/> | managed search, suggestions |
+| Meilisearch — Documentation | <https://www.meilisearch.com/docs> | open-source engine, typo tolerance |
+| Typesense — Documentation | <https://typesense.org/docs/> | open-source engine, facets |
+| Redis — Sorted sets | <https://redis.io/docs/latest/develop/data-types/sorted-sets/> | suggestions ranked by popularity |
+| OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | resource and access abuse |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+| System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary and estimates |

@@ -1,48 +1,48 @@
-# ADR-0004 — Argon2id, JWT court et isolation par workspace
+# ADR-0004 — Argon2id, short-lived JWT and per-workspace isolation
 
-- **Statut** : accepté
-- **Date** : 2026-12-08
-- **Décideur** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-12-08
+- **Decision maker**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Jusqu'à la semaine 4, l'API était publique : les tâches n'avaient ni compte ni
-tenant. Avant d'ouvrir l'API, il faut des comptes, des sessions et une garantie
-qu'un utilisateur ne lit pas les données d'un autre. La machine de labo est partagée et
-l'application reste un monolithe modulaire.
+Until week 4, the API was public: tasks had neither an account nor a tenant.
+Before opening the API, we need accounts, sessions and a guarantee that a user
+does not read another user's data. The lab machine is shared and the application
+remains a modular monolith.
 
-## Décision
+## Decision
 
-1. **Mots de passe** : Argon2id via `node:crypto` (Node 24.7+), paramètres
-   OWASP par défaut (`m=19456`, `t=2`, `p=1`), sel aléatoire, encodage PHC.
-2. **Sessions** : JWT d'accès HS256 de 15 minutes, plus un refresh **opaque**
-   de 256 bits stocké en SHA-256. Chaque refresh tourne dans une famille ;
-   réutiliser un jeton révoqué révoque toute la famille.
-3. **Isolation** : un workspace est le tenant. Une adhésion (`owner`/`member`)
-   est vérifiée par `WorkspaceAccessGuard` sur chaque route à `:workspaceId`.
-   Le dépôt SQL filtre aussi par `workspace_id`.
-4. **Refus** : `401` sans jeton, `404` pour un non-membre, `403` pour un membre
-   sans le rôle requis.
+1. **Passwords**: Argon2id via `node:crypto` (Node 24.7+), default OWASP
+   parameters (`m=19456`, `t=2`, `p=1`), random salt, PHC encoding.
+2. **Sessions**: HS256 access JWT of 15 minutes, plus an **opaque** 256-bit
+   refresh token stored as SHA-256. Each refresh rotates within a family; reusing
+   a revoked token revokes the whole family.
+3. **Isolation**: a workspace is the tenant. A membership (`owner`/`member`) is
+   checked by `WorkspaceAccessGuard` on every route with `:workspaceId`. The SQL
+   repository also filters by `workspace_id`.
+4. **Rejections**: `401` without a token, `404` for a non-member, `403` for a
+   member without the required role.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **bcrypt** — solide, mais Argon2id est le choix OWASP actuel et le module
-   natif de Node évite une dépendance compilée supplémentaire.
-2. **JWT de longue durée** — rejeté : un jeton volé resterait valide des jours
-   et ne serait pas révocable sans liste noire.
-3. **Session en cookie** — possible, mais l'API est consommée par des clients
-   HTTP ; un jeton Bearer est plus simple ici. Si un cookie arrive, la protection
-   CSRF devient obligatoire.
-4. **Rôle global plutôt que par workspace** — rejeté : un utilisateur peut être
-   propriétaire d'un workspace et simple membre d'un autre.
+1. **bcrypt** — solid, but Argon2id is the current OWASP choice and Node's
+   native module avoids an extra compiled dependency.
+2. **Long-lived JWT** — rejected: a stolen token would stay valid for days and
+   would not be revocable without a blacklist.
+3. **Cookie-based session** — possible, but the API is consumed by HTTP clients;
+   a Bearer token is simpler here. If a cookie is introduced, CSRF protection
+   becomes mandatory.
+4. **Global role rather than per-workspace** — rejected: a user can be the owner
+   of one workspace and a simple member of another.
 
-## Conséquences
+## Consequences
 
-- **Positives** : comptes et isolation prouvés par des tests ; coût du hachage
-  mesuré (~35–41 ms) ; sessions révocables ; aucune dépendance native tierce.
-- **Négatives** : Node 24.7+ requis ; un jeton d'accès reste valide jusqu'à
-  15 minutes après une déconnexion ; le login coûte un hash Argon2id ; les
-  refresh expirés ne sont pas encore nettoyés.
-- **Conditions de retrait** : changer d'algorithme ou de format seulement via un
-  nouvel ADR, avec une mesure et une migration des hashes/jetons.
+- **Positive**: accounts and isolation proven by tests; hashing cost measured
+  (~35–41 ms); revocable sessions; no third-party native dependency.
+- **Negative**: Node 24.7+ required; an access token stays valid for up to 15
+  minutes after a logout; login costs one Argon2id hash; expired refresh tokens
+  are not yet cleaned up.
+- **Exit conditions**: change algorithm or format only via a new ADR, with a
+  measurement and a migration of the hashes/tokens.

@@ -1,755 +1,739 @@
-# C-7 — Sécurité dès la conception : STRIDE, OWASP Top 10, ASVS, données personnelles, secrets
+# C-7 — Security by design: STRIDE, OWASP Top 10, ASVS, personal data, secrets
 
-> **Durée** : 4 h · **Prérequis** : C-1, C-2, C-4, C-5 · **Livrable** : un modèle de
-> menaces et une liste d'exigences de sécurité, copiés depuis
+> **Duration**: 4 h · **Prerequisites**: C-1, C-2, C-4, C-5 · **Deliverable**: a threat
+> model and a list of security requirements, copied from
 > `modeles/C-7-security-by-design.md`.
 >
-> **Statut** : ce module est une proposition, à valider par toi.
+> **Status**: this module is a proposal, to be validated by you.
 
 ---
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce module, tu sais :
+At the end of this module, you know how to:
 
-- [ ] expliquer pourquoi la sécurité se décide **avant** le code ;
-- [ ] poser les **quatre questions** d'un modèle de menaces ;
-- [ ] dessiner un flux de données avec ses **frontières de confiance** ;
-- [ ] utiliser **STRIDE** pour trouver des menaces concrètes ;
-- [ ] lire l'**OWASP Top 10:2025** sans le confondre avec une méthode d'audit ;
-- [ ] transformer l'**ASVS 5.0** en exigences vérifiables ;
-- [ ] appliquer les principes du **RGPD** : finalité, minimisation, durée,
-      sécurité, droits des personnes ;
-- [ ] gérer les **secrets** sans les mettre dans Git ;
-- [ ] écrire des **exigences de sécurité** avec une cible et un test ;
-- [ ] reconnaître les erreurs de conception qui coûtent cher plus tard.
+- [ ] explain why security is decided **before** the code;
+- [ ] ask the **four questions** of a threat model;
+- [ ] draw a data flow with its **trust boundaries**;
+- [ ] use **STRIDE** to find concrete threats;
+- [ ] read the **OWASP Top 10:2025** without confusing it with an audit method;
+- [ ] turn **ASVS 5.0** into verifiable requirements;
+- [ ] apply the **GDPR** principles: purpose, minimization, retention, security,
+      rights of individuals;
+- [ ] manage **secrets** without putting them in Git;
+- [ ] write **security requirements** with a target and a test;
+- [ ] recognize design mistakes that cost dearly later.
 
-**Pourquoi ce module existe.** Une faille corrigée après la mise en production
-coûte plus cher qu'une faille évitée sur un diagramme. La sécurité n'est pas une
-couche que l'on ajoute à la fin : c'est une propriété du **besoin**, du **modèle
-de données**, des **frontières** et des **décisions**. Ce module apprend à poser
-les bonnes questions au bon moment, puis à écrire des exigences que l'on peut
-tester.
+**Why this module exists.** A flaw fixed after going to production costs more than
+a flaw avoided on a diagram. Security is not a layer added at the end: it is a
+property of the **need**, the **data model**, the **boundaries** and the
+**decisions**. This module teaches you to ask the right questions at the right time,
+then to write requirements that can be tested.
 
-**Ce que l'on ne fait pas encore.** On ne fait pas d'audit complet, on ne fait
-pas de test d'intrusion, et on ne choisit pas encore l'hébergement (C-8). On
-produit un **modèle de menaces proportionné** et une **liste d'exigences**. Le
-code et les tests de sécurité viendront avec le projet B et l'atlas.
+**What we do not do yet.** We do not do a full audit, we do not do a penetration
+test, and we do not yet choose the hosting (C-8). We produce a **proportionate
+threat model** and a **list of requirements**. The code and the security tests will
+come with project B and the atlas.
 
 ---
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Mot | Définition simple |
+| Word | Simple definition |
 |---|---|
-| **Actif** | Ce que l'on protège : données, comptes, service, réputation, secrets. |
-| **Menace** | Ce qui peut nuire à un actif : vol, modification, blocage, usurpation. |
-| **Vulnérabilité** | Une faiblesse qui permet à une menace de se réaliser. |
-| **Risque** | La combinaison d'une probabilité et d'un impact sur un actif. |
-| **Surface d'attaque** | Tout point par lequel un attaquant peut entrer ou agir. |
-| **Frontière de confiance** | Une limite où le niveau de confiance change (Internet → API, API → base). |
-| **Modèle de menaces** | Un document qui décrit le système, les menaces et les réponses. |
-| **STRIDE** | Six familles de menaces : usurpation, altération, répudiation, divulgation, déni de service, élévation de privilèges. |
-| **OWASP** | Organisation qui publie des référentiels de sécurité applicative gratuits. |
-| **Top 10** | Liste de sensibilisation des dix grandes familles de risques web. |
-| **ASVS** | *Application Security Verification Standard* : exigences de sécurité vérifiables. |
-| **Niveau ASVS** | L1, L2 ou L3 : profondeur de vérification, du plus simple au plus exigeant. |
-| **Donnée personnelle** | Toute information qui permet d'identifier une personne physique. |
-| **Minimisation** | Ne collecter que ce qui est nécessaire à la finalité. |
-| **Finalité** | Le but précis et légitime pour lequel une donnée est collectée. |
-| **Durée de conservation** | Le temps pendant lequel la donnée est gardée, puis effacée ou anonymisée. |
-| **Pseudonymisation** | Remplacer un identifiant direct par un autre, sans rendre la donnée anonyme. |
-| **Anonymisation** | Rendre la réidentification raisonnablement impossible. |
-| **Secret** | Une valeur qui donne un accès : mot de passe, clé, jeton, certificat. |
-| **Rotation** | Remplacer régulièrement un secret par un nouveau. |
-| **Moindre privilège** | Donner uniquement les droits nécessaires, pour le temps nécessaire. |
-| **Défense en profondeur** | Plusieurs barrières indépendantes, pour qu'une seule erreur ne suffise pas. |
-| **Échec sûr** | En cas d'erreur, refuser l'accès plutôt que l'accorder. |
-| **IDOR** | *Insecure Direct Object Reference* : accéder à l'objet d'un autre en changeant son identifiant. |
+| **Asset** | What we protect: data, accounts, service, reputation, secrets. |
+| **Threat** | What can harm an asset: theft, modification, blocking, impersonation. |
+| **Vulnerability** | A weakness that allows a threat to materialize. |
+| **Risk** | The combination of a probability and an impact on an asset. |
+| **Attack surface** | Any point through which an attacker can enter or act. |
+| **Trust boundary** | A limit where the level of trust changes (Internet → API, API → database). |
+| **Threat model** | A document that describes the system, the threats and the responses. |
+| **STRIDE** | Six threat families: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege. |
+| **OWASP** | An organization that publishes free application security references. |
+| **Top 10** | An awareness list of the ten major web risk families. |
+| **ASVS** | *Application Security Verification Standard*: verifiable security requirements. |
+| **ASVS level** | L1, L2 or L3: depth of verification, from the simplest to the most demanding. |
+| **Personal data** | Any information that allows a natural person to be identified. |
+| **Minimization** | Collecting only what is necessary for the purpose. |
+| **Purpose** | The precise and legitimate goal for which data is collected. |
+| **Retention period** | The time during which the data is kept, then erased or anonymized. |
+| **Pseudonymization** | Replacing a direct identifier with another, without making the data anonymous. |
+| **Anonymization** | Making re-identification reasonably impossible. |
+| **Secret** | A value that grants access: password, key, token, certificate. |
+| **Rotation** | Regularly replacing a secret with a new one. |
+| **Least privilege** | Giving only the necessary permissions, for the necessary time. |
+| **Defense in depth** | Several independent barriers, so that a single mistake is not enough. |
+| **Fail safe** | In case of error, deny access rather than grant it. |
+| **IDOR** | *Insecure Direct Object Reference*: accessing someone else's object by changing its identifier. |
 
 ---
 
-## 3. Pourquoi la sécurité se conçoit
+## 3. Why security is designed
 
 ```mermaid
 flowchart LR
-    A["Besoin"] --> B["Données<br/>et actifs"]
-    B --> C["Frontières<br/>de confiance"]
-    C --> D["Menaces<br/>STRIDE"]
-    D --> E["Exigences<br/>de sécurité"]
-    E --> F["Architecture<br/>et code"]
-    F --> G["Tests<br/>et revue"]
-    G -.->|"incident,<br/>nouvelle menace"| D
+    A["Need"] --> B["Data<br/>and assets"]
+    B --> C["Trust<br/>boundaries"]
+    C --> D["Threats<br/>STRIDE"]
+    D --> E["Security<br/>requirements"]
+    E --> F["Architecture<br/>and code"]
+    F --> G["Tests<br/>and review"]
+    G -.->|"incident,<br/>new threat"| D
 ```
 
-La sécurité suit le même cycle que le reste de la conception. On part du besoin,
-on identifie ce qui a de la valeur, on regarde qui peut y toucher, on imagine ce
-qui peut mal tourner, puis on écrit des réponses vérifiables.
+Security follows the same cycle as the rest of the design. We start from the need,
+we identify what has value, we look at who can touch it, we imagine what can go
+wrong, then we write verifiable responses.
 
-**Trois règles.**
+**Three rules.**
 
-1. **Proportionner.** Une association de quartier et une banque n'ont pas le même
-   modèle de menaces. On protège plus ce qui a plus de valeur.
-2. **Écrire les refus.** « Nous n'acceptons pas de paiement » ou « nous ne
-   stockons pas de numéro de carte » sont des décisions de sécurité.
-3. **Vérifier.** Une exigence de sécurité sans test est une intention. On écrit
-   comment on prouvera qu'elle est tenue.
+1. **Be proportionate.** A neighborhood association and a bank do not have the same
+   threat model. We protect more what has more value.
+2. **Write down refusals.** "We do not accept payments" or "we do not store card
+   numbers" are security decisions.
+3. **Verify.** A security requirement without a test is an intention. We write how
+   we will prove it is met.
 
 ---
 
-## 4. Le modèle de menaces
+## 4. The threat model
 
-### 4.1 Les quatre questions
+### 4.1 The four questions
 
-Le *Threat Modeling Manifesto*, repris par l'OWASP, propose quatre questions
-simples :
+The *Threat Modeling Manifesto*, taken up by OWASP, proposes four simple questions:
 
-1. **Sur quoi travaillons-nous ?** Le système, ses acteurs, ses données, ses
-   flux.
-2. **Que peut-il arriver de mal ?** Les menaces, classées par famille.
-3. **Que fait-on ?** Réduire, transférer, éviter ou accepter chaque risque.
-4. **Avons-nous bien travaillé ?** Relire, vérifier, mettre à jour.
+1. **What are we working on?** The system, its actors, its data, its flows.
+2. **What can go wrong?** The threats, classified by family.
+3. **What are we going to do?** Reduce, transfer, avoid or accept each risk.
+4. **Did we do a good job?** Reread, verify, update.
 
 ```mermaid
 flowchart TD
-    Q1["1. Sur quoi<br/>travaillons-nous ?"] --> Q2["2. Que peut-il<br/>arriver de mal ?"]
-    Q2 --> Q3["3. Que fait-on ?"]
-    Q3 --> Q4["4. Avons-nous<br/>bien travaillé ?"]
-    Q4 -.->|"le système change"| Q1
+    Q1["1. What are we<br/>working on?"] --> Q2["2. What can<br/>go wrong?"]
+    Q2 --> Q3["3. What are we<br/>going to do?"]
+    Q3 --> Q4["4. Did we do<br/>a good job?"]
+    Q4 -.->|"the system changes"| Q1
 ```
 
-### 4.2 Le diagramme de flux de données
+### 4.2 The data flow diagram
 
-On dessine les **acteurs**, les **processus**, les **stockages** et les **flux**.
-On ajoute les **frontières de confiance** : les endroits où une donnée passe
-d'un zone moins sûre à une zone plus sûre.
+We draw the **actors**, the **processes**, the **stores** and the **flows**. We add
+the **trust boundaries**: the places where data moves from a less safe zone to a
+safer zone.
 
 ```mermaid
 flowchart LR
-    U["Utilisateur<br/>(navigateur)"] -->|"HTTPS"| API["API NestJS"]
+    U["User<br/>(browser)"] -->|"HTTPS"| API["NestJS API"]
     API -->|"SQL"| DB[("PostgreSQL")]
-    API -->|"stockage objet"| OBJ[("Photos")]
-    API -->|"email"| MAIL["Service d'email"]
-    ADM["Administrateur"] -->|"HTTPS + MFA"| API
+    API -->|"object storage"| OBJ[("Photos")]
+    API -->|"email"| MAIL["Email service"]
+    ADM["Administrator"] -->|"HTTPS + MFA"| API
 
-    subgraph Z1["Zone non fiable"]
+    subgraph Z1["Untrusted zone"]
         U
     end
-    subgraph Z2["Zone applicative"]
+    subgraph Z2["Application zone"]
         API
     end
-    subgraph Z3["Zone de données"]
+    subgraph Z3["Data zone"]
         DB
         OBJ
     end
 
-    Z1 -.->|"frontière 1"| Z2
-    Z2 -.->|"frontière 2"| Z3
+    Z1 -.->|"boundary 1"| Z2
+    Z2 -.->|"boundary 2"| Z3
 ```
 
-**Règle.** Chaque flèche qui traverse une frontière est un point à examiner.
-Chaque stockage qui contient une donnée personnelle est un actif à protéger.
+**Rule.** Each arrow that crosses a boundary is a point to examine. Each store that
+contains personal data is an asset to protect.
 
 ### 4.3 STRIDE
 
-STRIDE classe les menaces en six familles. Pour chaque élément du diagramme, on
-se demande quelles familles s'appliquent.
+STRIDE classifies threats into six families. For each element of the diagram, we
+ask which families apply.
 
-| Lettre | Menace | Propriété visée | Question à poser |
+| Letter | Threat | Property targeted | Question to ask |
 |---|---|---|---|
-| **S** | Spoofing (usurpation) | Authentification | Peut-on se faire passer pour quelqu'un d'autre ? |
-| **T** | Tampering (altération) | Intégrité | Peut-on modifier une donnée ou un message ? |
-| **R** | Repudiation (répudiation) | Non-répudiation | Peut-on nier une action sans preuve ? |
-| **I** | Information disclosure (divulgation) | Confidentialité | Peut-on lire ce qui ne nous est pas destiné ? |
-| **D** | Denial of service (déni de service) | Disponibilité | Peut-on bloquer le service ou l'épuiser ? |
-| **E** | Elevation of privilege (élévation) | Autorisation | Peut-on obtenir plus de droits que prévu ? |
+| **S** | Spoofing | Authentication | Can someone pass themselves off as someone else? |
+| **T** | Tampering | Integrity | Can a datum or a message be modified? |
+| **R** | Repudiation | Non-repudiation | Can an action be denied without proof? |
+| **I** | Information disclosure | Confidentiality | Can we read what is not meant for us? |
+| **D** | Denial of service | Availability | Can the service be blocked or exhausted? |
+| **E** | Elevation of privilege | Authorization | Can we obtain more permissions than expected? |
 
-**Origine.** STRIDE vient de Microsoft (travaux de Loren Kohnfelder et Praerit
-Garg, 1999). La documentation Microsoft et le *Threat Modeling Cheat Sheet* de
-l'OWASP en donnent une description comparable.
+**Origin.** STRIDE comes from Microsoft (work by Loren Kohnfelder and Praerit Garg,
+1999). The Microsoft documentation and the OWASP *Threat Modeling Cheat Sheet* give
+a comparable description.
 
-**Piège.** STRIDE n'est pas une checklist à cocher une fois. C'est une grille de
-questions à appliquer aux **composants** et aux **flux** qui comptent.
+**Pitfall.** STRIDE is not a checklist to tick once. It is a grid of questions to
+apply to the **components** and **flows** that matter.
 
-### 4.4 Exemple appliqué au fil rouge
+### 4.4 Example applied to the golden thread
 
-**Acteurs.** Visiteur, membre, modérateur, administrateur.
+**Actors.** Visitor, member, moderator, administrator.
 
-**Actifs.**
+**Assets.**
 
-- comptes et mots de passe ;
-- nom, adresse, téléphone, email des membres ;
-- photos et descriptions du matériel ;
-- historique des emprunts ;
-- messages entre membres ;
-- journaux d'audit ;
-- secrets de l'application (clé de session, accès base, accès email).
+- accounts and passwords;
+- name, address, phone, email of the members;
+- photos and descriptions of the equipment;
+- loan history;
+- messages between members;
+- audit logs;
+- application secrets (session key, database access, email access).
 
-**Frontières.**
+**Boundaries.**
 
-1. Internet → API publique.
-2. API → base de données.
-3. API → stockage des photos.
-4. API → service d'email.
-5. Espace membre → espace modérateur.
+1. Internet → public API.
+2. API → database.
+3. API → photo storage.
+4. API → email service.
+5. Member area → moderator area.
 
-**Menaces STRIDE (extrait).**
+**STRIDE threats (excerpt).**
 
-| Élément | S | T | R | I | D | E |
+| Element | S | T | R | I | D | E |
 |---|---|---|---|---|---|---|
-| Connexion | vol de mot de passe, bourrage d'identifiants | modification du formulaire | « ce n'est pas moi qui ai emprunté » | message d'erreur trop bavard | tentatives massives | compte membre utilisé comme modérateur |
-| Emprunt | faux membre | modification des dates | retour contesté | lecture des emprunts d'un autre | réservation abusive | modifier le propriétaire d'un matériel |
-| Photos | téléversement anonyme | image remplacée | — | accès à une photo privée | fichier géant | exécution de code via un fichier |
-| Administration | vol de session admin | changement de rôle | action admin non tracée | export massif | saturation | accès à toutes les données |
+| Login | password theft, credential stuffing | form modification | "it wasn't me who borrowed" | overly talkative error message | massive attempts | member account used as moderator |
+| Loan | fake member | date modification | contested return | reading another's loans | abusive reservation | changing the owner of an item of equipment |
+| Photos | anonymous upload | image replaced | — | access to a private photo | giant file | code execution via a file |
+| Administration | admin session theft | role change | untraced admin action | massive export | saturation | access to all data |
 
-**Réponses possibles.**
+**Possible responses.**
 
-- authentification solide, mots de passe hachés, MFA pour les administrateurs ;
-- contrôle d'accès **objet par objet** sur chaque emprunt et chaque photo ;
-- journal d'audit horodaté pour les actions sensibles ;
-- validation de la taille et du type des fichiers, stockage hors du dossier de
-  code, noms de fichiers non contrôlés par l'utilisateur ;
-- limitation de débit sur la connexion et les créations ;
-- messages d'erreur génériques côté client, détail dans les logs internes ;
-- sessions qui expirent, rotation après connexion, cookie `HttpOnly`, `Secure`,
-  `SameSite`.
+- strong authentication, hashed passwords, MFA for administrators;
+- access control **object by object** on each loan and each photo;
+- time-stamped audit log for sensitive actions;
+- validation of file size and type, storage outside the code folder, file names
+  not controlled by the user;
+- rate limiting on login and creations;
+- generic error messages on the client side, detail in the internal logs;
+- sessions that expire, rotation after login, `HttpOnly`, `Secure`, `SameSite`
+  cookie.
 
-**Statut.** Ces réponses sont **proposées, à valider par toi**. Elles seront
-précisées dans le projet B.
+**Status.** These responses are **proposed, to be validated by you**. They will be
+refined in project B.
 
 ---
 
 ## 5. OWASP Top 10:2025
 
-### 5.1 Ce que c'est, et ce que ce n'est pas
+### 5.1 What it is, and what it is not
 
-L'OWASP Top 10 est un **document de sensibilisation**. Il classe les grandes
-familles de risques des applications web. Ce n'est ni une méthode d'audit
-complète, ni une garantie de sécurité, ni un standard certifiable.
+The OWASP Top 10 is an **awareness document**. It classifies the major risk
+families of web applications. It is neither a complete audit method, nor a
+guarantee of security, nor a certifiable standard.
 
-La version en vigueur est **OWASP Top 10:2025**. Elle remplace la version 2021.
-Deux catégories sont nouvelles et une a été consolidée : la chaîne
-d'approvisionnement logicielle devient une catégorie à part entière, et la
-mauvaise gestion des conditions exceptionnelles apparaît comme une catégorie
-distincte.
+The version in force is **OWASP Top 10:2025**. It replaces the 2021 version. Two
+categories are new and one has been consolidated: the software supply chain becomes
+a category in its own right, and the mishandling of exceptional conditions appears
+as a distinct category.
 
-### 5.2 La liste 2025
+### 5.2 The 2025 list
 
-| ID | Catégorie | Ce que cela veut dire | Premier réflexe |
+| ID | Category | What it means | First reflex |
 |---|---|---|---|
-| **A01** | Broken Access Control | On accède à une ressource sans en avoir le droit. | Vérifier les droits à chaque requête, objet par objet. |
-| **A02** | Security Misconfiguration | Mauvaise configuration : droits trop larges, debug ouvert, en-têtes absents. | Configurer par défaut de façon sûre, revoir la production. |
-| **A03** | Software Supply Chain Failures | Dépendance, outil de build ou artefact compromis. | Verrouiller les versions, scanner les dépendances, vérifier l'origine. |
-| **A04** | Cryptographic Failures | Chiffrement absent, faible ou mal utilisé. | TLS partout, algorithmes reconnus, clés gérées. |
-| **A05** | Injection | Une donnée non fiable devient du code ou une requête. | Requêtes paramétrées, validation, encodage de sortie. |
-| **A06** | Insecure Design | Le défaut est dans la conception, pas dans la ligne de code. | Modèle de menaces, exigences, scénarios d'abus. |
-| **A07** | Authentication Failures | Connexion, session ou récupération de compte fragiles. | Hachage lent, MFA, limitation des tentatives. |
-| **A08** | Software or Data Integrity Failures | On fait confiance à un artefact ou à une donnée non vérifiée. | Signatures, sommes de contrôle, provenance, mises à jour vérifiées. |
-| **A09** | Security Logging and Alerting Failures | On ne voit pas l'attaque, ou on ne l'alerte pas. | Journaliser les événements de sécurité, alerter sur les signaux utiles. |
-| **A10** | Mishandling of Exceptional Conditions | Une erreur laisse le système dans un état incohérent ou ouvert. | Échouer proprement, ne pas révéler de détail, tester les erreurs. |
+| **A01** | Broken Access Control | A resource is accessed without having the permission. | Check permissions on each request, object by object. |
+| **A02** | Security Misconfiguration | Bad configuration: overly broad permissions, open debug, missing headers. | Configure securely by default, review production. |
+| **A03** | Software Supply Chain Failures | Compromised dependency, build tool or artifact. | Lock versions, scan dependencies, verify the origin. |
+| **A04** | Cryptographic Failures | Missing, weak or misused encryption. | TLS everywhere, recognized algorithms, managed keys. |
+| **A05** | Injection | Untrusted data becomes code or a query. | Parameterized queries, validation, output encoding. |
+| **A06** | Insecure Design | The flaw is in the design, not in the line of code. | Threat model, requirements, abuse scenarios. |
+| **A07** | Authentication Failures | Fragile login, session or account recovery. | Slow hashing, MFA, limiting attempts. |
+| **A08** | Software or Data Integrity Failures | An unverified artifact or datum is trusted. | Signatures, checksums, provenance, verified updates. |
+| **A09** | Security Logging and Alerting Failures | The attack is not seen, or not alerted. | Log security events, alert on useful signals. |
+| **A10** | Mishandling of Exceptional Conditions | An error leaves the system in an inconsistent or open state. | Fail cleanly, do not reveal detail, test errors. |
 
-**À retenir.** A06 « Insecure Design » justifie ce module : certains défauts ne
-se corrigent pas avec un filtre, ils se corrigent dans la conception.
+**To remember.** A06 "Insecure Design" justifies this module: some flaws are not
+fixed with a filter, they are fixed in the design.
 
-### 5.3 Du Top 10 aux exigences
+### 5.3 From the Top 10 to requirements
 
-Le Top 10 sert à **prioriser la discussion**. Pour écrire des exigences
-vérifiables, on utilise l'ASVS, qui est plus précis.
+The Top 10 is used to **prioritize the discussion**. To write verifiable
+requirements, we use ASVS, which is more precise.
 
-| Risque Top 10 | Exigence de sécurité typique |
+| Top 10 risk | Typical security requirement |
 |---|---|
-| A01 | Chaque lecture ou modification vérifie que l'acteur possède le droit sur **cet objet**. |
-| A02 | Aucun mode debug en production ; en-têtes de sécurité ; comptes par défaut désactivés. |
-| A03 | Dépendances verrouillées et analysées ; build reproductible ; provenance vérifiée. |
-| A04 | TLS obligatoire ; mots de passe hachés avec un algorithme lent ; clés hors du code. |
-| A05 | Requêtes paramétrées ; validation stricte ; encodage adapté au contexte de sortie. |
-| A06 | Modèle de menaces écrit ; scénarios d'abus ; limites métier explicites. |
-| A07 | Longueur minimale selon NIST ; blocage des mots de passe compromis ; MFA admin. |
-| A08 | Artefacts signés ou vérifiés ; mises à jour authentifiées ; intégrité des données. |
-| A09 | Événements de sécurité journalisés ; alerte sur échecs de connexion anormaux. |
-| A10 | Erreurs sans fuite d'information ; transaction annulée ; état cohérent garanti. |
+| A01 | Each read or modification checks that the actor has the permission on **that object**. |
+| A02 | No debug mode in production; security headers; default accounts disabled. |
+| A03 | Locked and analyzed dependencies; reproducible build; verified provenance. |
+| A04 | Mandatory TLS; passwords hashed with a slow algorithm; keys outside the code. |
+| A05 | Parameterized queries; strict validation; encoding suited to the output context. |
+| A06 | Written threat model; abuse scenarios; explicit business limits. |
+| A07 | Minimum length per NIST; blocking of compromised passwords; admin MFA. |
+| A08 | Signed or verified artifacts; authenticated updates; data integrity. |
+| A09 | Security events logged; alert on abnormal login failures. |
+| A10 | Errors with no information leak; cancelled transaction; coherent state guaranteed. |
 
 ---
 
-## 6. ASVS 5.0 : des exigences vérifiables
+## 6. ASVS 5.0: verifiable requirements
 
-### 6.1 Ce que c'est
+### 6.1 What it is
 
-L'**OWASP ASVS 5.0.0** (publiée le 30 mai 2025) est un référentiel d'exigences
-de sécurité pour les applications et les services web. Chaque exigence a un
-identifiant du type `v5.0.0-1.2.5`, qui permet de la citer, de la tester et de
-suivre sa couverture.
+The **OWASP ASVS 5.0.0** (published on 30 May 2025) is a reference of security
+requirements for web applications and services. Each requirement has an identifier
+of the type `v5.0.0-1.2.5`, which allows it to be cited, tested and tracked for
+coverage.
 
-L'ASVS définit **trois niveaux** :
+ASVS defines **three levels**:
 
-| Niveau | À quoi il sert | Pour quel projet |
+| Level | What it is for | For which project |
 |---|---|---|
-| **L1** | Première couche de défense, accessible à toute équipe. | Tout projet qui expose des données. |
-| **L2** | Applications qui manipulent des données sensibles ou de l'argent. | Projet B, dès qu'il y a des comptes et des données personnelles. |
-| **L3** | Applications critiques, menaces élevées, exigences fortes. | À justifier par le risque, pas par la mode. |
+| **L1** | First layer of defense, accessible to any team. | Any project that exposes data. |
+| **L2** | Applications that handle sensitive data or money. | Project B, as soon as there are accounts and personal data. |
+| **L3** | Critical applications, high threats, strong requirements. | To be justified by risk, not by fashion. |
 
-**Règle.** On ne vise pas L3 par défaut. On choisit le niveau en fonction des
-actifs, des menaces et des obligations. On écrit ce choix dans un ADR.
+**Rule.** We do not aim for L3 by default. We choose the level according to the
+assets, the threats and the obligations. We write this choice in an ADR.
 
-### 6.2 Comment s'en servir
+### 6.2 How to use it
 
-1. Choisir le niveau (L1, L2 ou L3).
-2. Parcourir les chapitres qui concernent le projet.
-3. Copier les exigences applicables dans le cahier des charges.
-4. Pour chacune, écrire **comment on la vérifie** (test, revue, configuration).
-5. Marquer celles qui ne s'appliquent pas, avec une justification.
+1. Choose the level (L1, L2 or L3).
+2. Go through the chapters that concern the project.
+3. Copy the applicable requirements into the specifications.
+4. For each one, write **how we verify it** (test, review, configuration).
+5. Mark those that do not apply, with a justification.
 
 ```mermaid
 flowchart TD
-    A["Choisir le niveau<br/>L1, L2 ou L3"] --> B["Parcourir les<br/>chapitres ASVS"]
-    B --> C["Retenir les exigences<br/>applicables"]
-    C --> D["Écrire la preuve<br/>attendue"]
-    D --> E["Tester ou<br/>faire relire"]
-    E --> F["Marquer conforme<br/>ou écart accepté"]
+    A["Choose the level<br/>L1, L2 or L3"] --> B["Go through the<br/>ASVS chapters"]
+    B --> C["Keep the applicable<br/>requirements"]
+    C --> D["Write the expected<br/>proof"]
+    D --> E["Test or<br/>have it reviewed"]
+    E --> F["Mark compliant<br/>or accepted gap"]
 ```
 
-**Exemples de familles couvertes.** Validation et logique métier, encodage et
-assainissement, authentification, gestion de session, autorisation,
-cryptographie, communication sécurisée, configuration, protection des données,
-journalisation et gestion des erreurs, fichiers, API, dépendances et build.
+**Examples of covered families.** Validation and business logic, encoding and
+sanitization, authentication, session management, authorization, cryptography,
+secure communication, configuration, data protection, logging and error handling,
+files, API, dependencies and build.
 
-**Piège.** L'ASVS n'est pas une liste à recopier intégralement. Une exigence
-hors périmètre se documente comme telle, sinon le document devient faux.
+**Pitfall.** ASVS is not a list to copy in full. A requirement outside the scope is
+documented as such, otherwise the document becomes wrong.
 
 ---
 
-## 7. Données personnelles
+## 7. Personal data
 
-### 7.1 Les principes du RGPD
+### 7.1 The GDPR principles
 
-Le règlement européen sur la protection des données (RGPD, règlement
-2016/679) s'applique dès qu'on traite des données de personnes. Ses principes
-sont simples à retenir :
+The European data protection regulation (GDPR, Regulation 2016/679) applies as soon
+as personal data is processed. Its principles are easy to remember:
 
-| Principe | Question | Exemple pour le fil rouge |
+| Principle | Question | Example for the golden thread |
 |---|---|---|
-| **Licéité, loyauté, transparence** | Pourquoi et comment on collecte ? | Expliquer l'usage de l'email à l'inscription. |
-| **Limitation des finalités** | À quoi sert la donnée ? | L'email sert à la connexion, pas à la publicité. |
-| **Minimisation** | Est-ce vraiment nécessaire ? | Ne pas demander la date de naissance si elle ne sert pas. |
-| **Exactitude** | La donnée est-elle à jour ? | Permettre de corriger son adresse. |
-| **Limitation de la conservation** | Combien de temps ? | Supprimer les comptes inactifs selon une règle écrite. |
-| **Intégrité et confidentialité** | Est-elle protégée ? | TLS, droits d'accès, sauvegardes chiffrées. |
-| **Responsabilité** | Peut-on le prouver ? | Registre des traitements, preuves de tests. |
+| **Lawfulness, fairness, transparency** | Why and how do we collect? | Explain the use of email at sign-up. |
+| **Purpose limitation** | What is the data for? | Email is used for login, not for advertising. |
+| **Minimization** | Is it really necessary? | Do not ask for the date of birth if it is not used. |
+| **Accuracy** | Is the data up to date? | Allow correcting one's address. |
+| **Storage limitation** | For how long? | Delete inactive accounts according to a written rule. |
+| **Integrity and confidentiality** | Is it protected? | TLS, access permissions, encrypted backups. |
+| **Accountability** | Can we prove it? | Processing register, test evidence. |
 
-Deux articles sont particulièrement utiles à la conception :
+Two articles are particularly useful for design:
 
-- **Article 25** : protection des données **dès la conception** et **par défaut**.
-  La configuration la plus protectrice doit être celle qui s'applique sans
-  action de l'utilisateur.
-- **Article 35** : analyse d'impact (AIPD) quand un traitement présente un
-  risque élevé pour les droits et libertés.
+- **Article 25**: data protection **by design** and **by default**. The most
+  protective configuration must be the one that applies without user action.
+- **Article 35**: impact assessment (DPIA) when processing presents a high risk to
+  the rights and freedoms.
 
-**Conseil pratique.** La CNIL publie une explication des six grands principes et
-des durées de conservation. Ces pages sont plus faciles à lire que le texte
-juridique, et elles renvoient aux articles.
+**Practical advice.** The CNIL publishes an explanation of the six major principles
+and of retention periods. These pages are easier to read than the legal text, and
+they point back to the articles.
 
-### 7.2 Tableau de traitement
+### 7.2 Processing table
 
-Pour chaque donnée personnelle, écris :
+For each personal datum, write:
 
-| Donnée | Finalité | Base légale | Qui y accède | Durée | Suppression |
+| Data | Purpose | Legal basis | Who accesses it | Duration | Deletion |
 |---|---|---|---|---|---|
-| Email | connexion, notifications | contrat / consentement selon le cas | membre, administrateur | tant que le compte existe | effacement à la clôture |
-| Téléphone | coordination d'un emprunt | contrat | membre concerné, autre partie | durée de l'emprunt | effacement après la période |
-| Adresse | remise du matériel | contrat | membre concerné, autre partie | durée de l'emprunt | effacement après la période |
-| Photo de profil | identification | consentement | membres | tant que le compte existe | effacement à la clôture |
-| Logs de connexion | sécurité | intérêt légitime | administrateur | durée courte et écrite | purge automatique |
+| Email | login, notifications | contract / consent depending on the case | member, administrator | as long as the account exists | erasure on closure |
+| Phone | coordination of a loan | contract | concerned member, other party | duration of the loan | erasure after the period |
+| Address | handing over the equipment | contract | concerned member, other party | duration of the loan | erasure after the period |
+| Profile photo | identification | consent | members | as long as the account exists | erasure on closure |
+| Login logs | security | legitimate interest | administrator | short and written duration | automatic purge |
 
-**Règle.** Une donnée sans finalité écrite ne doit pas être collectée. Une durée
-sans mécanisme de purge n'est pas une durée : c'est un souhait.
+**Rule.** A datum with no written purpose must not be collected. A duration with no
+purge mechanism is not a duration: it is a wish.
 
-### 7.3 Droits des personnes
+### 7.3 Rights of individuals
 
-Le RGPD donne des droits : accès, rectification, effacement, limitation,
-opposition, portabilité. Un backend doit prévoir :
+The GDPR grants rights: access, rectification, erasure, restriction, objection,
+portability. A backend must plan for:
 
-- une procédure pour retrouver toutes les données d'une personne ;
-- une procédure pour les corriger ;
-- une procédure pour les supprimer ou les anonymiser ;
-- une trace des demandes et des réponses.
+- a procedure to find all the data of a person;
+- a procedure to correct it;
+- a procedure to delete or anonymize it;
+- a trace of the requests and the responses.
 
-**Piège.** Supprimer une ligne dans la table `utilisateur` ne suffit pas si des
-copies existent dans les logs, les sauvegardes, les emails ou un index de
-recherche. Il faut une **carte des données** et une politique de rétention.
+**Pitfall.** Deleting a row in the `utilisateur` table is not enough if copies exist
+in the logs, the backups, the emails or a search index. You need a **data map** and
+a retention policy.
 
-### 7.4 Violation de données
+### 7.4 Data breach
 
-Prévois dès la conception :
+Plan from the design stage:
 
-- qui détecte et qui décide ;
-- ce qui est journalisé sans contenir de données sensibles ;
-- comment prévenir les personnes si nécessaire ;
-- comment corriger et apprendre de l'incident.
+- who detects and who decides;
+- what is logged without containing sensitive data;
+- how to notify the individuals if necessary;
+- how to correct and learn from the incident.
 
-**Ne stocke pas ce que tu n'as pas besoin de stocker.** Une donnée absente ne
-peut pas fuir.
+**Do not store what you do not need to store.** A datum that is absent cannot leak.
 
 ---
 
-## 8. Secrets : ne jamais les mettre dans Git
+## 8. Secrets: never put them in Git
 
-### 8.1 Ce qu'est un secret
+### 8.1 What a secret is
 
-Un secret est une valeur qui donne un accès :
+A secret is a value that grants access:
 
-- mot de passe de base de données ;
-- clé d'API d'un service d'email ou de paiement ;
-- clé de signature de session ;
-- certificat et clé privée ;
-- jeton d'accès à un stockage objet ;
-- identifiants d'administration.
+- database password;
+- API key of an email or payment service;
+- session signing key;
+- certificate and private key;
+- access token to an object storage;
+- administration credentials.
 
-### 8.2 Les règles
+### 8.2 The rules
 
-1. **Jamais dans le code.** Pas de mot de passe en dur, pas de clé dans un
-   fichier versionné.
-2. **Jamais dans Git.** Un secret poussé est compromis, même si le commit est
-   supprimé ensuite : l'historique et les copies existent.
-3. **Un fichier d'exemple seulement.** `.env.example` montre les noms de
-   variables, jamais les valeurs réelles.
-4. **Un gestionnaire de secrets** pour la production : coffre, service cloud,
-   variables injectées par la plateforme.
-5. **Le moindre privilège.** Un service n'obtient que les secrets dont il a
-   besoin.
-6. **La rotation.** On sait remplacer un secret sans redéployer tout le système.
-7. **La séparation des environnements.** Les secrets de développement ne sont
-   pas ceux de production.
-8. **Pas de secret dans les logs.** Ni dans une URL, ni dans un message
-   d'erreur, ni dans une trace.
+1. **Never in the code.** No hard-coded password, no key in a versioned file.
+2. **Never in Git.** A pushed secret is compromised, even if the commit is deleted
+   afterwards: the history and the copies exist.
+3. **An example file only.** `.env.example` shows the variable names, never the real
+   values.
+4. **A secrets manager** for production: vault, cloud service, variables injected
+   by the platform.
+5. **Least privilege.** A service only gets the secrets it needs.
+6. **Rotation.** We know how to replace a secret without redeploying the whole
+   system.
+7. **Environment separation.** Development secrets are not production secrets.
+8. **No secret in the logs.** Neither in a URL, nor in an error message, nor in a
+   trace.
 
 ```mermaid
 flowchart LR
-    DEV["Développement"] -->|".env local<br/>non versionné"| APP["Application"]
-    CI["CI/CD"] -->|"identité courte durée"| APP
-    VAULT["Gestionnaire<br/>de secrets"] -->|"injection au démarrage"| APP
-    APP -->|"logs"| LOG["Logs<br/>sans secret"]
+    DEV["Development"] -->|"local .env<br/>not versioned"| APP["Application"]
+    CI["CI/CD"] -->|"short-lived identity"| APP
+    VAULT["Secrets<br/>manager"] -->|"injection at startup"| APP
+    APP -->|"logs"| LOG["Logs<br/>without secrets"]
 ```
 
-### 8.3 Que faire si un secret a fuité
+### 8.3 What to do if a secret has leaked
 
-1. **Révoquer** le secret immédiatement.
-2. **Créer** un nouveau secret.
-3. **Chercher** où il a été utilisé et ce qui a été exposé.
-4. **Corriger** la cause (fichier versionné, log, mauvaise permission).
-5. **Documenter** l'incident et la leçon.
-6. **Vérifier** que l'ancien secret ne fonctionne plus.
+1. **Revoke** the secret immediately.
+2. **Create** a new secret.
+3. **Search** where it was used and what was exposed.
+4. **Fix** the cause (versioned file, log, wrong permission).
+5. **Document** the incident and the lesson.
+6. **Verify** that the old secret no longer works.
 
-**Ne pas se contenter de supprimer le commit.** Ce n'est pas une remédiation.
+**Do not settle for deleting the commit.** That is not a remediation.
 
 ---
 
-## 9. Authentification et autorisation
+## 9. Authentication and authorization
 
-### 9.1 Authentification : prouver qui on est
+### 9.1 Authentication: proving who you are
 
-**Mots de passe.**
+**Passwords.**
 
-Le NIST SP 800-63B-4 (juillet 2025) donne des règles utiles :
+NIST SP 800-63B-4 (July 2025) gives useful rules:
 
-- mot de passe seul : **au moins 15 caractères** ;
-- mot de passe utilisé comme **un facteur parmi plusieurs** : au moins 8
-  caractères ;
-- ne pas imposer de règles de composition (majuscule, chiffre, symbole) ;
-- ne pas imposer de changement périodique ;
-- comparer le mot de passe à une liste de mots de passe compromis ou courants ;
-- autoriser les gestionnaires de mots de passe et le collage ;
-- stocker les mots de passe **hachés et salés**, jamais en clair ni chiffrés de
-  façon réversible.
+- password alone: **at least 15 characters**;
+- password used as **one factor among several**: at least 8 characters;
+- do not impose composition rules (uppercase, digit, symbol);
+- do not impose periodic change;
+- compare the password against a list of compromised or common passwords;
+- allow password managers and pasting;
+- store passwords **hashed and salted**, never in plain text nor reversibly
+  encrypted.
 
-**Hachage.** L'OWASP recommande Argon2id en premier choix, avec un réglage
-minimal de 19 MiB de mémoire, 2 itérations et 1 degré de parallélisme. scrypt
-est le repli, bcrypt reste pour les systèmes anciens, PBKDF2 pour les contextes
-qui l'exigent. Un algorithme rapide comme SHA-256 n'est pas adapté aux mots de
-passe.
+**Hashing.** OWASP recommends Argon2id as the first choice, with a minimum setting
+of 19 MiB of memory, 2 iterations and 1 degree of parallelism. scrypt is the
+fallback, bcrypt remains for legacy systems, PBKDF2 for contexts that require it. A
+fast algorithm like SHA-256 is not suited to passwords.
 
-**MFA.** L'authentification multifacteur est fortement recommandée, et
-**obligatoire pour les comptes d'administration** dans la plupart des projets
-sérieux.
+**MFA.** Multi-factor authentication is strongly recommended, and **mandatory for
+administration accounts** in most serious projects.
 
 **Sessions.**
 
-- cookie `HttpOnly`, `Secure`, `SameSite` adapté ;
-- expiration et révocation ;
-- rotation de l'identifiant après connexion ;
-- stockage côté serveur ou jeton court avec mécanisme de révocation ;
-- pas de donnée sensible dans un jeton lisible par le client.
+- `HttpOnly`, `Secure`, adapted `SameSite` cookie;
+- expiration and revocation;
+- rotation of the identifier after login;
+- server-side storage or short token with a revocation mechanism;
+- no sensitive data in a token readable by the client.
 
-### 9.2 Autorisation : vérifier ce qu'on a le droit de faire
+### 9.2 Authorization: checking what you are allowed to do
 
-**Règles.**
+**Rules.**
 
-1. **Refus par défaut.** Tout est interdit sauf ce qui est explicitement permis.
-2. **Vérification à chaque requête.** On ne fait pas confiance à un état caché
-   dans le client.
-3. **Contrôle au niveau de l'objet.** Un membre ne doit pas pouvoir lire
-   l'emprunt d'un autre en changeant l'identifiant (IDOR).
-4. **Rôles simples, droits explicites.** `membre`, `moderateur`, `admin`, avec
-   une matrice de droits écrite.
-5. **Journalisation des décisions sensibles.** Qui a fait quoi, quand, sur quel
-   objet.
-6. **Tests négatifs.** On teste ce qui doit être refusé, pas seulement ce qui
-   doit réussir.
+1. **Deny by default.** Everything is forbidden except what is explicitly allowed.
+2. **Verification on each request.** We do not trust a hidden state in the client.
+3. **Object-level control.** A member must not be able to read another's loan by
+   changing the identifier (IDOR).
+4. **Simple roles, explicit permissions.** `membre`, `moderateur`, `admin`, with a
+   written permissions matrix.
+5. **Logging of sensitive decisions.** Who did what, when, on which object.
+6. **Negative tests.** We test what must be refused, not only what must succeed.
 
 ```mermaid
 flowchart TD
-    R["Requête"] --> A{"Authentifié ?"}
-    A -- non --> X["401"]
-    A -- oui --> B{"Droit sur<br/>cet objet ?"}
-    B -- non --> Y["403"]
-    B -- oui --> C{"Règle métier<br/>respectée ?"}
-    C -- non --> Z["409 ou 422"]
-    C -- oui --> OK["Action autorisée"]
+    R["Request"] --> A{"Authenticated?"}
+    A -- no --> X["401"]
+    A -- yes --> B{"Permission on<br/>this object?"}
+    B -- no --> Y["403"]
+    B -- yes --> C{"Business rule<br/>respected?"}
+    C -- no --> Z["409 or 422"]
+    C -- yes --> OK["Action allowed"]
 ```
 
-**Piège classique.** Un contrôleur vérifie « l'utilisateur est connecté », mais
-pas « l'utilisateur possède cet emprunt ». C'est une faille d'autorisation, pas
-d'authentification.
+**Classic pitfall.** A controller checks "the user is logged in", but not "the user
+owns this loan". That is an authorization flaw, not an authentication one.
 
 ---
 
-## 10. Principes de conception sûre
+## 10. Secure design principles
 
-Ces principes viennent de la littérature classique (Saltzer et Schroeder, 1975)
-et restent valables.
+These principles come from the classic literature (Saltzer and Schroeder, 1975) and
+remain valid.
 
-| Principe | Sens | Exemple |
+| Principle | Meaning | Example |
 |---|---|---|
-| **Moindre privilège** | Donner le minimum de droits. | Le service d'email n'a pas accès à la base. |
-| **Défense en profondeur** | Plusieurs barrières. | Validation + requête paramétrée + droits base. |
-| **Échec sûr** | En cas de doute, refuser. | Erreur de vérification = accès refusé. |
-| **Médiation complète** | Vérifier à chaque accès. | Contrôle d'objet sur chaque route. |
-| **Économie de mécanisme** | Rester simple. | Un seul mécanisme d'autorisation, pas trois. |
-| **Surface d'attaque minimale** | Exposer le moins possible. | Désactiver les routes et comptes inutiles. |
-| **Séparation des privilèges** | Ne pas concentrer tous les droits. | Administrateur et modérateur distincts. |
-| **Ouverture du design** | La sécurité ne repose pas sur le secret du mécanisme. | Algorithmes publics, clés secrètes. |
-| **Valeurs par défaut sûres** | La configuration initiale protège. | Inscriptions fermées par défaut, debug off. |
-| **Moindre surprise** | Le comportement est prévisible. | Une route ne fait pas d'action cachée. |
+| **Least privilege** | Give the minimum permissions. | The email service has no access to the database. |
+| **Defense in depth** | Several barriers. | Validation + parameterized query + database permissions. |
+| **Fail safe** | In case of doubt, deny. | Verification error = access denied. |
+| **Complete mediation** | Check on each access. | Object control on each route. |
+| **Economy of mechanism** | Stay simple. | A single authorization mechanism, not three. |
+| **Minimal attack surface** | Expose as little as possible. | Disable unnecessary routes and accounts. |
+| **Separation of privileges** | Do not concentrate all permissions. | Separate administrator and moderator. |
+| **Open design** | Security does not rely on the secrecy of the mechanism. | Public algorithms, secret keys. |
+| **Secure defaults** | The initial configuration protects. | Sign-ups closed by default, debug off. |
+| **Least surprise** | The behavior is predictable. | A route does not perform a hidden action. |
 
-**Règle.** Un principe sans test n'est qu'un slogan. Pour chaque principe
-important, écris au moins une vérification.
+**Rule.** A principle without a test is only a slogan. For each important principle,
+write at least one verification.
 
 ---
 
-## 11. Exigences de sécurité pour le cahier des charges
+## 11. Security requirements for the specifications
 
-Ajoute cette section au document C-2. Les identifiants sont des exemples.
+Add this section to the C-2 document. The identifiers are examples.
 
-| ID | Exigence | Cible | Vérification | Priorité |
+| ID | Requirement | Target | Verification | Priority |
 |---|---|---|---|---|
-| SEC-01 | Connexion par email et mot de passe | comptes membres | test e2e | Must |
-| SEC-02 | Mot de passe haché avec Argon2id | aucun mot de passe en clair | revue + test | Must |
-| SEC-03 | MFA pour les administrateurs | comptes admin | test manuel + revue | Should |
-| SEC-04 | Autorisation objet par objet | aucun accès croisé | tests négatifs | Must |
-| SEC-05 | Validation stricte des entrées | rejet des corps invalides | tests e2e | Must |
-| SEC-06 | Requêtes SQL paramétrées | aucune concaténation | revue + test | Must |
-| SEC-07 | TLS sur tous les flux exposés | HTTPS uniquement | configuration + test | Must |
-| SEC-08 | Secrets hors du code et de Git | aucun secret versionné | scan + revue | Must |
-| SEC-09 | Journalisation des événements de sécurité | connexion, droits, admin | test + revue | Must |
-| SEC-10 | Erreurs sans fuite d'information | message générique côté client | test e2e | Must |
-| SEC-11 | Limitation de débit sur la connexion | seuil à définir | test de charge | Should |
-| SEC-12 | Données personnelles minimisées | liste justifiée | revue du modèle | Must |
-| SEC-13 | Durée de conservation et purge | règle écrite + test | test de purge | Must |
-| SEC-14 | Sauvegardes chiffrées et restaurées | procédure testée | test de restauration | Must |
-| SEC-15 | Dépendances analysées | aucune vulnérabilité critique | CI | Must |
-| SEC-16 | Téléversement de fichiers contrôlé | type, taille, nom | tests | Must |
-| SEC-17 | En-têtes de sécurité HTTP | configuration | test | Should |
-| SEC-18 | Analyse d'impact si risque élevé | décision écrite | revue | Selon cas |
+| SEC-01 | Login with email and password | member accounts | e2e test | Must |
+| SEC-02 | Password hashed with Argon2id | no plain-text password | review + test | Must |
+| SEC-03 | MFA for administrators | admin accounts | manual test + review | Should |
+| SEC-04 | Object-by-object authorization | no cross access | negative tests | Must |
+| SEC-05 | Strict input validation | rejection of invalid bodies | e2e tests | Must |
+| SEC-06 | Parameterized SQL queries | no concatenation | review + test | Must |
+| SEC-07 | TLS on all exposed flows | HTTPS only | configuration + test | Must |
+| SEC-08 | Secrets outside the code and Git | no versioned secret | scan + review | Must |
+| SEC-09 | Logging of security events | login, permissions, admin | test + review | Must |
+| SEC-10 | Errors without information leak | generic message on the client side | e2e test | Must |
+| SEC-11 | Rate limiting on login | threshold to define | load test | Should |
+| SEC-12 | Minimized personal data | justified list | model review | Must |
+| SEC-13 | Retention period and purge | written rule + test | purge test | Must |
+| SEC-14 | Encrypted and restored backups | tested procedure | restore test | Must |
+| SEC-15 | Analyzed dependencies | no critical vulnerability | CI | Must |
+| SEC-16 | Controlled file upload | type, size, name | tests | Must |
+| SEC-17 | HTTP security headers | configuration | test | Should |
+| SEC-18 | Impact assessment if high risk | written decision | review | Depending on the case |
 
-**Rappel.** Chaque exigence doit avoir une **preuve** : un test, une revue, une
-configuration vérifiée. Sinon, elle n'est pas dans le projet.
+**Reminder.** Each requirement must have a **proof**: a test, a review, a verified
+configuration. Otherwise, it is not in the project.
 
 ---
 
-## 12. Erreurs fréquentes
+## 12. Common mistakes
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Correction |
 |---|---|---|
-| Tout le monde est admin | rôle par défaut trop large | refus par défaut, rôles explicites |
-| Un membre lit l'emprunt d'un autre | contrôle d'objet absent | vérifier la propriété avant chaque lecture |
-| Mot de passe en clair dans la base | hachage oublié | Argon2id + sel, migration des comptes |
-| Clé d'API dans le dépôt | secret en dur | révoquer, déplacer dans un coffre, scanner |
-| Message d'erreur qui révèle la requête SQL | détail renvoyé au client | message générique, détail dans les logs |
-| Le site tombe sous un pic de connexions | pas de limitation | limitation de débit, files, quotas |
-| Données conservées indéfiniment | pas de politique de rétention | durée écrite + purge automatique |
-| Aucune trace après un incident | logs absents ou trop pauvres | journaliser les événements de sécurité |
-| Dépendance critique non mise à jour | pas de veille ni de CI | scan des dépendances, mises à jour suivies |
-| Debug activé en production | configuration non revue | profils d'environnement, checklist de mise en service |
-| Le client décide du prix ou du rôle | confiance dans le client | recalculer et vérifier côté serveur |
-| Sauvegarde jamais restaurée | on suppose que ça marche | test de restauration régulier |
+| Everyone is admin | default role too broad | deny by default, explicit roles |
+| A member reads another's loan | missing object control | check ownership before each read |
+| Plain-text password in the database | hashing forgotten | Argon2id + salt, account migration |
+| API key in the repository | hard-coded secret | revoke, move into a vault, scan |
+| Error message that reveals the SQL query | detail returned to the client | generic message, detail in the logs |
+| The site goes down under a spike of connections | no limiting | rate limiting, queues, quotas |
+| Data kept indefinitely | no retention policy | written duration + automatic purge |
+| No trace after an incident | logs missing or too poor | log the security events |
+| Critical dependency not updated | no watch nor CI | dependency scan, tracked updates |
+| Debug enabled in production | configuration not reviewed | environment profiles, go-live checklist |
+| The client decides the price or the role | trust in the client | recompute and verify on the server |
+| Backup never restored | it is assumed to work | regular restore test |
 
 ---
 
-## 13. Exercice
+## 13. Exercise
 
-### Énoncé
+### Statement
 
-Reprends le fil rouge « Prêt de matériel entre voisins ». Produis un modèle de
-menaces proportionné :
+Take up the golden thread "Equipment lending between neighbors". Produce a
+proportionate threat model:
 
-1. la liste des actifs ;
-2. un diagramme de flux avec au moins trois frontières de confiance ;
-3. un tableau STRIDE pour trois éléments ;
-4. cinq menaces concrètes avec une réponse et une preuve ;
-5. cinq exigences de sécurité reprises de l'ASVS, avec leur niveau ;
-6. un tableau de données personnelles avec finalité, durée et suppression ;
-7. une liste de secrets et l'endroit où ils sont stockés ;
-8. un plan simple en cas de fuite d'un secret.
+1. the list of assets;
+2. a flow diagram with at least three trust boundaries;
+3. a STRIDE table for three elements;
+4. five concrete threats with a response and a proof;
+5. five security requirements taken from ASVS, with their level;
+6. a personal data table with purpose, duration and deletion;
+7. a list of secrets and where they are stored;
+8. a simple plan for a secret leak.
 
-### Contraintes
+### Constraints
 
-- [ ] Aucun nom de ville ni de pays.
-- [ ] Aucune menace inventée sans lien avec un actif ou un flux.
-- [ ] Chaque réponse a une preuve de vérification.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Le modèle tient en deux pages maximum pour un petit projet.
+- [ ] No city or country name.
+- [ ] No threat invented without a link to an asset or a flow.
+- [ ] Each response has a verification proof.
+- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The model fits in two pages maximum for a small project.
 
-### Indice
+### Hint
 
-Commence par la connexion et l'emprunt : ce sont les deux flux qui mélangent
-identité, données personnelles et règles métier. La photo est le troisième
-sujet, à cause du téléversement de fichiers.
+Start with login and the loan: they are the two flows that mix identity, personal
+data and business rules. The photo is the third subject, because of the file
+upload.
 
-### Correction — extrait
+### Correction — excerpt
 
 ````markdown
-## Actifs
+## Assets
 
-- comptes et mots de passe ;
-- coordonnées des membres ;
-- historique des emprunts ;
-- photos du matériel ;
-- journaux d'audit ;
-- secrets d'application.
+- accounts and passwords;
+- members' contact details;
+- loan history;
+- equipment photos;
+- audit logs;
+- application secrets.
 
-## Frontières
+## Boundaries
 
-1. navigateur → API ;
-2. API → base de données ;
-3. API → stockage des photos ;
-4. espace membre → espace modérateur.
+1. browser → API;
+2. API → database;
+3. API → photo storage;
+4. member area → moderator area.
 
-## STRIDE — connexion
+## STRIDE — login
 
-| Menace | Scénario | Réponse | Preuve |
+| Threat | Scenario | Response | Proof |
 |---|---|---|---|
-| Spoofing | essai massif de mots de passe | limitation de débit, MFA admin | test de charge + test e2e |
-| Tampering | modification du formulaire | validation serveur | test e2e |
-| Information disclosure | message « email inconnu » | message générique | test e2e |
-| Elevation of privilege | compte membre promu admin | contrôle de rôle serveur | test négatif |
+| Spoofing | massive password attempt | rate limiting, admin MFA | load test + e2e test |
+| Tampering | form modification | server validation | e2e test |
+| Information disclosure | "unknown email" message | generic message | e2e test |
+| Elevation of privilege | member account promoted to admin | server-side role control | negative test |
 
-## Exigences ASVS (extrait)
+## ASVS requirements (excerpt)
 
-- v5.0.0-… : mots de passe hachés avec un algorithme lent et salé (L1).
-- v5.0.0-… : contrôle d'accès au niveau de l'objet (L1).
-- v5.0.0-… : session invalidée après déconnexion (L1).
-- v5.0.0-… : journalisation des événements d'authentification (L2).
-- v5.0.0-… : validation des fichiers téléversés (L2).
+- v5.0.0-…: passwords hashed with a slow and salted algorithm (L1).
+- v5.0.0-…: object-level access control (L1).
+- v5.0.0-…: session invalidated after logout (L1).
+- v5.0.0-…: logging of authentication events (L2).
+- v5.0.0-…: validation of uploaded files (L2).
 
-## Données personnelles
+## Personal data
 
-| Donnée | Finalité | Durée | Suppression |
+| Data | Purpose | Duration | Deletion |
 |---|---|---|---|
-| Email | connexion | vie du compte | à la clôture |
-| Téléphone | coordination | emprunt | après la période |
-| Photo | identification | vie du compte | à la clôture |
+| Email | login | life of the account | on closure |
+| Phone | coordination | loan | after the period |
+| Photo | identification | life of the account | on closure |
 
 ## Secrets
 
-| Secret | Stockage | Rotation |
+| Secret | Storage | Rotation |
 |---|---|---|
-| Accès base | gestionnaire de secrets | à définir |
-| Clé de session | gestionnaire de secrets | à définir |
-| Accès email | gestionnaire de secrets | à définir |
+| Database access | secrets manager | to define |
+| Session key | secrets manager | to define |
+| Email access | secrets manager | to define |
 ````
 
-**Note.** Les identifiants ASVS exacts doivent être copiés depuis la version
-5.0.0 officielle. Ne les invente pas.
+**Note.** The exact ASVS identifiers must be copied from the official 5.0.0
+version. Do not invent them.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Un modèle de menaces utile n'est pas un catalogue exhaustif : c'est une liste
-courte de menaces **liées à des actifs réels**, avec une réponse et une preuve.
-La sécurité se prouve par des tests et des revues, pas par des intentions.
+A useful threat model is not an exhaustive catalog: it is a short list of threats
+**linked to real assets**, with a response and a proof. Security is proven by tests
+and reviews, not by intentions.
 
 ---
 
-## 14. Checklist de sortie
+## 14. Exit checklist
 
-- [ ] Les actifs sont listés et hiérarchisés.
-- [ ] Le diagramme de flux montre les frontières de confiance.
-- [ ] STRIDE est appliqué aux composants et flux importants.
-- [ ] Chaque menace retenue a une réponse et une preuve.
-- [ ] Le niveau ASVS est choisi et justifié.
-- [ ] Les exigences ASVS applicables sont copiées avec leur identifiant exact.
-- [ ] Les exigences non applicables sont justifiées.
-- [ ] Les données personnelles ont une finalité, une durée et un mode de purge.
-- [ ] Les droits des personnes sont couverts par une procédure.
-- [ ] Aucun secret n'est versionné.
-- [ ] Un plan de fuite de secret existe.
-- [ ] L'authentification et l'autorisation sont testées, y compris en négatif.
-- [ ] Les erreurs ne révèlent pas de détail interne.
-- [ ] Les dépendances sont analysées.
-- [ ] Les choix sont marqués « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît.
-- [ ] Les sources sont citées et présentes dans `SOURCES.md`.
+- [ ] The assets are listed and prioritized.
+- [ ] The flow diagram shows the trust boundaries.
+- [ ] STRIDE is applied to the important components and flows.
+- [ ] Each retained threat has a response and a proof.
+- [ ] The ASVS level is chosen and justified.
+- [ ] The applicable ASVS requirements are copied with their exact identifier.
+- [ ] The non-applicable requirements are justified.
+- [ ] Personal data has a purpose, a duration and a purge method.
+- [ ] The rights of individuals are covered by a procedure.
+- [ ] No secret is versioned.
+- [ ] A secret leak plan exists.
+- [ ] Authentication and authorization are tested, including negatively.
+- [ ] Errors do not reveal internal detail.
+- [ ] Dependencies are analyzed.
+- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] No city or country name appears.
+- [ ] The sources are cited and listed in `SOURCES.md`.
 
 ---
 
 ## 15. Sources
 
 - **OWASP** — *OWASP Top 10:2025*.
-  <https://owasp.org/Top10/>. Liste 2025 des dix grandes familles de risques web.
-  Vérifiée le 4 décembre 2026.
+  <https://owasp.org/Top10/>. 2025 list of the ten major web risk families.
+  Verified on 4 December 2026.
 - **OWASP** — *OWASP Application Security Verification Standard 5.0.0*.
-  <https://asvs.owasp.org/>. Exigences de sécurité vérifiables, publiées le
-  30 mai 2025.
+  <https://asvs.owasp.org/>. Verifiable security requirements, published on
+  30 May 2025.
 - **OWASP** — *Threat Modeling Cheat Sheet*.
   <https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html>.
-  Quatre questions, modélisation, STRIDE, réponses et validation.
+  Four questions, modeling, STRIDE, responses and validation.
 - **OWASP** — *Secrets Management Cheat Sheet*.
   <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>.
-  Cycle de vie, stockage, rotation, audit et intégration CI/CD.
+  Lifecycle, storage, rotation, audit and CI/CD integration.
 - **OWASP** — *Password Storage Cheat Sheet*.
   <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>.
-  Argon2id, scrypt, bcrypt, PBKDF2, sel et poivre.
+  Argon2id, scrypt, bcrypt, PBKDF2, salt and pepper.
 - **Microsoft Learn** — *Threats - Microsoft Threat Modeling Tool*.
   <https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats>.
-  Description officielle des six catégories STRIDE.
+  Official description of the six STRIDE categories.
 - **NIST** — *SP 800-63B-4, Digital Identity Guidelines: Authentication and
-  Authenticator Management*, juillet 2025.
+  Authenticator Management*, July 2025.
   <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b-4.pdf>.
-  Longueur des mots de passe, blocage des mots compromis, MFA, sessions.
+  Password length, blocking of compromised passwords, MFA, sessions.
 - **NIST** — *SP 800-218, Secure Software Development Framework (SSDF) 1.1*,
-  février 2022. <https://csrc.nist.gov/pubs/sp/800/218/final>. Pratiques de
-  développement sûr, protection du logiciel, réponse aux vulnérabilités.
-- **EUR-Lex** — *Règlement (UE) 2016/679 (RGPD)*.
-  <https://eur-lex.europa.eu/eli/reg/2016/679/oj>. Texte officiel, notamment les
-  articles 5, 25, 32, 33, 34 et 35.
+  February 2022. <https://csrc.nist.gov/pubs/sp/800/218/final>. Secure development
+  practices, software protection, vulnerability response.
+- **EUR-Lex** — *Regulation (EU) 2016/679 (GDPR)*.
+  <https://eur-lex.europa.eu/eli/reg/2016/679/oj>. Official text, notably
+  articles 5, 25, 32, 33, 34 and 35.
 - **CNIL** — *Les six grands principes du RGPD*.
   <https://www.cnil.fr/fr/comprendre-le-rgpd/les-six-grands-principes-du-rgpd>.
-  Finalité, minimisation, droits, durée, sécurité.
+  Purpose, minimization, rights, duration, security.
 - **CNIL** — *Les durées de conservation des données*.
-  <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>. Cycle de vie
-  de la donnée et détermination des durées.
+  <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>. Data lifecycle
+  and determination of durations.
 - **HashiCorp** — *Vault Documentation*.
-  <https://developer.hashicorp.com/vault/docs>. Gestion centralisée des secrets,
-  rotée, auditée et à moindre privilège.
-- **Saltzer et Schroeder** — « The Protection of Information in Computer
-  Systems », *Proceedings of the IEEE*, vol. 63, no 9, septembre 1975,
-  p. 1278-1308. DOI : <https://doi.org/10.1109/PROC.1975.9939>. Version lisible :
-  <https://web.mit.edu/Saltzer/www/publications/protection>. Principes de
-  conception sûre.
+  <https://developer.hashicorp.com/vault/docs>. Centralized secret management,
+  rotated, audited and with least privilege.
+- **Saltzer and Schroeder** — "The Protection of Information in Computer
+  Systems", *Proceedings of the IEEE*, vol. 63, no. 9, September 1975,
+  p. 1278-1308. DOI: <https://doi.org/10.1109/PROC.1975.9939>. Readable version:
+  <https://web.mit.edu/Saltzer/www/publications/protection>. Secure design
+  principles.
 - **Adam Shostack** — *Threat Modeling: Designing for Security*, Wiley, 2014,
-  ISBN 978-1-118-80999-0. Méthode de modélisation des menaces, STRIDE, arbres
-  d'attaque et remédiation.
-- **Ross Anderson** — *Security Engineering*, 3e édition, Wiley, 2020,
-  ISBN 978-1-119-64278-7. Vision large de la sécurité, des modèles de menace et
-  du contrôle d'accès.
+  ISBN 978-1-118-80999-0. Threat modeling method, STRIDE, attack trees and
+  remediation.
+- **Ross Anderson** — *Security Engineering*, 3rd edition, Wiley, 2020,
+  ISBN 978-1-119-64278-7. A broad view of security, threat models and access
+  control.
 
-Toutes les explications de ce module sont originales. Les sources servent à
-vérifier les notions, pas à recopier des passages.
+All the explanations in this module are original. The sources are used to verify
+the notions, not to copy passages.

@@ -1,227 +1,222 @@
-# 07 — Paiement
+# 07 — Payment
 
-> **Niveau** : moyen.
-> **Temps** : 45 minutes seul, puis lecture du corrigé.
-> **Méthode** : C-1 à C-10 du dossier [`../../design/`](../../design/).
-> **Statut** : exercice et corrigé proposés, à relire par toi.
-
----
-
-## 1. Énoncé
-
-Une place de marché permet à des vendeurs de recevoir des paiements. On veut un
-service de paiement qui :
-
-- crée une intention de paiement pour une commande ;
-- encaisse une carte, un moyen de paiement local ou un portefeuille ;
-- ne débite jamais deux fois quand le client ou le réseau réessaie ;
-- gère l'authentification forte demandée par la banque du client ;
-- reçoit les événements du prestataire et met à jour l'état ;
-- rembourse en totalité ou en partie ;
-- tient un grand livre équilibré, auditable, sans solde recalculé au hasard ;
-- rapproche chaque jour les paiements, les frais et les remboursements ;
-- reste correct même si le prestataire, la base ou un worker tombe.
-
-**Hors périmètre** : ouverture de comptes bancaires, conversion de devises,
-crédit, portefeuille interne complexe, détection de fraude avancée par
-apprentissage automatique.
-
-Le service ne stocke pas de numéro de carte. Il délègue la saisie au
-prestataire ou à un composant dédié, et ne garde qu'un jeton et une référence.
+> **Level**: medium.
+> **Time**: 45 minutes alone, then read the solution.
+> **Method**: C-1 to C-10 from the [`../../design/`](../../design/) folder.
+> **Status**: exercise and proposed solution, to be reviewed by you.
 
 ---
 
-## 2. Questions à se poser (C-1 et C-2)
+## 1. Problem statement
 
-### C-1 — Étude préalable
+A marketplace lets sellers receive payments. We want a payment service that:
 
-| Question | Pourquoi elle compte |
+- creates a payment intent for an order;
+- charges a card, a local payment method, or a wallet;
+- never debits twice when the client or the network retries;
+- handles the strong authentication requested by the customer's bank;
+- receives the provider's events and updates the state;
+- refunds in full or in part;
+- keeps a balanced, auditable ledger, without balances recomputed at random;
+- reconciles payments, fees, and refunds every day;
+- stays correct even if the provider, the database, or a worker goes down.
+
+**Out of scope**: opening bank accounts, currency conversion, credit, a complex
+internal wallet, advanced fraud detection by machine learning.
+
+The service does not store a card number. It delegates the entry to the provider
+or to a dedicated component, and keeps only a token and a reference.
+
+---
+
+## 2. Questions to ask yourself (C-1 and C-2)
+
+### C-1 — Preliminary study
+
+| Question | Why it matters |
 |---|---|
-| Qui paie qui, et pour quoi ? | Le flux d'argent et les responsabilités |
-| Quels moyens de paiement au départ ? | Chaque moyen a ses règles et ses délais |
-| Le prestataire est-il unique ? | Dépendance, bascule, contrats |
-| Qui porte le risque de fraude ? | La place de marché ou le vendeur |
-| Quand l'argent est-il considéré comme reçu ? | Autorisation, capture, règlement |
-| Combien de temps garder les traces ? | Obligations comptables et litiges |
-| Comment rembourse-t-on ? | Total, partiel, frais, délais |
-| Que se passe-t-il en cas de litige ? | Gel, preuve, délai de réponse |
-| Quelles données de carte touche-t-on ? | Périmètre PCI et choix d'architecture |
-| Quelle devise et quelle précision ? | Les centimes ne sont pas des nombres flottants |
+| Who pays whom, and for what? | The money flow and the responsibilities |
+| Which payment methods at first? | Each method has its rules and its delays |
+| Is the provider unique? | Dependency, failover, contracts |
+| Who bears the fraud risk? | The marketplace or the seller |
+| When is the money considered received? | Authorization, capture, settlement |
+| How long to keep the traces? | Accounting obligations and disputes |
+| How do we refund? | Full, partial, fees, delays |
+| What happens in a dispute? | Hold, evidence, response time |
+| What card data do we touch? | PCI scope and architecture choice |
+| What currency and what precision? | Cents are not floating-point numbers |
 
-### C-2 — Cahier des charges minimal
+### C-2 — Minimal specifications
 
-| Question | Exemple de réponse attendue |
+| Question | Example of expected answer |
 |---|---|
-| Fonction obligatoire | créer une intention avec un montant et une devise |
-| Fonction obligatoire | empêcher le double débit sur une même clé |
-| Fonction obligatoire | enregistrer chaque changement d'état avec la source |
-| Fonction obligatoire | recevoir et vérifier les webhooks du prestataire |
-| Fonction optionnelle | remboursement partiel |
-| Fonction optionnelle | plusieurs prestataires |
-| Critère d'acceptation | une même clé d'idempotence produit un seul paiement |
-| Critère d'acceptation | le grand livre est équilibré après chaque opération |
-| Critère d'acceptation | un webhook rejoué ne change pas l'état deux fois |
-| Contrainte | aucun numéro de carte complet ne touche notre base |
-| Contrainte | les montants sont en entiers, dans l'unité minimale |
-| Refus | un solde modifié par un `UPDATE` sans écriture au grand livre |
+| Mandatory function | create an intent with an amount and a currency |
+| Mandatory function | prevent double debit on the same key |
+| Mandatory function | record each state change with the source |
+| Mandatory function | receive and verify the provider's webhooks |
+| Optional function | partial refund |
+| Optional function | several providers |
+| Acceptance criterion | the same idempotency key produces a single payment |
+| Acceptance criterion | the ledger is balanced after each operation |
+| Acceptance criterion | a replayed webhook does not change the state twice |
+| Constraint | no full card number touches our database |
+| Constraint | amounts are integers, in the smallest unit |
+| Refusal | a balance modified by an `UPDATE` without a ledger entry |
 
 ---
 
-## 3. Estimation d'échelle
+## 3. Scale estimation
 
-Les valeurs sont des **hypothèses de travail**. Elles servent à poser les
-calculs, pas à décrire un système réel.
+The values are **working assumptions**. They are used to set up the
+calculations, not to describe a real system.
 
-### 3.1 Hypothèses
+### 3.1 Assumptions
 
-| ID | Hypothèse | Valeur choisie | Comment la vérifier |
+| ID | Assumption | Chosen value | How to verify it |
 |---|---|---:|---|
-| H-01 | Paiements par jour | 5 000 000 | compter les transactions |
-| H-02 | Facteur de pic | 5 | mesure des journaux |
-| H-03 | Montant moyen | 2 500 unités minimales | mesure comptable |
-| H-04 | Événements webhook par paiement | 3 | mesure du prestataire |
-| H-05 | Écritures comptables par paiement | 4 | règle comptable |
-| H-06 | Taille d'une écriture | 200 octets | mesurer la base |
-| H-07 | Conservation comptable | 7 ans | obligation à valider |
-| H-08 | Conservation des clés d'idempotence | 7 jours | décision produit |
-| H-09 | Taux de remboursement | 1 % | mesure |
-| H-10 | Taux de litige | 0,1 % | mesure |
-| H-11 | Taille d'un événement webhook | 2 Ko | mesure |
-| H-12 | Conservation des webhooks | 7 jours | décision d'exploitation |
-| H-13 | Débit de rapprochement | 10 000 paiements/s | banc d'essai |
-| H-14 | Taux de frais | 1,5 % | hypothèse de contrat, à remplacer par le vrai tarif |
+| H-01 | Payments per day | 5,000,000 | count transactions |
+| H-02 | Peak factor | 5 | log measurement |
+| H-03 | Average amount | 2,500 smallest units | accounting measurement |
+| H-04 | Webhook events per payment | 3 | provider measurement |
+| H-05 | Accounting entries per payment | 4 | accounting rule |
+| H-06 | Size of an entry | 200 bytes | measure the database |
+| H-07 | Accounting retention | 7 years | obligation to validate |
+| H-08 | Retention of idempotency keys | 7 days | product decision |
+| H-09 | Refund rate | 1% | measurement |
+| H-10 | Dispute rate | 0.1% | measurement |
+| H-11 | Size of a webhook event | 2 KB | measurement |
+| H-12 | Retention of webhooks | 7 days | operations decision |
+| H-13 | Reconciliation throughput | 10,000 payments/s | benchmark |
+| H-14 | Fee rate | 1.5% | contract assumption, to replace with the real rate |
 
-### 3.2 Débit moyen et pic
+### 3.2 Average and peak throughput
 
 ```text
-débit moyen = 5 000 000 / 86 400
-            ≈ 57,9 paiements/s
-débit au pic = 57,9 × 5
-             ≈ 289 paiements/s
+average throughput = 5,000,000 / 86,400
+                   ≈ 57.9 payments/s
+throughput at peak = 57.9 × 5
+                   ≈ 289 payments/s
 ```
 
 ### 3.3 Webhooks
 
 ```text
-événements par jour = 5 000 000 × 3
-                    = 15 000 000
-débit moyen = 15 000 000 / 86 400
-            ≈ 173,6 /s
-débit au pic = 173,6 × 5
-             ≈ 868 /s
+events per day = 5,000,000 × 3
+               = 15,000,000
+average throughput = 15,000,000 / 86,400
+                   ≈ 173.6 /s
+throughput at peak = 173.6 × 5
+                   ≈ 868 /s
 ```
 
-Un pic de webhooks peut arriver après une panne du prestataire, quand il
-renvoie les événements en retard. Il faut prévoir une file qui absorbe ce
-rattrapage.
+A webhook peak can arrive after a provider outage, when it resends the late
+events. We must plan for a queue that absorbs this catch-up.
 
-### 3.4 Écritures comptables
+### 3.4 Accounting entries
 
 ```text
-écritures par jour = 5 000 000 × 4
-                   = 20 000 000
-taille par jour = 20 000 000 × 200 octets
-                = 4 000 000 000 octets
-                ≈ 4 Go
-sur 7 ans = 4 Go × 365 × 7
-          = 10 220 Go
-          ≈ 10 To
+entries per day = 5,000,000 × 4
+                = 20,000,000
+size per day = 20,000,000 × 200 bytes
+             = 4,000,000,000 bytes
+             ≈ 4 GB
+over 7 years = 4 GB × 365 × 7
+             = 10,220 GB
+             ≈ 10 TB
 ```
 
-Dix téraoctets bruts ne tiennent pas confortablement dans une seule base sans
-réflexion. On archive les années anciennes, on compresse, et on sépare le grand
-livre chaud du grand livre historique. Ce chiffre est une hypothèse de
-dimensionnement, pas une prévision.
+Ten terabytes raw do not fit comfortably in a single database without thought. We
+archive old years, compress, and separate the hot ledger from the historical
+ledger. This figure is a sizing assumption, not a forecast.
 
-### 3.5 Clés d'idempotence
+### 3.5 Idempotency keys
 
 ```text
-clés = 5 000 000 × 7 jours
-     = 35 000 000
-mémoire = 35 000 000 × 200 octets
-        = 7 000 000 000 octets
-        ≈ 7 Go
+keys = 5,000,000 × 7 days
+     = 35,000,000
+memory = 35,000,000 × 200 bytes
+       = 7,000,000,000 bytes
+       ≈ 7 GB
 ```
 
-### 3.6 Remboursements et litiges
+### 3.6 Refunds and disputes
 
 ```text
-remboursements par jour = 5 000 000 × 1 %
-                        = 50 000
-litiges par jour = 5 000 000 × 0,1 %
-                 = 5 000
+refunds per day = 5,000,000 × 1%
+                = 50,000
+disputes per day = 5,000,000 × 0.1%
+                 = 5,000
 ```
 
-Ces volumes sont plus faibles, mais chaque litige demande une preuve et un
-délai de réponse. Le système doit garder l'état, les événements et les
-justificatifs.
+These volumes are lower, but each dispute requires evidence and a response time.
+The system must keep the state, the events, and the supporting documents.
 
-### 3.7 Rapprochement quotidien
+### 3.7 Daily reconciliation
 
 ```text
-paiements à rapprocher = 5 000 000
-débit de lecture = 10 000 /s
-durée = 5 000 000 / 10 000
-      = 500 s
-      ≈ 8 min 20 s
+payments to reconcile = 5,000,000
+read throughput = 10,000 /s
+duration = 5,000,000 / 10,000
+         = 500 s
+         ≈ 8 min 20 s
 ```
 
-Le rapprochement doit être idempotent : le relancer ne doit pas corriger deux
-fois le même écart.
+Reconciliation must be idempotent: rerunning it must not correct the same
+discrepancy twice.
 
-### 3.8 Exemple de grand livre
+### 3.8 Example ledger
 
-Paiement de 2 500 unités, frais hypothétiques de 1,5 % :
+Payment of 2,500 units, hypothetical fee of 1.5%:
 
 ```text
-frais = 2 500 × 1,5 %
-      = 37,5
-arrondi = 38 unités
-part du vendeur = 2 500 - 38
-                = 2 462 unités
+fee = 2,500 × 1.5%
+    = 37.5
+rounded = 38 units
+seller share = 2,500 - 38
+             = 2,462 units
 ```
 
-Écritures :
+Entries:
 
-| Compte | Sens | Montant |
+| Account | Side | Amount |
 |---|---|---:|
-| Encaissement | débit | 2 500 |
-| Dette envers le vendeur | crédit | 2 462 |
-| Revenu de frais | crédit | 38 |
+| Collection | debit | 2,500 |
+| Amount owed to the seller | credit | 2,462 |
+| Fee revenue | credit | 38 |
 
 ```text
-total débits  = 2 500
-total crédits = 2 462 + 38
-              = 2 500
+total debits  = 2,500
+total credits = 2,462 + 38
+              = 2,500
 ```
 
-Le grand livre est équilibré. L'arrondi est une décision écrite, pas un effet
-de bord d'un nombre flottant.
+The ledger is balanced. The rounding is a written decision, not a side effect of a
+floating-point number.
 
-### 3.9 Ce qu'il faut mesurer ensuite
+### 3.9 What to measure next
 
-| Mesure | Pourquoi |
+| Measurement | Why |
 |---|---|
-| taux de succès par moyen de paiement | qualité du parcours |
-| latence de création et de confirmation | expérience client |
-| taux de webhooks en retard | santé du prestataire |
-| nombre de rejeux de webhook | idempotence |
-| écart de rapprochement | erreur ou fraude |
-| âge du plus vieil événement non traité | alerte |
-| nombre de litiges par vendeur | risque |
-| taille du grand livre | archivage |
-| taux d'échec d'authentification forte | parcours et conformité |
+| success rate per payment method | quality of the flow |
+| creation and confirmation latency | customer experience |
+| late webhook rate | health of the provider |
+| number of webhook replays | idempotency |
+| reconciliation discrepancy | error or fraud |
+| age of the oldest unprocessed event | alert |
+| number of disputes per seller | risk |
+| ledger size | archiving |
+| strong authentication failure rate | flow and compliance |
 
 ---
 
 ## 4. API
 
-### 4.1 Créer une intention de paiement
+### 4.1 Create a payment intent
 
 ```http
 POST /v1/paiements
-Authorization: Bearer <jeton de service>
-Idempotency-Key: commande-98765-paiement-1
+Authorization: Bearer <service token>
+Idempotency-Key: order-98765-payment-1
 Content-Type: application/json
 
 {
@@ -229,11 +224,11 @@ Content-Type: application/json
   "montant_min": 2500,
   "devise": "EUR",
   "moyen": "carte",
-  "retour_url": "https://exemple.test/commande/98765/retour"
+  "retour_url": "https://example.test/order/98765/return"
 }
 ```
 
-Réponse :
+Response:
 
 ```http
 HTTP/1.1 201 Created
@@ -248,26 +243,26 @@ Content-Type: application/json
 }
 ```
 
-Le `client_secret` sert au composant de saisie du prestataire. Il ne contient
-aucune donnée de carte et expire vite.
+The `client_secret` is used by the provider's entry component. It contains no card
+data and expires quickly.
 
 ### 4.2 Routes
 
-| Méthode | Route | Rôle | Codes |
+| Method | Route | Role | Codes |
 |---|---|---|---|
-| `POST` | `/v1/paiements` | créer une intention | `201`, `409`, `422` |
-| `GET` | `/v1/paiements/{id}` | lire l'état | `200`, `404` |
-| `POST` | `/v1/paiements/{id}/confirmer` | demander la confirmation | `200`, `202`, `402` |
-| `POST` | `/v1/paiements/{id}/annuler` | annuler avant capture | `200`, `409` |
-| `POST` | `/v1/remboursements` | rembourser | `201`, `409`, `422` |
-| `GET` | `/v1/remboursements/{id}` | lire un remboursement | `200`, `404` |
-| `POST` | `/v1/webhooks/prestataire/{nom}` | recevoir un événement | `200`, `401` |
-| `GET` | `/v1/grand-livre/comptes/{id}/ecritures` | lire les écritures | `200`, `403` |
+| `POST` | `/v1/paiements` | create an intent | `201`, `409`, `422` |
+| `GET` | `/v1/paiements/{id}` | read the state | `200`, `404` |
+| `POST` | `/v1/paiements/{id}/confirmer` | request confirmation | `200`, `202`, `402` |
+| `POST` | `/v1/paiements/{id}/annuler` | cancel before capture | `200`, `409` |
+| `POST` | `/v1/remboursements` | refund | `201`, `409`, `422` |
+| `GET` | `/v1/remboursements/{id}` | read a refund | `200`, `404` |
+| `POST` | `/v1/webhooks/prestataire/{nom}` | receive an event | `200`, `401` |
+| `GET` | `/v1/grand-livre/comptes/{id}/ecritures` | read the entries | `200`, `403` |
 
-Les routes de lecture du grand livre sont réservées aux rôles comptables et
-d'audit. Un vendeur ne voit que ses propres mouvements.
+The ledger read routes are reserved for accounting and audit roles. A seller sees
+only their own movements.
 
-### 4.3 Cycle de vie
+### 4.3 Lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -286,42 +281,41 @@ stateDiagram-v2
     reussi --> litige
 ```
 
-Le litige lui-même a ses propres états (`ouvert`, `gagne`, `perdu`, `annule`)
-dans la table `litiges`. Le paiement, lui, reste dans l'état `litige` tant que
-le dossier n'est pas clos.
+The dispute itself has its own states (`ouvert`, `gagne`, `perdu`, `annule`) in the
+`litiges` table. The payment stays in the `litige` state as long as the case is not
+closed.
 
-Chaque transition a une source : API, webhook, tâche de rapprochement ou
-action d'administration. On ne passe jamais d'un état à un autre sans écrire
-l'événement qui l'a provoqué.
+Each transition has a source: API, webhook, reconciliation job, or administrative
+action. We never move from one state to another without writing the event that
+caused it.
 
-### 4.4 Remboursement
+### 4.4 Refund
 
 ```http
 POST /v1/remboursements
-Idempotency-Key: remboursement-98765-1
+Idempotency-Key: refund-98765-1
 Content-Type: application/json
 
 {
   "paiement_id": "p_01J...",
   "montant_min": 1000,
-  "raison": "retour_partiel"
+  "raison": "partial_return"
 }
 ```
 
-Un remboursement partiel ne peut pas dépasser le montant restant. La contrainte
-est vérifiée côté serveur, avec un verrou sur le paiement, pas seulement dans
-l'interface.
+A partial refund cannot exceed the remaining amount. The constraint is checked
+server-side, with a lock on the payment, not only in the interface.
 
 ### 4.5 Webhook
 
 ```http
-POST /v1/webhooks/prestataire/prestataire-a
+POST /v1/webhooks/prestataire/provider-a
 Content-Type: application/json
 X-Signature: t=1764925200,v1=...
 
 {
   "event_id": "evt_123",
-  "type": "paiement.reussi",
+  "type": "payment.succeeded",
   "paiement_id": "p_01J...",
   "montant_min": 2500,
   "devise": "EUR",
@@ -329,15 +323,15 @@ X-Signature: t=1764925200,v1=...
 }
 ```
 
-On vérifie la signature, on borne l'âge de l'horodatage, on ignore un
-`event_id` déjà vu, puis on traite l'événement de façon idempotente. Un webhook
-peut arriver avant la réponse de l'API, deux fois, ou dans le désordre.
+We verify the signature, bound the age of the timestamp, ignore an `event_id`
+already seen, then process the event idempotently. A webhook can arrive before
+the API response, twice, or out of order.
 
 ---
 
-## 5. Modèle de données
+## 5. Data model
 
-### 5.1 Intentions de paiement
+### 5.1 Payment intents
 
 ```sql
 CREATE TABLE paiements (
@@ -364,10 +358,10 @@ CREATE UNIQUE INDEX paiements_reference_idx
   WHERE reference_prestataire IS NOT NULL;
 ```
 
-Le montant est un entier dans l'unité minimale de la devise. On n'utilise pas
-un nombre flottant pour de l'argent.
+The amount is an integer in the smallest unit of the currency. We do not use a
+floating-point number for money.
 
-### 5.2 Tentatives
+### 5.2 Attempts
 
 ```sql
 CREATE TABLE tentatives_paiement (
@@ -381,11 +375,11 @@ CREATE TABLE tentatives_paiement (
 );
 ```
 
-Une intention peut avoir plusieurs tentatives : la première est refusée, le
-client essaie une autre carte. L'intention garde l'identité de la commande, les
-tentatives gardent l'historique.
+An intent can have several attempts: the first is refused, the client tries
+another card. The intent keeps the identity of the order, the attempts keep the
+history.
 
-### 5.3 Remboursements
+### 5.3 Refunds
 
 ```sql
 CREATE TABLE remboursements (
@@ -401,7 +395,7 @@ CREATE TABLE remboursements (
 );
 ```
 
-### 5.4 Grand livre en partie double
+### 5.4 Double-entry ledger
 
 ```sql
 CREATE TABLE ecritures (
@@ -419,12 +413,12 @@ CREATE INDEX ecritures_transaction_idx ON ecritures (transaction_id);
 CREATE INDEX ecritures_compte_idx ON ecritures (compte_id, cree_le);
 ```
 
-Pour chaque `transaction_id`, la somme des débits doit égaler la somme des
-crédits, dans la même devise. Une contrainte `CHECK` ne suffit pas à exprimer
-cette règle sur plusieurs lignes : on l'écrit dans le code, on la vérifie par
-un test et par le rapprochement.
+For each `transaction_id`, the sum of the debits must equal the sum of the credits,
+in the same currency. A `CHECK` constraint is not enough to express this rule
+across several rows: we write it in the code, verify it by a test and by
+reconciliation.
 
-### 5.5 Comptes du grand livre
+### 5.5 Ledger accounts
 
 ```sql
 CREATE TABLE comptes_grand_livre (
@@ -438,12 +432,11 @@ CREATE TABLE comptes_grand_livre (
 );
 ```
 
-On ne stocke pas un « solde » modifiable comme source de vérité. Le solde est
-la somme des écritures, ou une vue matérialisée recalculée et vérifiée. Une
-colonne de solde peut exister pour la vitesse, mais elle doit être dérivée et
-réconciliée.
+We do not store a modifiable "balance" as the source of truth. The balance is the
+sum of the entries, or a materialized view recomputed and verified. A balance
+column can exist for speed, but it must be derived and reconciled.
 
-### 5.6 Événements du prestataire
+### 5.6 Provider events
 
 ```sql
 CREATE TABLE evenements_paiement (
@@ -459,11 +452,11 @@ CREATE TABLE evenements_paiement (
 );
 ```
 
-L'unicité `(prestataire, event_id)` est la première protection contre le rejeu.
-La seconde est la machine à états : un événement qui ferait revenir un paiement
-de `reussi` à `en_traitement` est ignoré ou journalisé comme anomalie.
+The `(prestataire, event_id)` uniqueness is the first protection against replay.
+The second is the state machine: an event that would move a payment from `reussi`
+back to `en_traitement` is ignored or logged as an anomaly.
 
-### 5.7 Boîte de sortie (outbox)
+### 5.7 Outbox
 
 ```sql
 CREATE TABLE outbox_paiement (
@@ -475,11 +468,11 @@ CREATE TABLE outbox_paiement (
 );
 ```
 
-L'écriture métier et l'événement à publier sont dans la même transaction. Un
-relais pousse l'événement vers la file. Sans cette boîte, un paiement peut être
-enregistré sans que le reste du système soit prévenu.
+The business write and the event to publish are in the same transaction. A relay
+pushes the event to the queue. Without this box, a payment can be recorded without
+the rest of the system being notified.
 
-### 5.8 Litiges
+### 5.8 Disputes
 
 ```sql
 CREATE TABLE litiges (
@@ -495,326 +488,321 @@ CREATE TABLE litiges (
 
 ---
 
-## 6. Schéma d'architecture
+## 6. Architecture diagram
 
 ```mermaid
 flowchart LR
-    C["Client"] -->|"créer / confirmer"| API["API paiement"]
-    API -->|"transaction"| PG[("PostgreSQL<br/>paiements<br/>grand livre<br/>outbox")]
-    API -->|"créer une intention"| P["Prestataire de paiement"]
-    P -->|"page de saisie"| C
-    P -->|"webhooks signés"| WH["API webhooks"]
-    WH -->|"event_id unique"| PG
-    PG -->|"relais outbox"| Q["File d'événements"]
-    Q --> W1["Worker comptable"]
-    Q --> W2["Worker notifications"]
-    W1 -->|"écritures"| PG
-    W2 -->|"e-mail / push"| N["Service de notifications"]
-    R["Tâche de rapprochement"] -->|"lit le relevé"| P
-    R -->|"corrige les écarts"| PG
-    ADM["Équipe comptable"] -->|"lecture"| PG
+    C["Client"] -->|"create / confirm"| API["Payment API"]
+    API -->|"transaction"| PG[("PostgreSQL<br/>payments<br/>ledger<br/>outbox")]
+    API -->|"create an intent"| P["Payment provider"]
+    P -->|"entry page"| C
+    P -->|"signed webhooks"| WH["Webhook API"]
+    WH -->|"unique event_id"| PG
+    PG -->|"outbox relay"| Q["Event queue"]
+    Q --> W1["Accounting worker"]
+    Q --> W2["Notification worker"]
+    W1 -->|"entries"| PG
+    W2 -->|"email / push"| N["Notification service"]
+    R["Reconciliation job"] -->|"reads the statement"| P
+    R -->|"corrects discrepancies"| PG
+    ADM["Accounting team"] -->|"read"| PG
 ```
 
-### 6.1 Chemin d'un paiement
+### 6.1 Payment path
 
-1. Le client demande une intention avec une clé d'idempotence.
-2. L'API vérifie la commande, le montant et le vendeur côté serveur.
-3. Elle crée la ligne `paiements` et une ligne d'outbox.
-4. Elle appelle le prestataire et renvoie le `client_secret`.
-5. Le client saisit la carte chez le prestataire, pas chez nous.
-6. Le prestataire envoie un webhook de succès ou d'échec.
-7. L'API vérifie la signature et l'unicité de l'événement.
-8. Un worker écrit les lignes du grand livre dans une transaction.
-9. Un autre worker prévient le vendeur et le client.
-10. Le rapprochement quotidien compare notre grand livre au relevé.
+1. The client requests an intent with an idempotency key.
+2. The API verifies the order, the amount, and the seller server-side.
+3. It creates the `paiements` row and an outbox row.
+4. It calls the provider and returns the `client_secret`.
+5. The client enters the card at the provider, not at our site.
+6. The provider sends a success or failure webhook.
+7. The API verifies the signature and the uniqueness of the event.
+8. A worker writes the ledger entries in a transaction.
+9. Another worker notifies the seller and the client.
+10. Daily reconciliation compares our ledger to the statement.
 
-### 6.2 Panne entre l'appel et le webhook
+### 6.2 Failure between the call and the webhook
 
-Le client peut ne pas recevoir la réponse, ou le webhook peut arriver avant
-elle. L'état est relu chez le prestataire, puis appliqué avec la même clé. Un
-paiement n'est jamais considéré comme réussi uniquement parce que le
-navigateur l'a dit.
+The client may not receive the response, or the webhook may arrive before it. The
+state is reread at the provider, then applied with the same key. A payment is never
+considered successful only because the browser said so.
 
-### 6.3 Panne entre le webhook et le grand livre
+### 6.3 Failure between the webhook and the ledger
 
-L'événement est d'abord enregistré, puis traité. Si le worker tombe après
-l'enregistrement mais avant l'écriture comptable, l'événement reste à traiter.
-Le traitement est idempotent : une écriture déjà présente n'est pas rejouée.
+The event is first recorded, then processed. If the worker dies after recording but
+before the accounting entry, the event remains to be processed. Processing is
+idempotent: an entry already present is not replayed.
 
-### 6.4 Rapprochement
+### 6.4 Reconciliation
 
-Chaque jour, une tâche lit le relevé du prestataire et le compare à nos
-paiements. Trois cas :
+Every day, a job reads the provider statement and compares it with our payments.
+Three cases:
 
-- tout correspond : rien à faire ;
-- un paiement manque de notre côté : on le crée depuis le relevé ;
-- un écart de montant ou de statut : on alerte, on ne corrige pas à l'aveugle.
+- everything matches: nothing to do;
+- a payment is missing on our side: we create it from the statement;
+- an amount or status discrepancy: we alert, we do not correct blindly.
 
-Le rapprochement est une sécurité, pas un remplacement de la transaction.
+Reconciliation is a safety net, not a replacement for the transaction.
 
 ---
 
-## 7. Choix et compromis
+## 7. Choices and trade-offs
 
-### 7.1 Formulaire de carte chez nous ou chez le prestataire
+### 7.1 Card form at our site or at the provider
 
-| Sujet | Formulaire hébergé par le prestataire | Formulaire de carte chez nous |
+| Topic | Provider-hosted form | Card form at our site |
 |---|---|---|
-| Périmètre PCI | réduit | beaucoup plus large |
-| Contrôle visuel | limité | total |
-| Données de carte | ne touchent pas notre serveur | traversent notre serveur |
-| Complexité | faible | élevée |
-| Risque | faible | fuite et non-conformité |
+| PCI scope | reduced | much larger |
+| Visual control | limited | full |
+| Card data | does not touch our server | passes through our server |
+| Complexity | low | high |
+| Risk | low | leak and non-compliance |
 
-Choix proposé : **saisie hébergée ou champs tokenisés par le prestataire**. On
-ne stocke jamais le numéro complet, le cryptogramme ni la piste de la carte.
+Proposed choice: **hosted entry or fields tokenized by the provider**. We never
+store the full number, the cryptogram, or the card track.
 
-### 7.2 Idempotence
+### 7.2 Idempotency
 
-Chaque création et chaque remboursement porte une clé d'idempotence. La clé est
-unique en base. Deux requêtes identiques renvoient le même objet. Côté
-prestataire, on transmet aussi une clé quand il la propose.
+Each creation and each refund carries an idempotency key. The key is unique in the
+database. Two identical requests return the same object. On the provider side, we
+also transmit a key when it offers one.
 
-### 7.3 Machine à états
+### 7.3 State machine
 
-Une machine à états explicite évite les transitions impossibles : un paiement
-`reussi` ne redevient pas `en_traitement` parce qu'un vieux webhook arrive en
-retard. On compare l'horodatage et la version de l'événement, et on journalise
-les anomalies.
+An explicit state machine avoids impossible transitions: a `reussi` payment does
+not become `en_traitement` again because an old webhook arrives late. We compare
+the timestamp and the event version, and we log the anomalies.
 
-### 7.4 Grand livre en partie double
+### 7.4 Double-entry ledger
 
-| Sujet | Colonne de solde | Grand livre |
+| Topic | Balance column | Ledger |
 |---|---|---|
-| Audit | faible | complet |
-| Correction | difficile | écriture de correction |
-| Performance | rapide | somme ou vue matérialisée |
-| Erreur | silencieuse | détectable par l'équilibre |
-| Histoire | perdue | conservée |
+| Audit | weak | complete |
+| Correction | difficult | correction entry |
+| Performance | fast | sum or materialized view |
+| Error | silent | detectable through balance |
+| History | lost | kept |
 
-Choix proposé : **grand livre en partie double**. Une colonne de solde peut
-être ajoutée comme cache, mais elle n'est pas la source de vérité.
+Proposed choice: **double-entry ledger**. A balance column can be added as a
+cache, but it is not the source of truth.
 
-### 7.5 Cohérence forte ou eventual
+### 7.5 Strong or eventual consistency
 
-Le débit et les écritures comptables doivent être fortement cohérents dans la
-même transaction. Les notifications, les tableaux de bord et les e-mails
-peuvent être éventuellement cohérents. On ne mélange pas les deux.
+The debit and the accounting entries must be strongly consistent in the same
+transaction. Notifications, dashboards, and emails can be eventually consistent.
+We do not mix the two.
 
-### 7.6 Comparaison des décisions
+### 7.6 Comparison of decisions
 
-| Sujet | Choix proposé | Alternative refusée | Raison |
+| Topic | Proposed choice | Rejected alternative | Reason |
 |---|---|---|---|
-| Données de carte | jamais stockées | base avec numéro | PCI et risque |
-| Montant | entiers en unité minimale | nombre flottant | arrondi faux |
-| Idempotence | clé unique en base | mémoire du serveur | survit au redémarrage |
-| État | machine à états | `UPDATE` libre | transitions invalides |
-| Comptabilité | partie double | solde modifié | audit et correction |
-| Publication | outbox | double écriture | perte d'événement |
-| Webhooks | signature + event_id | confiance au corps | usurpation et rejeu |
-| Rapprochement | quotidien + alerte | correction automatique | ne pas masquer un écart |
-| Prestataire | un principal, un secours | un seul sans plan | continuité |
-| Remboursement | verrou sur le paiement | vérification dans l'interface | course entre deux remboursements |
+| Card data | never stored | database with number | PCI and risk |
+| Amount | integers in the smallest unit | floating-point number | wrong rounding |
+| Idempotency | unique key in the database | server memory | survives restart |
+| State | state machine | free `UPDATE` | invalid transitions |
+| Accounting | double entry | modified balance | audit and correction |
+| Publication | outbox | double write | event loss |
+| Webhooks | signature + event_id | trust the body | impersonation and replay |
+| Reconciliation | daily + alert | automatic correction | do not mask a discrepancy |
+| Provider | one primary, one backup | a single one without a plan | continuity |
+| Refund | lock on the payment | check in the interface | race between two refunds |
 
 ---
 
-## 8. Sécurité (C-7)
+## 8. Security (C-7)
 
-### 8.1 Menaces STRIDE
+### 8.1 STRIDE threats
 
-| Élément | Menace | Réponse |
+| Element | Threat | Response |
 |---|---|---|
-| Client | Usurpation d'un compte | authentification forte, session courte |
-| Commande | Montant modifié par le client | montant calculé côté serveur |
-| Paiement | Double débit | clé d'idempotence, contrainte unique |
-| Webhook | Faux événement | signature, horodatage, event_id |
-| Grand livre | Écriture non autorisée | rôle comptable, audit, transaction |
-| Vendeur | Accès aux paiements d'un autre | contrôle d'accès par propriétaire |
-| Données | Fuite de carte | tokenisation, jamais de PAN |
-| Service | Déni de service | limite, file bornée, priorité |
-| Litige | Répudiation | preuves, journaux, horodatage |
-| Prestataire | Compromission d'une clé | coffre, rotation, alerte |
+| Client | Account impersonation | strong authentication, short session |
+| Order | Amount modified by the client | amount computed server-side |
+| Payment | Double debit | idempotency key, unique constraint |
+| Webhook | Fake event | signature, timestamp, event_id |
+| Ledger | Unauthorized entry | accounting role, audit, transaction |
+| Seller | Access to another's payments | owner-based access control |
+| Data | Card leak | tokenization, never a PAN |
+| Service | Denial of service | limit, bounded queue, priority |
+| Dispute | Repudiation | evidence, logs, timestamp |
+| Provider | Key compromise | vault, rotation, alert |
 
-### 8.2 Points sensibles
+### 8.2 Sensitive points
 
-- **Périmètre PCI** : on ne stocke ni numéro complet, ni cryptogramme, ni piste.
-  La saisie se fait chez le prestataire. Le périmètre le plus petit est le plus
-  sûr et le moins cher à auditer.
-- **Montant** : le client ne choisit pas le prix. Le serveur relit la commande,
-  vérifie la devise et calcule les frais. Un montant envoyé par le client est
-  une intention, pas une vérité.
-- **Idempotence** : une clé réutilisée avec un corps différent est un conflit,
-  pas un nouveau paiement. On répond `409` et on alerte.
-- **Webhooks** : signature avec le secret du prestataire, tolérance d'horloge
-  courte, `event_id` unique, mise à jour conditionnelle par état.
-- **Rejeu** : un événement ancien ne doit pas annuler un remboursement récent.
-  On compare la version et l'horodatage.
-- **Autorisation** : un vendeur ne lit que ses paiements. On vérifie
-  l'appartenance à chaque requête, pas seulement l'identifiant.
-- **Course** : deux remboursements simultanés peuvent dépasser le montant. On
-  verrouille la ligne du paiement ou on utilise une contrainte de somme.
-- **Secrets** : clés du prestataire, secret de webhook et clés de chiffrement
-  dans un coffre, avec rotation et accès minimal.
-- **Journal** : jamais de numéro de carte, de cryptogramme, de jeton de session
-  ou de secret. On journalise des identifiants et des codes.
-- **Fraude** : on ajoute des limites par compte, par carte tokenisée et par
-  vendeur, et on surveille les schémas anormaux. La fraude n'est pas qu'un
-  problème de modèle : c'est aussi un problème de règles et d'exploitation.
-- **Litiges** : on garde les preuves pendant la durée nécessaire, avec accès
-  restreint et journalisé.
-- **Vie privée** : les données de paiement et les données personnelles sont
-  conservées selon des durées distinctes, écrites et appliquées.
+- **PCI scope**: we store neither the full number, nor the cryptogram, nor the
+  track. Entry happens at the provider. The smallest scope is the safest and the
+  cheapest to audit.
+- **Amount**: the client does not choose the price. The server rereads the order,
+  checks the currency, and computes the fees. An amount sent by the client is an
+  intent, not a truth.
+- **Idempotency**: a key reused with a different body is a conflict, not a new
+  payment. We respond `409` and alert.
+- **Webhooks**: signature with the provider secret, short clock tolerance, unique
+  `event_id`, conditional update by state.
+- **Replay**: an old event must not cancel a recent refund. We compare the version
+  and the timestamp.
+- **Authorization**: a seller reads only their payments. We check ownership on
+  each request, not only the identifier.
+- **Race**: two simultaneous refunds can exceed the amount. We lock the payment
+  row or use a sum constraint.
+- **Secrets**: provider keys, webhook secret, and encryption keys in a vault, with
+  rotation and minimal access.
+- **Log**: never a card number, cryptogram, session token, or secret. We log
+  identifiers and codes.
+- **Fraud**: we add limits per account, per tokenized card, and per seller, and
+  monitor abnormal patterns. Fraud is not only a model problem: it is also a
+  problem of rules and operations.
+- **Disputes**: we keep the evidence for the necessary duration, with restricted
+  and logged access.
+- **Privacy**: payment data and personal data are kept according to distinct
+  periods, written down and enforced.
 
-### 8.3 Tests négatifs
+### 8.3 Negative tests
 
-| Test | Résultat attendu |
+| Test | Expected result |
 |---|---|
-| Deux créations avec la même clé | un seul paiement |
-| Même clé, corps différent | `409` |
-| Webhook sans signature | `401` |
-| Webhook rejoué | aucun double effet |
-| Webhook ancien après un remboursement | ignoré ou journalisé |
-| Montant négatif | `422` |
-| Devise inconnue | `422` |
-| Remboursement supérieur au montant | `422` |
-| Deux remboursements simultanés | le total ne dépasse pas |
-| Vendeur lit un paiement d'un autre | `403` |
-| Client modifie le montant | le serveur garde le prix de la commande |
-| Worker tué après le débit | paiement repris, pas de double écriture |
-| Relevé avec un écart | alerte, pas de correction aveugle |
+| Two creations with the same key | a single payment |
+| Same key, different body | `409` |
+| Webhook without signature | `401` |
+| Replayed webhook | no double effect |
+| Old webhook after a refund | ignored or logged |
+| Negative amount | `422` |
+| Unknown currency | `422` |
+| Refund greater than the amount | `422` |
+| Two simultaneous refunds | the total does not exceed |
+| Seller reads another's payment | `403` |
+| Client modifies the amount | the server keeps the order price |
+| Worker killed after the debit | payment resumed, no double entry |
+| Statement with a discrepancy | alert, no blind correction |
 
 ---
 
-## 9. Lien avec notre code
+## 9. Link with our code
 
-Il n'existe pas encore de code de paiement dans nos dépôts. On ne prétend donc
-pas relier cet exercice à un composant qui n'existe pas.
+There is not yet any payment code in our repositories. We therefore do not claim
+to link this exercise to a component that does not exist.
 
-Deux briques existantes sont utiles à connaître :
+Two existing building blocks are useful to know:
 
-- l'authentification de B5, pour protéger les routes d'administration et
-  identifier l'opérateur qui rembourse :
+- the authentication of B5, to protect the administration routes and identify the
+  operator who refunds:
   [`../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts:117`](../nestjs-de-zero/B5-authentification/src/auth/auth.service.ts) ;
-- la tâche planifiée de `certifstudio`, qui montre un rappel quotidien protégé
-  par un secret :
-  `app/api/cron/rattrapage/route.ts:9` et `vercel.json:3`.
+- the scheduled job of `certifstudio`, which shows a daily reminder protected by
+  a secret:
+  `app/api/cron/rattrapage/route.ts:9` and `vercel.json:3`.
 
-Ces briques ne remplacent pas un système de paiement. Un webhook de ventes
-n'est pas un webhook de carte bancaire, et une tâche de rappel n'est pas un
-rapprochement comptable. L'exercice reste une conception à valider avant tout
-code.
+These building blocks do not replace a payment system. A sales webhook is not a
+bank card webhook, and a reminder job is not an accounting reconciliation. The
+exercise remains a design to validate before any code.
 
 ---
 
-## 10. Corrigé
+## 10. Solution
 
-### 10.1 Réponse en dix points
+### 10.1 Answer in ten points
 
-1. **Besoin** : encaisser, tracer, rembourser et rapprocher, sans double débit
-   ni stockage de carte.
-2. **Échelle** : 5 000 000 de paiements par jour, 57,9/s en moyenne, 289/s au
-   pic ; 15 000 000 de webhooks par jour, 868/s au pic.
-3. **Grand livre** : 20 000 000 d'écritures par jour, 4 Go par jour, environ
-   10 To sur 7 ans ; archivage et compression nécessaires.
-4. **API** : intention, confirmation, annulation, remboursement, webhook,
-   lecture du grand livre. Clé d'idempotence sur les écritures.
-5. **Données** : paiements, tentatives, remboursements, comptes, écritures,
-   événements, litiges, outbox.
-6. **État** : machine à états explicite, source de chaque transition, rejeu
-   ignoré.
-7. **Comptabilité** : partie double, montants entiers, équilibre vérifié,
-   solde dérivé.
-8. **Prestataire** : saisie hébergée, tokenisation, webhooks signés, clé
-   d'idempotence transmise.
-9. **Sécurité** : pas de PAN, autorisation par propriétaire, montant serveur,
-   coffre de secrets, audit.
-10. **Exploitation** : rapprochement quotidien, alerte sur écart, métriques de
-    succès, latence, litiges.
+1. **Need**: collect, trace, refund, and reconcile, without double debit and
+   without storing a card.
+2. **Scale**: 5,000,000 payments per day, 57.9/s on average, 289/s at peak;
+   15,000,000 webhooks per day, 868/s at peak.
+3. **Ledger**: 20,000,000 entries per day, 4 GB per day, about 10 TB over 7 years;
+   archiving and compression needed.
+4. **API**: intent, confirmation, cancellation, refund, webhook, ledger read.
+   Idempotency key on the writes.
+5. **Data**: payments, attempts, refunds, accounts, entries, events, disputes,
+   outbox.
+6. **State**: explicit state machine, source of each transition, replay ignored.
+7. **Accounting**: double entry, integer amounts, verified balance, derived
+   balance.
+8. **Provider**: hosted entry, tokenization, signed webhooks, idempotency key
+   transmitted.
+9. **Security**: no PAN, owner-based authorization, server amount, secret vault,
+   audit.
+10. **Operations**: daily reconciliation, alert on discrepancy, success metrics,
+    latency, disputes.
 
-### 10.2 Ce qui distingue une bonne réponse
+### 10.2 What sets a good answer apart
 
-- Elle ne stocke pas la carte et explique pourquoi.
-- Elle sépare autorisation, capture et règlement.
-- Elle nomme la clé d'idempotence et la contrainte unique.
-- Elle écrit le grand livre en partie double, pas un solde modifié.
-- Elle traite le webhook comme une entrée non fiable.
-- Elle décrit le rapprochement, pas seulement le paiement heureux.
-- Elle distingue cohérence forte de la comptabilité et cohérence éventuelle des
-  notifications.
+- It does not store the card and explains why.
+- It separates authorization, capture, and settlement.
+- It names the idempotency key and the unique constraint.
+- It writes the ledger in double entry, not a modified balance.
+- It treats the webhook as an untrusted input.
+- It describes reconciliation, not only the happy payment.
+- It distinguishes strong consistency of the accounting from eventual consistency
+  of the notifications.
 
-### 10.3 Erreurs fréquentes
+### 10.3 Common mistakes
 
-| Erreur | Correction |
+| Mistake | Correction |
 |---|---|
-| Stocker le numéro de carte | tokenisation chez le prestataire |
-| Montant en nombre flottant | entier en unité minimale |
-| Faire confiance au montant du client | recalcul serveur |
-| Pas de clé d'idempotence | contrainte unique et réponse stable |
-| Webhook sans signature | vérifier la signature |
-| `event_id` ignoré | contrainte unique |
-| Mettre à jour l'état sans machine à états | transitions explicites |
-| Solde modifié directement | écriture au grand livre |
-| Corriger un écart sans trace | alerte et écriture de correction |
-| Remboursement sans verrou | course entre deux remboursements |
-| Journaliser la carte ou le jeton | masquer les données sensibles |
-| Croire qu'un paiement réussi est réglé | distinguer succès, capture et règlement |
+| Storing the card number | tokenization at the provider |
+| Amount as a floating-point number | integer in the smallest unit |
+| Trusting the client's amount | server recomputation |
+| No idempotency key | unique constraint and stable response |
+| Webhook without signature | verify the signature |
+| `event_id` ignored | unique constraint |
+| Updating the state without a state machine | explicit transitions |
+| Balance modified directly | ledger entry |
+| Correcting a discrepancy without a trace | alert and correction entry |
+| Refund without a lock | race between two refunds |
+| Logging the card or the token | mask sensitive data |
+| Believing a successful payment is settled | distinguish success, capture, and settlement |
 
 ---
 
-## 11. Trois questions d'entretien avec réponse
+## 11. Three interview questions with answers
 
-### Question 1 — Comment empêches-tu un double débit ?
+### Question 1 — How do you prevent a double debit?
 
-**Réponse.** Je mets une clé d'idempotence sur la création du paiement, avec
-une contrainte d'unicité en base. Si le client ou le réseau réessaie, la
-deuxième requête retrouve la même intention et renvoie le même résultat. Je
-transmets aussi une clé au prestataire quand il la propose. Côté remboursement,
-je verrouille la ligne du paiement et je vérifie le montant restant avant
-d'écrire. Enfin, je rends le traitement des webhooks idempotent avec un
-`event_id` unique et une machine à états. Je pars du principe qu'un rejeu peut
-arriver : le système doit le supporter, pas seulement l'espérer.
+**Answer.** I put an idempotency key on the payment creation, with a uniqueness
+constraint in the database. If the client or the network retries, the second
+request finds the same intent and returns the same result. I also transmit a key
+to the provider when it offers one. On the refund side, I lock the payment row and
+check the remaining amount before writing. Finally, I make webhook processing
+idempotent with a unique `event_id` and a state machine. I assume that a replay
+can happen: the system must support it, not only hope for the best.
 
-### Question 2 — Pourquoi un grand livre en partie double plutôt qu'une colonne de solde ?
+### Question 2 — Why a double-entry ledger rather than a balance column?
 
-**Réponse.** Une colonne de solde est rapide mais elle ne dit pas pourquoi le
-solde a changé. En partie double, chaque opération écrit au moins deux lignes,
-et la somme des débits égale la somme des crédits. Une erreur se voit, une
-correction laisse une trace, et un audit peut reconstruire l'histoire. Je peux
-garder une colonne de solde comme cache ou vue matérialisée, mais la source de
-vérité reste les écritures. Pour de l'argent, la capacité à expliquer et à
-corriger vaut plus que la petite économie de lecture.
+**Answer.** A balance column is fast but it does not say why the balance changed.
+In double entry, each operation writes at least two rows, and the sum of the
+debits equals the sum of the credits. An error is visible, a correction leaves a
+trace, and an audit can reconstruct the history. I can keep a balance column as a
+cache or materialized view, but the source of truth remains the entries. For
+money, the ability to explain and correct is worth more than the small saving in
+reads.
 
-### Question 3 — Que fais-tu si le webhook du prestataire arrive en retard ou deux fois ?
+### Question 3 — What do you do if the provider webhook arrives late or twice?
 
-**Réponse.** J'enregistre d'abord l'événement avec son `event_id` unique. Si je
-l'ai déjà vu, je ne le traite pas une seconde fois. Ensuite, je compare
-l'horodatage et l'état actuel : un événement ancien ne doit pas faire reculer
-un paiement déjà réussi ou remboursé. Je journalise l'anomalie au lieu de
-l'appliquer. Si le webhook manque, le rapprochement quotidien relit le relevé du
-prestataire et crée l'événement manquant. Le webhook accélère la mise à jour,
-mais il n'est pas la seule source de vérité.
+**Answer.** I first record the event with its unique `event_id`. If I have already
+seen it, I do not process it a second time. Then I compare the timestamp and the
+current state: an old event must not move back a payment that has already
+succeeded or been refunded. I log the anomaly instead of applying it. If the
+webhook is missing, daily reconciliation rereads the provider statement and
+creates the missing event. The webhook speeds up the update, but it is not the
+only source of truth.
 
 ---
 
-## 12. Lectures (liens vérifiés le 5 décembre 2026)
+## 12. Readings (links checked on December 5, 2026)
 
-| Source | Lien | Pourquoi la lire |
+| Source | Link | Why read it |
 |---|---|---|
-| Stripe — Idempotent requests | <https://docs.stripe.com/api/idempotent_requests> | clé d'idempotence |
-| Stripe — Webhooks | <https://docs.stripe.com/webhooks> | réception et signature |
-| Stripe — Payment Intents | <https://docs.stripe.com/payments/payment-intents> | cycle d'une intention |
-| Stripe — Cycle de vie | <https://docs.stripe.com/payments/paymentintents/lifecycle> | états et transitions |
-| Stripe — 3D Secure | <https://docs.stripe.com/payments/3d-secure> | authentification forte |
-| Stripe — Remboursements | <https://docs.stripe.com/refunds> | remboursement total et partiel |
-| Stripe — Litiges | <https://docs.stripe.com/disputes> | contestation et preuves |
-| Stripe — Devises | <https://docs.stripe.com/currencies> | unités minimales |
-| Stripe — Cartes de test | <https://docs.stripe.com/testing> | scénarios de test |
-| Stripe — Designing with idempotency | <https://stripe.com/blog/idempotency> | conception d'API idempotente |
-| PCI Security Standards Council — PCI DSS | <https://www.pcisecuritystandards.org/standards/pci-dss/> | périmètre et exigences |
-| EMVCo — 3-D Secure | <https://www.emvco.com/emv-technologies/3-d-secure/> | authentification du porteur |
-| Microservices.io — Transactional outbox | <https://microservices.io/patterns/data/transactional-outbox.html> | publier sans perdre |
-| Microservices.io — Saga | <https://microservices.io/patterns/data/saga.html> | transactions réparties |
-| PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | concurrence et verrous |
-| OWASP ASVS | <https://asvs.owasp.org/> | vérification de sécurité |
-| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | format d'erreur |
-| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index d'idées, sans recopie |
+| Stripe — Idempotent requests | <https://docs.stripe.com/api/idempotent_requests> | idempotency key |
+| Stripe — Webhooks | <https://docs.stripe.com/webhooks> | reception and signature |
+| Stripe — Payment Intents | <https://docs.stripe.com/payments/payment-intents> | lifecycle of an intent |
+| Stripe — Lifecycle | <https://docs.stripe.com/payments/paymentintents/lifecycle> | states and transitions |
+| Stripe — 3D Secure | <https://docs.stripe.com/payments/3d-secure> | strong authentication |
+| Stripe — Refunds | <https://docs.stripe.com/refunds> | full and partial refund |
+| Stripe — Disputes | <https://docs.stripe.com/disputes> | contestation and evidence |
+| Stripe — Currencies | <https://docs.stripe.com/currencies> | smallest units |
+| Stripe — Test cards | <https://docs.stripe.com/testing> | test scenarios |
+| Stripe — Designing with idempotency | <https://stripe.com/blog/idempotency> | idempotent API design |
+| PCI Security Standards Council — PCI DSS | <https://www.pcisecuritystandards.org/standards/pci-dss/> | scope and requirements |
+| EMVCo — 3-D Secure | <https://www.emvco.com/emv-technologies/3-d-secure/> | cardholder authentication |
+| Microservices.io — Transactional outbox | <https://microservices.io/patterns/data/transactional-outbox.html> | publish without losing |
+| Microservices.io — Saga | <https://microservices.io/patterns/data/saga.html> | distributed transactions |
+| PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | concurrency and locks |
+| OWASP ASVS | <https://asvs.owasp.org/> | security verification |
+| RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | error format |
+| Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |

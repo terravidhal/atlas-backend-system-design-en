@@ -1,95 +1,95 @@
-# Chapitre A2 — Routes, paramètres et corps de requête
+# Chapter A2 — Routes, parameters and request body
 
-Ce dossier est un projet NestJS complet et autonome. Il reprend le code final du
-chapitre A1 et ajoute un CRUD de notes stockées en mémoire.
+This folder is a complete, self-contained NestJS project. It picks up the final
+code of chapter A1 and adds a CRUD of notes stored in memory.
 
-Le guide pas à pas, les explications de fichiers et l'exercice corrigé sont dans
+The step-by-step guide, the file explanations and the corrected exercise are in
 [`GUIDE.md`](GUIDE.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre, l'API sait :
+At the end of this chapter, the API knows how to:
 
-- lister les notes avec `GET /notes` ;
-- lire une note avec `GET /notes/:id` ;
-- créer une note avec `POST /notes` et un corps JSON ;
-- remplacer une note avec `PUT /notes/:id` ;
-- supprimer une note avec `DELETE /notes/:id`.
+- list the notes with `GET /notes`;
+- read a note with `GET /notes/:id`;
+- create a note with `POST /notes` and a JSON body;
+- replace a note with `PUT /notes/:id`;
+- delete a note with `DELETE /notes/:id`.
 
 ```json
 { "id": 1, "titre": "Courses", "contenu": "Acheter du pain" }
 ```
 
-Les notes sont gardées dans un tableau JavaScript. Elles disparaissent quand le
-serveur redémarre : c'est volontaire, la base de données arrive plus tard.
+The notes are kept in a JavaScript array. They disappear when the server
+restarts: this is deliberate, the database comes later.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Aucune base de données, aucun Docker, aucun compte externe.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, shipped with Node.js.
+- No database, no Docker, no external account.
 
-## Démarrage rapide
+## Quick start
 
-Depuis ce dossier :
+From this folder:
 
 ```bash
 npm ci
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl http://localhost:3000/notes
 ```
 
-La réponse est un tableau vide au premier démarrage :
+The response is an empty array on the first start:
 
 ```json
 []
 ```
 
-## Les routes
+## The routes
 
-| Méthode | Route | Corps | Succès | Erreurs |
+| Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| `GET` | `/notes` | — | `200` + tableau | — |
-| `GET` | `/notes/:id` | — | `200` + note | `400` id invalide, `404` absente |
+| `GET` | `/notes` | — | `200` + array | — |
+| `GET` | `/notes/:id` | — | `200` + note | `400` invalid id, `404` missing |
 | `POST` | `/notes` | `{ "titre", "contenu" }` | `201` + note | — |
-| `PUT` | `/notes/:id` | `{ "titre", "contenu" }` | `200` + note | `400` id invalide, `404` absente |
-| `DELETE` | `/notes/:id` | — | `204` sans corps | `400` id invalide, `404` absente |
+| `PUT` | `/notes/:id` | `{ "titre", "contenu" }` | `200` + note | `400` invalid id, `404` missing |
+| `DELETE` | `/notes/:id` | — | `204` without body | `400` invalid id, `404` missing |
 
-Le chapitre A3 ajoutera la validation du corps : pour l'instant, un corps
-incomplet n'est pas refusé. C'est justement le problème que A3 résout.
+Chapter A3 will add body validation: for now, an incomplete body is not rejected.
+This is exactly the problem that A3 solves.
 
-## Exemple de session
+## Example session
 
 ```bash
-# Créer une note
+# Create a note
 curl -s -X POST http://localhost:3000/notes \
   -H "Content-Type: application/json" \
   -d '{"titre":"Courses","contenu":"Acheter du pain"}'
 
-# Lire la liste
+# Read the list
 curl -s http://localhost:3000/notes
 
-# Lire une note
+# Read a note
 curl -s http://localhost:3000/notes/1
 
-# Remplacer une note
+# Replace a note
 curl -s -X PUT http://localhost:3000/notes/1 \
   -H "Content-Type: application/json" \
   -d '{"titre":"Courses du soir","contenu":"Acheter du pain et du café"}'
 
-# Supprimer une note
+# Delete a note
 curl -s -i -X DELETE http://localhost:3000/notes/1
 ```
 
-## Tests et qualité
+## Tests and quality
 
 ```bash
-npm test        # tests unitaires puis tests e2e
+npm test        # unit tests then e2e tests
 npm run test:unit
 npm run test:e2e
 npm run lint
@@ -97,69 +97,69 @@ npm run build
 npm run typecheck
 ```
 
-Les tests unitaires vérifient le service sans HTTP. Les tests e2e montent la
-vraie application Nest en mémoire et appellent les routes avec `supertest`.
+The unit tests check the service without HTTP. The e2e tests mount the real Nest
+application in memory and call the routes with `supertest`.
 
 ## Structure
 
 ```text
 A2-routes-parametres-corps/
   src/
-    main.ts                     point d'entrée : crée l'application et écoute
-    app.module.ts               module racine : importe les modules du projet
-    app.controller.ts           exemple du chapitre A1 : GET /
-    app.service.ts              service utilisé par l'exemple
-    sante/                      route GET /sante du chapitre A1
+    main.ts                     entry point: creates the application and listens
+    app.module.ts               root module: imports the project modules
+    app.controller.ts           chapter A1 example: GET /
+    app.service.ts              service used by the example
+    sante/                      GET /sante route of chapter A1
     notes/
-      note.interface.ts         types Note et DonneesNote
-      notes.module.ts           module du domaine « notes »
-      notes.controller.ts       routes HTTP du CRUD
-      notes.service.ts          stockage en mémoire et règles simples
-      notes.service.spec.ts     tests unitaires du service
+      note.interface.ts         Note and DonneesNote types
+      notes.module.ts           module of the "notes" domain
+      notes.controller.ts       HTTP routes of the CRUD
+      notes.service.ts          in-memory storage and simple rules
+      notes.service.spec.ts     unit tests of the service
   test/
-    app.e2e-spec.ts             test e2e de la route d'exemple
-    sante.e2e-spec.ts           test e2e de GET /sante
-    notes.e2e-spec.ts           tests e2e du CRUD des notes
-  package.json                  versions exactes et scripts
-  package-lock.json             verrou des dépendances
-  vitest.config.ts              configuration des tests unitaires
-  vitest.config.e2e.ts          configuration des tests e2e
-  tsconfig.json                 configuration TypeScript
-  tsconfig.build.json           configuration du build
-  nest-cli.json                 configuration de la CLI Nest
-  .oxlintrc.json                règles de lint
-  GUIDE.md                      le cours complet du chapitre
+    app.e2e-spec.ts             e2e test of the example route
+    sante.e2e-spec.ts           e2e test of GET /sante
+    notes.e2e-spec.ts           e2e tests of the notes CRUD
+  package.json                  exact versions and scripts
+  package-lock.json             dependency lock
+  vitest.config.ts              unit test configuration
+  vitest.config.e2e.ts          e2e test configuration
+  tsconfig.json                 TypeScript configuration
+  tsconfig.build.json           build configuration
+  nest-cli.json                 Nest CLI configuration
+  .oxlintrc.json                lint rules
+  GUIDE.md                      the full course of the chapter
 ```
 
 ## Versions
 
-Les versions sont les mêmes que celles du socle, vérifiées le 4 décembre 2026
-avec `npm view` :
+The versions are the same as the foundation's, verified on 4 December 2026 with
+`npm view`:
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js recommandé | `26.14.0` |
-| npm utilisé pour le verrou | `11.19.1` |
+| Recommended Node.js | `26.14.0` |
+| npm used for the lock | `11.19.1` |
 | `@nestjs/core` | `12.6.3` |
 | `@nestjs/cli` | `12.0.15` |
 | TypeScript | `6.0.3` |
 | Vitest | `5.1.2` |
 
-La liste complète est dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md). Le
-projet fonctionne aussi avec Node 22.22.3+ et Node 24.15+.
+The full list is in [`../docs/VERSIONS.md`](../docs/VERSIONS.md). The project also
+works with Node 22.22.3+ and Node 24.15+.
 
 ## Sources
 
-- NestJS — Controllers : <https://docs.nestjs.com/controllers>
-- NestJS — Providers : <https://docs.nestjs.com/providers>
-- NestJS — Modules : <https://docs.nestjs.com/modules>
-- NestJS — Exception filters : <https://docs.nestjs.com/exception-filters>
-- NestJS — Pipes : <https://docs.nestjs.com/pipes>
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- MDN — Méthodes HTTP : <https://developer.mozilla.org/fr/docs/Web/HTTP/Methods>
+- NestJS — Controllers: <https://docs.nestjs.com/controllers>
+- NestJS — Providers: <https://docs.nestjs.com/providers>
+- NestJS — Modules: <https://docs.nestjs.com/modules>
+- NestJS — Exception filters: <https://docs.nestjs.com/exception-filters>
+- NestJS — Pipes: <https://docs.nestjs.com/pipes>
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- MDN — HTTP methods: <https://developer.mozilla.org/fr/docs/Web/HTTP/Methods>
 
-Aucun cours payant n'est utilisé. Les explications et le code sont originaux.
+No paid course is used. The explanations and the code are original.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).
