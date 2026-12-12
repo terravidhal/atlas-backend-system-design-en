@@ -1,44 +1,44 @@
-# Atlas des patterns et techniques — architecture backend, du petit serveur au très grand système
+# Atlas of patterns and techniques — backend architecture, from the small server to the very large system
 
-> **But** : devenir senior en sachant **pourquoi** chaque brique existe, **quel problème mesuré** elle règle, **ce qu'elle coûte**, et **quand elle est une mauvaise idée**.
+> **Goal**: become senior by knowing **why** each building block exists, **which measured problem** it solves, **what it costs**, and **when it is a bad idea**.
 >
-> **Méthode imposée** : partir simple, **mesurer**, trouver le goulot, ajouter **la plus petite brique** qui le règle, mesurer de nouveau. Aucune brique ne « tombe du ciel ».
+> **Mandated method**: start simple, **measure**, find the bottleneck, add **the smallest building block** that solves it, measure again. No building block "falls from the sky".
 >
-> **Périmètre** : backend, du CRUD sur une machine de labo jusqu'aux architectures d'Amazon, Uber, Netflix, Zoom, Discord, WhatsApp, d'un assistant conversationnel, d'un système de paiement, de recherche ou de billetterie.
+> **Scope**: backend, from CRUD on a lab machine up to the architectures of Amazon, Uber, Netflix, Zoom, Discord, WhatsApp, a conversational assistant, a payment system, search, or ticketing.
 >
-> **Sources** : chaque fiche renvoie à `SOURCES.md`, qui contient les liens, dates, éditions, étoiles et derniers commits vérifiés (vérification du 1er décembre 2026). Ce catalogue n'ajoute **aucun lien externe** : il ne cite que des sources déjà présentes dans `SOURCES.md`. Aucun titre, auteur, édition, lien ni chiffre n'est inventé ici. Quand une source manque, c'est écrit **non vérifié** ou **non couvert par SOURCES.md**.
+> **Sources**: each sheet points to `SOURCES.md`, which contains the links, dates, editions, stars and last commits that were verified (verification of December 1, 2026). This catalog adds **no external link**: it only cites sources already present in `SOURCES.md`. No title, author, edition, link or figure is invented here. When a source is missing, it is written **unverified** or **not covered by SOURCES.md**.
 >
-> **Machine de labo** : 8 cœurs, 23 Go de RAM, environ 120 Go de disque libres, **partagée avec des sites en production**. Ce document ne fait qu'écrire : rien n'est installé, aucun test de charge n'est lancé.
+> **Lab machine**: 8 cores, 23 GB of RAM, about 120 GB of free disk, **shared with production sites**. This document only writes: nothing is installed, no load test is run.
 
 ---
 
-## 1. Comment lire ce catalogue
+## 1. How to read this catalog
 
-### 1.1 Une fiche = six questions
+### 1.1 One sheet = six questions
 
-Chaque pattern est décrit avec la même grille :
+Each pattern is described with the same grid:
 
-1. **Problème** : quel symptôme mesuré justifie la brique.
-2. **Fonctionnement** : le mécanisme, en français simple.
-3. **Compromis** : ce qu'on paie en complexité, latence, coût ou cohérence.
-4. **Quand ne pas l'utiliser** : les cas où elle dégrade le système.
-5. **Source** : un renvoi à `SOURCES.md` (code `S-…`, section, entrée).
-6. **Simuler et mesurer** : le protocole sur la machine de labo, les métriques et le seuil de décision.
+1. **Problem**: which measured symptom justifies the building block.
+2. **How it works**: the mechanism, in plain English.
+3. **Trade-offs**: what is paid in complexity, latency, cost or consistency.
+4. **When not to use it**: the cases where it degrades the system.
+5. **Source**: a pointer to `SOURCES.md` (code `S-…`, section, entry).
+6. **Simulate and measure**: the protocol on the lab machine, the metrics and the decision threshold.
 
-Une brique ne s'ajoute que si la mesure précédente montre un goulot. La fiche sert à choisir la **plus petite** brique qui traite ce goulot, pas à tout empiler.
+A building block is only added if the previous measurement shows a bottleneck. The sheet helps choose the **smallest** building block that handles that bottleneck, not to stack everything.
 
-### 1.2 La boucle de mesure
+### 1.2 The measurement loop
 
 ```mermaid
 flowchart TD
-    A["1. Définir une charge réaliste<br/>utilisateurs, requêtes, taille des données"] --> B["2. Mesurer une base<br/>latence p50/p95/p99, débit, erreurs, saturation"]
-    B --> C{"3. Où est le goulot ?<br/>CPU, mémoire, disque, réseau, base, file, verrou"}
-    C -->|CPU| D["Ajouter workers, cache ou horizontal"]
-    C -->|Base| E["Index, plan, pool, réplica, partition"]
-    C -->|File| F["Découpler, backpressure, DLQ"]
-    C -->|Latence réseau| G["Cache, CDN, timeout, retry"]
-    C -->|Aucun| H["Ne rien ajouter.<br/>Documenter la marge."]
-    D --> I["4. Re-mesurer<br/>même charge, mêmes métriques"]
+    A["1. Define a realistic load<br/>users, requests, data size"] --> B["2. Measure a baseline<br/>p50/p95/p99 latency, throughput, errors, saturation"]
+    B --> C{"3. Where is the bottleneck?<br/>CPU, memory, disk, network, database, queue, lock"}
+    C -->|CPU| D["Add workers, cache or horizontal scaling"]
+    C -->|Database| E["Index, plan, pool, replica, partition"]
+    C -->|Queue| F["Decouple, backpressure, DLQ"]
+    C -->|Network latency| G["Cache, CDN, timeout, retry"]
+    C -->|None| H["Add nothing.<br/>Document the margin."]
+    D --> I["4. Re-measure<br/>same load, same metrics"]
     E --> I
     F --> I
     G --> I
@@ -46,76 +46,76 @@ flowchart TD
     I --> C
 ```
 
-**Règles de mesure** :
+**Measurement rules**:
 
-- Toujours noter la **version du code**, la **taille des données**, la **charge**, la **machine** et le **moment**.
-- Une mesure sans **p50, p95, p99**, **taux d'erreur** et **saturation** est incomplète.
-- Un test de charge qui sature la machine de labo partagée est un incident. Isoler avec des limites, choisir une plage creuse, prévenir, et arrêter au premier signe d'impact sur les sites voisins.
-- Comparer **une seule variable à la fois**. Si on ajoute index + cache + réplica, on ne sait pas ce qui a marché.
+- Always record the **code version**, the **data size**, the **load**, the **machine** and the **moment**.
+- A measurement without **p50, p95, p99**, **error rate** and **saturation** is incomplete.
+- A load test that saturates the shared lab machine is an incident. Isolate with limits, choose an idle window, warn, and stop at the first sign of impact on neighboring sites.
+- Compare **one variable at a time**. If you add index + cache + replica, you do not know what worked.
 
-### 1.3 Les trois niveaux de preuve
+### 1.3 The three levels of evidence
 
-| Niveau | Ce qu'on peut affirmer | Exemple |
+| Level | What can be claimed | Example |
 |---|---|---|
-| **Mesuré** | Un chiffre observé sur cette machine de labo, à une date et sous une charge données | « p95 passe de X à Y avec cet index » |
-| **Documenté** | Un fait lu dans une source vérifiée de `SOURCES.md` | « DDIA décrit le partitionnement par plage » |
-| **Hypothèse** | Une attente non encore mesurée | « Le cache devrait réduire la charge base » |
+| **Measured** | A figure observed on this lab machine, at a given date and under a given load | "p95 goes from X to Y with this index" |
+| **Documented** | A fact read in a verified source of `SOURCES.md` | "DDIA describes range partitioning" |
+| **Assumption** | An expectation not yet measured | "The cache should reduce database load" |
 
-Une décision d'architecture doit citer au moins une mesure ou une source documentée. Une hypothèse se transforme en mesure avant de devenir une règle.
+An architecture decision must cite at least one measurement or one documented source. An assumption becomes a measurement before it becomes a rule.
 
-### 1.4 Carte des familles
+### 1.4 Map of the families
 
 ```mermaid
 flowchart LR
-    F1["1. Passage à l'échelle"] --> F2["2. Données"]
+    F1["1. Scaling"] --> F2["2. Data"]
     F2 --> F3["3. Cache"]
-    F3 --> F4["4. Messagerie et asynchrone"]
-    F4 --> F5["5. Cohérence"]
-    F5 --> F6["6. Résilience"]
+    F3 --> F4["4. Messaging and asynchronous"]
+    F4 --> F5["5. Consistency"]
+    F5 --> F6["6. Resilience"]
     F6 --> F7["7. API"]
     F7 --> F8["8. Architecture"]
-    F8 --> F9["9. Temps réel"]
+    F8 --> F9["9. Real time"]
     F9 --> F10["10. ML"]
-    F10 --> F11["11. Sécurité"]
-    F11 --> F12["12. Observabilité"]
-    F12 --> F13["13. Déploiement"]
+    F10 --> F11["11. Security"]
+    F11 --> F12["12. Observability"]
+    F12 --> F13["13. Deployment"]
 
-    F0["Fil rouge :<br/>mesurer → goulot →<br/>plus petite brique → mesurer"] -.-> F1
+    F0["Golden thread:<br/>measure → bottleneck →<br/>smallest building block → measure"] -.-> F1
     F0 -.-> F8
     F0 -.-> F13
 ```
 
-Les familles ne sont pas des étapes obligatoires. Un projet peut rester un **monolithe modulaire** avec un cache et de bonnes métriques. La complexité ne se justifie que par un goulot observé.
+The families are not mandatory steps. A project can remain a **modular monolith** with a cache and good metrics. Complexity is only justified by an observed bottleneck.
 
-### 1.5 Codes de sources
+### 1.5 Source codes
 
-Les fiches renvoient à ces codes. Le détail (lien, édition, date, vérification) est dans `SOURCES.md`.
+The sheets point to these codes. The detail (link, edition, date, verification) is in `SOURCES.md`.
 
-| Code | Source | Où dans `SOURCES.md` |
+| Code | Source | Where in `SOURCES.md` |
 |---|---|---|
 | `S-FSA` | *Fundamentals of Software Architecture* | §1.1 |
 | `S-SAHP` | *Software Architecture: The Hard Parts* | §1.1 |
-| `S-SAP4` | *Software Architecture in Practice*, 4e éd. | §1.1 |
+| `S-SAP4` | *Software Architecture in Practice*, 4th ed. | §1.1 |
 | `S-CA` | *Clean Architecture* | §1.1 |
 | `S-LDDD` | *Learning Domain-Driven Design* | §1.1 |
 | `S-DDD` | *Domain-Driven Design* (Evans) | §1.1 |
 | `S-M2M` | *Monolith to Microservices* | §1.1 |
-| `S-BM2` | *Building Microservices*, 2e éd. | §1.1 |
+| `S-BM2` | *Building Microservices*, 2nd ed. | §1.1 |
 | `S-MP` | *Microservices Patterns* | §1.1 |
-| `S-DDIA` | *Designing Data-Intensive Applications*, 2e éd. | §1.2 |
+| `S-DDIA` | *Designing Data-Intensive Applications*, 2nd ed. | §1.2 |
 | `S-DBI` | *Database Internals* | §1.2 |
 | `S-DDS` | *Designing Distributed Systems* | §1.2 |
-| `S-UDS` | *Understanding Distributed Systems*, 2e éd. | §1.2 |
+| `S-UDS` | *Understanding Distributed Systems*, 2nd ed. | §1.2 |
 | `S-SS` | *Streaming Systems* | §1.2 |
 | `S-SRE` | *Site Reliability Engineering* | §1.3 |
 | `S-SREW` | *The Site Reliability Workbook* | §1.3 |
 | `S-BSRS` | *Building Secure and Reliable Systems* | §1.3 |
-| `S-RI2` | *Release It!*, 2e éd. | §1.3 |
+| `S-RI2` | *Release It!*, 2nd ed. | §1.3 |
 | `S-CE` | *Chaos Engineering* | §1.3 |
-| `S-SP2` | *Systems Performance*, 2e éd. | §1.4 |
+| `S-SP2` | *Systems Performance*, 2nd ed. | §1.4 |
 | `S-BPF` | *BPF Performance Tools* | §1.4 |
 | `S-HPBN` | *High Performance Browser Networking* | §1.4 |
-| `S-SE3` | *Security Engineering*, 3e éd. | §1.5 |
+| `S-SE3` | *Security Engineering*, 3rd ed. | §1.5 |
 | `S-TM` | *Threat Modeling: Designing for Security* | §1.5 |
 | `S-SDI1` | *System Design Interview*, vol. 1 | §1.6 |
 | `S-SDI2` | *System Design Interview*, vol. 2 | §1.6 |
@@ -161,54 +161,54 @@ Les fiches renvoient à ces codes. Le détail (lien, édition, date, vérificati
 | `S-OPENSEARCH` | OpenSearch Blog | §2.8 |
 | `S-ALGOLIA` | Algolia Engineering | §2.8 |
 | `S-LUCENE` | Apache Lucene | §2.8 |
-| `S-KAFKA` | dépôt `apache/kafka` | §3.6 |
-| `S-NATS` | dépôt `nats-io/nats-server` | §3.6 |
-| `S-ETCD` | dépôt `etcd-io/etcd` | §3.6 |
-| `S-REDIS` | dépôt `redis/redis` | §3.6 |
-| `S-VALKEY` | dépôt `valkey-io/valkey` | §3.6 |
-| `S-VITESS` | dépôt `vitessio/vitess` | §3.6 |
-| `S-COCKROACH` | dépôt `cockroachdb/cockroach` | §3.6 |
-| `S-TIDB` | dépôt `pingcap/tidb` | §3.6 |
-| `S-MINIO` | dépôt `minio/minio` | §3.6 |
-| `S-LOCALSTACK` | dépôt `localstack/localstack` | §3.6 |
-| `S-DEBEZIUM` | dépôt `debezium/debezium` | §3.6 |
-| `S-REDPANDA` | dépôt `redpanda-data/redpanda` | §3.6 |
-| `S-ES` | dépôt `elastic/elasticsearch` | §3.7 |
-| `S-OS` | dépôt `opensearch-project/OpenSearch` | §3.7 |
-| `S-MEILI` | dépôt `meilisearch/meilisearch` | §3.7 |
-| `S-TYPESENSE` | dépôt `typesense/typesense` | §3.7 |
-| `S-K6` | dépôt `grafana/k6` | §3.8 |
-| `S-ARTILLERY` | dépôt `artilleryio/artillery` | §3.8 |
-| `S-PROM` | dépôt `prometheus/prometheus` | §3.8 |
-| `S-OTEL` | dépôt `open-telemetry/opentelemetry-js` | §3.8 |
-| `S-JAEGER` | dépôt `jaegertracing/jaeger` | §3.8 |
-| `S-CHAOS-MESH` | dépôt `chaos-mesh/chaos-mesh` | §3.8 |
-| `S-LITMUS` | dépôt `litmuschaos/litmus` | §3.8 |
-| `S-TOXIPROXY` | dépôt `Shopify/toxiproxy` | §3.8 |
-| `S-TESTCONTAINERS` | dépôt `testcontainers/testcontainers-node` | §3.8 |
-| `S-K3S` | dépôt `k3s-io/k3s` | §3.9 |
-| `S-KIND` | dépôt `kubernetes-sigs/kind` | §3.9 |
-| `S-ARGOCD` | dépôt `argoproj/argo-cd` | §3.9 |
-| `S-KNATIVE` | dépôt `knative/serving` | §3.9 |
-| `S-OPENFAAS` | dépôt `openfaas/faas` | §3.9 |
-| `S-DAPR` | dépôt `dapr/dapr` | §3.9 |
-| `S-TEMPORAL` | dépôt `temporalio/temporal` | §3.9 |
-| `S-TRAEFIK` | dépôt `traefik/traefik` | §3.10 |
-| `S-ENVOY` | dépôt `envoyproxy/envoy` | §3.10 |
-| `S-KONG` | dépôt `Kong/kong` | §3.10 |
-| `S-APISIX` | dépôt `apache/apisix` | §3.10 |
-| `S-WIREMOCK` | dépôt `wiremock/wiremock` | §3.10 |
-| `S-NEST` | dépôt `nestjs/nest` | §3.2 |
-| `S-NEST-CQRS` | dépôt `nestjs/cqrs` | §3.2 |
-| `S-BITLOOPS` | dépôt `bitloops/ddd-hexagonal-cqrs-es-eda` | §3.2 |
-| `S-KYHSA93` | dépôt `kyhsa93/nestjs-rest-cqrs-example` | §3.2 |
-| `S-H3-REPO` | dépôt `uber/h3` | §3.3 |
-| `S-PION` | dépôt `pion/webrtc` | §3.4 |
-| `S-LIVEKIT-REPO` | dépôt `livekit/livekit` | §3.4 |
-| `S-JITSI-REPO` | dépôt `jitsi/jitsi-meet` | §3.4 |
-| `S-MEDIASOUP` | dépôt `versatica/mediasoup` | §3.4 |
-| `S-VLLM-REPO` | dépôt `vllm-project/vllm` | §3.5 |
-| `S-RAY` | dépôt `ray-project/ray` | §3.5 |
+| `S-KAFKA` | repository `apache/kafka` | §3.6 |
+| `S-NATS` | repository `nats-io/nats-server` | §3.6 |
+| `S-ETCD` | repository `etcd-io/etcd` | §3.6 |
+| `S-REDIS` | repository `redis/redis` | §3.6 |
+| `S-VALKEY` | repository `valkey-io/valkey` | §3.6 |
+| `S-VITESS` | repository `vitessio/vitess` | §3.6 |
+| `S-COCKROACH` | repository `cockroachdb/cockroach` | §3.6 |
+| `S-TIDB` | repository `pingcap/tidb` | §3.6 |
+| `S-MINIO` | repository `minio/minio` | §3.6 |
+| `S-LOCALSTACK` | repository `localstack/localstack` | §3.6 |
+| `S-DEBEZIUM` | repository `debezium/debezium` | §3.6 |
+| `S-REDPANDA` | repository `redpanda-data/redpanda` | §3.6 |
+| `S-ES` | repository `elastic/elasticsearch` | §3.7 |
+| `S-OS` | repository `opensearch-project/OpenSearch` | §3.7 |
+| `S-MEILI` | repository `meilisearch/meilisearch` | §3.7 |
+| `S-TYPESENSE` | repository `typesense/typesense` | §3.7 |
+| `S-K6` | repository `grafana/k6` | §3.8 |
+| `S-ARTILLERY` | repository `artilleryio/artillery` | §3.8 |
+| `S-PROM` | repository `prometheus/prometheus` | §3.8 |
+| `S-OTEL` | repository `open-telemetry/opentelemetry-js` | §3.8 |
+| `S-JAEGER` | repository `jaegertracing/jaeger` | §3.8 |
+| `S-CHAOS-MESH` | repository `chaos-mesh/chaos-mesh` | §3.8 |
+| `S-LITMUS` | repository `litmuschaos/litmus` | §3.8 |
+| `S-TOXIPROXY` | repository `Shopify/toxiproxy` | §3.8 |
+| `S-TESTCONTAINERS` | repository `testcontainers/testcontainers-node` | §3.8 |
+| `S-K3S` | repository `k3s-io/k3s` | §3.9 |
+| `S-KIND` | repository `kubernetes-sigs/kind` | §3.9 |
+| `S-ARGOCD` | repository `argoproj/argo-cd` | §3.9 |
+| `S-KNATIVE` | repository `knative/serving` | §3.9 |
+| `S-OPENFAAS` | repository `openfaas/faas` | §3.9 |
+| `S-DAPR` | repository `dapr/dapr` | §3.9 |
+| `S-TEMPORAL` | repository `temporalio/temporal` | §3.9 |
+| `S-TRAEFIK` | repository `traefik/traefik` | §3.10 |
+| `S-ENVOY` | repository `envoyproxy/envoy` | §3.10 |
+| `S-KONG` | repository `Kong/kong` | §3.10 |
+| `S-APISIX` | repository `apache/apisix` | §3.10 |
+| `S-WIREMOCK` | repository `wiremock/wiremock` | §3.10 |
+| `S-NEST` | repository `nestjs/nest` | §3.2 |
+| `S-NEST-CQRS` | repository `nestjs/cqrs` | §3.2 |
+| `S-BITLOOPS` | repository `bitloops/ddd-hexagonal-cqrs-es-eda` | §3.2 |
+| `S-KYHSA93` | repository `kyhsa93/nestjs-rest-cqrs-example` | §3.2 |
+| `S-H3-REPO` | repository `uber/h3` | §3.3 |
+| `S-PION` | repository `pion/webrtc` | §3.4 |
+| `S-LIVEKIT-REPO` | repository `livekit/livekit` | §3.4 |
+| `S-JITSI-REPO` | repository `jitsi/jitsi-meet` | §3.4 |
+| `S-MEDIASOUP` | repository `versatica/mediasoup` | §3.4 |
+| `S-VLLM-REPO` | repository `vllm-project/vllm` | §3.5 |
+| `S-RAY` | repository `ray-project/ray` | §3.5 |
 | `S-MIT` | MIT 6.5840 — Distributed Systems | §4.2 |
 | `S-CAMBRIDGE` | Cambridge — Concurrent and Distributed Systems | §4.2 |
 | `S-12FACTOR` | The Twelve-Factor App | §4.3 |
@@ -236,584 +236,584 @@ Les fiches renvoient à ces codes. Le détail (lien, édition, date, vérificati
 | `S-ROADMAP` | roadmap.sh | §4.1 |
 | `S-BYTEBYTEGO` | ByteByteGo | §4.1 |
 
-**Règle de renvoi** : un code seul veut dire « la source couvre le concept ». Un code suivi de « couverture partielle » veut dire que la source parle du problème sans détailler ce pattern. Si aucune source vérifiée ne couvre le pattern, la fiche le dit et renvoie à la source la plus proche.
+**Reference rule**: a code alone means "the source covers the concept". A code followed by "partial coverage" means the source discusses the problem without detailing this pattern. If no verified source covers the pattern, the sheet says so and points to the closest source.
 
 ---
 
-## 2. Famille 1 — Passage à l'échelle
+## 2. Family 1 — Scaling
 
-**Question de la famille** : quand une seule machine ne suffit plus, que faut-il ajouter en premier ?
+**Family question**: when a single machine is no longer enough, what should be added first?
 
 ```mermaid
 flowchart LR
-    V["Charge monte"] --> C{"Le goulot est-il<br/>sur une seule instance ?"}
-    C -->|CPU ou mémoire d'un processus| V1["Vertical : plus de ressources"]
-    C -->|CPU de la machine entière| H["Horizontal : plusieurs instances"]
+    V["Load grows"] --> C{"Is the bottleneck<br/>on a single instance?"}
+    C -->|CPU or memory of a process| V1["Vertical: more resources"]
+    C -->|CPU of the whole machine| H["Horizontal: several instances"]
     H --> L["Load balancing"]
     H --> S["Stateless"]
     S --> A["Autoscaling"]
-    V1 --> M["Re-mesurer"]
+    V1 --> M["Re-measure"]
     L --> M
     A --> M
 ```
 
-### 1.1 Passage à l'échelle vertical
+### 1.1 Vertical scaling
 
-- **Problème** : une instance sature son CPU, sa RAM ou ses entrées-sorties, et le découpage en plusieurs instances n'est pas encore possible.
-- **Fonctionnement** : augmenter les ressources d'une seule machine ou d'un seul processus : plus de cœurs, plus de mémoire, workers supplémentaires, limites ajustées. C'est souvent la première action sur une base de données.
-- **Compromis** : très simple, aucun code à changer. Mais le coût n'est pas linéaire, il existe un plafond physique, la machine reste un point unique de panne, et l'augmentation impose souvent un redémarrage.
-- **Quand ne pas l'utiliser** : quand la disponibilité est exigée, quand la charge croît plus vite que le matériel, quand le coût par unité explose, ou quand on a déjà atteint la limite de la machine.
-- **Source** : `S-SAP4` (tactiques de performance et de disponibilité), `S-SP2` (analyse CPU, mémoire, I/O), `S-SDI1` (estimations et compromis).
-- **Simuler et mesurer** : sur la machine de labo, mesurer d'abord une instance NestJS avec `k6` en montée progressive. Relever CPU, mémoire, event-loop lag, p95/p99 et débit. Ensuite seulement, comparer avec plus de workers (`node` en mode cluster ou plusieurs processus) à charge identique. Le critère n'est pas « ça va plus vite » mais « le goulot a-t-il changé de place ? ». Ne pas lancer cette campagne pendant les heures de production des sites voisins.
+- **Problem**: an instance saturates its CPU, its RAM or its I/O, and splitting it into several instances is not yet possible.
+- **How it works**: increase the resources of a single machine or a single process: more cores, more memory, additional workers, adjusted limits. This is often the first action on a database.
+- **Trade-offs**: very simple, no code to change. But the cost is not linear, there is a physical ceiling, the machine remains a single point of failure, and increasing resources often requires a restart.
+- **When not to use it**: when availability is required, when the load grows faster than the hardware, when the cost per unit explodes, or when the machine limit has already been reached.
+- **Source**: `S-SAP4` (performance and availability tactics), `S-SP2` (CPU, memory, I/O analysis), `S-SDI1` (estimates and trade-offs).
+- **Simulate and measure**: on the lab machine, first measure a NestJS instance with `k6` under a progressive ramp. Record CPU, memory, event-loop lag, p95/p99 and throughput. Only then compare with more workers (`node` in cluster mode or several processes) at identical load. The criterion is not "it goes faster" but "has the bottleneck moved?". Do not run this campaign during the production hours of neighboring sites.
 
-### 1.2 Passage à l'échelle horizontal
+### 1.2 Horizontal scaling
 
-- **Problème** : une machine ne peut plus absorber la charge, ou une seule instance ne suffit pas pour la disponibilité.
-- **Fonctionnement** : lancer plusieurs instances identiques du service derrière un répartiteur. Chaque requête peut aller vers n'importe quelle instance. Cela exige que l'état ne soit pas collé au processus : sessions, fichiers, verrous et caches locaux doivent être externalisés ou acceptés comme perdables.
-- **Compromis** : augmente la complexité d'exploitation, le débogage, la cohérence et le coût. Ajoute des problèmes de cache local, de sessions, d'idempotence et de déploiement. Ne règle **pas** un goulot de base de données : dix applications derrière une base saturée restent bloquées.
-- **Quand ne pas l'utiliser** : petite charge, service avec état local non externalisé, base déjà saturée, besoin de transactions locales fortes, ou budget d'exploitation insuffisant.
-- **Source** : `S-SDI1`, `S-BM2` (chapitre sur le scaling), `S-12FACTOR` (processus sans état).
-- **Simuler et mesurer** : lancer deux ou trois instances du même service sur des ports différents, placer un proxy devant, puis rejouer exactement la même charge `k6`. Comparer débit, p95, taux d'erreur et saturation de la base. Si la base sature avant les applications, l'horizontalité de l'application est inutile : le goulot est ailleurs.
+- **Problem**: a machine can no longer absorb the load, or a single instance is not enough for availability.
+- **How it works**: run several identical instances of the service behind a dispatcher. Each request can go to any instance. This requires that state not be stuck to the process: sessions, files, locks and local caches must be externalized or accepted as expendable.
+- **Trade-offs**: increases operational complexity, debugging, consistency and cost. Adds problems of local cache, sessions, idempotency and deployment. Does **not** solve a database bottleneck: ten applications behind a saturated database remain stuck.
+- **When not to use it**: small load, service with local state that is not externalized, database already saturated, need for strong local transactions, or insufficient operating budget.
+- **Source**: `S-SDI1`, `S-BM2` (chapter on scaling), `S-12FACTOR` (stateless processes).
+- **Simulate and measure**: run two or three instances of the same service on different ports, put a proxy in front, then replay exactly the same `k6` load. Compare throughput, p95, error rate and database saturation. If the database saturates before the applications, application horizontal scaling is useless: the bottleneck is elsewhere.
 
 ### 1.3 Load balancing
 
-- **Problème** : répartir les requêtes entre plusieurs instances, retirer une instance malade, terminer le TLS, exposer un point d'entrée stable.
-- **Fonctionnement** : un répartiteur reçoit la connexion et choisit un backend selon une politique : tourniquet, moindre connexion, hachage d'URL ou de clé. Il vérifie la santé des backends et cesse d'envoyer du trafic à un backend qui échoue. En couche 4, il répartit des connexions TCP ; en couche 7, il comprend HTTP et peut router par chemin ou par en-tête.
-- **Compromis** : le répartiteur devient un point critique ; il faut le rendre redondant. Les sessions collantes simplifient certains services mais compliquent le basculement. Le TLS terminé au proxy déplace la charge de chiffrement. Les health checks mal réglés peuvent retirer un backend lent mais vivant, ou garder un backend mort.
-- **Quand ne pas l'utiliser** : une seule instance, un service qui exige une session locale non partagée, ou un système où le coût du proxy dépasse le bénéfice.
-- **Source** : `S-TRAEFIK`, `S-ENVOY`, `S-KONG`, `S-APISIX` (dépôts vérifiés), `S-SDI1`, `S-HPBN` (latence et connexions).
-- **Simuler et mesurer** : placer `Traefik` ou `Envoy` devant deux instances, puis comparer la répartition observée par les journaux de chaque backend. Tester la panne d'une instance pendant une charge `k6` et mesurer le taux d'erreur et le temps de reprise. Mesurer aussi la latence ajoutée par le proxy, à vide puis sous charge. Ne pas installer le proxy sur la machine de labo sans fenêtre et sans limites.
+- **Problem**: distribute requests across several instances, remove a sick instance, terminate TLS, expose a stable entry point.
+- **How it works**: a dispatcher receives the connection and chooses a backend according to a policy: round-robin, least connections, URL or key hashing. It checks the health of the backends and stops sending traffic to a backend that fails. At layer 4, it distributes TCP connections; at layer 7, it understands HTTP and can route by path or by header.
+- **Trade-offs**: the dispatcher becomes a critical point; it must be made redundant. Sticky sessions simplify some services but complicate failover. TLS terminated at the proxy moves the encryption load. Poorly tuned health checks can remove a slow but alive backend, or keep a dead backend.
+- **When not to use it**: a single instance, a service that requires an unshared local session, or a system where the cost of the proxy exceeds the benefit.
+- **Source**: `S-TRAEFIK`, `S-ENVOY`, `S-KONG`, `S-APISIX` (verified repositories), `S-SDI1`, `S-HPBN` (latency and connections).
+- **Simulate and measure**: put `Traefik` or `Envoy` in front of two instances, then compare the distribution observed by each backend's logs. Test the failure of an instance during a `k6` load and measure the error rate and recovery time. Also measure the latency added by the proxy, idle then under load. Do not install the proxy on the lab machine without a window and without limits.
 
-### 1.4 Service sans état (stateless)
+### 1.4 Stateless service
 
-- **Problème** : avec plusieurs instances, une requête qui arrive sur une autre instance ne retrouve pas la session, le fichier temporaire ou le cache local. Un redémarrage perd l'état.
-- **Fonctionnement** : sortir l'état du processus. Les sessions vont dans un magasin partagé ou dans un jeton signé ; les fichiers vont dans un stockage objet ; les verrous vont dans un service dédié ; les caches locaux deviennent optionnels et reconstructibles. Les traitements longs deviennent des tâches idempotentes.
-- **Compromis** : chaque accès à l'état externalisé ajoute de la latence et une dépendance réseau. Un jeton signé ne se révoque pas instantanément. Un stockage partagé peut devenir un nouveau goulot. Le débogage demande de corréler plusieurs instances.
-- **Quand ne pas l'utiliser** : un service intrinsèquement stateful comme un serveur WebSocket ou un SFU vidéo ne peut pas être « sans état » au niveau de la connexion. On externalise alors l'état de routage et de présence, pas la connexion elle-même.
-- **Source** : `S-12FACTOR`, `S-SDI1`, `S-BM2`, `S-DISCORD-T` (services de données et coalescing).
-- **Simuler et mesurer** : sous charge `k6`, tuer une instance et vérifier qu'aucune session ni écriture n'est perdue. Mesurer le taux d'erreur, le temps de reprise et la latence des accès au magasin d'état. Comparer session locale et session partagée : le gain de latence locale vaut-il le coût de la perte au redémarrage ?
+- **Problem**: with several instances, a request that arrives on another instance does not find the session, the temporary file or the local cache. A restart loses the state.
+- **How it works**: move state out of the process. Sessions go into a shared store or into a signed token; files go into object storage; locks go into a dedicated service; local caches become optional and rebuildable. Long-running processing becomes idempotent tasks.
+- **Trade-offs**: each access to externalized state adds latency and a network dependency. A signed token cannot be revoked instantly. A shared store can become a new bottleneck. Debugging requires correlating several instances.
+- **When not to use it**: an intrinsically stateful service such as a WebSocket server or a video SFU cannot be "stateless" at the connection level. Routing and presence state is externalized, not the connection itself.
+- **Source**: `S-12FACTOR`, `S-SDI1`, `S-BM2`, `S-DISCORD-T` (data services and coalescing).
+- **Simulate and measure**: under `k6` load, kill an instance and check that no session or write is lost. Measure the error rate, the recovery time and the latency of accesses to the state store. Compare local session and shared session: is the local latency gain worth the cost of loss on restart?
 
 ### 1.5 Autoscaling
 
-- **Problème** : la charge varie ; garder une capacité fixe coûte cher au repos et sature aux pics.
-- **Fonctionnement** : un contrôleur observe une métrique (CPU, requêtes par seconde, profondeur de file, latence) et ajuste le nombre d'instances entre un minimum et un maximum. Il attend un délai de stabilisation pour éviter les oscillations. En Kubernetes, le Horizontal Pod Autoscaler s'appuie sur des métriques ; sur une machine de labo nue, un script peut faire l'équivalent.
-- **Compromis** : les métriques arrivent en retard ; une montée brutale peut dépasser la vitesse de démarrage. Le retrait d'instances peut couper des traitements en cours. Un mauvais seuil provoque des allers-retours coûteux. L'autoscaling ne crée pas de capacité si la base ou la file est le goulot.
-- **Quand ne pas l'utiliser** : charge stable, démarrage très long, service stateful sans drain, base unique saturée, ou budget où le coût d'orchestration dépasse le gain.
-- **Source** : `S-K8S` (documentation), `S-K3S`, `S-CNCF`, `S-SRE` (capacity planning), `S-BM2`.
-- **Simuler et mesurer** : plus tard, sur un cluster `k3s` local, appliquer une charge `k6` en rampe et observer le nombre de réplicas, le temps de montée, la latence pendant la montée et le temps de retour au repos. Comparer avec une capacité fixe. Le bon réglage est celui qui absorbe le pic sans osciller et sans dépasser le budget.
+- **Problem**: the load varies; keeping a fixed capacity is expensive at rest and saturates at peaks.
+- **How it works**: a controller observes a metric (CPU, requests per second, queue depth, latency) and adjusts the number of instances between a minimum and a maximum. It waits for a stabilization delay to avoid oscillations. In Kubernetes, the Horizontal Pod Autoscaler relies on metrics; on a bare lab machine, a script can do the equivalent.
+- **Trade-offs**: metrics arrive late; a sudden spike can exceed the startup speed. Removing instances can cut ongoing processing. A bad threshold causes costly back-and-forth. Autoscaling does not create capacity if the database or the queue is the bottleneck.
+- **When not to use it**: stable load, very long startup, stateful service without draining, single saturated database, or a budget where the orchestration cost exceeds the gain.
+- **Source**: `S-K8S` (documentation), `S-K3S`, `S-CNCF`, `S-SRE` (capacity planning), `S-BM2`.
+- **Simulate and measure**: later, on a local `k3s` cluster, apply a ramp `k6` load and observe the number of replicas, the scale-up time, the latency during scale-up and the time to return to rest. Compare with a fixed capacity. The right setting is the one that absorbs the peak without oscillating and without exceeding the budget.
 
 ---
 
-## 3. Famille 2 — Données
+## 3. Family 2 — Data
 
-**Question de la famille** : où vont les données, comment les lire vite, et à partir de quand faut-il plusieurs bases ?
+**Family question**: where does data go, how can it be read fast, and from when do you need several databases?
 
 ```mermaid
 flowchart TD
-    Q["Requête lente"] --> P["Lire le plan de requête"]
-    P --> I{"Index absent ou inutilisé ?"}
-    I -->|Oui| IDX["Ajouter ou corriger l'index"]
-    I -->|Non| S{"Trop de lignes ou trop de colonnes ?"}
-    S -->|Oui| SQL["Réécrire la requête, paginer, projeter"]
-    S -->|Non| C{"Connexions ou CPU base saturés ?"}
-    C -->|Connexions| POOL["Pool de connexions"]
-    C -->|Lecture| REP["Réplica de lecture"]
-    C -->|Écriture ou volume| PART["Partitionnement"]
-    PART --> SH["Sharding seulement si nécessaire"]
+    Q["Slow query"] --> P["Read the query plan"]
+    P --> I{"Index missing or unused?"}
+    I -->|Yes| IDX["Add or fix the index"]
+    I -->|No| S{"Too many rows or too many columns?"}
+    S -->|Yes| SQL["Rewrite the query, paginate, project"]
+    S -->|No| C{"Connections or database CPU saturated?"}
+    C -->|Connections| POOL["Connection pool"]
+    C -->|Reads| REP["Read replica"]
+    C -->|Writes or volume| PART["Partitioning"]
+    PART --> SH["Sharding only if necessary"]
 ```
 
 ### 2.1 Index
 
-- **Problème** : une requête parcourt toute une table pour trouver quelques lignes.
-- **Fonctionnement** : une structure annexe (souvent un B-tree, parfois un LSM-tree) associe une clé à l'emplacement des lignes. Un index composite suit l'ordre des colonnes ; un index couvrant contient déjà les colonnes demandées. L'optimiseur choisit l'index s'il estime que le parcours sera moins coûteux que la lecture séquentielle.
-- **Compromis** : chaque index ralentit les écritures et prend de la place. Un index sur une colonne peu sélective peut ne jamais être utilisé. Un index composite mal ordonné ne sert pas les requêtes qui n'utilisent pas son préfixe. Les index doivent être maintenus pendant les migrations.
-- **Quand ne pas l'utiliser** : tables minuscules, colonnes très peu sélectives, tables à écriture massive où chaque index coûte plus qu'il ne rapporte, ou requêtes qui lisent déjà la majorité de la table.
-- **Source** : `S-DBI` (B-tree et LSM-tree), `S-DDIA` (index et compromis), `S-POSTGRES` (documentation des index et de `EXPLAIN`).
-- **Simuler et mesurer** : charger une table de test avec un volume réaliste, exécuter la requête lente avec `EXPLAIN (ANALYZE, BUFFERS)`, ajouter un index, rejouer. Comparer le temps d'exécution, le nombre de pages lues et la latence p95 sous `k6`. Mesurer aussi le coût sur les écritures : un index qui accélère la lecture peut ralentir l'ingestion.
+- **Problem**: a query scans a whole table to find a few rows.
+- **How it works**: an auxiliary structure (often a B-tree, sometimes an LSM-tree) maps a key to the location of the rows. A composite index follows the column order; a covering index already contains the requested columns. The optimizer chooses the index if it estimates that the scan will be less costly than a sequential read.
+- **Trade-offs**: each index slows writes and takes space. An index on a low-selectivity column may never be used. A poorly ordered composite index does not serve queries that do not use its prefix. Indexes must be maintained during migrations.
+- **When not to use it**: tiny tables, very low-selectivity columns, write-heavy tables where each index costs more than it brings, or queries that already read most of the table.
+- **Source**: `S-DBI` (B-tree and LSM-tree), `S-DDIA` (index and trade-offs), `S-POSTGRES` (index and `EXPLAIN` documentation).
+- **Simulate and measure**: load a test table with a realistic volume, run the slow query with `EXPLAIN (ANALYZE, BUFFERS)`, add an index, replay. Compare execution time, the number of pages read and the p95 latency under `k6`. Also measure the cost on writes: an index that speeds up reads can slow ingestion.
 
-### 2.2 Plans de requête
+### 2.2 Query plans
 
-- **Problème** : on ne sait pas pourquoi une requête est lente ; on devine au lieu de lire ce que fait la base.
-- **Fonctionnement** : `EXPLAIN` montre l'arbre des opérations ; `EXPLAIN ANALYZE` l'exécute et donne les temps réels et le nombre de lignes. On compare l'estimation de l'optimiseur au réel. Un écart important signale des statistiques périmées, une corrélation non modélisée ou une prédiction fausse.
-- **Compromis** : un plan dépend des données, de la version, des statistiques et du matériel. Un plan bon sur une petite table peut être mauvais à grande échelle. Forcer un plan (hint) fige une décision qui deviendra fausse.
-- **Quand ne pas l'utiliser** : ne pas passer des heures sur un plan si le goulot est le réseau ou le cache. Ne pas forcer un plan sans avoir mesuré le plan naturel sur plusieurs volumes.
-- **Source** : `S-POSTGRES` (documentation `EXPLAIN`), `S-DBI`, `S-SP2` (méthode d'analyse).
-- **Simuler et mesurer** : collecter les requêtes lentes, comparer les plans avant et après un changement de statistiques ou d'index, et vérifier que le gain observé en `EXPLAIN` se retrouve bien dans la latence de bout en bout. Un plan plus rapide en base mais noyé dans un N+1 ne change rien.
+- **Problem**: you do not know why a query is slow; you guess instead of reading what the database does.
+- **How it works**: `EXPLAIN` shows the tree of operations; `EXPLAIN ANALYZE` runs it and gives the real times and the number of rows. You compare the optimizer's estimate with reality. A large gap signals stale statistics, an unmodeled correlation or a wrong prediction.
+- **Trade-offs**: a plan depends on the data, the version, the statistics and the hardware. A plan that is good on a small table can be bad at large scale. Forcing a plan (hint) freezes a decision that will become wrong.
+- **When not to use it**: do not spend hours on a plan if the bottleneck is the network or the cache. Do not force a plan without having measured the natural plan at several volumes.
+- **Source**: `S-POSTGRES` (`EXPLAIN` documentation), `S-DBI`, `S-SP2` (analysis method).
+- **Simulate and measure**: collect the slow queries, compare the plans before and after a change of statistics or index, and check that the gain observed in `EXPLAIN` is actually found in the end-to-end latency. A plan that is faster in the database but drowned in an N+1 changes nothing.
 
-### 2.3 Optimisation SQL
+### 2.3 SQL optimization
 
-- **Problème** : la base passe son temps à exécuter des requêtes évitables ou malformées.
-- **Fonctionnement** : réduire les allers-retours (N+1), éviter `SELECT *`, projeter seulement les colonnes utiles, paginer par clé plutôt que par `OFFSET` sur de grands volumes, faire les jointures en base quand c'est raisonnable, regrouper les écritures, et dénormaliser seulement quand la lecture le justifie.
-- **Compromis** : une requête plus complexe peut être moins lisible et plus fragile. La dénormalisation duplique les données et crée des incohérences. La pagination par clé est plus rapide mais ne permet pas d'aller directement à une page arbitraire.
-- **Quand ne pas l'utiliser** : ne pas micro-optimiser une requête froide. Ne pas dénormaliser avant d'avoir mesuré que la jointure est le goulot.
-- **Source** : `S-DDIA`, `S-POSTGRES`, `S-SP2`.
-- **Simuler et mesurer** : instrumenter la base et l'application, compter les requêtes par requête HTTP, mesurer le temps base par endpoint, puis corriger une seule cause. Le bon indicateur est le temps total passé en base par requête utilisateur, pas seulement le temps d'une requête isolée.
+- **Problem**: the database spends its time executing avoidable or malformed queries.
+- **How it works**: reduce round trips (N+1), avoid `SELECT *`, project only the useful columns, paginate by key rather than by `OFFSET` on large volumes, do joins in the database when reasonable, batch writes, and denormalize only when reads justify it.
+- **Trade-offs**: a more complex query may be less readable and more fragile. Denormalization duplicates data and creates inconsistencies. Key-based pagination is faster but does not allow jumping directly to an arbitrary page.
+- **When not to use it**: do not micro-optimize a cold query. Do not denormalize before having measured that the join is the bottleneck.
+- **Source**: `S-DDIA`, `S-POSTGRES`, `S-SP2`.
+- **Simulate and measure**: instrument the database and the application, count the queries per HTTP request, measure the database time per endpoint, then fix a single cause. The right indicator is the total time spent in the database per user request, not just the time of an isolated query.
 
-### 2.4 Pool de connexions
+### 2.4 Connection pool
 
-- **Problème** : ouvrir une connexion à la base par requête coûte cher ; ouvrir trop de connexions sature la base.
-- **Fonctionnement** : l'application garde un ensemble de connexions réutilisables. Une requête emprunte une connexion, l'utilise, la rend. La taille du pool borne la concurrence envoyée à la base.
-- **Compromis** : un pool trop petit crée une file d'attente applicative ; un pool trop grand sature la base et provoque des changements de contexte. La bonne taille dépend du temps de traitement, du nombre d'instances et de la capacité de la base. Avec plusieurs instances, le pool total est la somme des pools.
-- **Quand ne pas l'utiliser** : ne pas mettre un pool devant une base qui n'accepte déjà plus de connexions ; dans ce cas, le pool ne fait que déplacer la file. Ne pas dimensionner au hasard sans mesurer.
-- **Source** : `S-POSTGRES` (connexions et limites), `S-SP2`, `S-SREW` (capacity planning).
-- **Simuler et mesurer** : sous charge `k6`, faire varier la taille du pool et relever latence p95, temps d'attente d'une connexion, nombre de connexions actives et charge CPU de la base. Chercher le point où la latence cesse de baisser. Vérifier qu'il reste de la marge pour les migrations et l'administration.
+- **Problem**: opening a database connection per request is expensive; opening too many connections saturates the database.
+- **How it works**: the application keeps a set of reusable connections. A request borrows a connection, uses it, returns it. The pool size bounds the concurrency sent to the database.
+- **Trade-offs**: a pool that is too small creates an application queue; a pool that is too large saturates the database and causes context switches. The right size depends on the processing time, the number of instances and the database capacity. With several instances, the total pool is the sum of the pools.
+- **When not to use it**: do not put a pool in front of a database that already accepts no more connections; in that case, the pool only moves the queue. Do not size it at random without measuring.
+- **Source**: `S-POSTGRES` (connections and limits), `S-SP2`, `S-SREW` (capacity planning).
+- **Simulate and measure**: under `k6` load, vary the pool size and record p95 latency, connection wait time, the number of active connections and the database CPU load. Look for the point where latency stops decreasing. Check that there is still margin for migrations and administration.
 
-### 2.5 Réplicas de lecture
+### 2.5 Read replicas
 
-- **Problème** : la base primaire est saturée par les lectures, ou on veut isoler les lectures analytiques.
-- **Fonctionnement** : une ou plusieurs copies reçoivent les écritures de la primaire et servent les lectures. Selon le mode, la réplication est asynchrone (petit retard possible) ou synchrone (plus de garanties, plus de latence).
-- **Compromis** : les réplicas introduisent un **retard de réplication** : une lecture juste après une écriture peut ne pas voir la nouvelle valeur. Le basculement vers un réplica ajoute de la complexité. Plus de réplicas, plus de coût et de charge de réplication. Les lectures analytiques lourdes peuvent encore gêner le réplica.
-- **Quand ne pas l'utiliser** : quand l'application exige une lecture cohérente immédiate après écriture ; quand le volume de lecture ne justifie pas la complexité ; quand le retard de réplication n'est pas mesuré.
-- **Source** : `S-DDIA` (réplication), `S-DBI`, `S-UDS`, `S-POSTGRES`.
-- **Simuler et mesurer** : plus tard, mettre en place une réplication locale, mesurer le retard sous écriture soutenue, puis lire immédiatement après écriture pour observer les incohérences. Comparer le débit de lecture avec et sans réplica. Le critère est le taux de lectures périmées acceptable par le métier, pas seulement le débit.
+- **Problem**: the primary database is saturated by reads, or you want to isolate analytical reads.
+- **How it works**: one or more copies receive the primary's writes and serve reads. Depending on the mode, replication is asynchronous (small delay possible) or synchronous (more guarantees, more latency).
+- **Trade-offs**: replicas introduce a **replication lag**: a read right after a write may not see the new value. Failing over to a replica adds complexity. More replicas means more cost and replication load. Heavy analytical reads can still disturb the replica.
+- **When not to use it**: when the application requires an immediate consistent read after a write; when the read volume does not justify the complexity; when the replication lag is not measured.
+- **Source**: `S-DDIA` (replication), `S-DBI`, `S-UDS`, `S-POSTGRES`.
+- **Simulate and measure**: later, set up local replication, measure the lag under sustained writes, then read immediately after a write to observe inconsistencies. Compare read throughput with and without a replica. The criterion is the rate of stale reads acceptable to the business, not just throughput.
 
-### 2.6 Partitionnement
+### 2.6 Partitioning
 
-- **Problème** : une table devient trop grosse pour être indexée, sauvegardée ou purgée efficacement.
-- **Fonctionnement** : la table est découpée en partitions selon une clé (plage de dates, hachage, liste). La base ne lit que les partitions concernées (élagage de partitions). La purge d'anciennes données devient une suppression de partition.
-- **Compromis** : le choix de la clé est structurant. Une requête sans la clé de partition parcourt toutes les partitions. Les index et les contraintes doivent être pensés par partition. Le partitionnement reste dans la même base : il ne règle pas un goulot d'écriture sur une seule machine.
-- **Quand ne pas l'utiliser** : tables petites, requêtes qui ne filtrent jamais par la clé, besoin de transactions traversant toutes les partitions, ou équipe qui ne peut pas maintenir la logique de purge.
-- **Source** : `S-DDIA` (partitionnement), `S-DBI`, `S-POSTGRES` (partitionnement déclaratif).
-- **Simuler et mesurer** : charger une table volumineuse, mesurer une requête par plage de dates avant et après partitionnement, mesurer la taille des index, le temps de sauvegarde et le temps de purge. Vérifier avec `EXPLAIN` que l'élagage fonctionne réellement.
+- **Problem**: a table becomes too large to be indexed, backed up or purged efficiently.
+- **How it works**: the table is split into partitions according to a key (date range, hash, list). The database reads only the relevant partitions (partition pruning). Purging old data becomes deleting a partition.
+- **Trade-offs**: the choice of key is structural. A query without the partition key scans all partitions. Indexes and constraints must be designed per partition. Partitioning stays within the same database: it does not solve a write bottleneck on a single machine.
+- **When not to use it**: small tables, queries that never filter by the key, need for transactions spanning all partitions, or a team that cannot maintain the purge logic.
+- **Source**: `S-DDIA` (partitioning), `S-DBI`, `S-POSTGRES` (declarative partitioning).
+- **Simulate and measure**: load a large table, measure a query by date range before and after partitioning, measure the size of the indexes, the backup time and the purge time. Check with `EXPLAIN` that pruning actually works.
 
 ### 2.7 Sharding
 
-- **Problème** : une seule base ne peut plus absorber les écritures ou la taille, même avec un bon index et un bon matériel.
-- **Fonctionnement** : les données sont réparties entre plusieurs bases indépendantes selon une clé de shard. Chaque shard gère un sous-ensemble. L'application ou un routeur sait où trouver chaque clé. Le sharding peut être applicatif, ou délégué à un système comme Vitess ou CockroachDB.
-- **Compromis** : les requêtes et transactions traversant plusieurs shards deviennent difficiles. Le rééquilibrage est coûteux. Une clé mal choisie crée des shards chauds. Les sauvegardes, migrations et opérations changent d'échelle. C'est l'une des briques les plus coûteuses à ajouter et à retirer.
-- **Quand ne pas l'utiliser** : tant qu'un index, un réplica, un partitionnement ou un meilleur matériel suffit. Ne jamais sharder « pour plus tard » sans mesure. Ne pas sharder une base dont les requêtes ont besoin de jointures globales.
-- **Source** : `S-DDIA` (partitionnement et rebalancement), `S-VITESS`, `S-COCKROACH`, `S-TIDB`, `S-UBER` (Shard Manager), `S-SDI1` (consistent hashing).
-- **Simuler et mesurer** : plus tard, avec deux instances PostgreSQL et un routeur applicatif, répartir des clés, puis mesurer la charge par shard, les requêtes inter-shards et le temps de rééquilibrage après ajout d'un shard. Le critère est la distribution réelle, pas la distribution théorique.
+- **Problem**: a single database can no longer absorb the writes or the size, even with a good index and good hardware.
+- **How it works**: data is distributed across several independent databases according to a shard key. Each shard manages a subset. The application or a router knows where to find each key. Sharding can be application-level, or delegated to a system such as Vitess or CockroachDB.
+- **Trade-offs**: queries and transactions spanning several shards become difficult. Rebalancing is costly. A poorly chosen key creates hot shards. Backups, migrations and operations change scale. This is one of the most expensive building blocks to add and to remove.
+- **When not to use it**: as long as an index, a replica, partitioning or better hardware is enough. Never shard "for later" without measurement. Do not shard a database whose queries need global joins.
+- **Source**: `S-DDIA` (partitioning and rebalancing), `S-VITESS`, `S-COCKROACH`, `S-TIDB`, `S-UBER` (Shard Manager), `S-SDI1` (consistent hashing).
+- **Simulate and measure**: later, with two PostgreSQL instances and an application router, distribute keys, then measure the load per shard, the cross-shard queries and the rebalancing time after adding a shard. The criterion is the actual distribution, not the theoretical distribution.
 
-### 2.8 Hachage cohérent (consistent hashing)
+### 2.8 Consistent hashing
 
-- **Problème** : avec un hachage modulo le nombre de nœuds, ajouter ou retirer un nœud déplace presque toutes les clés.
-- **Fonctionnement** : les nœuds et les clés sont projetés sur un anneau. Chaque clé appartient au premier nœud rencontré dans le sens horaire. Des nœuds virtuels lissent la distribution. Ajouter un nœud ne déplace qu'une fraction des clés.
-- **Compromis** : la distribution n'est pas parfaite, surtout avec peu de nœuds virtuels. Les changements de topologie déplacent quand même des clés. Le hachage ne règle pas les hotspots dus à une clé très demandée. La compréhension et le débogage demandent des outils.
-- **Quand ne pas l'utiliser** : peu de nœuds, données déjà bien réparties par une autre clé, ou besoin de transactions fortes entre clés. Ne pas l'utiliser comme cache local sans mesurer le taux de déplacement.
-- **Source** : `S-SDI1` (chapitre consistent hashing), `S-DDIA`, `S-DISCORD-T` (partitionnement et hotspots).
-- **Simuler et mesurer** : écrire un petit script Node qui place des clés sur un anneau, puis ajouter ou retirer un nœud et compter le pourcentage de clés déplacées. Comparer avec le modulo. Le résultat est un chiffre reproductible, sans installer de service.
+- **Problem**: with hashing modulo the number of nodes, adding or removing a node moves almost all keys.
+- **How it works**: nodes and keys are projected onto a ring. Each key belongs to the first node encountered clockwise. Virtual nodes smooth the distribution. Adding a node moves only a fraction of the keys.
+- **Trade-offs**: the distribution is not perfect, especially with few virtual nodes. Topology changes still move keys. Hashing does not solve hotspots caused by a very popular key. Understanding and debugging require tools.
+- **When not to use it**: few nodes, data already well distributed by another key, or need for strong transactions between keys. Do not use it as a local cache without measuring the move rate.
+- **Source**: `S-SDI1` (consistent hashing chapter), `S-DDIA`, `S-DISCORD-T` (partitioning and hotspots).
+- **Simulate and measure**: write a small Node script that places keys on a ring, then add or remove a node and count the percentage of keys moved. Compare with modulo. The result is a reproducible figure, without installing any service.
 
 ### 2.9 CQRS
 
-- **Problème** : le modèle d'écriture et le modèle de lecture ont des besoins incompatibles ; les lectures complexes ralentissent les écritures, ou l'inverse.
-- **Fonctionnement** : séparer les commandes (écritures) des requêtes (lectures). Le côté écriture applique les invariants ; le côté lecture construit des projections adaptées aux écrans ou aux API. Les deux côtés sont reliés par des événements ou une synchronisation.
-- **Compromis** : la cohérence devient souvent **à terme** : une projection peut être en retard. Il faut gérer la reconstruction, les doublons, les schémas d'événements et l'observabilité du retard. Le code et l'exploitation doublent.
-- **Quand ne pas l'utiliser** : CRUD simple, lectures et écritures symétriques, équipe petite, besoin de cohérence immédiate, ou absence d'un vrai goulot de lecture.
-- **Source** : `S-MP` (CQRS), `S-LDDD`, `S-BM2`, `S-NEST-CQRS`, `S-KYHSA93`.
-- **Simuler et mesurer** : construire une projection simple (par exemple un compteur ou une liste), mesurer le retard de projection sous charge, puis comparer la latence de lecture au modèle unique. Le critère est le retard maximal acceptable par le produit, pas la beauté du schéma.
+- **Problem**: the write model and the read model have incompatible needs; complex reads slow writes, or the reverse.
+- **How it works**: separate commands (writes) from queries (reads). The write side enforces invariants; the read side builds projections suited to screens or APIs. Both sides are connected by events or synchronization.
+- **Trade-offs**: consistency often becomes **eventual**: a projection may lag. You have to manage rebuilding, duplicates, event schemas and lag observability. Code and operations double.
+- **When not to use it**: simple CRUD, symmetric reads and writes, small team, need for immediate consistency, or absence of a real read bottleneck.
+- **Source**: `S-MP` (CQRS), `S-LDDD`, `S-BM2`, `S-NEST-CQRS`, `S-KYHSA93`.
+- **Simulate and measure**: build a simple projection (for example a counter or a list), measure the projection lag under load, then compare read latency with the single model. The criterion is the maximum lag acceptable to the product, not the beauty of the schema.
 
 ### 2.10 Event sourcing
 
-- **Problème** : on veut l'historique complet des changements, la reconstruction d'état, l'audit, ou des projections multiples à partir de la même vérité.
-- **Fonctionnement** : on stocke une séquence d'événements immuables au lieu de (ou en plus de) l'état courant. L'état se reconstruit en rejouant les événements. Des instantanés (snapshots) accélèrent la reconstruction. Les lecteurs construisent leurs propres projections.
-- **Compromis** : le journal grandit, la reconstruction coûte cher, la version des événements est délicate, la suppression de données personnelles devient un problème, et les développeurs doivent penser en événements. Ce n'est pas un simple `INSERT`/`UPDATE`.
-- **Quand ne pas l'utiliser** : CRUD sans besoin d'audit, petit domaine, équipe sans expérience, obligation de suppression immédiate et simple, ou absence de projections à construire.
-- **Source** : `S-MP` (event sourcing), `S-LDDD`, `S-BITLOOPS`, `S-KAFKA-DOC`, `S-DDIA` (logs).
-- **Simuler et mesurer** : stocker quelques milliers d'événements, mesurer le temps de reconstruction complète, puis avec un snapshot. Mesurer la taille du journal et le retard d'une projection. Le critère est le temps de reconstruction acceptable après incident, pas la pureté du modèle.
+- **Problem**: you want the full history of changes, state rebuilding, audit, or multiple projections from the same truth.
+- **How it works**: store a sequence of immutable events instead of (or in addition to) the current state. The state is rebuilt by replaying the events. Snapshots speed up rebuilding. Readers build their own projections.
+- **Trade-offs**: the log grows, rebuilding is costly, event versioning is delicate, deleting personal data becomes a problem, and developers must think in events. This is not a simple `INSERT`/`UPDATE`.
+- **When not to use it**: CRUD without audit needs, small domain, inexperienced team, requirement for immediate and simple deletion, or absence of projections to build.
+- **Source**: `S-MP` (event sourcing), `S-LDDD`, `S-BITLOOPS`, `S-KAFKA-DOC`, `S-DDIA` (logs).
+- **Simulate and measure**: store a few thousand events, measure the full rebuild time, then with a snapshot. Measure the log size and the lag of a projection. The criterion is the rebuild time acceptable after an incident, not the purity of the model.
 
-### 2.11 Bases NoSQL
+### 2.11 NoSQL databases
 
-- **Problème** : le modèle relationnel et les transactions fortes coûtent trop cher pour un accès simple à très grande échelle, ou le schéma doit évoluer vite.
-- **Fonctionnement** : quatre grandes familles : clé-valeur, document, colonnes larges, graphe. On modélise **à partir des requêtes** et de la clé d'accès, pas à partir des entités. La distribution et la réplication sont souvent intégrées.
-- **Compromis** : pas de jointures générales, cohérence souvent à terme, duplication assumée, requêtes ad hoc limitées, et un choix de modèle très difficile à changer. Une base NoSQL mal modélisée est plus lente qu'une base relationnelle bien indexée.
-- **Quand ne pas l'utiliser** : besoin de transactions multi-entités, de jointures imprévues, de rapports ad hoc, de contraintes fortes, ou petite échelle où PostgreSQL suffit.
-- **Source** : `S-DDIA` (modèles de données), `S-DISCORD-B` et `S-DISCORD-T` (Cassandra puis ScyllaDB), `S-LOCALSTACK` (DynamoDB émulé), `S-REDIS`.
-- **Simuler et mesurer** : modéliser un cas simple (messages, sessions, compteurs) en clé-valeur ou document, puis comparer avec PostgreSQL sur les mêmes requêtes et le même volume. Mesurer latence p95, débit, coût de stockage et facilité de requête imprévue. Le bon choix est celui qui sert les accès réels.
+- **Problem**: the relational model and strong transactions are too expensive for simple access at very large scale, or the schema must evolve quickly.
+- **How it works**: four main families: key-value, document, wide-column, graph. You model **from the queries** and the access key, not from the entities. Distribution and replication are often built in.
+- **Trade-offs**: no general joins, often eventual consistency, assumed duplication, limited ad hoc queries, and a model choice that is very hard to change. A poorly modeled NoSQL database is slower than a well-indexed relational database.
+- **When not to use it**: need for multi-entity transactions, unforeseen joins, ad hoc reports, strong constraints, or small scale where PostgreSQL is enough.
+- **Source**: `S-DDIA` (data models), `S-DISCORD-B` and `S-DISCORD-T` (Cassandra then ScyllaDB), `S-LOCALSTACK` (emulated DynamoDB), `S-REDIS`.
+- **Simulate and measure**: model a simple case (messages, sessions, counters) in key-value or document, then compare with PostgreSQL on the same queries and the same volume. Measure p95 latency, throughput, storage cost and ease of unforeseen queries. The right choice is the one that serves the real accesses.
 
-### 2.12 Recherche plein texte
+### 2.12 Full-text search
 
-- **Problème** : `LIKE '%mot%'` ne passe pas à l'échelle et ne classe pas par pertinence.
-- **Fonctionnement** : un index inversé associe chaque terme aux documents qui le contiennent. L'analyse découpe le texte (langue, accents, minuscules, racines), filtre les mots vides, puis calcule un score de pertinence. Les moteurs ajoutent tolérance aux fautes, synonymes, facettes et tri.
-- **Compromis** : un index de recherche est un système de plus à exploiter. L'indexation est asynchrone : un document peut être absent ou périmé quelques instants. La pertinence se règle et se mesure. Le stockage double.
-- **Quand ne pas l'utiliser** : recherche exacte sur une colonne, petit volume, besoin de cohérence transactionnelle stricte avec la base, ou absence de besoin de pertinence.
-- **Source** : `S-LUCENE`, `S-ELASTIC`, `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE`, `S-SDI1` (autocomplete), `S-ELASTIC` (analyzers).
-- **Simuler et mesurer** : indexer un jeu de documents, mesurer le temps d'indexation, le retard entre écriture et recherche, la latence p95 et la qualité des premiers résultats sur un jeu de requêtes étiqueté. Un moteur rapide mais non pertinent est un échec.
+- **Problem**: `LIKE '%word%'` does not scale and does not rank by relevance.
+- **How it works**: an inverted index maps each term to the documents that contain it. Analysis splits the text (language, accents, lowercase, roots), filters stop words, then computes a relevance score. Engines add typo tolerance, synonyms, facets and sorting.
+- **Trade-offs**: a search index is one more system to operate. Indexing is asynchronous: a document may be missing or stale for a few moments. Relevance is tuned and measured. Storage doubles.
+- **When not to use it**: exact search on a column, small volume, need for strict transactional consistency with the database, or no need for relevance.
+- **Source**: `S-LUCENE`, `S-ELASTIC`, `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE`, `S-SDI1` (autocomplete), `S-ELASTIC` (analyzers).
+- **Simulate and measure**: index a set of documents, measure indexing time, the lag between write and search, the p95 latency and the quality of the first results on a labeled query set. A fast but irrelevant engine is a failure.
 
-### 2.13 Séries temporelles
+### 2.13 Time series
 
-- **Problème** : des métriques ou événements horodatés arrivent en masse, et les requêtes portent sur des fenêtres de temps.
-- **Fonctionnement** : stockage optimisé pour l'ajout séquentiel, compression par blocs, rétention et agrégation (downsampling). Les requêtes lisent des plages et agrègent. Les index sont souvent temporels et par étiquettes.
-- **Compromis** : les mises à jour et suppressions ponctuelles sont coûteuses. La cardinalité des étiquettes peut exploser. L'agrégation perd du détail. Un stockage générique est souvent plus simple pour de petits volumes.
-- **Quand ne pas l'utiliser** : données transactionnelles, besoin de mises à jour fréquentes, volume faible, ou besoin de jointures complexes.
-- **Source** : `S-PROM` et `S-PROM-DOC`, `S-SP2`, `S-SRE` (monitoring), `S-DDIA` (traitement en flux).
-- **Simuler et mesurer** : envoyer des points avec un générateur, mesurer le débit d'ingestion, la taille sur disque, le temps de requête sur une fenêtre et l'impact de la cardinalité. Comparer avec une table PostgreSQL simple pour voir à partir de quel volume elle souffre.
+- **Problem**: timestamped metrics or events arrive in bulk, and queries bear on time windows.
+- **How it works**: storage optimized for sequential appends, block compression, retention and downsampling. Queries read ranges and aggregate. Indexes are often temporal and by labels.
+- **Trade-offs**: point updates and deletions are costly. Label cardinality can explode. Aggregation loses detail. Generic storage is often simpler for small volumes.
+- **When not to use it**: transactional data, need for frequent updates, low volume, or need for complex joins.
+- **Source**: `S-PROM` and `S-PROM-DOC`, `S-SP2`, `S-SRE` (monitoring), `S-DDIA` (stream processing).
+- **Simulate and measure**: send points with a generator, measure the ingestion throughput, the size on disk, the query time on a window and the impact of cardinality. Compare with a simple PostgreSQL table to see from which volume it suffers.
 
-### 2.14 Géospatial
+### 2.14 Geospatial
 
-- **Problème** : trouver les objets proches d'un point (chauffeurs, restaurants, lieux) sans parcourir toute la base.
-- **Fonctionnement** : on approxime la surface avec des cellules (geohash, H3, S2) ou on utilise un index spatial (GiST avec PostGIS). Une requête de proximité lit les cellules voisines puis filtre par distance réelle. Le choix de la taille de cellule règle le compromis précision/volume.
-- **Compromis** : les cellules frontière demandent de lire plusieurs voisines. La densité varie : une cellule urbaine peut être très chaude. Les distances sur une sphère ne sont pas des distances euclidiennes. Un index spatial a un coût d'écriture.
-- **Quand ne pas l'utiliser** : peu d'objets, recherche par identifiant seulement, ou besoin de précision extrême sur de très petites zones sans mesure.
-- **Source** : `S-H3` et `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-SDI2` (proximity, Maps), `S-UBER` (dispatch).
-- **Simuler et mesurer** : insérer un jeu de points, comparer une requête « tous les points » avec une requête par cellule ou index GiST. Mesurer latence p95, nombre de candidats lus et taux de résultats manqués à la frontière. Tester plusieurs tailles de cellule.
+- **Problem**: find the objects near a point (drivers, restaurants, places) without scanning the whole database.
+- **How it works**: approximate the surface with cells (geohash, H3, S2) or use a spatial index (GiST with PostGIS). A proximity query reads the neighboring cells then filters by real distance. The choice of cell size sets the precision/volume trade-off.
+- **Trade-offs**: boundary cells require reading several neighbors. Density varies: an urban cell can be very hot. Distances on a sphere are not Euclidean distances. A spatial index has a write cost.
+- **When not to use it**: few objects, lookup by identifier only, or need for extreme precision on very small areas without measurement.
+- **Source**: `S-H3` and `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-SDI2` (proximity, Maps), `S-UBER` (dispatch).
+- **Simulate and measure**: insert a set of points, compare an "all points" query with a query by cell or GiST index. Measure p95 latency, the number of candidates read and the rate of results missed at the boundary. Test several cell sizes.
 
-### 2.15 Migration de schéma en ligne
+### 2.15 Online schema migration
 
-- **Problème** : changer un schéma ou migrer des données sans arrêter le service.
-- **Fonctionnement** : procéder par étapes compatibles : ajouter la nouvelle structure, écrire dans les deux formats, remplir l'historique, vérifier, basculer les lectures, puis supprimer l'ancien. Chaque étape est déployable et réversible.
-- **Compromis** : plusieurs déploiements, du code qui lit les deux formats, une période de double écriture, et un backfill qui consomme des ressources. La vérification est indispensable.
-- **Quand ne pas l'utiliser** : fenêtre de maintenance acceptée, très petite base, ou migration triviale. Ne pas faire de double écriture sans mécanisme de réconciliation.
-- **Source** : `S-STRIPE-MIG`, `S-DDIA` (évolution), `S-BM2` (déploiement et migration).
-- **Simuler et mesurer** : sur une copie de base, exécuter les étapes, mesurer le temps de verrou, la charge pendant le backfill, le taux d'erreur et le temps de retour arrière. Le critère est l'absence d'indisponibilité et la réversibilité.
+- **Problem**: change a schema or migrate data without stopping the service.
+- **How it works**: proceed in compatible steps: add the new structure, write in both formats, backfill the history, verify, switch reads, then remove the old one. Each step is deployable and reversible.
+- **Trade-offs**: several deployments, code that reads both formats, a period of dual writing, and a backfill that consumes resources. Verification is essential.
+- **When not to use it**: accepted maintenance window, very small database, or trivial migration. Do not do dual writing without a reconciliation mechanism.
+- **Source**: `S-STRIPE-MIG`, `S-DDIA` (evolution), `S-BM2` (deployment and migration).
+- **Simulate and measure**: on a copy of the database, run the steps, measure the lock time, the load during the backfill, the error rate and the rollback time. The criterion is the absence of downtime and reversibility.
 
 ### 2.16 Change Data Capture (CDC)
 
-- **Problème** : on veut réagir aux changements de la base sans modifier chaque écriture applicative ni faire du double écriture fragile.
-- **Fonctionnement** : un connecteur lit le journal de la base (par exemple le WAL PostgreSQL) et publie les changements sous forme d'événements. Les consommateurs construisent des index, des caches ou des projections.
-- **Compromis** : dépend du journal et de la version de la base, ajoute un composant à exploiter, et les événements peuvent arriver en retard ou en double. Le schéma des événements doit être géré.
-- **Quand ne pas l'utiliser** : base sans journal exploitable, volume faible, besoin de simplicité, ou absence de consommateur réel.
-- **Source** : `S-DEBEZIUM`, `S-DDIA` (logs et flux), `S-KAFKA-DOC`.
-- **Simuler et mesurer** : plus tard, activer la capture sur une base de test, mesurer le retard entre le commit et l'événement, le débit et le comportement après coupure du consommateur. Vérifier la reprise sans perte ni doublon.
+- **Problem**: you want to react to database changes without modifying each application write or doing fragile dual writing.
+- **How it works**: a connector reads the database log (for example the PostgreSQL WAL) and publishes the changes as events. Consumers build indexes, caches or projections.
+- **Trade-offs**: depends on the log and the database version, adds a component to operate, and events may arrive late or twice. The event schema must be managed.
+- **When not to use it**: database without a usable log, low volume, need for simplicity, or absence of a real consumer.
+- **Source**: `S-DEBEZIUM`, `S-DDIA` (logs and streams), `S-KAFKA-DOC`.
+- **Simulate and measure**: later, enable capture on a test database, measure the lag between the commit and the event, the throughput and the behavior after a consumer outage. Check recovery without loss or duplicate.
 
 ---
 
-## 4. Famille 3 — Cache
+## 4. Family 3 — Cache
 
-**Question de la famille** : que peut-on éviter de recalculer ou de relire, et à quel prix en fraîcheur ?
+**Family question**: what can be avoided recomputing or rereading, and at what price in freshness?
 
 ```mermaid
 flowchart LR
-    R["Requête"] --> C{"Valeur en cache ?"}
-    C -->|Oui| H["Servir depuis le cache"]
-    C -->|Non| D["Lire la base"]
-    D --> P["Écrire dans le cache"]
-    P --> S["Servir"]
-    W["Écriture"] --> I["Invalider ou mettre à jour"]
+    R["Request"] --> C{"Value in cache?"}
+    C -->|Yes| H["Serve from cache"]
+    C -->|No| D["Read the database"]
+    D --> P["Write into cache"]
+    P --> S["Serve"]
+    W["Write"] --> I["Invalidate or update"]
     I --> C
 ```
 
-Un cache n'est pas gratuit : il ajoute une copie, donc un risque de valeur périmée, et une dépendance supplémentaire. On ne l'ajoute qu'après avoir mesuré que la lecture est le goulot.
+A cache is not free: it adds a copy, therefore a risk of stale value, and an additional dependency. It is only added after having measured that reads are the bottleneck.
 
 ### 3.1 Cache-aside
 
-- **Problème** : les mêmes lectures reviennent souvent et coûtent cher en base.
-- **Fonctionnement** : l'application lit le cache. En cas d'absence, elle lit la base, écrit la valeur dans le cache, puis répond. C'est l'application qui gère le cache, pas la base.
-- **Compromis** : une valeur peut être périmée si l'invalidation est oubliée. Deux requêtes simultanées peuvent remplir la même clé. Le cache devient une dépendance dont il faut surveiller le taux de succès. La première requête après expiration paie le coût complet.
-- **Quand ne pas l'utiliser** : données très volatiles, lectures peu répétées, besoin de cohérence forte, ou absence de stratégie d'invalidation.
-- **Source** : `S-DDIA` (compromis de cache), `S-SDI1`, `S-SLACK` (cache applicatif en périphérie), `S-REDIS`, `S-VALKEY`.
-- **Simuler et mesurer** : instrumenter le taux de succès du cache, la latence cache/base, et la charge base avec et sans cache à charge `k6` identique. Ajouter ensuite une écriture qui invalide et mesurer les lectures périmées. Le cache ne vaut le coup que si le taux de succès et le gain de latence sont réels.
+- **Problem**: the same reads come back often and are expensive in the database.
+- **How it works**: the application reads the cache. On a miss, it reads the database, writes the value into the cache, then responds. It is the application that manages the cache, not the database.
+- **Trade-offs**: a value may be stale if invalidation is forgotten. Two simultaneous requests can fill the same key. The cache becomes a dependency whose hit rate must be monitored. The first request after expiration pays the full cost.
+- **When not to use it**: highly volatile data, infrequently repeated reads, need for strong consistency, or absence of an invalidation strategy.
+- **Source**: `S-DDIA` (cache trade-offs), `S-SDI1`, `S-SLACK` (application cache at the edge), `S-REDIS`, `S-VALKEY`.
+- **Simulate and measure**: instrument the cache hit rate, the cache/database latency, and the database load with and without cache at identical `k6` load. Then add a write that invalidates and measure stale reads. The cache is worth it only if the hit rate and the latency gain are real.
 
-### 3.2 Write-through et write-behind
+### 3.2 Write-through and write-behind
 
-- **Problème** : le cache ne doit pas servir de vieilles valeurs après une écriture, ou l'écriture doit être plus rapide.
-- **Fonctionnement** : en **write-through**, l'application écrit dans le cache et dans la base avant de répondre ; le cache reste cohérent mais l'écriture paie deux fois. En **write-behind**, elle écrit dans le cache puis la base est mise à jour en différé ; l'écriture est rapide mais une panne peut perdre des données.
-- **Compromis** : write-through ajoute de la latence et un point de défaillance ; write-behind ajoute un risque de perte et une complexité de reprise. Les deux compliquent l'invalidation et les transactions.
-- **Quand ne pas l'utiliser** : données critiques de paiement ou d'inventaire, besoin de durabilité immédiate, ou cache qui n'est pas le goulot.
-- **Source** : `S-DDIA`, `S-SDI1`, `S-REDIS` (durabilité et persistance), `S-RI2`.
-- **Simuler et mesurer** : comparer write-through et write-behind sur la latence d'écriture, le débit, et le comportement après arrêt brutal. Mesurer la fenêtre de perte possible. Pour un système de paiement, la réponse est généralement : pas de write-behind sans journal durable.
+- **Problem**: the cache must not serve old values after a write, or the write must be faster.
+- **How it works**: in **write-through**, the application writes into the cache and the database before responding; the cache stays consistent but the write pays twice. In **write-behind**, it writes into the cache then the database is updated later; the write is fast but a failure can lose data.
+- **Trade-offs**: write-through adds latency and a point of failure; write-behind adds a risk of loss and recovery complexity. Both complicate invalidation and transactions.
+- **When not to use it**: critical payment or inventory data, need for immediate durability, or a cache that is not the bottleneck.
+- **Source**: `S-DDIA`, `S-SDI1`, `S-REDIS` (durability and persistence), `S-RI2`.
+- **Simulate and measure**: compare write-through and write-behind on write latency, throughput, and behavior after a hard stop. Measure the possible loss window. For a payment system, the answer is generally: no write-behind without a durable log.
 
-### 3.3 TTL (durée de vie)
+### 3.3 TTL (time to live)
 
-- **Problème** : une valeur en cache doit expirer pour ne pas rester fausse indéfiniment, et pour libérer de la mémoire.
-- **Fonctionnement** : chaque entrée a une date d'expiration. À l'expiration, elle est supprimée ou considérée absente. On ajoute souvent une variation aléatoire (jitter) pour éviter que toutes les clés expirent ensemble.
-- **Compromis** : un TTL trop long garde des valeurs fausses ; trop court augmente les défauts de cache et la charge base. L'expiration synchronisée de nombreuses clés crée un pic.
-- **Quand ne pas l'utiliser** : données immuables (préférer une version), données dont la fraîcheur est critique (préférer invalidation explicite), ou cache qui n'a pas de coût de défaut mesuré.
-- **Source** : `S-DDIA`, `S-REDIS` (expiration), `S-SDI1`, `S-SLACK`.
-- **Simuler et mesurer** : choisir plusieurs TTL, mesurer taux de succès, charge base, latence p95 et reads périmés. Ajouter du jitter et comparer la charge base au moment des expirations. Le bon TTL est un compromis métier, pas une constante copiée.
+- **Problem**: a cached value must expire so it does not stay false indefinitely, and to free memory.
+- **How it works**: each entry has an expiration date. On expiration, it is deleted or considered absent. A random variation (jitter) is often added to prevent all keys from expiring at once.
+- **Trade-offs**: a TTL that is too long keeps false values; too short increases cache misses and database load. The synchronized expiration of many keys creates a spike.
+- **When not to use it**: immutable data (prefer a version), data whose freshness is critical (prefer explicit invalidation), or a cache with no measured miss cost.
+- **Source**: `S-DDIA`, `S-REDIS` (expiration), `S-SDI1`, `S-SLACK`.
+- **Simulate and measure**: choose several TTLs, measure the hit rate, database load, p95 latency and stale reads. Add jitter and compare the database load at expiration times. The right TTL is a business trade-off, not a copied constant.
 
 ### 3.4 Invalidation
 
-- **Problème** : après une écriture, le cache peut servir une valeur fausse.
-- **Fonctionnement** : sur écriture, supprimer la clé, la mettre à jour, ou changer sa version. Une invalidation par événement (pub/sub) permet aux autres instances de vider leur cache local. Les clés versionnées évitent de supprimer : une nouvelle version est une nouvelle clé.
-- **Compromis** : supprimer puis relire peut recréer une course ; mettre à jour peut écrire une valeur calculée avant une autre écriture. Les messages d'invalidation peuvent être perdus. Les clés versionnées accumulent des déchets tant qu'on ne nettoie pas.
-- **Quand ne pas l'utiliser** : données immuables ou versionnées naturellement ; sinon, ne pas ajouter de cache sans garantie d'invalidation.
-- **Source** : `S-DDIA`, `S-SLACK` (invalidation multi-tenant), `S-REDIS`, `S-SDI1`.
-- **Simuler et mesurer** : sous charge, alterner lectures et écritures, compter les lectures périmées et le retard d'invalidation. Tester une perte de message d'invalidation et vérifier la durée pendant laquelle une valeur fausse reste servie. C'est cette durée qui décide si le cache est acceptable.
+- **Problem**: after a write, the cache may serve a false value.
+- **How it works**: on write, delete the key, update it, or change its version. Event-based invalidation (pub/sub) lets other instances flush their local cache. Versioned keys avoid deletion: a new version is a new key.
+- **Trade-offs**: deleting then rereading can recreate a race; updating can write a value computed before another write. Invalidation messages can be lost. Versioned keys accumulate garbage until cleaned up.
+- **When not to use it**: immutable or naturally versioned data; otherwise, do not add a cache without an invalidation guarantee.
+- **Source**: `S-DDIA`, `S-SLACK` (multi-tenant invalidation), `S-REDIS`, `S-SDI1`.
+- **Simulate and measure**: under load, alternate reads and writes, count stale reads and invalidation lag. Test a lost invalidation message and check how long a false value keeps being served. That duration decides whether the cache is acceptable.
 
-### 3.5 Stampede (ruée sur le cache)
+### 3.5 Stampede (cache stampede)
 
-- **Problème** : une clé très demandée expire, et toutes les requêtes vont en même temps à la base.
-- **Fonctionnement** : limiter à un seul calcul par clé (verrou ou singleflight), servir une valeur légèrement périmée pendant le recalcul, ou étaler les expirations avec du jitter. On peut aussi préchauffer les clés chaudes.
-- **Compromis** : un verrou ajoute de la latence et peut bloquer si le calcul échoue. Servir du périmé exige un métier qui l'accepte. Le préchauffage coûte de la mémoire et du temps.
-- **Quand ne pas l'utiliser** : clés froides, charge base déjà maîtrisée, ou données où même une seconde de périmé est interdite.
-- **Source** : `S-DDIA`, `S-SLACK`, `S-SDI1`, `S-STRIPE-RL` (protection contre les pics).
-- **Simuler et mesurer** : créer une clé chaude, faire expirer toutes les instances en même temps, mesurer le pic de requêtes base et la latence. Comparer sans protection, avec verrou, avec jitter. Le critère est le pic de charge base évité, pas seulement la latence moyenne.
+- **Problem**: a very popular key expires, and all requests hit the database at the same time.
+- **How it works**: limit to a single computation per key (lock or singleflight), serve a slightly stale value during recomputation, or spread expirations with jitter. Hot keys can also be pre-warmed.
+- **Trade-offs**: a lock adds latency and can block if the computation fails. Serving stale data requires a business that accepts it. Pre-warming costs memory and time.
+- **When not to use it**: cold keys, database load already under control, or data where even one second of staleness is forbidden.
+- **Source**: `S-DDIA`, `S-SLACK`, `S-SDI1`, `S-STRIPE-RL` (protection against spikes).
+- **Simulate and measure**: create a hot key, make all instances expire at the same time, measure the database request spike and the latency. Compare without protection, with a lock, with jitter. The criterion is the avoided database load spike, not just the average latency.
 
 ### 3.6 CDN
 
-- **Problème** : servir des contenus statiques ou des vidéos depuis un serveur central coûte de la bande passante et ajoute de la latence pour les utilisateurs éloignés.
-- **Fonctionnement** : des serveurs en périphérie gardent une copie des contenus et la servent au plus près de l'utilisateur. Les en-têtes de cache décident ce qui est cacheable et pour combien de temps. Les contenus versionnés (nom contenant un hash) se mettent à jour sans purge.
-- **Compromis** : la purge n'est pas instantanée partout. Le contenu privé ne doit pas être mis en cache partagé. Le coût dépend du volume et des régions. Les erreurs de configuration peuvent servir un contenu à la mauvaise personne.
-- **Quand ne pas l'utiliser** : contenu personnalisé et sensible, très faible volume, ou besoin de cohérence immédiate.
-- **Source** : `S-NETFLIX-OC` (distribution et cache), `S-HPBN` (latence, HTTP), `S-SDI1` (CDN), `S-NETFLIX`.
-- **Simuler et mesurer** : sur la machine de labo, placer un proxy cache local devant un serveur de fichiers et mesurer le taux de succès, le débit d'origine évité et la latence. Purger une clé et mesurer le retard. Le CDN réel n'est pas nécessaire pour comprendre le mécanisme ; la mesure locale suffit à montrer le gain.
+- **Problem**: serving static content or videos from a central server costs bandwidth and adds latency for distant users.
+- **How it works**: servers at the edge keep a copy of the content and serve it as close as possible to the user. Cache headers decide what is cacheable and for how long. Versioned content (a name containing a hash) updates without a purge.
+- **Trade-offs**: purging is not instant everywhere. Private content must not be put in a shared cache. The cost depends on volume and regions. Configuration errors can serve content to the wrong person.
+- **When not to use it**: personalized and sensitive content, very low volume, or need for immediate consistency.
+- **Source**: `S-NETFLIX-OC` (distribution and cache), `S-HPBN` (latency, HTTP), `S-SDI1` (CDN), `S-NETFLIX`.
+- **Simulate and measure**: on the lab machine, put a local cache proxy in front of a file server and measure the hit rate, the origin throughput avoided and the latency. Purge a key and measure the delay. The real CDN is not necessary to understand the mechanism; the local measurement is enough to show the gain.
 
 ---
 
-## 5. Famille 4 — Messagerie et asynchrone
+## 5. Family 4 — Messaging and asynchronous
 
-**Question de la famille** : quand un travail ne doit pas être fait dans la requête HTTP, comment le transmettre sans perdre, dupliquer ni bloquer ?
+**Family question**: when work must not be done in the HTTP request, how do you transmit it without losing, duplicating or blocking?
 
 ```mermaid
 flowchart LR
-    API["API"] -->|"écrit"| DB[("Base")]
-    API -->|"événement"| Q["File ou log"]
-    Q --> W1["Consommateur 1"]
-    Q --> W2["Consommateur 2"]
+    API["API"] -->|"writes"| DB[("Database")]
+    API -->|"event"| Q["Queue or log"]
+    Q --> W1["Consumer 1"]
+    Q --> W2["Consumer 2"]
     W1 --> DLQ["DLQ"]
     W2 --> DLQ
     DB -.->|"outbox"| Q
 ```
 
-### 4.1 Files de messages
+### 4.1 Message queues
 
-- **Problème** : un traitement lent (email, image, paiement, export) bloque la requête ou fait échouer l'utilisateur.
-- **Fonctionnement** : le producteur dépose un message dans une file ; un ou plusieurs consommateurs le prennent et le traitent. La file absorbe les pics, permet de réessayer et découple les services.
-- **Compromis** : le traitement devient asynchrone, donc la réponse n'est plus immédiate. Il faut gérer les doublons, l'ordre, les messages empoisonnés et la supervision de la profondeur de file. Une file n'est pas une base : on n'y fait pas de requêtes arbitraires.
-- **Quand ne pas l'utiliser** : traitement rapide qui doit répondre dans la requête, besoin de résultat immédiat, ou absence d'idempotence côté consommateur.
-- **Source** : `S-AMZ` (backlogs et load shedding), `S-SRE` (pipelines), `S-NATS`, `S-LOCALSTACK` (SQS émulé), `S-KAFKA-DOC`.
-- **Simuler et mesurer** : avec LocalStack SQS ou NATS, envoyer un pic de messages et mesurer la profondeur de file, l'âge du plus vieux message, le débit de consommation et le taux d'échec. Ralentir volontairement un consommateur pour voir si la file absorbe ou si la latence explose.
+- **Problem**: slow processing (email, image, payment, export) blocks the request or makes the user fail.
+- **How it works**: the producer deposits a message in a queue; one or more consumers take it and process it. The queue absorbs peaks, allows retries and decouples services.
+- **Trade-offs**: processing becomes asynchronous, so the response is no longer immediate. You have to manage duplicates, ordering, poison messages and queue-depth monitoring. A queue is not a database: you do not run arbitrary queries on it.
+- **When not to use it**: fast processing that must respond within the request, need for an immediate result, or absence of idempotency on the consumer side.
+- **Source**: `S-AMZ` (backlogs and load shedding), `S-SRE` (pipelines), `S-NATS`, `S-LOCALSTACK` (emulated SQS), `S-KAFKA-DOC`.
+- **Simulate and measure**: with LocalStack SQS or NATS, send a spike of messages and measure the queue depth, the age of the oldest message, the consumption throughput and the failure rate. Deliberately slow a consumer to see whether the queue absorbs or the latency explodes.
 
 ### 4.2 Pub/sub
 
-- **Problème** : un événement doit être reçu par plusieurs services sans que le producteur connaisse ses consommateurs.
-- **Fonctionnement** : le producteur publie sur un sujet ; chaque abonné reçoit une copie. Les abonnés peuvent être indépendants et évoluer séparément.
-- **Compromis** : la diffusion augmente le volume ; chaque abonné peut avoir son propre retard. Les garanties de livraison varient. Il faut gérer les abonnés morts et les messages non consommés.
-- **Quand ne pas l'utiliser** : un seul consommateur (une file suffit), besoin de réponse synchrone, ou événement qui doit être traité dans une transaction unique.
-- **Source** : `S-NATS`, `S-KAFKA-DOC`, `S-DAPR`, `S-DISCORD-T` (services de données), `S-MATRIX` (événements fédérés).
-- **Simuler et mesurer** : publier un flux, brancher deux abonnés dont un lent, mesurer le retard par abonné, le débit et la perte éventuelle. Le critère est le retard maximal acceptable par chaque consommateur.
+- **Problem**: an event must be received by several services without the producer knowing its consumers.
+- **How it works**: the producer publishes to a topic; each subscriber receives a copy. Subscribers can be independent and evolve separately.
+- **Trade-offs**: broadcasting increases the volume; each subscriber may have its own lag. Delivery guarantees vary. You have to manage dead subscribers and unconsumed messages.
+- **When not to use it**: a single consumer (a queue is enough), need for a synchronous response, or an event that must be processed in a single transaction.
+- **Source**: `S-NATS`, `S-KAFKA-DOC`, `S-DAPR`, `S-DISCORD-T` (data services), `S-MATRIX` (federated events).
+- **Simulate and measure**: publish a stream, connect two subscribers one of which is slow, measure the lag per subscriber, the throughput and any loss. The criterion is the maximum lag acceptable to each consumer.
 
-### 4.3 Streaming de logs
+### 4.3 Log streaming
 
-- **Problème** : on veut conserver et rejouer un flux d'événements dans l'ordre, avec plusieurs lecteurs indépendants.
-- **Fonctionnement** : un journal append-only est divisé en partitions. Chaque message reçoit un décalage (offset). Les consommateurs lisent à leur rythme et peuvent revenir en arrière. L'ordre est garanti **par partition**, pas globalement.
-- **Compromis** : le nombre de partitions fixe la parallélisme et complique les changements. Un consommateur lent retient sa partition. Le stockage grandit selon la rétention. Le rééquilibrage des consommateurs peut suspendre le traitement.
-- **Quand ne pas l'utiliser** : simple file de tâches sans besoin de rejeu, très faible volume, ou besoin d'ordre global strict.
-- **Source** : `S-KAFKA`, `S-KAFKA-DOC`, `S-DDIA` (logs), `S-SS` (temps et fenêtres), `S-REDPANDA`.
-- **Simuler et mesurer** : créer un sujet à plusieurs partitions, produire un flux, mesurer le retard de consommation, le débit et l'impact d'un ajout de consommateur. Vérifier l'ordre par clé et la reprise après redémarrage.
+- **Problem**: you want to keep and replay a stream of events in order, with several independent readers.
+- **How it works**: an append-only log is divided into partitions. Each message receives an offset. Consumers read at their own pace and can go back. Order is guaranteed **per partition**, not globally.
+- **Trade-offs**: the number of partitions fixes the parallelism and complicates changes. A slow consumer holds back its partition. Storage grows with retention. Rebalancing consumers can suspend processing.
+- **When not to use it**: a simple task queue without a replay need, very low volume, or need for strict global order.
+- **Source**: `S-KAFKA`, `S-KAFKA-DOC`, `S-DDIA` (logs), `S-SS` (time and windows), `S-REDPANDA`.
+- **Simulate and measure**: create a topic with several partitions, produce a stream, measure the consumption lag, the throughput and the impact of adding a consumer. Check ordering per key and recovery after a restart.
 
 ### 4.4 Outbox
 
-- **Problème** : écrire en base et publier un événement ne peut pas être atomique avec deux systèmes ; une panne entre les deux perd l'événement ou le duplique.
-- **Fonctionnement** : dans la même transaction que la modification métier, on écrit une ligne dans une table `outbox`. Un relais lit cette table et publie les événements, puis marque les lignes comme envoyées. La base est la source de vérité.
-- **Compromis** : le relais peut publier deux fois ; le consommateur doit être idempotent. La table doit être purgée. Le retard dépend du relais. Le schéma de l'outbox doit être maintenu.
-- **Quand ne pas l'utiliser** : pas d'événement à publier, pas de transaction locale, ou système où une perte d'événement est acceptable et où la simplicité prime.
-- **Source** : `S-MP` (transactional outbox), `S-KYHSA93` (exemple NestJS avec outbox), `S-BM2` (workflows), `S-DEBEZIUM` (alternative CDC).
-- **Simuler et mesurer** : écrire une commande qui modifie la base et l'outbox, tuer le relais avant publication, redémarrer, vérifier qu'aucun événement n'est perdu et que le doublon éventuel est absorbé par l'idempotence. Mesurer le retard de publication.
+- **Problem**: writing to the database and publishing an event cannot be atomic with two systems; a failure between the two loses the event or duplicates it.
+- **How it works**: in the same transaction as the business change, write a row into an `outbox` table. A relay reads that table and publishes the events, then marks the rows as sent. The database is the source of truth.
+- **Trade-offs**: the relay may publish twice; the consumer must be idempotent. The table must be purged. The lag depends on the relay. The outbox schema must be maintained.
+- **When not to use it**: no event to publish, no local transaction, or a system where losing an event is acceptable and simplicity prevails.
+- **Source**: `S-MP` (transactional outbox), `S-KYHSA93` (NestJS example with outbox), `S-BM2` (workflows), `S-DEBEZIUM` (CDC alternative).
+- **Simulate and measure**: write a command that modifies the database and the outbox, kill the relay before publication, restart, check that no event is lost and that any duplicate is absorbed by idempotency. Measure the publication lag.
 
 ### 4.5 Saga
 
-- **Problème** : une opération métier traverse plusieurs services et doit rester cohérente sans transaction distribuée bloquante.
-- **Fonctionnement** : chaque service fait sa transaction locale et publie un événement. En cas d'échec, des actions de compensation annulent les étapes précédentes. La saga peut être orchestrée par un coordinateur ou chorégraphiée par événements.
-- **Compromis** : la cohérence est à terme ; les compensations ne sont pas toujours possibles (un email envoyé ne s'annule pas). Il faut concevoir les états intermédiaires, les délais et les reprises. Le suivi d'une saga est un système à part entière.
-- **Quand ne pas l'utiliser** : opération contenue dans une seule base, besoin d'atomicité stricte, ou absence de compensation crédible.
-- **Source** : `S-MP` (chapitre sagas), `S-BM2` (workflow), `S-SAHP` (transactions distribuées), `S-TEMPORAL`, `S-DAPR`.
-- **Simuler et mesurer** : implémenter commande → paiement → stock avec une panne injectée à l'étape stock, mesurer le taux de sagas complétées, compensées et bloquées, ainsi que le temps de complétion. Le critère est qu'aucune saga ne reste bloquée sans alerte.
+- **Problem**: a business operation spans several services and must remain consistent without a blocking distributed transaction.
+- **How it works**: each service does its local transaction and publishes an event. On failure, compensating actions undo the previous steps. The saga can be orchestrated by a coordinator or choreographed by events.
+- **Trade-offs**: consistency is eventual; compensations are not always possible (a sent email cannot be unsent). You have to design intermediate states, delays and recovery. Tracking a saga is a system in its own right.
+- **When not to use it**: an operation contained in a single database, need for strict atomicity, or absence of a credible compensation.
+- **Source**: `S-MP` (sagas chapter), `S-BM2` (workflow), `S-SAHP` (distributed transactions), `S-TEMPORAL`, `S-DAPR`.
+- **Simulate and measure**: implement order → payment → stock with a failure injected at the stock step, measure the rate of completed, compensated and blocked sagas, as well as the completion time. The criterion is that no saga remains blocked without an alert.
 
-### 4.6 Idempotence
+### 4.6 Idempotency
 
-- **Problème** : un client ou un consommateur réessaie, et l'opération est appliquée deux fois (double paiement, double stock).
-- **Fonctionnement** : le client fournit une clé d'idempotence. Le serveur enregistre le résultat de la première exécution et renvoie le même résultat pour la même clé. Côté consommateur, on déduplique par identifiant d'événement.
-- **Compromis** : il faut stocker les clés et décider de leur durée de vie. Une clé réutilisée avec des paramètres différents doit être refusée. Le stockage de déduplication devient un composant critique.
-- **Quand ne pas l'utiliser** : opérations naturellement idempotentes (`SET`, `DELETE` par identifiant), ou système sans reprise possible. Sinon, ne jamais exposer un paiement sans idempotence.
-- **Source** : `S-STRIPE-IDEM`, `S-AMZ` (« Making retries safe with idempotent APIs »), `S-MP`, `S-BM2`.
-- **Simuler et mesurer** : envoyer la même requête plusieurs fois avec la même clé, compter les effets métier et les réponses. Injecter une coupure entre l'écriture et la réponse, puis rejouer. Le critère est zéro effet métier en double.
+- **Problem**: a client or a consumer retries, and the operation is applied twice (double payment, double stock).
+- **How it works**: the client provides an idempotency key. The server records the result of the first execution and returns the same result for the same key. On the consumer side, you deduplicate by event identifier.
+- **Trade-offs**: you have to store the keys and decide their lifetime. A key reused with different parameters must be rejected. The deduplication store becomes a critical component.
+- **When not to use it**: naturally idempotent operations (`SET`, `DELETE` by identifier), or a system without possible retries. Otherwise, never expose a payment without idempotency.
+- **Source**: `S-STRIPE-IDEM`, `S-AMZ` ("Making retries safe with idempotent APIs"), `S-MP`, `S-BM2`.
+- **Simulate and measure**: send the same request several times with the same key, count the business effects and the responses. Inject a cut between the write and the response, then replay. The criterion is zero duplicate business effect.
 
-### 4.7 Exactly-once (en pratique, effet unique)
+### 4.7 Exactly-once (in practice, a single effect)
 
-- **Problème** : perdre un message ou le traiter deux fois casse les compteurs, les paiements ou les inventaires.
-- **Fonctionnement** : la livraison « exactement une fois » de bout en bout est un compromis coûteux. En pratique, on combine une source rejouable, des consommateurs idempotents et, parfois, des transactions de lecture-écriture dans le système de streaming. L'objectif est un **effet métier unique**, pas une garantie magique du transport.
-- **Compromis** : coût de stockage des identifiants, latence des transactions, complexité de la reprise. Les garanties changent à la frontière du système (un email envoyé reste envoyé).
-- **Quand ne pas l'utiliser** : flux où un doublon est sans conséquence et où la simplicité prime. Ne pas promettre « exactly-once » sans définir la frontière exacte.
-- **Source** : `S-SS` (exactly-once et effets de bord), `S-KAFKA-DOC`, `S-DDIA`, `S-MP`.
-- **Simuler et mesurer** : provoquer des doublons et des coupures, compter les effets métier et vérifier la convergence. Mesurer le coût de la déduplication. Le critère est un état final correct après rejeu, pas l'absence théorique de doublon réseau.
+- **Problem**: losing a message or processing it twice breaks counters, payments or inventories.
+- **How it works**: end-to-end "exactly once" delivery is a costly trade-off. In practice, you combine a replayable source, idempotent consumers and, sometimes, read-write transactions in the streaming system. The goal is a **single business effect**, not a magic transport guarantee.
+- **Trade-offs**: storage cost of identifiers, transaction latency, recovery complexity. Guarantees change at the system boundary (a sent email remains sent).
+- **When not to use it**: streams where a duplicate is harmless and where simplicity prevails. Do not promise "exactly-once" without defining the exact boundary.
+- **Source**: `S-SS` (exactly-once and side effects), `S-KAFKA-DOC`, `S-DDIA`, `S-MP`.
+- **Simulate and measure**: cause duplicates and cuts, count the business effects and check convergence. Measure the cost of deduplication. The criterion is a correct final state after replay, not the theoretical absence of a network duplicate.
 
 ### 4.8 Dead Letter Queue (DLQ)
 
-- **Problème** : un message invalide ou un consommateur en panne bloque la file ou tourne en boucle.
-- **Fonctionnement** : après un nombre limité de tentatives, le message est déplacé vers une file d'échec. Une alerte est émise. On examine, corrige, puis rejoue.
-- **Compromis** : une DLQ sans surveillance est une poubelle silencieuse. Le rejeu doit être idempotent. Le seuil de tentatives doit distinguer une erreur transitoire d'une erreur définitive.
-- **Quand ne pas l'utiliser** : messages sans conséquence, ou système où tout échec doit arrêter immédiatement pour investigation. Sinon, une DLQ est presque toujours nécessaire.
-- **Source** : `S-AMZ` (backlogs), `S-KAFKA-DOC`, `S-SRE` (alerting), `S-NATS`.
-- **Simuler et mesurer** : envoyer un message invalide, vérifier qu'il finit en DLQ après le bon nombre de tentatives, mesurer le nombre de messages bloqués et le temps de rejeu après correction. Une alerte doit se déclencher.
+- **Problem**: an invalid message or a failed consumer blocks the queue or spins in a loop.
+- **How it works**: after a limited number of attempts, the message is moved to a failure queue. An alert is emitted. You inspect, fix, then replay.
+- **Trade-offs**: a DLQ without monitoring is a silent trash can. Replay must be idempotent. The attempt threshold must distinguish a transient error from a definitive error.
+- **When not to use it**: messages without consequence, or a system where every failure must stop immediately for investigation. Otherwise, a DLQ is almost always necessary.
+- **Source**: `S-AMZ` (backlogs), `S-KAFKA-DOC`, `S-SRE` (alerting), `S-NATS`.
+- **Simulate and measure**: send an invalid message, check that it ends up in the DLQ after the right number of attempts, measure the number of blocked messages and the replay time after a fix. An alert must fire.
 
 ### 4.9 Backpressure
 
-- **Problème** : le producteur va plus vite que le consommateur ; la mémoire ou la file grossit sans limite.
-- **Fonctionnement** : borner les files, ralentir le producteur (pull, crédit, `429`), abandonner les travaux les moins importants (load shedding), ou augmenter la capacité de consommation. Le but est de rester dans un régime stable.
-- **Compromis** : ralentir le producteur dégrade la latence perçue ; abandonner des travaux perd du travail. Un buffer trop grand masque le problème jusqu'à la panne.
-- **Quand ne pas l'utiliser** : flux où aucune perte n'est acceptable et où la capacité peut toujours suivre. Même dans ce cas, il faut une limite et une alerte.
-- **Source** : `S-AMZ` (« Using load shedding to avoid overload », « Avoiding insurmountable queue backlogs »), `S-RI2`, `S-SRE` (pannes en cascade), `S-STRIPE-RL`.
-- **Simuler et mesurer** : ralentir un consommateur, mesurer la profondeur de file, la mémoire, l'âge des messages et le taux de rejet. Comparer file non bornée et file bornée avec rejet. Le critère est l'absence de croissance illimitée et une dégradation contrôlée.
+- **Problem**: the producer goes faster than the consumer; memory or the queue grows without bound.
+- **How it works**: bound the queues, slow the producer (pull, credit, `429`), abandon the least important work (load shedding), or increase consumption capacity. The goal is to stay in a stable regime.
+- **Trade-offs**: slowing the producer degrades perceived latency; abandoning work loses work. A buffer that is too large hides the problem until failure.
+- **When not to use it**: streams where no loss is acceptable and where capacity can always keep up. Even then, you need a limit and an alert.
+- **Source**: `S-AMZ` ("Using load shedding to avoid overload", "Avoiding insurmountable queue backlogs"), `S-RI2`, `S-SRE` (cascading failures), `S-STRIPE-RL`.
+- **Simulate and measure**: slow a consumer, measure the queue depth, memory, message age and rejection rate. Compare an unbounded queue and a bounded queue with rejection. The criterion is the absence of unbounded growth and controlled degradation.
 
 ---
 
-## 6. Famille 5 — Cohérence
+## 6. Family 5 — Consistency
 
-**Question de la famille** : quand plusieurs machines détiennent une copie de la vérité, que peut-on garantir, et que faut-il abandonner ?
+**Family question**: when several machines hold a copy of the truth, what can be guaranteed, and what must be abandoned?
 
 ```mermaid
 flowchart TD
-    P["Partition réseau ou latence"] --> C{"Que préfère le métier ?"}
-    C -->|"Répondre vite"| A["Disponibilité / latence"]
-    C -->|"Ne jamais mentir"| K["Cohérence"]
-    A --> E["Cohérence à terme,<br/>réconciliation, idempotence"]
-    K --> Q["Quorum, consensus,<br/>transactions, refus"]
-    E --> R["CRDT, sagas, réplicas"]
-    Q --> S["Consensus, verrous, 2PC"]
+    P["Network partition or latency"] --> C{"What does the business prefer?"}
+    C -->|"Answer fast"| A["Availability / latency"]
+    C -->|"Never lie"| K["Consistency"]
+    A --> E["Eventual consistency,<br/>reconciliation, idempotency"]
+    K --> Q["Quorum, consensus,<br/>transactions, refusal"]
+    E --> R["CRDT, sagas, replicas"]
+    Q --> S["Consensus, locks, 2PC"]
 ```
 
-### 5.1 CAP et PACELC
+### 5.1 CAP and PACELC
 
-- **Problème** : en cas de partition réseau, on ne peut pas garantir à la fois cohérence et disponibilité ; et même sans partition, la latence a un coût.
-- **Fonctionnement** : CAP dit qu'en présence d'une partition (P), il faut choisir entre cohérence (C) et disponibilité (A). PACELC ajoute : sinon (E, *else*), il faut choisir entre latence (L) et cohérence (C). Ces modèles servent à **poser une question**, pas à étiqueter une base.
-- **Compromis** : un système peut être cohérent et disponible sur certaines opérations, et pas sur d'autres. Le choix peut varier par requête (lecture forte ou lecture rapide). Une base « AP » peut offrir des lectures fortes si on le demande.
-- **Quand ne pas l'utiliser** : ne pas réciter CAP pour justifier un choix sans décrire le comportement réel en cas de partition. Ne pas croire qu'un système échappe au compromis.
-- **Source** : `S-DDIA` (cohérence et compromis), `S-UDS`, `S-MIT` (cours distribué), `S-CAMBRIDGE`.
-- **Simuler et mesurer** : avec `Toxiproxy`, couper la liaison entre deux nœuds et observer si le système refuse, répond avec une valeur ancienne, ou bloque. Mesurer la disponibilité et le taux de lectures périmées pendant la coupure. Le résultat doit être écrit dans une fiche de décision.
+- **Problem**: in the event of a network partition, you cannot guarantee both consistency and availability; and even without a partition, latency has a cost.
+- **How it works**: CAP says that in the presence of a partition (P), you must choose between consistency (C) and availability (A). PACELC adds: otherwise (E, *else*), you must choose between latency (L) and consistency (C). These models serve to **ask a question**, not to label a database.
+- **Trade-offs**: a system can be consistent and available on some operations, and not on others. The choice can vary per request (strong read or fast read). An "AP" database can offer strong reads if you ask for them.
+- **When not to use it**: do not recite CAP to justify a choice without describing the actual behavior in the event of a partition. Do not believe that a system escapes the trade-off.
+- **Source**: `S-DDIA` (consistency and trade-offs), `S-UDS`, `S-MIT` (distributed course), `S-CAMBRIDGE`.
+- **Simulate and measure**: with `Toxiproxy`, cut the link between two nodes and observe whether the system refuses, responds with an old value, or blocks. Measure availability and the rate of stale reads during the outage. The result must be written in a decision sheet.
 
 ### 5.2 Consensus
 
-- **Problème** : plusieurs nœuds doivent s'accorder sur une valeur (leader, configuration) malgré des pannes et des messages retardés.
-- **Fonctionnement** : des protocoles comme Raft ou Paxos organisent des élections et des réplications avec un quorum. Un leader propose, une majorité valide, les autres suivent. Un nœud seul ne peut pas décider à la place de la majorité.
-- **Compromis** : le consensus coûte de la latence et des allers-retours. Il faut une majorité disponible pour progresser. Les partitions peuvent bloquer le service. Le code est difficile à écrire soi-même : on utilise un système éprouvé.
-- **Quand ne pas l'utiliser** : choix qui n'a pas besoin d'être fortement cohérent, données par utilisateur sans coordination globale, ou équipe qui ne peut pas exploiter un cluster.
-- **Source** : `S-DBI` (Raft/Paxos), `S-UDS`, `S-ETCD`, `S-MIT`, `S-SRE` (chapitre sur l'état critique et le consensus), `S-COCKROACH`.
-- **Simuler et mesurer** : plus tard, avec `etcd` en trois nœuds, tuer le leader et mesurer le temps d'élection et la disponibilité pendant l'élection. Couper un nœud et vérifier que la majorité continue. Ne pas installer sur la machine de labo partagée sans fenêtre.
+- **Problem**: several nodes must agree on a value (leader, configuration) despite failures and delayed messages.
+- **How it works**: protocols such as Raft or Paxos organize elections and replications with a quorum. A leader proposes, a majority validates, the others follow. A single node cannot decide in place of the majority.
+- **Trade-offs**: consensus costs latency and round trips. A majority must be available to make progress. Partitions can block the service. The code is hard to write yourself: use a proven system.
+- **When not to use it**: a choice that does not need strong consistency, per-user data without global coordination, or a team that cannot operate a cluster.
+- **Source**: `S-DBI` (Raft/Paxos), `S-UDS`, `S-ETCD`, `S-MIT`, `S-SRE` (chapter on critical state and consensus), `S-COCKROACH`.
+- **Simulate and measure**: later, with `etcd` on three nodes, kill the leader and measure the election time and availability during the election. Cut a node and check that the majority continues. Do not install on the shared lab machine without a window.
 
-### 5.3 Verrous distribués
+### 5.3 Distributed locks
 
-- **Problème** : deux workers ne doivent pas exécuter la même tâche critique en même temps.
-- **Fonctionnement** : un client acquiert un verrou avec une durée de vie (bail), exécute, puis libère. Redis propose `SET` avec expiration et libération conditionnelle ; etcd propose des baux et des révisions. Un **fencing token** (numéro croissant) permet au stockage de refuser une écriture d'un client qui a perdu son verrou.
-- **Compromis** : un verrou peut expirer pendant que le client travaille (pause GC, réseau lent) : deux clients croient le détenir. La libération peut échouer. Un verrou distribué ne remplace pas une transaction côté données. Le fencing token est souvent la partie oubliée.
-- **Quand ne pas l'utiliser** : si une contrainte de base ou une opération atomique suffit. Ne pas utiliser un verrou pour protéger une section critique longue ou pour remplacer l'idempotence.
-- **Source** : `S-REDIS` (expiration et scripts), `S-ETCD` (baux et révisions), `S-DDIA` (verrous et échecs), `S-DBI`.
-- **Simuler et mesurer** : lancer deux workers qui tentent le même verrou, injecter une pause ou une latence avec `Toxiproxy`, et compter les exécutions simultanées. Tester le fencing token : un client lent doit voir son écriture refusée. Le critère est zéro double exécution critique.
+- **Problem**: two workers must not run the same critical task at the same time.
+- **How it works**: a client acquires a lock with a time to live (lease), executes, then releases. Redis offers `SET` with expiration and conditional release; etcd offers leases and revisions. A **fencing token** (increasing number) lets the storage reject a write from a client that has lost its lock.
+- **Trade-offs**: a lock can expire while the client works (GC pause, slow network): two clients believe they hold it. Release can fail. A distributed lock does not replace a transaction on the data side. The fencing token is often the forgotten part.
+- **When not to use it**: if a database constraint or an atomic operation is enough. Do not use a lock to protect a long critical section or to replace idempotency.
+- **Source**: `S-REDIS` (expiration and scripts), `S-ETCD` (leases and revisions), `S-DDIA` (locks and failures), `S-DBI`.
+- **Simulate and measure**: run two workers that attempt the same lock, inject a pause or latency with `Toxiproxy`, and count simultaneous executions. Test the fencing token: a slow client must see its write rejected. The criterion is zero critical double execution.
 
-### 5.4 Transactions distribuées
+### 5.4 Distributed transactions
 
-- **Problème** : plusieurs bases ou services doivent valider ou annuler ensemble.
-- **Fonctionnement** : le two-phase commit (2PC) prépare puis valide sur tous les participants ; il garantit l'atomicité mais bloque en cas de panne du coordinateur. Les sagas remplacent l'atomicité par des compensations. Les bases distribuées modernes utilisent des protocoles de consensus pour offrir des transactions multi-shards.
-- **Compromis** : 2PC ajoute de la latence, des verrous et un point de blocage. Les sagas abandonnent l'isolation. Les transactions distribuées coûtent cher et ne se justifient que si le métier l'exige.
-- **Quand ne pas l'utiliser** : opération contenue dans une seule base, besoin de débit élevé, ou absence de compensation. Ne pas ajouter une transaction distribuée pour « faire propre ».
-- **Source** : `S-DDIA` (transactions), `S-MP` (sagas), `S-SAHP` (compromis de données), `S-COCKROACH` (transactions distribuées), `S-SDI2`.
-- **Simuler et mesurer** : plus tard, comparer une transaction locale et une saga sur le même scénario, mesurer le temps de complétion, le taux de blocage et le taux de compensation. Injecter une panne du coordinateur pour voir le comportement. Le résultat guide le choix, pas l'inverse.
+- **Problem**: several databases or services must commit or abort together.
+- **How it works**: two-phase commit (2PC) prepares then commits on all participants; it guarantees atomicity but blocks if the coordinator fails. Sagas replace atomicity with compensations. Modern distributed databases use consensus protocols to offer multi-shard transactions.
+- **Trade-offs**: 2PC adds latency, locks and a blocking point. Sagas abandon isolation. Distributed transactions are expensive and are only justified if the business requires them.
+- **When not to use it**: an operation contained in a single database, need for high throughput, or absence of compensation. Do not add a distributed transaction to "do it cleanly".
+- **Source**: `S-DDIA` (transactions), `S-MP` (sagas), `S-SAHP` (data trade-offs), `S-COCKROACH` (distributed transactions), `S-SDI2`.
+- **Simulate and measure**: later, compare a local transaction and a saga on the same scenario, measure the completion time, the blocking rate and the compensation rate. Inject a coordinator failure to see the behavior. The result guides the choice, not the reverse.
 
 ### 5.5 CRDT
 
-- **Problème** : plusieurs réplicas modifient les mêmes données hors ligne ou avec une latence élevée, et il faut converger sans coordinateur central.
-- **Fonctionnement** : un CRDT (type de données répliqué sans conflit) définit des opérations qui convergent quel que soit l'ordre d'arrivée. Compteurs, ensembles, registres et textes ont des variantes. La fusion est commutative, associative et idempotente.
-- **Compromis** : tous les types de données ne s'expriment pas en CRDT. Le stockage des métadonnées peut grossir. La convergence ne signifie pas que le résultat correspond à l'intention métier. Les suppressions et le nettoyage sont délicats.
-- **Quand ne pas l'utiliser** : besoin d'une vérité unique et immédiate, données financières, ou absence de scénario hors ligne. Ne pas utiliser un CRDT pour éviter de concevoir la cohérence.
-- **Source** : `S-CAMBRIDGE` (CRDT), `S-MATRIX` (événements fédérés), `S-SIGNAL` (état distribué), `S-DDIA` (cohérence à terme).
-- **Simuler et mesurer** : implémenter un compteur simple ou un registre dernière-écriture, couper la réplication, modifier des deux côtés, reconnecter, vérifier la convergence. Mesurer la taille des métadonnées et le temps de fusion. Le critère est la convergence déterministe, pas la simplicité apparente.
+- **Problem**: several replicas modify the same data offline or with high latency, and you must converge without a central coordinator.
+- **How it works**: a CRDT (conflict-free replicated data type) defines operations that converge regardless of arrival order. Counters, sets, registers and texts have variants. Merge is commutative, associative and idempotent.
+- **Trade-offs**: not all data types can be expressed as CRDTs. Metadata storage can grow. Convergence does not mean the result matches the business intent. Deletions and cleanup are delicate.
+- **When not to use it**: need for a single and immediate truth, financial data, or absence of an offline scenario. Do not use a CRDT to avoid designing consistency.
+- **Source**: `S-CAMBRIDGE` (CRDT), `S-MATRIX` (federated events), `S-SIGNAL` (distributed state), `S-DDIA` (eventual consistency).
+- **Simulate and measure**: implement a simple counter or a last-write-wins register, cut replication, modify on both sides, reconnect, check convergence. Measure the metadata size and the merge time. The criterion is deterministic convergence, not apparent simplicity.
 
 ---
 
-## 7. Famille 6 — Résilience
+## 7. Family 6 — Resilience
 
-**Question de la famille** : quand une dépendance ralentit ou tombe, comment le système reste-t-il utilisable et récupère-t-il ?
+**Family question**: when a dependency slows down or fails, how does the system remain usable and recover?
 
 ```mermaid
 flowchart LR
-    R["Requête"] --> T["Timeout"]
-    T --> CB{"Circuit ouvert ?"}
-    CB -->|Non| D["Dépendance"]
-    CB -->|Oui| F["Fallback ou dégradation"]
-    D -->|Erreur| RT["Retry avec backoff"]
+    R["Request"] --> T["Timeout"]
+    T --> CB{"Circuit open?"}
+    CB -->|No| D["Dependency"]
+    CB -->|Yes| F["Fallback or degradation"]
+    D -->|Error| RT["Retry with backoff"]
     RT --> D
-    D -->|Trop lent| BL["Bulkhead / limite"]
+    D -->|Too slow| BL["Bulkhead / limit"]
     BL --> F
-    F --> M["Métrique + alerte"]
+    F --> M["Metric + alert"]
 ```
 
 ### 6.1 Timeouts
 
-- **Problème** : une dépendance lente bloque des threads ou des connexions indéfiniment, et la panne se propage.
-- **Fonctionnement** : chaque appel a une durée maximale. Au-delà, on abandonne et on traite comme une erreur. Le timeout doit être plus court que le budget de latence de la requête utilisateur.
-- **Compromis** : trop court, on abandonne des appels qui auraient abouti ; trop long, on garde des ressources occupées et on propage la lenteur. Un timeout sans retry ni fallback transforme une lenteur en erreur.
-- **Quand ne pas l'utiliser** : opérations dont l'abandon laisse un état inconnu sans compensation. Même dans ce cas, il faut une borne et une réconciliation.
-- **Source** : `S-RI2` (timeouts), `S-AMZ` (« Timeouts, retries, and backoff with jitter »), `S-SRE` (pannes en cascade), `S-BM2`.
-- **Simuler et mesurer** : avec `Toxiproxy`, ajouter une latence supérieure au timeout et mesurer le taux d'erreur, la latence de bout en bout et les ressources encore occupées. Vérifier qu'aucune requête ne dépasse le budget. Tester plusieurs valeurs.
+- **Problem**: a slow dependency blocks threads or connections indefinitely, and the failure spreads.
+- **How it works**: each call has a maximum duration. Beyond that, you abandon and treat it as an error. The timeout must be shorter than the latency budget of the user request.
+- **Trade-offs**: too short, you abandon calls that would have succeeded; too long, you keep resources busy and spread the slowness. A timeout without retry or fallback turns slowness into an error.
+- **When not to use it**: operations whose abandonment leaves an unknown state without compensation. Even then, you need a bound and a reconciliation.
+- **Source**: `S-RI2` (timeouts), `S-AMZ` ("Timeouts, retries, and backoff with jitter"), `S-SRE` (cascading failures), `S-BM2`.
+- **Simulate and measure**: with `Toxiproxy`, add a latency greater than the timeout and measure the error rate, the end-to-end latency and the resources still busy. Check that no request exceeds the budget. Test several values.
 
-### 6.2 Retries avec backoff
+### 6.2 Retries with backoff
 
-- **Problème** : une erreur transitoire (réseau, surcharge) peut réussir si on réessaie.
-- **Fonctionnement** : réessayer un nombre limité de fois, avec un délai croissant (backoff exponentiel) et une variation aléatoire (jitter) pour éviter que tous les clients réessaient ensemble. Ne réessayer que les erreurs transitoires et seulement si l'opération est idempotente.
-- **Compromis** : les retries amplifient la charge sur une dépendance déjà malade. Sans jitter, ils créent des rafales. Sans idempotence, ils dupliquent les effets. Un retry dans chaque couche multiplie les tentatives.
-- **Quand ne pas l'utiliser** : erreurs définitives (validation, authentification), opérations non idempotentes, ou dépendance déjà saturée. Dans ce dernier cas, un circuit breaker est plus utile.
-- **Source** : `S-AMZ` (« Timeouts, retries, and backoff with jitter »), `S-RI2`, `S-STRIPE-IDEM`, `S-SRE`.
-- **Simuler et mesurer** : avec `Toxiproxy`, provoquer des erreurs aléatoires et mesurer le taux de succès, le nombre total de tentatives et la charge envoyée à la dépendance. Comparer sans jitter et avec jitter. Le critère est un succès amélioré sans emballement.
+- **Problem**: a transient error (network, overload) may succeed if you retry.
+- **How it works**: retry a limited number of times, with an increasing delay (exponential backoff) and a random variation (jitter) to prevent all clients from retrying together. Only retry transient errors, and only if the operation is idempotent.
+- **Trade-offs**: retries amplify the load on an already sick dependency. Without jitter, they create bursts. Without idempotency, they duplicate effects. A retry in each layer multiplies attempts.
+- **When not to use it**: definitive errors (validation, authentication), non-idempotent operations, or an already saturated dependency. In the latter case, a circuit breaker is more useful.
+- **Source**: `S-AMZ` ("Timeouts, retries, and backoff with jitter"), `S-RI2`, `S-STRIPE-IDEM`, `S-SRE`.
+- **Simulate and measure**: with `Toxiproxy`, cause random errors and measure the success rate, the total number of attempts and the load sent to the dependency. Compare without jitter and with jitter. The criterion is improved success without runaway.
 
 ### 6.3 Circuit breaker
 
-- **Problème** : quand une dépendance échoue systématiquement, continuer à l'appeler gaspille des ressources et aggrave la panne.
-- **Fonctionnement** : un compteur d'échecs fait passer le circuit de fermé à ouvert. Quand il est ouvert, les appels échouent vite ou utilisent un fallback. Après un délai, quelques appels de test (half-open) décident de refermer ou de rouvrir.
-- **Compromis** : le seuil et la fenêtre sont difficiles à régler. Un circuit trop sensible coupe un service qui se remet. Un fallback peut masquer une panne ou servir des données fausses. L'état est local à une instance.
-- **Quand ne pas l'utiliser** : dépendance critique sans fallback où il vaut mieux attendre, ou erreurs définitives. Ne pas ajouter un circuit breaker sans observabilité.
-- **Source** : `S-RI2` (circuit breaker), `S-AMZ` (approche résiliente), `S-BM2` (resiliency), `S-SRE`.
-- **Simuler et mesurer** : avec `WireMock`, faire échouer une dépendance, vérifier l'ouverture du circuit, mesurer la latence et les ressources économisées, puis rétablir et mesurer le temps de fermeture. Le critère est d'éviter l'emballement sans bloquer la reprise.
+- **Problem**: when a dependency fails systematically, continuing to call it wastes resources and worsens the failure.
+- **How it works**: a failure counter moves the circuit from closed to open. When it is open, calls fail fast or use a fallback. After a delay, a few test calls (half-open) decide whether to close or reopen.
+- **Trade-offs**: the threshold and the window are hard to tune. A circuit that is too sensitive cuts a service that is recovering. A fallback can mask a failure or serve false data. The state is local to an instance.
+- **When not to use it**: a critical dependency without a fallback where it is better to wait, or definitive errors. Do not add a circuit breaker without observability.
+- **Source**: `S-RI2` (circuit breaker), `S-AMZ` (resilient approach), `S-BM2` (resiliency), `S-SRE`.
+- **Simulate and measure**: with `WireMock`, make a dependency fail, check the opening of the circuit, measure the latency and the resources saved, then restore and measure the closing time. The criterion is to avoid runaway without blocking recovery.
 
 ### 6.4 Bulkhead
 
-- **Problème** : une dépendance lente consomme tout le pool de threads ou de connexions, et les autres fonctionnalités tombent aussi.
-- **Fonctionnement** : isoler les ressources par type d'appel ou par client : pools séparés, limites de concurrence, files dédiées. Une panne reste confinée à un compartiment.
-- **Compromis** : moins de mutualisation, donc des ressources parfois inutilisées. Le dimensionnement est délicat. Trop de compartiments compliquent l'exploitation.
-- **Quand ne pas l'utiliser** : très peu de trafic, ou ressources déjà isolées par service. Ne pas isoler au point de ne plus pouvoir absorber un pic légitime.
-- **Source** : `S-RI2` (bulkhead), `S-BM2`, `S-SRE` (isolation et pannes en cascade), `S-AMZ`.
-- **Simuler et mesurer** : sous charge, saturer une dépendance et vérifier que les autres endpoints restent disponibles. Mesurer la latence et le taux d'erreur par compartiment. Le critère est la containment : la panne ne doit pas devenir globale.
+- **Problem**: a slow dependency consumes the whole thread or connection pool, and the other features also fail.
+- **How it works**: isolate resources by call type or by client: separate pools, concurrency limits, dedicated queues. A failure stays confined to a compartment.
+- **Trade-offs**: less pooling, so sometimes unused resources. Sizing is delicate. Too many compartments complicate operations.
+- **When not to use it**: very little traffic, or resources already isolated per service. Do not isolate to the point of no longer being able to absorb a legitimate peak.
+- **Source**: `S-RI2` (bulkhead), `S-BM2`, `S-SRE` (isolation and cascading failures), `S-AMZ`.
+- **Simulate and measure**: under load, saturate a dependency and check that the other endpoints remain available. Measure the latency and the error rate per compartment. The criterion is containment: the failure must not become global.
 
-### 6.5 Rate limiting et load shedding
+### 6.5 Rate limiting and load shedding
 
-- **Problème** : un client, un bot ou un pic dépasse la capacité et dégrade le service pour tous.
-- **Fonctionnement** : le rate limiting borne le débit par utilisateur, par clé ou par endpoint (token bucket, fenêtre). Le load shedding refuse ou abandonne les requêtes les moins importantes quand la capacité est atteinte, pour protéger le reste.
-- **Compromis** : des limites trop basses rejettent des utilisateurs légitimes ; trop hautes, elles ne protègent rien. Le compteur distribué ajoute de la latence et un état partagé. Le shedding doit choisir quoi sacrifier, ce qui est un choix produit.
-- **Quand ne pas l'utiliser** : système sans risque de surcharge, ou trafic interne déjà régulé. Ne pas utiliser le rate limiting comme substitut à un dimensionnement correct.
-- **Source** : `S-STRIPE-RL` (token bucket et limites), `S-AMZ` (load shedding), `S-SDI1` (rate limiter), `S-RI2`, `S-SRE`.
-- **Simuler et mesurer** : avec `k6`, envoyer un trafic au-delà de la limite et mesurer le taux de `429`, la latence des requêtes acceptées et la charge base. Vérifier qu'un client abusif ne dégrade pas les autres. Le critère est la protection du service, pas le nombre de rejets.
+- **Problem**: a client, a bot or a spike exceeds the capacity and degrades the service for everyone.
+- **How it works**: rate limiting bounds the throughput per user, per key or per endpoint (token bucket, window). Load shedding refuses or abandons the least important requests when capacity is reached, to protect the rest.
+- **Trade-offs**: limits that are too low reject legitimate users; too high, they protect nothing. The distributed counter adds latency and shared state. Shedding must choose what to sacrifice, which is a product choice.
+- **When not to use it**: a system without risk of overload, or internal traffic already regulated. Do not use rate limiting as a substitute for correct sizing.
+- **Source**: `S-STRIPE-RL` (token bucket and limits), `S-AMZ` (load shedding), `S-SDI1` (rate limiter), `S-RI2`, `S-SRE`.
+- **Simulate and measure**: with `k6`, send traffic beyond the limit and measure the `429` rate, the latency of accepted requests and the database load. Check that an abusive client does not degrade the others. The criterion is the protection of the service, not the number of rejections.
 
-### 6.6 Dégradation
+### 6.6 Degradation
 
-- **Problème** : une fonctionnalité secondaire en panne ne doit pas rendre tout le produit inutilisable.
-- **Fonctionnement** : définir des niveaux de service : fonctionnalités critiques toujours disponibles, fonctionnalités secondaires désactivables, réponses de secours (cache, valeur par défaut, contenu partiel). Un interrupteur permet de dégrader volontairement.
-- **Compromis** : le produit n'est plus complet ; il faut décider quoi sacrifier et le dire aux utilisateurs. Les chemins de secours doivent être testés, sinon ils sont faux.
-- **Quand ne pas l'utiliser** : fonctionnalité unique et critique sans substitut, ou système où une réponse partielle est dangereuse (paiement, santé).
-- **Source** : `S-RI2`, `S-SRE`, `S-BSRS` (concevoir pour la récupération), `S-BM2`.
-- **Simuler et mesurer** : désactiver une dépendance et mesurer le taux de succès des parcours critiques, la latence et la qualité perçue. Vérifier que le fallback est réellement exercé. Le critère est que le parcours principal reste utilisable.
+- **Problem**: a secondary feature failing must not make the whole product unusable.
+- **How it works**: define service levels: critical features always available, secondary features that can be disabled, fallback responses (cache, default value, partial content). A switch allows deliberate degradation.
+- **Trade-offs**: the product is no longer complete; you have to decide what to sacrifice and tell the users. Fallback paths must be tested, otherwise they are wrong.
+- **When not to use it**: a single critical feature without a substitute, or a system where a partial response is dangerous (payment, health).
+- **Source**: `S-RI2`, `S-SRE`, `S-BSRS` (designing for recovery), `S-BM2`.
+- **Simulate and measure**: disable a dependency and measure the success rate of the critical journeys, the latency and the perceived quality. Check that the fallback is actually exercised. The criterion is that the main journey remains usable.
 
 ### 6.7 Failover
 
-- **Problème** : une instance, une zone ou une base tombe ; le service doit continuer.
-- **Fonctionnement** : une copie de secours prend le relais. Le basculement peut être automatique (détection de panne, élection) ou manuel. Il faut un chemin réseau, des données répliquées et une procédure testée.
-- **Compromis** : le basculement prend du temps et peut perdre des données si la réplication est asynchrone. Un split-brain est possible sans quorum. Le coût d'une copie inactive est élevé.
-- **Quand ne pas l'utiliser** : service dont l'indisponibilité courte est acceptable, ou absence de procédure de test. Un failover non testé est une fausse assurance.
-- **Source** : `S-SRE`, `S-BSRS`, `S-DDIA` (réplication et basculement), `S-BM2`, `S-K8S`.
-- **Simuler et mesurer** : tuer l'instance active ou couper une zone, mesurer le temps de détection, le temps de basculement, la perte de données et le temps de retour à la normale. Refaire l'exercice régulièrement. Le critère est un objectif de rétablissement mesuré, pas une intention.
+- **Problem**: an instance, a zone or a database fails; the service must continue.
+- **How it works**: a backup copy takes over. Failover can be automatic (failure detection, election) or manual. You need a network path, replicated data and a tested procedure.
+- **Trade-offs**: failover takes time and can lose data if replication is asynchronous. Split-brain is possible without a quorum. The cost of an idle copy is high.
+- **When not to use it**: a service whose short unavailability is acceptable, or absence of a test procedure. An untested failover is false assurance.
+- **Source**: `S-SRE`, `S-BSRS`, `S-DDIA` (replication and failover), `S-BM2`, `S-K8S`.
+- **Simulate and measure**: kill the active instance or cut a zone, measure the detection time, the failover time, the data loss and the time to return to normal. Redo the exercise regularly. The criterion is a measured recovery objective, not an intention.
 
-### 6.8 Multi-région
+### 6.8 Multi-region
 
-- **Problème** : les utilisateurs sont répartis dans le monde, et une région entière peut tomber.
-- **Fonctionnement** : déployer dans plusieurs régions, router les utilisateurs vers la plus proche, répliquer les données. Les écritures peuvent être centralisées, régionales ou répliquées avec un compromis de cohérence.
-- **Compromis** : la latence de réplication, la cohérence, le coût et la complexité explosent. Les conflits d'écriture doivent être gérés. La conformité peut imposer la localisation des données.
-- **Quand ne pas l'utiliser** : utilisateurs dans une seule région, budget limité, ou besoin de cohérence forte globale sans mesure. Ne pas commencer multi-région.
-- **Source** : `S-DDIA` (réplication multi-région), `S-SRE`, `S-BSRS`, `S-SDI2` (Maps), `S-COCKROACH`.
-- **Simuler et mesurer** : sur la machine de labo, simuler deux « régions » avec `Toxiproxy` et une latence artificielle. Mesurer la latence d'écriture, le retard de réplication et le comportement en cas de coupure. Le multi-région réel se justifie par des mesures de latence utilisateur, pas par la mode.
+- **Problem**: users are spread around the world, and an entire region can fail.
+- **How it works**: deploy in several regions, route users to the closest one, replicate data. Writes can be centralized, regional, or replicated with a consistency trade-off.
+- **Trade-offs**: replication latency, consistency, cost and complexity explode. Write conflicts must be managed. Compliance can impose data localization.
+- **When not to use it**: users in a single region, limited budget, or need for strong global consistency without measurement. Do not start multi-region.
+- **Source**: `S-DDIA` (multi-region replication), `S-SRE`, `S-BSRS`, `S-SDI2` (Maps), `S-COCKROACH`.
+- **Simulate and measure**: on the lab machine, simulate two "regions" with `Toxiproxy` and artificial latency. Measure write latency, replication lag and behavior in the event of a cut. Real multi-region is justified by user latency measurements, not by fashion.
 
 ### 6.9 Chaos engineering
 
-- **Problème** : on ne sait pas comment le système se comporte quand une dépendance tombe, car on ne teste jamais la panne.
-- **Fonctionnement** : formuler une hypothèse d'état stable, injecter une panne contrôlée (latence, coupure, arrêt), observer, comparer à l'hypothèse, puis restaurer. Le rayon d'action (blast radius) doit être limité et connu.
-- **Compromis** : une expérience mal cadrée peut provoquer un incident réel. Il faut de l'observabilité, des garde-fous et une procédure d'arrêt. Le chaos n'a de sens que si le système est réversible.
-- **Quand ne pas l'utiliser** : pas d'observabilité, pas de sauvegarde, pas de fenêtre, ou machine de labo partagée sans isolation. Sur cette machine de labo, on commence par `Toxiproxy` sur un service de test, jamais sur la production.
-- **Source** : `S-CE`, `S-CHAOS-PRINCIPLES`, `S-CHAOS-MESH`, `S-LITMUS`, `S-TOXIPROXY`, `S-SRE` (tests de fiabilité).
-- **Simuler et mesurer** : commencer par une seule dépendance de test, une seule instance, un rayon d'action d'une requête. Mesurer le taux d'erreur, la latence et la récupération. Arrêter dès que l'impact dépasse le périmètre. Documenter l'hypothèse et le résultat.
+- **Problem**: you do not know how the system behaves when a dependency fails, because you never test the failure.
+- **How it works**: formulate a steady-state hypothesis, inject a controlled failure (latency, cut, stop), observe, compare with the hypothesis, then restore. The blast radius must be limited and known.
+- **Trade-offs**: a poorly framed experiment can cause a real incident. You need observability, guardrails and a stop procedure. Chaos only makes sense if the system is reversible.
+- **When not to use it**: no observability, no backup, no window, or a shared lab machine without isolation. On this lab machine, start with `Toxiproxy` on a test service, never on production.
+- **Source**: `S-CE`, `S-CHAOS-PRINCIPLES`, `S-CHAOS-MESH`, `S-LITMUS`, `S-TOXIPROXY`, `S-SRE` (reliability tests).
+- **Simulate and measure**: start with a single test dependency, a single instance, a blast radius of one request. Measure the error rate, the latency and the recovery. Stop as soon as the impact exceeds the scope. Document the hypothesis and the result.
 
 ---
 
-## 8. Famille 7 — API
+## 8. Family 7 — API
 
-**Question de la famille** : comment exposer le système aux clients sans coupler leur évolution à la nôtre ?
+**Family question**: how do you expose the system to clients without coupling their evolution to ours?
 
 ```mermaid
 flowchart LR
-    C1["Web"] --> BFF["BFF web"]
+    C1["Web"] --> BFF["Web BFF"]
     C2["Mobile"] --> BFF
     BFF --> G["API gateway"]
-    G --> S1["Service REST"]
-    G --> S2["Service gRPC"]
+    G --> S1["REST service"]
+    G --> S2["gRPC service"]
     G --> S3["GraphQL"]
-    S1 --> DB[("Base")]
+    S1 --> DB[("Database")]
     S2 --> DB
     S3 --> DB
     S1 -.-> WH["Webhooks"]
@@ -822,104 +822,104 @@ flowchart LR
 
 ### 7.1 REST
 
-- **Problème** : exposer des ressources de manière simple, cacheable et compréhensible par des clients variés.
-- **Fonctionnement** : des ressources identifiées par des URL, manipulées par des méthodes HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`). Les codes de statut portent le résultat ; les erreurs suivent un format commun. La pagination, le filtrage et le tri sont explicites.
-- **Compromis** : les besoins spécifiques d'un écran peuvent demander plusieurs appels (sur-fetch ou sous-fetch). La version et l'évolution sont à gérer. Les transactions multi-ressources ne sont pas naturelles.
-- **Quand ne pas l'utiliser** : besoin de streaming bidirectionnel, de messages binaires compacts, ou d'une agrégation très spécifique à un client (un BFF peut répondre).
-- **Source** : `S-AIP`, `S-ZALANDO-API`, `S-RFC9457`, `S-SDI1`, `S-BM2`.
-- **Simuler et mesurer** : mesurer le nombre d'allers-retours par écran, la taille des réponses, la latence p95 et le taux d'erreur. Un endpoint « rapide » qui exige cinq appels n'est pas rapide pour l'utilisateur.
+- **Problem**: expose resources in a simple, cacheable way that varied clients can understand.
+- **How it works**: resources identified by URLs, manipulated by HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`). Status codes carry the result; errors follow a common format. Pagination, filtering and sorting are explicit.
+- **Trade-offs**: the specific needs of a screen may require several calls (over-fetch or under-fetch). Versioning and evolution must be managed. Multi-resource transactions are not natural.
+- **When not to use it**: need for bidirectional streaming, compact binary messages, or an aggregation very specific to a client (a BFF can answer).
+- **Source**: `S-AIP`, `S-ZALANDO-API`, `S-RFC9457`, `S-SDI1`, `S-BM2`.
+- **Simulate and measure**: measure the number of round trips per screen, the response size, the p95 latency and the error rate. A "fast" endpoint that requires five calls is not fast for the user.
 
 ### 7.2 GraphQL
 
-- **Problème** : les clients ont des besoins de données différents et subissent le sur-fetch ou le sous-fetch de REST.
-- **Fonctionnement** : le client envoie une requête décrivant exactement les champs voulus. Un serveur résout chaque champ, parfois en appelant plusieurs services. Un schéma typé décrit le contrat.
-- **Compromis** : la flexibilité rend le cache HTTP plus difficile, favorise des requêtes coûteuses et un problème de N+1 côté résolveurs. Il faut limiter la profondeur et la complexité. La fédération ajoute de la gouvernance.
-- **Quand ne pas l'utiliser** : API simple, besoins homogènes, cache HTTP critique, ou équipe qui ne peut pas opérer un serveur GraphQL et sa sécurité.
-- **Source** : **non couvert par une entrée dédiée de `SOURCES.md`**. Sources les plus proches : `S-AIP`, `S-ZALANDO-API`, `S-BM2` (communication), `S-HPBN` (HTTP). À traiter comme **non vérifié** tant qu'une source dédiée n'est pas ajoutée.
-- **Simuler et mesurer** : mesurer la taille de réponse et le nombre d'appels base par requête GraphQL, puis comparer avec des endpoints REST équivalents. Ajouter une limite de complexité et mesurer l'effet. Le critère est le coût serveur par requête client, pas la satisfaction du frontend seule.
+- **Problem**: clients have different data needs and suffer the over-fetch or under-fetch of REST.
+- **How it works**: the client sends a query describing exactly the desired fields. A server resolves each field, sometimes by calling several services. A typed schema describes the contract.
+- **Trade-offs**: flexibility makes HTTP caching harder, encourages costly queries and an N+1 problem on the resolvers. You must limit depth and complexity. Federation adds governance.
+- **When not to use it**: simple API, homogeneous needs, critical HTTP cache, or a team that cannot operate a GraphQL server and its security.
+- **Source**: **not covered by a dedicated entry in `SOURCES.md`**. Closest sources: `S-AIP`, `S-ZALANDO-API`, `S-BM2` (communication), `S-HPBN` (HTTP). Treat as **unverified** until a dedicated source is added.
+- **Simulate and measure**: measure the response size and the number of database calls per GraphQL query, then compare with equivalent REST endpoints. Add a complexity limit and measure the effect. The criterion is the server cost per client request, not frontend satisfaction alone.
 
 ### 7.3 gRPC
 
-- **Problème** : les services internes ont besoin d'appels rapides, typés et binaires, avec streaming.
-- **Fonctionnement** : le contrat est défini dans un fichier de protocole ; le code client et serveur est généré. Le transport est HTTP/2, avec des messages binaires et plusieurs modes de streaming.
-- **Compromis** : moins pratique dans un navigateur sans passerelle, écosystème d'outils différent, compatibilité de schéma à gérer. Le binaire est moins lisible en débogage. Les erreurs et les délais doivent être standardisés.
-- **Quand ne pas l'utiliser** : API publique destinée à des clients variés, petite équipe sans outillage, ou besoin de simplicité de débogage. REST peut suffire.
-- **Source** : `S-GRPC`, `S-BM2`, `S-DDIA` (RPC), `S-HPBN` (HTTP/2).
-- **Simuler et mesurer** : comparer un même appel en REST/JSON et en gRPC sur la latence, la taille des messages et le CPU. Mesurer le comportement sous streaming. Le gain doit être réel pour le cas d'usage, pas théorique.
+- **Problem**: internal services need fast, typed and binary calls, with streaming.
+- **How it works**: the contract is defined in a protocol file; the client and server code is generated. The transport is HTTP/2, with binary messages and several streaming modes.
+- **Trade-offs**: less convenient in a browser without a gateway, different tooling ecosystem, schema compatibility to manage. The binary is less readable when debugging. Errors and deadlines must be standardized.
+- **When not to use it**: a public API intended for varied clients, a small team without tooling, or need for simplicity of debugging. REST may be enough.
+- **Source**: `S-GRPC`, `S-BM2`, `S-DDIA` (RPC), `S-HPBN` (HTTP/2).
+- **Simulate and measure**: compare the same call in REST/JSON and in gRPC on latency, message size and CPU. Measure the behavior under streaming. The gain must be real for the use case, not theoretical.
 
 ### 7.4 WebSocket
 
-- **Problème** : le serveur doit pousser des messages au client en temps réel, sans que le client interroge en boucle.
-- **Fonctionnement** : après une poignée de main HTTP, la connexion devient bidirectionnelle et reste ouverte. Le serveur et le client échangent des trames. L'état de connexion est porté par le serveur, donc le routage et la présence deviennent des problèmes distribués.
-- **Compromis** : chaque connexion consomme de la mémoire et un descripteur ; le passage à l'échelle demande un routage entre instances. Les proxies et les timeouts peuvent couper les connexions. La reconnexion et la reprise de messages doivent être conçues.
-- **Quand ne pas l'utiliser** : mises à jour peu fréquentes (SSE ou polling suffit), besoin de cache HTTP, ou contrainte réseau qui bloque les connexions longues.
-- **Source** : `S-RFC6455`, `S-HPBN` (chapitre WebSocket), `S-DISCORD-T`, `S-SLACK`, `S-SDI1` (chat).
-- **Simuler et mesurer** : avec `k6` ou `Artillery`, ouvrir un grand nombre de connexions de test, mesurer la mémoire par connexion, la latence de diffusion, le temps de reconnexion et le taux de messages perdus. Ne pas dépasser les limites de la machine de labo partagée.
+- **Problem**: the server must push messages to the client in real time, without the client polling in a loop.
+- **How it works**: after an HTTP handshake, the connection becomes bidirectional and stays open. The server and the client exchange frames. The connection state is carried by the server, so routing and presence become distributed problems.
+- **Trade-offs**: each connection consumes memory and a file descriptor; scaling requires routing between instances. Proxies and timeouts can cut connections. Reconnection and message resumption must be designed.
+- **When not to use it**: infrequent updates (SSE or polling is enough), need for HTTP caching, or a network constraint that blocks long connections.
+- **Source**: `S-RFC6455`, `S-HPBN` (WebSocket chapter), `S-DISCORD-T`, `S-SLACK`, `S-SDI1` (chat).
+- **Simulate and measure**: with `k6` or `Artillery`, open a large number of test connections, measure memory per connection, broadcast latency, reconnection time and the rate of lost messages. Do not exceed the limits of the shared lab machine.
 
 ### 7.5 Server-Sent Events (SSE)
 
-- **Problème** : le serveur doit pousser un flux d'événements unidirectionnel (notifications, progression, tokens du modèle) sans la complexité d'un WebSocket.
-- **Fonctionnement** : une réponse HTTP reste ouverte et envoie des événements texte. Le navigateur les reçoit et peut se reconnecter automatiquement avec un identifiant de reprise.
-- **Compromis** : unidirectionnel seulement, texte, et une connexion par client. Les proxies doivent être configurés pour ne pas tamponner. Le nombre de connexions reste un coût.
-- **Quand ne pas l'utiliser** : besoin de messages client → serveur fréquents (WebSocket), ou flux binaire.
-- **Source** : `S-HPBN` (chapitre SSE), `S-RFC6455` (comparaison), `S-VLLM`.
-- **Simuler et mesurer** : mesurer le temps jusqu'au premier événement, le débit d'événements, la mémoire par connexion et le comportement à la reconnexion. Vérifier qu'un proxy ne retient pas les événements.
+- **Problem**: the server must push a unidirectional stream of events (notifications, progress, model tokens) without the complexity of a WebSocket.
+- **How it works**: an HTTP response stays open and sends text events. The browser receives them and can reconnect automatically with a resumption identifier.
+- **Trade-offs**: unidirectional only, text, and one connection per client. Proxies must be configured not to buffer. The number of connections remains a cost.
+- **When not to use it**: need for frequent client → server messages (WebSocket), or binary streams.
+- **Source**: `S-HPBN` (SSE chapter), `S-RFC6455` (comparison), `S-VLLM`.
+- **Simulate and measure**: measure the time to the first event, the event throughput, memory per connection and the behavior on reconnection. Check that a proxy does not hold back events.
 
 ### 7.6 Webhooks
 
-- **Problème** : un système externe doit être prévenu d'un événement sans interroger l'API en boucle.
-- **Fonctionnement** : le système émet une requête HTTP vers une URL fournie par l'abonné. La requête est signée pour prouver l'origine. L'abonné répond vite et traite en asynchrone. Les échecs sont réessayés.
-- **Compromis** : l'abonné peut être indisponible, lent, ou recevoir deux fois. La sécurité repose sur la signature et la vérification. Les webhooks sont difficiles à déboguer et à observer.
-- **Quand ne pas l'utiliser** : besoin de livraison garantie sans idempotence côté abonné, ou système interne où un appel direct suffit.
-- **Source** : `S-STRIPE-IDEM` (rejeu et clés), `S-AMZ` (retries), `S-ZALANDO-API` (événements), `S-BM2`.
-- **Simuler et mesurer** : avec `WireMock`, simuler un abonné lent ou en erreur, mesurer le nombre de tentatives, les doublons, le temps de livraison et la charge. Vérifier la signature et l'idempotence. Le critère est zéro perte et zéro effet double.
+- **Problem**: an external system must be notified of an event without polling the API in a loop.
+- **How it works**: the system sends an HTTP request to a URL provided by the subscriber. The request is signed to prove its origin. The subscriber responds quickly and processes asynchronously. Failures are retried.
+- **Trade-offs**: the subscriber may be unavailable, slow, or receive twice. Security relies on the signature and verification. Webhooks are hard to debug and observe.
+- **When not to use it**: need for guaranteed delivery without idempotency on the subscriber side, or an internal system where a direct call is enough.
+- **Source**: `S-STRIPE-IDEM` (replay and keys), `S-AMZ` (retries), `S-ZALANDO-API` (events), `S-BM2`.
+- **Simulate and measure**: with `WireMock`, simulate a slow or failing subscriber, measure the number of attempts, duplicates, delivery time and load. Check the signature and idempotency. The criterion is zero loss and zero double effect.
 
 ### 7.7 Pagination
 
-- **Problème** : renvoyer une collection entière épuise la mémoire et la bande passante.
-- **Fonctionnement** : deux familles : par décalage (`LIMIT`/`OFFSET`) ou par curseur (clé du dernier élément). Le curseur est plus stable quand les données changent et plus rapide sur de grands volumes. La réponse contient un moyen d'obtenir la page suivante.
-- **Compromis** : le décalage est simple mais ralentit et peut sauter ou répéter des éléments. Le curseur est plus complexe, ne permet pas d'aller à une page arbitraire, et exige une clé de tri stable.
-- **Quand ne pas l'utiliser** : très petites collections, ou besoin d'accès direct à une page numérotée. Même dans ce cas, borner la taille.
-- **Source** : `S-AIP` (pagination), `S-ZALANDO-API`, `S-POSTGRES`, `S-SDI1`.
-- **Simuler et mesurer** : sur un grand jeu de données, comparer `OFFSET` et curseur sur la latence et la stabilité pendant des insertions. Mesurer le temps de la page lointaine. Le critère est la latence de la dernière page et l'absence de doublons.
+- **Problem**: returning an entire collection exhausts memory and bandwidth.
+- **How it works**: two families: by offset (`LIMIT`/`OFFSET`) or by cursor (key of the last item). The cursor is more stable when data changes and faster on large volumes. The response contains a means to get the next page.
+- **Trade-offs**: offset is simple but slows down and can skip or repeat items. The cursor is more complex, does not allow jumping to an arbitrary page, and requires a stable sort key.
+- **When not to use it**: very small collections, or need for direct access to a numbered page. Even then, bound the size.
+- **Source**: `S-AIP` (pagination), `S-ZALANDO-API`, `S-POSTGRES`, `S-SDI1`.
+- **Simulate and measure**: on a large dataset, compare `OFFSET` and cursor on latency and stability during inserts. Measure the time of the distant page. The criterion is the latency of the last page and the absence of duplicates.
 
-### 7.8 Versionnement
+### 7.8 Versioning
 
-- **Problème** : l'API doit évoluer sans casser les clients existants.
-- **Fonctionnement** : plusieurs stratégies : version dans l'URL, dans un en-tête, ou évolution compatible sans version (ajout de champs, dépréciation progressive). La bonne stratégie est celle que les clients peuvent suivre.
-- **Compromis** : plusieurs versions à maintenir et à tester. Une version dans l'URL est visible mais duplique les routes. L'évolution compatible est plus propre mais demande de la discipline.
-- **Quand ne pas l'utiliser** : API interne jetable, ou client unique mis à jour en même temps. Ne pas versionner pour le plaisir.
-- **Source** : `S-AIP` (évolution), `S-ZALANDO-API` (compatibilité), `S-BM2` (contrats), `S-FOWLER-MICRO`.
-- **Simuler et mesurer** : faire tourner une ancienne version du client contre la nouvelle API et mesurer les erreurs. Mesurer le coût de maintenance de deux versions. Le critère est zéro rupture non annoncée.
+- **Problem**: the API must evolve without breaking existing clients.
+- **How it works**: several strategies: version in the URL, in a header, or compatible evolution without a version (adding fields, progressive deprecation). The right strategy is the one clients can follow.
+- **Trade-offs**: several versions to maintain and test. A version in the URL is visible but duplicates routes. Compatible evolution is cleaner but requires discipline.
+- **When not to use it**: disposable internal API, or a single client updated at the same time. Do not version for the pleasure of it.
+- **Source**: `S-AIP` (evolution), `S-ZALANDO-API` (compatibility), `S-BM2` (contracts), `S-FOWLER-MICRO`.
+- **Simulate and measure**: run an old client version against the new API and measure the errors. Measure the maintenance cost of two versions. The criterion is zero unannounced break.
 
 ### 7.9 API gateway
 
-- **Problème** : les clients appellent de nombreux services ; il faut un point d'entrée pour l'authentification, le rate limiting, le routage et l'observabilité.
-- **Fonctionnement** : une passerelle reçoit les requêtes, vérifie les jetons, applique les quotas, route vers le bon service, et collecte des métriques. Elle peut aussi agréger ou transformer.
-- **Compromis** : point de défaillance et goulot potentiel ; la logique métier qui s'y accumule la rend difficile à maintenir. La latence s'ajoute. Les règles de routage deviennent un langage à part.
-- **Quand ne pas l'utiliser** : peu de services, pas de besoin d'authentification centralisée, ou équipe qui ne peut pas l'exploiter. Un reverse proxy suffit souvent.
-- **Source** : `S-KONG`, `S-APISIX`, `S-ENVOY`, `S-TRAEFIK`, `S-BM2`, `S-FOWLER-MICRO`.
-- **Simuler et mesurer** : placer une passerelle devant deux services, mesurer la latence ajoutée, le débit, le comportement quand un service tombe et la lisibilité des métriques. Le critère est un gain d'exploitation réel.
+- **Problem**: clients call many services; an entry point is needed for authentication, rate limiting, routing and observability.
+- **How it works**: a gateway receives requests, checks tokens, applies quotas, routes to the right service, and collects metrics. It can also aggregate or transform.
+- **Trade-offs**: a point of failure and a potential bottleneck; business logic that accumulates there makes it hard to maintain. Latency is added. Routing rules become a language of their own.
+- **When not to use it**: few services, no need for centralized authentication, or a team that cannot operate it. A reverse proxy is often enough.
+- **Source**: `S-KONG`, `S-APISIX`, `S-ENVOY`, `S-TRAEFIK`, `S-BM2`, `S-FOWLER-MICRO`.
+- **Simulate and measure**: put a gateway in front of two services, measure the added latency, the throughput, the behavior when a service fails and the readability of the metrics. The criterion is a real operational gain.
 
 ### 7.10 BFF (Backend for Frontend)
 
-- **Problème** : chaque client (web, mobile, montre) a des besoins différents, et un seul API générique finit par satisfaire mal tout le monde.
-- **Fonctionnement** : un backend dédié à un type de client agrège, adapte et met en cache les réponses des services. Le client parle à son BFF, pas directement à dix services.
-- **Compromis** : un BFF par client, donc plus de code à maintenir. Il peut devenir un monolithe caché. La duplication de logique entre BFF doit être limitée.
-- **Quand ne pas l'utiliser** : un seul client, API simple, ou équipe trop petite pour maintenir plusieurs backends.
-- **Source** : `S-BM2`, `S-FOWLER-MICRO`, `S-SAHP`, `S-SDI1`.
-- **Simuler et mesurer** : mesurer le nombre d'appels et la latence par écran avec et sans BFF, ainsi que la charge sur les services. Le critère est la réduction des allers-retours client sans dupliquer la logique métier.
+- **Problem**: each client (web, mobile, watch) has different needs, and a single generic API ends up poorly satisfying everyone.
+- **How it works**: a backend dedicated to a type of client aggregates, adapts and caches the responses of the services. The client talks to its BFF, not directly to ten services.
+- **Trade-offs**: one BFF per client, so more code to maintain. It can become a hidden monolith. Logic duplication between BFFs must be limited.
+- **When not to use it**: a single client, simple API, or a team too small to maintain several backends.
+- **Source**: `S-BM2`, `S-FOWLER-MICRO`, `S-SAHP`, `S-SDI1`.
+- **Simulate and measure**: measure the number of calls and the latency per screen with and without a BFF, as well as the load on the services. The criterion is the reduction of client round trips without duplicating business logic.
 
 ---
 
-## 9. Famille 8 — Architecture
+## 9. Family 8 — Architecture
 
-**Question de la famille** : comment découper le code et les équipes sans créer plus de problèmes que le monolithe ?
+**Family question**: how do you split code and teams without creating more problems than the monolith?
 
 ```mermaid
 flowchart TD
-    M["Monolithe simple"] --> MM["Monolithe modulaire"]
-    MM --> H["Hexagonale / ports et adaptateurs"]
+    M["Simple monolith"] --> MM["Modular monolith"]
+    MM --> H["Hexagonal / ports and adapters"]
     MM --> D["DDD / bounded contexts"]
     D --> MS["Microservices"]
     MS --> SM["Service mesh"]
@@ -928,823 +928,824 @@ flowchart TD
     MS --> ED
 ```
 
-**Règle** : on ne passe pas d'un style à l'autre parce qu'il est à la mode. On le fait quand un problème mesuré (couplage de déploiement, frontière d'équipe, besoin de scaling indépendant, panne qui se propage) le justifie.
+**Rule**: you do not move from one style to another because it is fashionable. You do it when a measured problem (deployment coupling, team boundary, need for independent scaling, failure that spreads) justifies it.
 
-### 8.1 Monolithe modulaire
+### 8.1 Modular monolith
 
-- **Problème** : un monolithe en couches mélange les domaines, et un découpage en microservices serait prématuré.
-- **Fonctionnement** : une seule application déployable, mais des modules internes explicites avec des frontières et des contrats. Un module ne parle pas aux tables d'un autre ; il passe par une interface. Les modules peuvent être extraits plus tard.
-- **Compromis** : les frontières sont logiques, donc faciles à contourner. Un déploiement unique ralentit à mesure que l'équipe grandit. Le couplage peut revenir sans discipline.
-- **Quand ne pas l'utiliser** : plusieurs équipes qui doivent déployer indépendamment, ou besoin de scaling très différent par domaine. Même dans ce cas, commencer modulaire aide à découper.
-- **Source** : `S-FSA`, `S-SAHP`, `S-M2M` (strangler fig), `S-LDDD`, `S-NEST`.
-- **Simuler et mesurer** : mesurer le temps de build, le temps de déploiement, le nombre de modules modifiés par changement, et le rayon d'action d'une panne. Un monolithe modulaire bien mesuré est souvent plus rapide qu'un microservice mal découpé.
+- **Problem**: a layered monolith mixes domains, and splitting it into microservices would be premature.
+- **How it works**: a single deployable application, but with explicit internal modules with boundaries and contracts. A module does not talk to another's tables; it goes through an interface. Modules can be extracted later.
+- **Trade-offs**: boundaries are logical, so easy to bypass. A single deployment slows down as the team grows. Coupling can return without discipline.
+- **When not to use it**: several teams that must deploy independently, or need for very different scaling per domain. Even then, starting modular helps split things.
+- **Source**: `S-FSA`, `S-SAHP`, `S-M2M` (strangler fig), `S-LDDD`, `S-NEST`.
+- **Simulate and measure**: measure the build time, the deployment time, the number of modules modified per change, and the blast radius of a failure. A well-measured modular monolith is often faster than a poorly split microservice.
 
-### 8.2 Architecture hexagonale (ports et adaptateurs)
+### 8.2 Hexagonal architecture (ports and adapters)
 
-- **Problème** : le domaine métier dépend du framework, de la base et du transport, donc il est difficile à tester et à faire évoluer.
-- **Fonctionnement** : le domaine expose des ports (interfaces) ; les adaptateurs implémentent ces ports pour HTTP, base, file, etc. Les dépendances pointent vers le domaine, pas l'inverse.
-- **Compromis** : plus de fichiers et d'indirections. Une mauvaise compréhension produit des couches vides. Le mapping entre domaine et base coûte du code.
-- **Quand ne pas l'utiliser** : script jetable, CRUD trivial, ou équipe qui n'applique pas la discipline. Ne pas transformer l'hexagonal en cérémonie.
-- **Source** : `S-CA`, `S-LDDD`, `S-BITLOOPS`, `S-NEST`.
-- **Simuler et mesurer** : mesurer le temps d'écriture des tests de domaine sans base, le temps de changement d'un adaptateur, et le nombre de dépendances du domaine vers l'extérieur. Le critère est la testabilité et l'isolation, pas le nombre de dossiers.
+- **Problem**: the business domain depends on the framework, the database and the transport, so it is hard to test and evolve.
+- **How it works**: the domain exposes ports (interfaces); adapters implement these ports for HTTP, database, queue, etc. Dependencies point toward the domain, not the reverse.
+- **Trade-offs**: more files and indirections. A poor understanding produces empty layers. Mapping between domain and database costs code.
+- **When not to use it**: disposable script, trivial CRUD, or a team that does not apply the discipline. Do not turn hexagonal into ceremony.
+- **Source**: `S-CA`, `S-LDDD`, `S-BITLOOPS`, `S-NEST`.
+- **Simulate and measure**: measure the time to write domain tests without a database, the time to change an adapter, and the number of domain dependencies toward the outside. The criterion is testability and isolation, not the number of folders.
 
 ### 8.3 DDD (Domain-Driven Design)
 
-- **Problème** : le logiciel ne correspond plus au métier ; les modèles sont confus et les frontières arbitraires.
-- **Fonctionnement** : langage ubiquitaire, sous-domaines, bounded contexts, agrégats, événements de domaine. Le découpage suit le métier et les équipes, pas les tables.
-- **Compromis** : demande du temps avec les experts métier, de la modélisation et de la discipline. Les agrégats mal choisis créent des verrous. Le DDD n'est pas nécessaire pour tout.
-- **Quand ne pas l'utiliser** : domaine simple, CRUD, absence d'expert métier disponible, ou équipe qui veut juste livrer vite. `S-LDDD` insiste sur le « quand ne pas ».
-- **Source** : `S-LDDD`, `S-DDD`, `S-FOWLER-BC`, `S-SAHP`, `S-M2M`.
-- **Simuler et mesurer** : mesurer la taille des agrégats, la fréquence des conflits d'écriture, la durée des transactions et le nombre de contextes. Un agrégat trop gros se mesure par les verrous et les timeouts.
+- **Problem**: the software no longer matches the business; the models are confused and the boundaries arbitrary.
+- **How it works**: ubiquitous language, subdomains, bounded contexts, aggregates, domain events. The split follows the business and the teams, not the tables.
+- **Trade-offs**: requires time with business experts, modeling and discipline. Poorly chosen aggregates create locks. DDD is not necessary for everything.
+- **When not to use it**: simple domain, CRUD, absence of an available business expert, or a team that just wants to ship fast. `S-LDDD` insists on "when not to".
+- **Source**: `S-LDDD`, `S-DDD`, `S-FOWLER-BC`, `S-SAHP`, `S-M2M`.
+- **Simulate and measure**: measure the size of the aggregates, the frequency of write conflicts, the duration of transactions and the number of contexts. An aggregate that is too large is measured by locks and timeouts.
 
 ### 8.4 Microservices
 
-- **Problème** : des équipes et des domaines ont besoin de déployer, scaler et échouer indépendamment.
-- **Fonctionnement** : services autonomes, déployés séparément, communiquant par API ou événements. Chaque service possède ses données. L'infrastructure doit suivre : découverte, passerelle, observabilité, CI/CD, environnements.
-- **Compromis** : latence réseau, cohérence à terme, debugging distribué, duplication, coût d'exploitation. Un mauvais découpage crée un « monolithe distribué ». La migration demande des années.
-- **Quand ne pas l'utiliser** : petite équipe, domaine mal compris, absence d'observabilité et de CI/CD, ou monolithe modulaire qui suffit. Ne pas commencer par des microservices.
-- **Source** : `S-BM2`, `S-M2M`, `S-MP`, `S-SAHP`, `S-FOWLER-MICRO`, `S-UBER` (DOMA).
-- **Simuler et mesurer** : mesurer le nombre d'appels réseau par parcours, la latence p95 de bout en bout, le taux d'échec partiel et le rayon d'action d'une panne. Comparer avec un monolithe modulaire sur le même parcours. Le critère est le gain d'autonomie, pas le nombre de services.
+- **Problem**: teams and domains need to deploy, scale and fail independently.
+- **How it works**: autonomous services, deployed separately, communicating by API or events. Each service owns its data. The infrastructure must follow: discovery, gateway, observability, CI/CD, environments.
+- **Trade-offs**: network latency, eventual consistency, distributed debugging, duplication, operating cost. A bad split creates a "distributed monolith". The migration takes years.
+- **When not to use it**: small team, poorly understood domain, absence of observability and CI/CD, or a modular monolith that is enough. Do not start with microservices.
+- **Source**: `S-BM2`, `S-M2M`, `S-MP`, `S-SAHP`, `S-FOWLER-MICRO`, `S-UBER` (DOMA).
+- **Simulate and measure**: measure the number of network calls per journey, the end-to-end p95 latency, the partial failure rate and the blast radius of a failure. Compare with a modular monolith on the same journey. The criterion is the gain in autonomy, not the number of services.
 
 ### 8.5 Service mesh
 
-- **Problème** : avec de nombreux services, il faut gérer mTLS, retries, timeouts, routage et télémétrie sans réécrire chaque service.
-- **Fonctionnement** : un proxy sidecar (ou un mode sans sidecar) s'interpose dans les communications. Le plan de contrôle distribue la configuration ; le plan de données applique les règles.
-- **Compromis** : complexité opérationnelle, latence et ressources par proxy, courbe d'apprentissage. Un mesh mal configuré peut casser le trafic. Ce n'est pas une solution à un mauvais découpage.
-- **Quand ne pas l'utiliser** : peu de services, pas de besoin de mTLS partout, ou équipe sans capacité Kubernetes. `Envoy` seul peut suffire.
-- **Source** : `S-ENVOY`, `S-K8S`, `S-CNCF`, `S-BM2`, `S-SRE`.
-- **Simuler et mesurer** : plus tard, sur `k3s`, mesurer la latence ajoutée par proxy, la consommation mémoire, le comportement pendant une rotation de certificats et le temps de propagation d'une règle. Le critère est un gain de sécurité et d'observabilité qui justifie le coût.
+- **Problem**: with many services, you need to manage mTLS, retries, timeouts, routing and telemetry without rewriting each service.
+- **How it works**: a sidecar proxy (or a sidecar-less mode) sits in the communications. The control plane distributes the configuration; the data plane applies the rules.
+- **Trade-offs**: operational complexity, latency and resources per proxy, learning curve. A misconfigured mesh can break traffic. It is not a solution to a bad split.
+- **When not to use it**: few services, no need for mTLS everywhere, or a team without Kubernetes capacity. `Envoy` alone may be enough.
+- **Source**: `S-ENVOY`, `S-K8S`, `S-CNCF`, `S-BM2`, `S-SRE`.
+- **Simulate and measure**: later, on `k3s`, measure the latency added by the proxy, the memory consumption, the behavior during a certificate rotation and the propagation time of a rule. The criterion is a security and observability gain that justifies the cost.
 
 ### 8.6 Serverless
 
-- **Problème** : la charge est irrégulière ou majoritairement au repos, et on ne veut pas payer des serveurs inactifs ni gérer l'infrastructure.
-- **Fonctionnement** : le fournisseur exécute une fonction à la demande, la met à l'échelle et facture à l'usage. L'état est externalisé (stockage objet, base, file). Les limites de durée et de mémoire sont imposées.
-- **Compromis** : démarrage à froid, limites d'exécution, dépendance au fournisseur, debugging plus difficile, coût imprévisible à très forte charge continue. Les connexions base doivent être gérées avec soin.
-- **Quand ne pas l'utiliser** : charge continue élevée, traitement long, besoin de contrôle bas niveau, ou contraintes réseau fortes. Sur la machine de labo, `LocalStack` et `Knative` servent à **émuler**, pas à produire.
-- **Source** : `S-KNATIVE`, `S-OPENFAAS`, `S-LOCALSTACK`, `S-SDI1` (stockage objet), `S-BM2`.
-- **Simuler et mesurer** : avec `LocalStack` (Lambda/SQS/S3 émulés) ou `Knative`, mesurer le temps de démarrage à froid, la latence p95 à faible charge et le coût par requête. Comparer avec un service toujours allumé. Le critère est le point d'équilibre entre inactivité et charge.
+- **Problem**: the load is irregular or mostly at rest, and you do not want to pay for idle servers or manage infrastructure.
+- **How it works**: the provider runs a function on demand, scales it and bills by usage. State is externalized (object storage, database, queue). Duration and memory limits are imposed.
+- **Trade-offs**: cold start, execution limits, vendor lock-in, harder debugging, unpredictable cost at very high continuous load. Database connections must be managed carefully.
+- **When not to use it**: high continuous load, long processing, need for low-level control, or strong network constraints. On the lab machine, `LocalStack` and `Knative` serve to **emulate**, not to produce.
+- **Source**: `S-KNATIVE`, `S-OPENFAAS`, `S-LOCALSTACK`, `S-SDI1` (object storage), `S-BM2`.
+- **Simulate and measure**: with `LocalStack` (emulated Lambda/SQS/S3) or `Knative`, measure the cold start time, the p95 latency at low load and the cost per request. Compare with an always-on service. The criterion is the balance point between idleness and load.
 
 ### 8.7 Event-driven
 
-- **Problème** : les services doivent réagir à des changements sans couplage direct et sans attendre une réponse synchrone.
-- **Fonctionnement** : les producteurs publient des événements ; les consommateurs s'abonnent. Les événements peuvent être des faits (`OrderPlaced`) ou des commandes. Le schéma et la sémantique des événements deviennent le contrat.
-- **Compromis** : la cohérence est à terme, les doublons et l'ordre doivent être gérés, le débogage traverse plusieurs services, et le schéma évolue. L'observabilité est indispensable.
-- **Quand ne pas l'utiliser** : besoin de réponse synchrone simple, absence d'idempotence, ou événements sans consommateur réel. Un appel direct est parfois plus simple.
-- **Source** : `S-BM2`, `S-MP`, `S-KAFKA-DOC`, `S-DAPR`, `S-TEMPORAL`, `S-NATS`.
-- **Simuler et mesurer** : mesurer le retard de bout en bout entre l'action et la réaction, le taux de doublons, le taux d'échec et la profondeur de file. Le critère est un retard métier acceptable et un état final correct.
+- **Problem**: services must react to changes without direct coupling and without waiting for a synchronous response.
+- **How it works**: producers publish events; consumers subscribe. Events can be facts (`OrderPlaced`) or commands. The schema and the semantics of the events become the contract.
+- **Trade-offs**: consistency is eventual, duplicates and ordering must be managed, debugging spans several services, and the schema evolves. Observability is essential.
+- **When not to use it**: need for a simple synchronous response, absence of idempotency, or events with no real consumer. A direct call is sometimes simpler.
+- **Source**: `S-BM2`, `S-MP`, `S-KAFKA-DOC`, `S-DAPR`, `S-TEMPORAL`, `S-NATS`.
+- **Simulate and measure**: measure the end-to-end lag between the action and the reaction, the duplicate rate, the failure rate and the queue depth. The criterion is an acceptable business lag and a correct final state.
 
 ---
 
-## 10. Famille 9 — Temps réel
+## 10. Family 9 — Real time
 
-**Question de la famille** : comment envoyer un événement ou un média à des milliers de clients avec une latence faible, sans perdre l'ordre ni saturer le serveur ?
+**Family question**: how do you send an event or media to thousands of clients with low latency, without losing order or saturating the server?
 
 ```mermaid
 flowchart TD
-    A["Client"] -->|"signalisation"| S["Serveur de signalisation"]
+    A["Client"] -->|"signaling"| S["Signaling server"]
     S -->|"WebRTC"| SFU["SFU / MCU"]
-    A -->|"WebSocket"| W["Passerelle temps réel"]
-    W --> P["Présence / pub-sub"]
-    A -->|"HLS / DASH"| CDN["CDN et segments"]
-    SFU --> A2["Autres clients"]
+    A -->|"WebSocket"| W["Real-time gateway"]
+    W --> P["Presence / pub-sub"]
+    A -->|"HLS / DASH"| CDN["CDN and segments"]
+    SFU --> A2["Other clients"]
     CDN --> A2
 ```
 
-### 9.1 WebSocket à grande échelle
+### 9.1 WebSocket at large scale
 
-- **Problème** : des dizaines de milliers de connexions persistantes doivent être réparties, routées et surveillées.
-- **Fonctionnement** : les connexions sont réparties entre plusieurs passerelles. Un registre (Redis, NATS, etcd) associe un utilisateur à l'instance qui détient sa connexion. Un message destiné à un utilisateur est routé vers la bonne instance, ou diffusé via un canal de pub/sub. Les connexions sont surveillées par heartbeat.
-- **Compromis** : la mémoire par connexion, les descripteurs de fichiers, la reconnexion en masse, le routage et la présence deviennent des problèmes distribués. Les déploiements doivent drainer les connexions. Un redémarrage peut provoquer une tempête de reconnexions.
-- **Quand ne pas l'utiliser** : mises à jour peu fréquentes, ou besoin de diffusion de médias (WebRTC est plus adapté). Ne pas ouvrir des WebSockets pour du simple polling.
-- **Source** : `S-RFC6455`, `S-HPBN`, `S-DISCORD-T`, `S-SLACK`, `S-SDI1` (chat), `S-NATS`, `S-REDIS`.
-- **Simuler et mesurer** : avec `k6` ou `Artillery`, ouvrir des connexions par paliers, mesurer mémoire par connexion, latence de diffusion, taux de reconnexion et charge du registre. Tester un redémarrage d'instance et mesurer la tempête. Ne pas dépasser les limites de la machine de labo partagée.
+- **Problem**: tens of thousands of persistent connections must be distributed, routed and monitored.
+- **How it works**: connections are distributed across several gateways. A registry (Redis, NATS, etcd) maps a user to the instance that holds their connection. A message destined for a user is routed to the right instance, or broadcast via a pub/sub channel. Connections are monitored by heartbeat.
+- **Trade-offs**: memory per connection, file descriptors, mass reconnection, routing and presence become distributed problems. Deployments must drain connections. A restart can cause a reconnection storm.
+- **When not to use it**: infrequent updates, or need for media broadcasting (WebRTC is more suitable). Do not open WebSockets for simple polling.
+- **Source**: `S-RFC6455`, `S-HPBN`, `S-DISCORD-T`, `S-SLACK`, `S-SDI1` (chat), `S-NATS`, `S-REDIS`.
+- **Simulate and measure**: with `k6` or `Artillery`, open connections in steps, measure memory per connection, broadcast latency, reconnection rate and registry load. Test an instance restart and measure the storm. Do not exceed the limits of the shared lab machine.
 
-### 9.2 Présence
+### 9.2 Presence
 
-- **Problème** : savoir qui est en ligne, dans quel salon, et depuis quel appareil, sans interroger tout le monde.
-- **Fonctionnement** : chaque connexion met à jour une clé de présence avec un bail (TTL). Un heartbeat renouvelle le bail. Les changements sont diffusés aux abonnés. L'état peut être reconstruit à partir des connexions actives.
-- **Compromis** : les faux positifs (connexion morte non détectée) et les faux négatifs (utilisateur momentanément déconnecté) sont inévitables. Le volume de mises à jour peut être énorme. La présence multi-appareils complique le modèle.
-- **Quand ne pas l'utiliser** : pas de besoin social temps réel, ou présence calculée à la demande sur de petits volumes.
-- **Source** : `S-REDIS` (TTL), `S-ETCD` (baux), `S-DISCORD-T`, `S-MATRIX`, `S-SIGNAL`, `S-SDI1`.
-- **Simuler et mesurer** : simuler des connexions et des coupures, mesurer le délai de détection, le taux de fausse présence et le coût des heartbeats. Le critère est un délai de détection acceptable par le produit.
+- **Problem**: know who is online, in which room, and from which device, without asking everyone.
+- **How it works**: each connection updates a presence key with a lease (TTL). A heartbeat renews the lease. Changes are broadcast to subscribers. The state can be rebuilt from active connections.
+- **Trade-offs**: false positives (undetected dead connection) and false negatives (temporarily disconnected user) are inevitable. The volume of updates can be huge. Multi-device presence complicates the model.
+- **When not to use it**: no need for real-time social presence, or presence computed on demand on small volumes.
+- **Source**: `S-REDIS` (TTL), `S-ETCD` (leases), `S-DISCORD-T`, `S-MATRIX`, `S-SIGNAL`, `S-SDI1`.
+- **Simulate and measure**: simulate connections and disconnections, measure the detection delay, the false presence rate and the cost of heartbeats. The criterion is a detection delay acceptable to the product.
 
-### 9.3 Géolocalisation temps réel
+### 9.3 Real-time geolocation
 
-- **Problème** : des milliers de positions changent chaque seconde, et il faut trouver les véhicules proches, mettre à jour les cartes et calculer des ETAs.
-- **Fonctionnement** : les positions arrivent par flux, sont indexées par cellule (H3, S2, geohash) ou par index spatial, et stockées dans un magasin rapide. Les requêtes de proximité lisent les cellules voisines. Un service de matching combine proximité, disponibilité et règles métier.
-- **Compromis** : la fraîcheur et le volume sont énormes ; il faut décider quoi garder en mémoire et quoi persister. Les hotspots urbains créent des cellules chaudes. Les frontières de cellules demandent plusieurs lectures. La précision GPS est imparfaite.
-- **Quand ne pas l'utiliser** : positions mises à jour rarement, ou besoin de simples recherches par distance sur un petit jeu de données (PostGIS suffit).
-- **Source** : `S-H3`, `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-UBER` (dispatch et H3), `S-GRAB`, `S-SDI2` (proximity, Maps).
-- **Simuler et mesurer** : générer un flux de positions, mesurer le débit d'ingestion, la latence de mise à jour de l'index, le temps de requête de proximité et le déséquilibre entre cellules. Tester plusieurs tailles de cellule et mesurer les résultats manqués aux frontières.
+- **Problem**: thousands of positions change every second, and you must find nearby vehicles, update maps and compute ETAs.
+- **How it works**: positions arrive by stream, are indexed by cell (H3, S2, geohash) or by spatial index, and stored in a fast store. Proximity queries read the neighboring cells. A matching service combines proximity, availability and business rules.
+- **Trade-offs**: freshness and volume are huge; you have to decide what to keep in memory and what to persist. Urban hotspots create hot cells. Cell boundaries require several reads. GPS accuracy is imperfect.
+- **When not to use it**: positions updated rarely, or need for simple distance searches on a small dataset (PostGIS is enough).
+- **Source**: `S-H3`, `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-UBER` (dispatch and H3), `S-GRAB`, `S-SDI2` (proximity, Maps).
+- **Simulate and measure**: generate a stream of positions, measure the ingestion throughput, the index update latency, the proximity query time and the imbalance between cells. Test several cell sizes and measure the results missed at the boundaries.
 
-### 9.4 WebRTC : SFU et MCU
+### 9.4 WebRTC: SFU and MCU
 
-- **Problème** : plusieurs participants doivent échanger audio et vidéo en direct avec une latence faible.
-- **Fonctionnement** : en peer-to-peer, chaque participant envoie à tous les autres, ce qui ne passe pas à l'échelle. Un **SFU** (Selective Forwarding Unit) reçoit les flux et les redirige sélectivement aux participants, sans mélanger. Un **MCU** mélange les flux et envoie un seul flux composite, au prix de CPU. La signalisation, le NAT traversal (ICE/STUN/TURN) et le chiffrement complètent la pile.
-- **Compromis** : le SFU consomme de la bande passante et doit choisir quelles couches/envoyer ; le MCU consomme du CPU et dégrade la flexibilité. TURN coûte de la bande passante. La qualité dépend du réseau et de l'adaptation.
-- **Quand ne pas l'utiliser** : deux participants sur un bon réseau (peer-to-peer suffit), diffusion à sens unique (HLS/DASH ou WebRTC broadcast), ou besoin d'enregistrement simple sans interaction.
-- **Source** : `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-HPBN` (WebRTC), `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP`.
-- **Simuler et mesurer** : plus tard, avec `LiveKit`, `Jitsi` ou `mediasoup` en local, mesurer le temps de connexion, la latence de bout en bout, la perte de paquets et la qualité sous `Toxiproxy`. Mesurer le CPU et la bande passante par participant. Le critère est une expérience acceptable sous perte et latence.
+- **Problem**: several participants must exchange audio and video live with low latency.
+- **How it works**: in peer-to-peer, each participant sends to all the others, which does not scale. An **SFU** (Selective Forwarding Unit) receives the streams and selectively forwards them to the participants, without mixing. An **MCU** mixes the streams and sends a single composite stream, at the price of CPU. Signaling, NAT traversal (ICE/STUN/TURN) and encryption complete the stack.
+- **Trade-offs**: the SFU consumes bandwidth and must choose which layers to send; the MCU consumes CPU and degrades flexibility. TURN costs bandwidth. Quality depends on the network and adaptation.
+- **When not to use it**: two participants on a good network (peer-to-peer is enough), one-way broadcast (HLS/DASH or WebRTC broadcast), or need for simple recording without interaction.
+- **Source**: `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-HPBN` (WebRTC), `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP`.
+- **Simulate and measure**: later, with `LiveKit`, `Jitsi` or `mediasoup` locally, measure the connection time, the end-to-end latency, the packet loss and the quality under `Toxiproxy`. Measure the CPU and bandwidth per participant. The criterion is an acceptable experience under loss and latency.
 
-### 9.5 Streaming adaptatif HLS/DASH
+### 9.5 Adaptive streaming HLS/DASH
 
-- **Problème** : les réseaux des utilisateurs varient ; un débit fixe provoque des coupures ou gaspille de la bande passante.
-- **Fonctionnement** : la vidéo est découpée en segments de quelques secondes, encodés en plusieurs qualités. Une playlist décrit les variantes. Le lecteur mesure son débit et choisit la variante suivante. HLS et DASH sont les deux grandes familles de standards.
-- **Compromis** : la latence est plus élevée qu'en WebRTC ; le découpage et l'encodage coûtent du CPU et du stockage. Le changement de qualité peut être visible. La distribution passe par un CDN.
-- **Quand ne pas l'utiliser** : visioconférence interactive (WebRTC), très faible latence, ou petite vidéo unique.
-- **Source** : `S-RFC8216` (HLS), `S-DASHIF` (DASH), `S-NETFLIX-OC` (distribution), `S-NETFLIX`, `S-HPBN`, `S-SPOTIFY` (streaming audio).
-- **Simuler et mesurer** : avec `ffmpeg`, produire des segments et des variantes à partir d'une petite vidéo, servir avec un cache local, puis mesurer le temps de démarrage, le nombre de changements de qualité et la bande passante. `ffmpeg` est un outil de test, pas une charge de production.
+- **Problem**: users' networks vary; a fixed bitrate causes stalls or wastes bandwidth.
+- **How it works**: the video is split into segments of a few seconds, encoded at several qualities. A playlist describes the variants. The player measures its bitrate and chooses the next variant. HLS and DASH are the two main families of standards.
+- **Trade-offs**: latency is higher than with WebRTC; splitting and encoding cost CPU and storage. Quality changes can be visible. Distribution goes through a CDN.
+- **When not to use it**: interactive video conferencing (WebRTC), very low latency, or a single small video.
+- **Source**: `S-RFC8216` (HLS), `S-DASHIF` (DASH), `S-NETFLIX-OC` (distribution), `S-NETFLIX`, `S-HPBN`, `S-SPOTIFY` (audio streaming).
+- **Simulate and measure**: with `ffmpeg`, produce segments and variants from a small video, serve with a local cache, then measure the startup time, the number of quality changes and the bandwidth. `ffmpeg` is a test tool, not a production load.
 
 ---
 
-## 11. Famille 10 — ML
+## 11. Family 10 — ML
 
-**Question de la famille** : comment servir un modèle d'apprentissage automatique avec une latence acceptable, un coût maîtrisé et des réponses utiles ?
+**Family question**: how do you serve a machine learning model with acceptable latency, controlled cost and useful answers?
 
 ```mermaid
 flowchart LR
-    U["Utilisateur"] --> G["Passerelle du modèle"]
-    G --> C{"Cache sémantique<br/>ou réponse proche ?"}
-    C -->|Oui| R["Réponse rapide"]
-    C -->|Non| Q["File GPU"]
-    Q --> M["Modèle"]
-    M --> S["Streaming de tokens"]
+    U["User"] --> G["Model gateway"]
+    G --> C{"Semantic cache<br/>or close response?"}
+    C -->|Yes| R["Fast response"]
+    C -->|No| Q["GPU queue"]
+    Q --> M["Model"]
+    M --> S["Token streaming"]
     S --> U
-    M --> K[("Cache KV")]
+    M --> K[("KV cache")]
     RAG["RAG"] --> G
     DB[("Documents")] --> RAG
 ```
 
-### 10.1 Inférence
+### 10.1 Inference
 
-- **Problème** : exécuter un modèle coûte cher en calcul et en mémoire, et la latence dépend de la taille du modèle et de la longueur de la réponse.
-- **Fonctionnement** : le modèle traite un prompt et génère des tokens un par un. Le serving regroupe les requêtes (batching), gère la mémoire du cache d'attention (KV cache), et choisit des stratégies de parallélisme. Le temps jusqu'au premier token et le débit de tokens sont les deux métriques clés.
-- **Compromis** : plus de batching augmente le débit mais peut augmenter la latence. La mémoire GPU limite la taille du lot et la longueur de contexte. Un modèle plus gros est plus capable mais plus lent et plus cher.
-- **Quand ne pas l'utiliser** : tâche déterministe qui n'a pas besoin d'un modèle, ou réponse déjà calculable. Ne pas mettre un LLM là où une règle suffit.
-- **Source** : `S-VLLM`, `S-VLLM-REPO`, `S-PAGED`, `S-ANYSCALE`, `S-MLS`, `S-RAY`.
-- **Simuler et mesurer** : utiliser un serveur d'inférence de test ou un mock avec latence contrôlée, mesurer le temps jusqu'au premier token, les tokens par seconde, la latence p95 et la mémoire. Ne pas lancer de modèle lourd sur la machine de labo partagée sans accord.
+- **Problem**: running a model is expensive in compute and memory, and latency depends on the model size and the response length.
+- **How it works**: the model processes a prompt and generates tokens one by one. Serving batches requests, manages the attention cache memory (KV cache), and chooses parallelism strategies. Time to first token and token throughput are the two key metrics.
+- **Trade-offs**: more batching increases throughput but can increase latency. GPU memory limits the batch size and the context length. A larger model is more capable but slower and more expensive.
+- **When not to use it**: a deterministic task that does not need a model, or an answer that can already be computed. Do not put an LLM where a rule is enough.
+- **Source**: `S-VLLM`, `S-VLLM-REPO`, `S-PAGED`, `S-ANYSCALE`, `S-MLS`, `S-RAY`.
+- **Simulate and measure**: use a test inference server or a mock with controlled latency, measure the time to first token, tokens per second, p95 latency and memory. Do not launch a heavy model on the shared lab machine without agreement.
 
-### 10.2 Streaming de tokens
+### 10.2 Token streaming
 
-- **Problème** : attendre la fin d'une longue réponse donne l'impression que le système est bloqué.
-- **Fonctionnement** : le serveur envoie les tokens au fur et à mesure, souvent via SSE ou WebSocket. Le client affiche progressivement. La génération peut être annulée par le client.
-- **Compromis** : il faut gérer la reconnexion, l'annulation, les erreurs en cours de flux et le buffering des proxies. Le débit perçu dépend du premier token. Un flux interrompu peut laisser une réponse partielle.
-- **Quand ne pas l'utiliser** : réponse courte ou traitement par lots où l'utilisateur n'attend pas en direct.
-- **Source** : `S-VLLM`, `S-HPBN` (SSE), `S-HF`.
-- **Simuler et mesurer** : mesurer le temps jusqu'au premier token, l'intervalle entre tokens, le temps total et le taux d'annulation. Vérifier qu'un proxy ne retient pas le flux. Le critère est la perception de réactivité, pas seulement le débit global.
+- **Problem**: waiting for the end of a long response makes the system feel blocked.
+- **How it works**: the server sends tokens as they are produced, often via SSE or WebSocket. The client displays them progressively. Generation can be cancelled by the client.
+- **Trade-offs**: you have to manage reconnection, cancellation, errors during the stream and proxy buffering. The perceived throughput depends on the first token. An interrupted stream can leave a partial response.
+- **When not to use it**: short response or batch processing where the user does not wait live.
+- **Source**: `S-VLLM`, `S-HPBN` (SSE), `S-HF`.
+- **Simulate and measure**: measure the time to first token, the interval between tokens, the total time and the cancellation rate. Check that a proxy does not hold back the stream. The criterion is the perception of responsiveness, not just the overall throughput.
 
-### 10.3 Files GPU
+### 10.3 GPU queues
 
-- **Problème** : les requêtes arrivent plus vite que la capacité GPU, et il faut arbitrer entre priorité, latence et débit.
-- **Fonctionnement** : une file (par modèle, par priorité, par locataire) alimente les workers GPU. Le batching regroupe les requêtes compatibles. Les limites par locataire évitent qu'un client affame les autres. Les requêtes peuvent expirer ou être annulées.
-- **Compromis** : l'attente en file s'ajoute à la latence. Un lot trop gros retarde les petites requêtes. La priorité peut affamer les basses. La capacité GPU est chère et peu élastique.
-- **Quand ne pas l'utiliser** : très faible charge sans contention, ou traitement hors ligne où la latence importe peu. Même alors, une limite évite l'emballement.
-- **Source** : `S-VLLM`, `S-ANYSCALE`, `S-PAGED`, `S-RAY`, `S-AMZ` (backlogs et fairness).
-- **Simuler et mesurer** : simuler des workers à capacité limitée, mesurer le temps d'attente, le débit, le taux d'expiration et l'équité entre locataires. Tester plusieurs tailles de lot et politiques de priorité. Le critère est la latence p95 par classe de service.
+- **Problem**: requests arrive faster than the GPU capacity, and you must arbitrate between priority, latency and throughput.
+- **How it works**: a queue (per model, per priority, per tenant) feeds the GPU workers. Batching groups compatible requests. Per-tenant limits prevent one client from starving the others. Requests can expire or be cancelled.
+- **Trade-offs**: waiting in the queue adds to latency. A batch that is too large delays small requests. Priority can starve the low ones. GPU capacity is expensive and not very elastic.
+- **When not to use it**: very low load without contention, or offline processing where latency matters little. Even then, a limit prevents runaway.
+- **Source**: `S-VLLM`, `S-ANYSCALE`, `S-PAGED`, `S-RAY`, `S-AMZ` (backlogs and fairness).
+- **Simulate and measure**: simulate workers with limited capacity, measure the wait time, the throughput, the expiration rate and fairness between tenants. Test several batch sizes and priority policies. The criterion is the p95 latency per class of service.
 
 ### 10.4 RAG (retrieval-augmented generation)
 
-- **Problème** : le modèle ne connaît pas les documents privés ou récents, et il hallucine quand on lui demande des faits absents.
-- **Fonctionnement** : on découpe les documents en morceaux, on calcule des vecteurs, on les indexe. À la question, on recherche les morceaux proches, on les ajoute au prompt, puis le modèle génère une réponse ancrée. Un reranker peut améliorer la sélection.
-- **Compromis** : la qualité dépend du découpage, de l'index et de la recherche. Le contexte coûte des tokens et de la latence. Les documents changent, il faut réindexer. La recherche vectorielle seule ne remplace pas la recherche lexicale.
-- **Quand ne pas l'utiliser** : réponse contenue dans le prompt, tâche créative sans besoin de faits, ou absence de documents fiables. Ne pas ajouter du RAG pour masquer un mauvais modèle.
-- **Source** : `S-MLS`, `S-HF`, `S-VLLM`, `S-ELASTIC` (vector search), `S-OS`.
-- **Simuler et mesurer** : indexer un petit corpus, mesurer le temps de recherche, le nombre de documents pertinents retrouvés, la taille du contexte et la latence de bout en bout. Comparer avec et sans reranker. Le critère est la qualité de réponse mesurée sur un jeu de questions, pas la vitesse seule.
+- **Problem**: the model does not know private or recent documents, and it hallucinates when asked facts it does not have.
+- **How it works**: split the documents into chunks, compute vectors, index them. At question time, find the closest chunks, add them to the prompt, then the model generates a grounded answer. A reranker can improve the selection.
+- **Trade-offs**: quality depends on the chunking, the index and the search. The context costs tokens and latency. Documents change, so you must reindex. Vector search alone does not replace lexical search.
+- **When not to use it**: an answer contained in the prompt, a creative task without a need for facts, or absence of reliable documents. Do not add RAG to mask a bad model.
+- **Source**: `S-MLS`, `S-HF`, `S-VLLM`, `S-ELASTIC` (vector search), `S-OS`.
+- **Simulate and measure**: index a small corpus, measure the search time, the number of relevant documents retrieved, the context size and the end-to-end latency. Compare with and without a reranker. The criterion is answer quality measured on a question set, not speed alone.
 
-### 10.5 Cache sémantique
+### 10.5 Semantic cache
 
-- **Problème** : des questions différentes mais proches déclenchent le même calcul coûteux.
-- **Fonctionnement** : on calcule l'embedding de la question, on cherche une question proche déjà répondue, et on renvoie la réponse si la similarité dépasse un seuil. Sinon on appelle le modèle et on stocke le couple.
-- **Compromis** : un seuil trop bas renvoie une réponse fausse ; trop haut, le cache ne sert presque jamais. Les réponses dépendent du contexte et de la fraîcheur. L'invalidation est difficile. La similarité vectorielle n'est pas une garantie d'équivalence.
-- **Quand ne pas l'utiliser** : réponses personnalisées, données fraîches, ou questions où une réponse approchante est dangereuse. Ne pas activer sans mesure du taux d'erreur.
-- **Source** : **non couvert par une entrée dédiée de `SOURCES.md`**. Sources les plus proches : `S-VLLM`, `S-HF`, `S-MLS`. À traiter comme **non vérifié** pour les détails du cache sémantique.
-- **Simuler et mesurer** : construire un petit jeu de questions et de réponses de référence, mesurer le taux de succès, le taux de réponse fausse et le gain de latence. Le critère est zéro réponse fausse sur les cas critiques ; sinon, désactiver.
+- **Problem**: different but close questions trigger the same costly computation.
+- **How it works**: compute the embedding of the question, find a close question already answered, and return the answer if the similarity exceeds a threshold. Otherwise call the model and store the pair.
+- **Trade-offs**: a threshold that is too low returns a false answer; too high, the cache almost never hits. Answers depend on context and freshness. Invalidation is difficult. Vector similarity is not a guarantee of equivalence.
+- **When not to use it**: personalized answers, fresh data, or questions where an approximate answer is dangerous. Do not enable it without measuring the error rate.
+- **Source**: **not covered by a dedicated entry in `SOURCES.md`**. Closest sources: `S-VLLM`, `S-HF`, `S-MLS`. Treat as **unverified** for the details of the semantic cache.
+- **Simulate and measure**: build a small set of questions and reference answers, measure the hit rate, the false-answer rate and the latency gain. The criterion is zero false answers on the critical cases; otherwise, disable it.
 
 ---
 
-## 12. Famille 11 — Sécurité
+## 12. Family 11 — Security
 
-**Question de la famille** : qui appelle, a-t-il le droit, et que voit-il des données des autres ?
+**Family question**: who is calling, do they have the right, and what do they see of other people's data?
 
 ```mermaid
 flowchart LR
-    U["Utilisateur"] --> IdP["Fournisseur d'identité"]
-    IdP -->|"jeton"| A["API"]
-    A --> Z["Autorisation"]
-    Z --> T{"Tenant ?"}
-    T --> D1["Données tenant A"]
-    T --> D2["Données tenant B"]
-    A --> K["Coffre de secrets"]
-    A --> L["Journaux d'audit"]
+    U["User"] --> IdP["Identity provider"]
+    IdP -->|"token"| A["API"]
+    A --> Z["Authorization"]
+    Z --> T{"Tenant?"}
+    T --> D1["Tenant A data"]
+    T --> D2["Tenant B data"]
+    A --> K["Secrets vault"]
+    A --> L["Audit logs"]
 ```
 
-### 11.1 Authentification et autorisation
+### 11.1 Authentication and authorization
 
-- **Problème** : il faut prouver l'identité de l'appelant, puis décider ce qu'il peut faire.
-- **Fonctionnement** : l'authentification vérifie une preuve (mot de passe, clé, jeton, certificat, facteur). L'autorisation vérifie des permissions, souvent portées par des rôles ou des attributs. Le contrôle doit être fait côté serveur, à chaque ressource, pas seulement dans l'interface.
-- **Compromis** : les rôles deviennent nombreux et finissent par ne plus représenter le métier. Les jetons doivent être courts, révocables et vérifiés. Le contrôle fin ajoute de la latence et de la complexité.
-- **Quand ne pas l'utiliser** : jamais « ne pas authentifier » un système exposé. Ne pas construire son propre protocole cryptographique ; utiliser des standards éprouvés.
-- **Source** : `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-CS`, `S-TM`, `S-BSRS`, `S-RFC8826`.
-- **Simuler et mesurer** : avec des tests automatisés, vérifier qu'un utilisateur ne peut pas lire ni modifier les données d'un autre, y compris par changement d'identifiant. Mesurer la latence d'authentification et le taux d'échec. Le critère est zéro accès non autorisé, pas seulement un login qui marche.
+- **Problem**: you must prove the caller's identity, then decide what they can do.
+- **How it works**: authentication verifies a proof (password, key, token, certificate, factor). Authorization checks permissions, often carried by roles or attributes. The check must be done server-side, on each resource, not only in the interface.
+- **Trade-offs**: roles multiply and end up no longer representing the business. Tokens must be short-lived, revocable and verified. Fine-grained control adds latency and complexity.
+- **When not to use it**: never "do not authenticate" an exposed system. Do not build your own cryptographic protocol; use proven standards.
+- **Source**: `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-CS`, `S-TM`, `S-BSRS`, `S-RFC8826`.
+- **Simulate and measure**: with automated tests, check that a user cannot read or modify another user's data, including by changing an identifier. Measure authentication latency and the failure rate. The criterion is zero unauthorized access, not just a working login.
 
-### 11.2 OAuth et OpenID Connect
+### 11.2 OAuth and OpenID Connect
 
-- **Problème** : déléguer l'authentification à un fournisseur d'identité sans partager le mot de passe, et obtenir un jeton accepté par les services.
-- **Fonctionnement** : OAuth délègue une autorisation ; OpenID Connect ajoute une couche d'identité. Le client obtient un jeton d'accès, parfois un jeton d'identité et un jeton de rafraîchissement. Les scopes limitent les droits. La validation vérifie la signature, l'émetteur, l'audience et l'expiration.
-- **Compromis** : la configuration est délicate (redirections, PKCE, scopes, rotation). Un jeton volé donne accès jusqu'à expiration. Les erreurs de validation ouvrent des failles. L'expérience utilisateur dépend du fournisseur.
-- **Quand ne pas l'utiliser** : système entièrement interne avec authentification simple, ou contraintes qui interdisent un fournisseur externe. Ne pas implémenter OAuth « à la main » sans nécessité.
-- **Source** : `S-OWASP-CS` (fiches OAuth/JWT), `S-SE3`, `S-OWASP-ASVS`, `S-BSRS`. **Les RFC OAuth/OIDC ne sont pas listées dans `SOURCES.md`** : à vérifier avant de citer un numéro ou un titre.
-- **Simuler et mesurer** : avec `WireMock`, simuler un fournisseur d'identité et tester les cas : jeton expiré, mauvaise audience, mauvaise signature, scope insuffisant, redirection invalide. Mesurer la latence de validation. Le critère est le refus correct de chaque cas.
+- **Problem**: delegate authentication to an identity provider without sharing the password, and obtain a token accepted by the services.
+- **How it works**: OAuth delegates an authorization; OpenID Connect adds an identity layer. The client obtains an access token, sometimes an identity token and a refresh token. Scopes limit the rights. Validation checks the signature, the issuer, the audience and the expiration.
+- **Trade-offs**: configuration is delicate (redirects, PKCE, scopes, rotation). A stolen token grants access until expiration. Validation errors open vulnerabilities. The user experience depends on the provider.
+- **When not to use it**: a fully internal system with simple authentication, or constraints that forbid an external provider. Do not implement OAuth "by hand" without necessity.
+- **Source**: `S-OWASP-CS` (OAuth/JWT sheets), `S-SE3`, `S-OWASP-ASVS`, `S-BSRS`. **The OAuth/OIDC RFCs are not listed in `SOURCES.md`**: verify before citing a number or a title.
+- **Simulate and measure**: with `WireMock`, simulate an identity provider and test the cases: expired token, wrong audience, wrong signature, insufficient scope, invalid redirect. Measure the validation latency. The criterion is the correct refusal of each case.
 
-### 11.3 Gestion des secrets
+### 11.3 Secrets management
 
-- **Problème** : les clés, mots de passe et certificats traînent dans le code, les variables ou les journaux.
-- **Fonctionnement** : stocker les secrets dans un coffre, les injecter à l'exécution, les faire tourner, et limiter l'accès par identité. Ne jamais les écrire dans le dépôt ni dans les logs. Les secrets de courte durée sont préférables.
-- **Compromis** : un coffre est un composant critique à sécuriser et à sauvegarder. La rotation peut casser des services mal configurés. L'injection ajoute une étape de déploiement.
-- **Quand ne pas l'utiliser** : jamais de secret en clair. Pour un petit projet, des variables d'environnement bien protégées peuvent suffire au début, mais pas dans le dépôt.
-- **Source** : `S-BSRS`, `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-CS`, `S-12FACTOR` (configuration).
-- **Simuler et mesurer** : auditer le dépôt et les journaux pour détecter des secrets, tester la rotation d'une clé sans coupure, et vérifier qu'un secret révoqué est bien refusé. Le critère est zéro secret dans le dépôt et une rotation testée.
+- **Problem**: keys, passwords and certificates linger in code, variables or logs.
+- **How it works**: store secrets in a vault, inject them at runtime, rotate them, and limit access by identity. Never write them in the repository or in the logs. Short-lived secrets are preferable.
+- **Trade-offs**: a vault is a critical component to secure and back up. Rotation can break poorly configured services. Injection adds a deployment step.
+- **When not to use it**: never a secret in plain text. For a small project, well-protected environment variables may be enough at first, but not in the repository.
+- **Source**: `S-BSRS`, `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-CS`, `S-12FACTOR` (configuration).
+- **Simulate and measure**: audit the repository and the logs for secrets, test the rotation of a key without downtime, and check that a revoked secret is correctly refused. The criterion is zero secrets in the repository and a tested rotation.
 
 ### 11.4 Multi-tenant
 
-- **Problème** : plusieurs clients partagent la même infrastructure, et il faut garantir l'isolation des données et l'équité de la charge.
-- **Fonctionnement** : trois modèles classiques : base séparée par tenant, schéma séparé, ou lignes partagées avec un identifiant de tenant. L'isolation peut aussi être renforcée par des clés de chiffrement par tenant. Le code doit filtrer par tenant à chaque requête, et les tests doivent vérifier l'absence de fuite.
-- **Compromis** : une base par tenant coûte cher et complique les migrations ; les lignes partagées sont économiques mais risquent une fuite si un filtre est oublié. Un tenant très gros peut affamer les autres. La facturation et les quotas ajoutent de la complexité.
-- **Quand ne pas l'utiliser** : un seul client, ou données qui doivent être physiquement séparées pour des raisons réglementaires. Dans ce dernier cas, le modèle « base par tenant » peut être imposé.
-- **Source** : `S-AMZ` (« Fairness in multi-tenant systems »), `S-SLACK` (cache multi-tenant), `S-SAHP` (propriété des données), `S-OWASP-ASVS`.
-- **Simuler et mesurer** : créer deux tenants, tenter d'accéder aux données de l'autre par identifiant, par recherche et par export. Sous charge, mesurer la latence et le débit par tenant, et vérifier qu'un tenant lourd ne bloque pas les autres. Le critère est l'isolation prouvée par des tests, pas supposée par le code.
+- **Problem**: several clients share the same infrastructure, and you must guarantee data isolation and load fairness.
+- **How it works**: three classic models: separate database per tenant, separate schema, or shared rows with a tenant identifier. Isolation can also be reinforced by per-tenant encryption keys. The code must filter by tenant on each request, and the tests must verify the absence of leaks.
+- **Trade-offs**: one database per tenant is expensive and complicates migrations; shared rows are economical but risk a leak if a filter is forgotten. A very large tenant can starve the others. Billing and quotas add complexity.
+- **When not to use it**: a single client, or data that must be physically separated for regulatory reasons. In the latter case, the "database per tenant" model may be imposed.
+- **Source**: `S-AMZ` ("Fairness in multi-tenant systems"), `S-SLACK` (multi-tenant cache), `S-SAHP` (data ownership), `S-OWASP-ASVS`.
+- **Simulate and measure**: create two tenants, try to access the other's data by identifier, by search and by export. Under load, measure the latency and throughput per tenant, and check that a heavy tenant does not block the others. The criterion is isolation proven by tests, not assumed by the code.
 
 ---
 
-## 13. Famille 12 — Observabilité
+## 13. Family 12 — Observability
 
-**Question de la famille** : comment savoir ce qui se passe sans reproduire le bug en local ?
+**Family question**: how do you know what is happening without reproducing the bug locally?
 
 ```mermaid
 flowchart LR
     A["Application"] --> L["Logs"]
-    A --> M["Métriques"]
+    A --> M["Metrics"]
     A --> T["Traces"]
-    L --> S["Stockage"]
+    L --> S["Storage"]
     M --> S
     T --> S
-    S --> D["Tableaux de bord"]
-    S --> AL["Alertes"]
-    AL --> H["Humain"]
+    S --> D["Dashboards"]
+    S --> AL["Alerts"]
+    AL --> H["Human"]
     D --> H
 ```
 
 ### 12.1 Logs
 
-- **Problème** : on a besoin de comprendre un événement précis, avec son contexte, après coup.
-- **Fonctionnement** : écrire des événements structurés (JSON) avec un identifiant de corrélation, un niveau, un horodatage et les champs utiles. Centraliser la collecte, indexer, et définir une rétention.
-- **Compromis** : trop de logs coûte cher et noie l'information ; trop peu ne permet pas de diagnostiquer. Les données personnelles ne doivent pas être loguées. Le volume peut saturer le disque.
-- **Quand ne pas l'utiliser** : ne pas logger chaque boucle interne. Ne pas utiliser les logs comme base de données.
-- **Source** : `S-SRE` (monitoring), `S-SREW`, `S-OTEL-DOC`, `S-SP2`, `S-12FACTOR` (logs).
-- **Simuler et mesurer** : mesurer le volume par requête, le coût de stockage, le temps de recherche d'un incident et le taux de logs sans identifiant de corrélation. Le critère est de pouvoir reconstituer un parcours en quelques minutes.
+- **Problem**: you need to understand a precise event, with its context, after the fact.
+- **How it works**: write structured events (JSON) with a correlation identifier, a level, a timestamp and the useful fields. Centralize collection, index, and define a retention.
+- **Trade-offs**: too many logs cost a lot and drown the information; too few do not allow diagnosis. Personal data must not be logged. The volume can saturate the disk.
+- **When not to use it**: do not log every inner loop. Do not use logs as a database.
+- **Source**: `S-SRE` (monitoring), `S-SREW`, `S-OTEL-DOC`, `S-SP2`, `S-12FACTOR` (logs).
+- **Simulate and measure**: measure the volume per request, the storage cost, the time to search for an incident and the rate of logs without a correlation identifier. The criterion is to be able to reconstruct a journey in a few minutes.
 
-### 12.2 Métriques
+### 12.2 Metrics
 
-- **Problème** : on a besoin de chiffres agrégés, peu coûteux, pour voir les tendances et alerter.
-- **Fonctionnement** : des compteurs, jauges et histogrammes sont exposés puis collectés périodiquement. Les étiquettes permettent de filtrer. Les histogrammes donnent des percentiles.
-- **Compromis** : la cardinalité des étiquettes peut exploser la mémoire et le stockage. Les moyennes masquent les queues. Une métrique mal nommée devient inutilisable. L'agrégation perd le détail.
-- **Quand ne pas l'utiliser** : besoin d'un détail par événement (logs ou traces), ou très faible volume où un simple journal suffit.
-- **Source** : `S-PROM`, `S-PROM-DOC`, `S-SRE`, `S-SREW`, `S-OTEL-DOC`.
-- **Simuler et mesurer** : exposer des métriques de latence, de débit, d'erreur et de saturation, mesurer le coût de collecte et la cardinalité. Vérifier qu'une alerte se déclenche sur un vrai problème et pas sur du bruit. Le critère est un signal actionnable.
+- **Problem**: you need aggregated, inexpensive figures to see trends and alert.
+- **How it works**: counters, gauges and histograms are exposed then collected periodically. Labels allow filtering. Histograms give percentiles.
+- **Trade-offs**: label cardinality can explode memory and storage. Averages hide the tails. A poorly named metric becomes unusable. Aggregation loses detail.
+- **When not to use it**: need for per-event detail (logs or traces), or very low volume where a simple log is enough.
+- **Source**: `S-PROM`, `S-PROM-DOC`, `S-SRE`, `S-SREW`, `S-OTEL-DOC`.
+- **Simulate and measure**: expose latency, throughput, error and saturation metrics, measure the collection cost and the cardinality. Check that an alert fires on a real problem and not on noise. The criterion is an actionable signal.
 
 ### 12.3 Traces
 
-- **Problème** : une requête traverse plusieurs services ; on ne sait pas où elle a passé son temps.
-- **Fonctionnement** : un identifiant de trace et des spans relient les appels. Chaque span porte un nom, une durée, des attributs et le lien parent-enfant. L'échantillonnage limite le volume.
-- **Compromis** : l'échantillonnage peut manquer l'incident rare. Le contexte doit être propagé partout, sinon la trace est coupée. Le stockage et l'instrumentation ont un coût.
-- **Quand ne pas l'utiliser** : système monolithique simple, ou problème déjà localisé par les métriques. Ne pas tracer sans identifiant de corrélation.
-- **Source** : `S-OTEL`, `S-OTEL-DOC`, `S-JAEGER`, `S-SREW`, `S-SP2`.
-- **Simuler et mesurer** : instrumenter deux services, mesurer le temps par span, le taux de traces complètes et le surcoût de l'instrumentation. Le critère est de identifier le service lent sans deviner.
+- **Problem**: a request spans several services; you do not know where it spent its time.
+- **How it works**: a trace identifier and spans connect the calls. Each span carries a name, a duration, attributes and the parent-child link. Sampling limits the volume.
+- **Trade-offs**: sampling can miss the rare incident. The context must be propagated everywhere, otherwise the trace is cut. Storage and instrumentation have a cost.
+- **When not to use it**: a simple monolithic system, or a problem already localized by the metrics. Do not trace without a correlation identifier.
+- **Source**: `S-OTEL`, `S-OTEL-DOC`, `S-JAEGER`, `S-SREW`, `S-SP2`.
+- **Simulate and measure**: instrument two services, measure the time per span, the rate of complete traces and the overhead of instrumentation. The criterion is to identify the slow service without guessing.
 
-### 12.4 SLI et SLO
+### 12.4 SLI and SLO
 
-- **Problème** : « le système est lent » n'est pas une exigence mesurable ; il faut définir ce qu'est un bon service et un budget d'erreur.
-- **Fonctionnement** : un SLI est un indicateur mesuré (latence, disponibilité, taux d'erreur). Un SLO est une cible (par exemple, un percentile sur une fenêtre). Le budget d'erreur est la marge entre la cible et 100 %. Les alertes se déclenchent sur la consommation du budget.
-- **Compromis** : un SLO trop strict coûte cher ; trop laxiste ne protège pas l'utilisateur. Les fenêtres et les percentiles changent la conclusion. Un SLO sans données fiables est une fiction.
-- **Quand ne pas l'utiliser** : prototype jetable. Même pour un petit service, un SLI simple évite de piloter à l'aveugle.
-- **Source** : `S-SRE` (chapitres SLI/SLO et budget d'erreur), `S-SREW` (mise en pratique), `S-AMZ`, `S-BSRS`.
-- **Simuler et mesurer** : définir un SLI de latence et un SLO, collecter les données sous charge, calculer le budget consommé et vérifier qu'une panne injectée le fait baisser. Le critère est que l'alerte arrive avant que l'utilisateur ne se plaigne.
+- **Problem**: "the system is slow" is not a measurable requirement; you must define what a good service is and an error budget.
+- **How it works**: an SLI is a measured indicator (latency, availability, error rate). An SLO is a target (for example, a percentile over a window). The error budget is the margin between the target and 100%. Alerts fire on the consumption of the budget.
+- **Trade-offs**: an SLO that is too strict costs a lot; too laxist does not protect the user. The windows and percentiles change the conclusion. An SLO without reliable data is fiction.
+- **When not to use it**: disposable prototype. Even for a small service, a simple SLI avoids steering blind.
+- **Source**: `S-SRE` (SLI/SLO and error budget chapters), `S-SREW` (putting into practice), `S-AMZ`, `S-BSRS`.
+- **Simulate and measure**: define a latency SLI and an SLO, collect the data under load, compute the consumed budget and check that an injected failure lowers it. The criterion is that the alert arrives before the user complains.
 
-### 12.5 Alertes
+### 12.5 Alerts
 
-- **Problème** : une panne doit être signalée à un humain sans le noyer sous le bruit.
-- **Fonctionnement** : une alerte relie une condition mesurée à une action. Elle doit être actionnable, avoir un propriétaire, un seuil, une fenêtre et une procédure. Les alertes de symptômes (latence, erreurs) sont préférées aux alertes de causes.
-- **Compromis** : trop d'alertes provoquent la fatigue et les alertes ignorées ; trop peu laissent passer des pannes. Un seuil statique rate les variations. Les alertes doivent évoluer avec le système.
-- **Quand ne pas l'utiliser** : ne pas alerter sur ce qui n'exige pas d'action humaine. Ne pas alerter sur chaque erreur individuelle.
-- **Source** : `S-SRE`, `S-SREW`, `S-PROM-DOC`, `S-CHAOS-PRINCIPLES` (état stable).
-- **Simuler et mesurer** : injecter une panne et mesurer le temps de détection, le nombre d'alertes et le taux de faux positifs. Refaire l'exercice après chaque changement de seuil. Le critère est une alerte utile, pas une alerte de plus.
+- **Problem**: a failure must be reported to a human without drowning them in noise.
+- **How it works**: an alert links a measured condition to an action. It must be actionable, have an owner, a threshold, a window and a procedure. Symptom alerts (latency, errors) are preferred to cause alerts.
+- **Trade-offs**: too many alerts cause fatigue and ignored alerts; too few let failures through. A static threshold misses variations. Alerts must evolve with the system.
+- **When not to use it**: do not alert on what does not require human action. Do not alert on each individual error.
+- **Source**: `S-SRE`, `S-SREW`, `S-PROM-DOC`, `S-CHAOS-PRINCIPLES` (steady state).
+- **Simulate and measure**: inject a failure and measure the detection time, the number of alerts and the false-positive rate. Redo the exercise after each threshold change. The criterion is a useful alert, not one more alert.
 
 ---
 
-## 14. Famille 13 — Déploiement
+## 14. Family 13 — Deployment
 
-**Question de la famille** : comment livrer une nouvelle version sans casser la production et sans rendre le retour arrière impossible ?
+**Family question**: how do you ship a new version without breaking production and without making rollback impossible?
 
 ```mermaid
 flowchart LR
-    C["Code"] --> CI["Intégration continue"]
-    CI --> I["Image / artefact"]
-    I --> K["Kubernetes ou conteneurs"]
+    C["Code"] --> CI["Continuous integration"]
+    CI --> I["Image / artifact"]
+    I --> K["Kubernetes or containers"]
     K --> BG["Blue/green"]
     K --> CA["Canary"]
     K --> FF["Feature flag"]
-    BG --> M["Métriques"]
+    BG --> M["Metrics"]
     CA --> M
     FF --> M
-    M -->|"retour arrière"| K
+    M -->|"rollback"| K
 ```
 
-### 13.1 Conteneurs
+### 13.1 Containers
 
-- **Problème** : l'application dépend de la machine, des versions et des bibliothèques ; elle marche en local et pas en production.
-- **Fonctionnement** : une image contient l'application et ses dépendances. Un conteneur l'exécute de manière isolée. L'image est versionnée et déployée de façon reproductible.
-- **Compromis** : l'image peut être grosse et contenir des vulnérabilités. Le stockage et le réseau ont leurs propres pièges. Un conteneur mal configuré n'est pas plus sûr qu'un processus nu. Les journaux et l'arrêt propre doivent être gérés.
-- **Quand ne pas l'utiliser** : script local, ou environnement où le conteneur ajoute une complexité sans bénéfice. Ce n'est pas une obligation.
-- **Source** : `S-12FACTOR`, `S-K8S`, `S-K3S`, `S-CNCF`, `S-BM2` (déploiement).
-- **Simuler et mesurer** : mesurer le temps de construction, la taille de l'image, le temps de démarrage et l'empreinte mémoire. Comparer avec un processus nu. Le critère est la reproductibilité, pas la mode.
+- **Problem**: the application depends on the machine, the versions and the libraries; it works locally but not in production.
+- **How it works**: an image contains the application and its dependencies. A container runs it in isolation. The image is versioned and deployed reproducibly.
+- **Trade-offs**: the image can be large and contain vulnerabilities. Storage and networking have their own pitfalls. A misconfigured container is no safer than a bare process. Logs and graceful shutdown must be managed.
+- **When not to use it**: a local script, or an environment where the container adds complexity without benefit. It is not an obligation.
+- **Source**: `S-12FACTOR`, `S-K8S`, `S-K3S`, `S-CNCF`, `S-BM2` (deployment).
+- **Simulate and measure**: measure the build time, the image size, the startup time and the memory footprint. Compare with a bare process. The criterion is reproducibility, not fashion.
 
 ### 13.2 Kubernetes
 
-- **Problème** : plusieurs services, plusieurs instances, des redémarrages et des déploiements fréquents demandent une orchestration.
-- **Fonctionnement** : des objets décrivent l'état désiré (Deployment, Service, Ingress, ConfigMap). Le contrôleur observe et corrige l'écart. Les sondes décident du trafic et des redémarrages. Les ressources et les quotas limitent l'impact.
-- **Compromis** : courbe d'apprentissage, complexité du réseau et du stockage, coût de contrôle. Un cluster mal dimensionné ou mal surveillé devient une source de panne. Tous les services n'ont pas besoin de Kubernetes.
-- **Quand ne pas l'utiliser** : un seul service, une seule machine, ou équipe sans temps pour l'exploiter. `k3s` sur la machine de labo est un laboratoire, pas une obligation de production.
-- **Source** : `S-K8S`, `S-K3S`, `S-KIND`, `S-CNCF`, `S-BM2`.
-- **Simuler et mesurer** : plus tard, sur `k3s`, mesurer le temps de démarrage d'un pod, le temps de déploiement, le comportement d'une sonde mal réglée et l'impact d'une limite mémoire trop basse. Le critère est la stabilité, pas le nombre d'objets.
+- **Problem**: several services, several instances, restarts and frequent deployments require orchestration.
+- **How it works**: objects describe the desired state (Deployment, Service, Ingress, ConfigMap). The controller observes and corrects the gap. Probes decide traffic and restarts. Resources and quotas limit the impact.
+- **Trade-offs**: learning curve, network and storage complexity, control cost. A poorly sized or poorly monitored cluster becomes a source of failure. Not all services need Kubernetes.
+- **When not to use it**: a single service, a single machine, or a team without time to operate it. `k3s` on the lab machine is a lab, not a production obligation.
+- **Source**: `S-K8S`, `S-K3S`, `S-KIND`, `S-CNCF`, `S-BM2`.
+- **Simulate and measure**: later, on `k3s`, measure the startup time of a pod, the deployment time, the behavior of a poorly tuned probe and the impact of a memory limit that is too low. The criterion is stability, not the number of objects.
 
 ### 13.3 Blue/green
 
-- **Problème** : une nouvelle version doit être testée en conditions réelles sans risquer la production.
-- **Fonctionnement** : deux environnements identiques, bleu et vert. La nouvelle version est déployée sur l'environnement inactif, testée, puis le trafic bascule. En cas de problème, on rebascule.
-- **Compromis** : coût du double environnement, base de données souvent partagée (donc migration compatible nécessaire), et bascule pas instantanée. Le retour arrière n'est pas gratuit si le schéma a changé.
-- **Quand ne pas l'utiliser** : ressources insuffisantes, base impossible à rendre compatible, ou déploiement sans risque réel.
-- **Source** : `S-BM2` (déploiement), `S-SREW` (release engineering), `S-K8S`, `S-ARGOCD`.
-- **Simuler et mesurer** : sur `k3s` ou avec deux ports locaux, basculer le trafic et mesurer le temps de bascule, le taux d'erreur et le temps de retour arrière. Le critère est un retour arrière testé, pas seulement une bascule réussie.
+- **Problem**: a new version must be tested under real conditions without risking production.
+- **How it works**: two identical environments, blue and green. The new version is deployed on the idle environment, tested, then traffic switches. In case of a problem, you switch back.
+- **Trade-offs**: cost of the double environment, often shared database (so a compatible migration is necessary), and not-instant switch. Rollback is not free if the schema has changed.
+- **When not to use it**: insufficient resources, a database impossible to make compatible, or a deployment without real risk.
+- **Source**: `S-BM2` (deployment), `S-SREW` (release engineering), `S-K8S`, `S-ARGOCD`.
+- **Simulate and measure**: on `k3s` or with two local ports, switch traffic and measure the switch time, the error rate and the rollback time. The criterion is a tested rollback, not just a successful switch.
 
 ### 13.4 Canary
 
-- **Problème** : une nouvelle version peut avoir un défaut rare ; on veut la tester sur une petite fraction du trafic.
-- **Fonctionnement** : une petite partie des utilisateurs ou des requêtes reçoit la nouvelle version. On compare les métriques (erreurs, latence, conversions). Si tout va bien, on augmente progressivement ; sinon, on arrête.
-- **Compromis** : il faut router par pourcentage ou par attribut, et comparer avec une base fiable. Un petit échantillon peut ne pas détecter un défaut rare. La coexistence de deux versions complique les contrats.
-- **Quand ne pas l'utiliser** : changement sans risque, très faible trafic où l'échantillon n'est pas significatif, ou impossibilité de router.
-- **Source** : `S-BM2`, `S-SREW`, `S-K8S`, `S-ENVOY`, `S-ARGOCD`, `S-SRE` (release).
-- **Simuler et mesurer** : router 1 %, puis 10 %, puis 100 % vers la nouvelle version, mesurer les métriques par version et arrêter au premier écart significatif. Le critère est un déploiement réversible et observé.
+- **Problem**: a new version may have a rare defect; you want to test it on a small fraction of traffic.
+- **How it works**: a small part of the users or requests receives the new version. You compare the metrics (errors, latency, conversions). If all is well, you increase progressively; otherwise, you stop.
+- **Trade-offs**: you have to route by percentage or by attribute, and compare with a reliable baseline. A small sample may not detect a rare defect. The coexistence of two versions complicates contracts.
+- **When not to use it**: a risk-free change, very low traffic where the sample is not significant, or impossibility to route.
+- **Source**: `S-BM2`, `S-SREW`, `S-K8S`, `S-ENVOY`, `S-ARGOCD`, `S-SRE` (release).
+- **Simulate and measure**: route 1%, then 10%, then 100% to the new version, measure the metrics per version and stop at the first significant gap. The criterion is a reversible and observed deployment.
 
 ### 13.5 Feature flags
 
-- **Problème** : on veut activer ou désactiver une fonctionnalité sans redéployer, et tester sur un sous-ensemble d'utilisateurs.
-- **Fonctionnement** : le code lit un drapeau (variable, base, service) et choisit un chemin. Les règles peuvent dépendre de l'utilisateur, du tenant ou du pourcentage. Un drapeau peut être nettoyé après généralisation.
-- **Compromis** : les drapeaux s'accumulent et créent des combinaisons impossibles à tester. Un drapeau mal nommé devient une dette. La latence de lecture et la cohérence du drapeau comptent. Un kill switch mal testé ne tue rien.
-- **Quand ne pas l'utiliser** : fonctionnalité permanente qui n'a pas besoin d'être activée à chaud, ou équipe qui ne nettoie jamais les drapeaux.
-- **Source** : **non couvert par une entrée dédiée de `SOURCES.md`**. Sources les plus proches : `S-SREW` (release engineering), `S-BM2` (déploiement), `S-SAHP` (compromis). À traiter comme **non vérifié** pour les détails d'implémentation.
-- **Simuler et mesurer** : activer un drapeau pour 1 % des utilisateurs, mesurer l'erreur et la latence par groupe, puis le désactiver. Vérifier qu'un drapeau inconnu a un comportement sûr. Le critère est de pouvoir désactiver en quelques secondes.
+- **Problem**: you want to enable or disable a feature without redeploying, and test on a subset of users.
+- **How it works**: the code reads a flag (variable, database, service) and chooses a path. The rules can depend on the user, the tenant or the percentage. A flag can be cleaned up after generalization.
+- **Trade-offs**: flags accumulate and create combinations impossible to test. A poorly named flag becomes debt. The read latency and the consistency of the flag matter. A poorly tested kill switch kills nothing.
+- **When not to use it**: a permanent feature that does not need to be toggled at runtime, or a team that never cleans up the flags.
+- **Source**: **not covered by a dedicated entry in `SOURCES.md`**. Closest sources: `S-SREW` (release engineering), `S-BM2` (deployment), `S-SAHP` (trade-offs). Treat as **unverified** for implementation details.
+- **Simulate and measure**: enable a flag for 1% of users, measure the error and latency per group, then disable it. Check that an unknown flag has a safe behavior. The criterion is to be able to disable in a few seconds.
 
 ### 13.6 Infrastructure as Code (IaC)
 
-- **Problème** : l'infrastructure configurée à la main n'est ni reproductible ni auditable.
-- **Fonctionnement** : l'infrastructure est décrite dans des fichiers versionnés, appliqués par un outil. Git devient la source de vérité ; les changements passent par une revue et un pipeline.
-- **Compromis** : il faut apprendre l'outil et gérer l'état. Un mauvais plan peut détruire des ressources. Les secrets ne doivent pas finir dans le dépôt. La dérive entre le code et le réel doit être détectée.
-- **Quand ne pas l'utiliser** : une seule machine jetable, ou expérimentation locale. Même dans ce cas, un script versionné vaut mieux qu'une suite de commandes oubliées.
-- **Source** : `S-ARGOCD`, `S-K8S`, `S-CNCF`, `S-12FACTOR`, `S-BSRS` (revue et automatisation).
-- **Simuler et mesurer** : sur `k3s`, appliquer une configuration, la modifier, mesurer le temps de convergence et vérifier qu'une dérive est détectée. Le critère est la reproductibilité et la réversibilité, pas la quantité de YAML.
+- **Problem**: manually configured infrastructure is neither reproducible nor auditable.
+- **How it works**: the infrastructure is described in versioned files, applied by a tool. Git becomes the source of truth; changes go through a review and a pipeline.
+- **Trade-offs**: you have to learn the tool and manage state. A bad plan can destroy resources. Secrets must not end up in the repository. Drift between code and reality must be detected.
+- **When not to use it**: a single disposable machine, or local experimentation. Even then, a versioned script is better than a series of forgotten commands.
+- **Source**: `S-ARGOCD`, `S-K8S`, `S-CNCF`, `S-12FACTOR`, `S-BSRS` (review and automation).
+- **Simulate and measure**: on `k3s`, apply a configuration, modify it, measure the convergence time and check that a drift is detected. The criterion is reproducibility and reversibility, not the amount of YAML.
 
 ---
 
-## 15. Annexe A — Patterns transverses complémentaires
+## 15. Appendix A — Complementary cross-cutting patterns
 
-Ces patterns recoupent plusieurs familles. Ils sont classés ici avec leur famille principale, pour ne pas alourdir les sections précédentes.
+These patterns overlap several families. They are classified here with their main family, to avoid overloading the previous sections.
 
 ```mermaid
 flowchart LR
-    C["Client"] --> A["Ambassador<br/>(proxy sortant)"]
+    C["Client"] --> A["Ambassador<br/>(outbound proxy)"]
     A --> S["Service"]
-    S --> SC["Sidecar<br/>(proxy entrant)"]
-    S --> AD["Adapter<br/>(traduction)"]
+    S --> SC["Sidecar<br/>(inbound proxy)"]
+    S --> AD["Adapter<br/>(translation)"]
     S --> LE["Leader election"]
     S --> SG["Scatter / gather"]
 ```
 
-### A.1 Élection de leader (famille 5 — Cohérence)
+### A.1 Leader election (family 5 — Consistency)
 
-- **Problème** : une seule instance doit exécuter une tâche (scheduler, migration, nettoyage), mais plusieurs instances tournent.
-- **Fonctionnement** : les instances tentent d'acquérir un bail dans un service de consensus. Celle qui l'obtient devient leader et renouvelle le bail. Si elle tombe, le bail expire et une autre prend le relais. Un fencing token empêche l'ancien leader d'agir après la perte.
-- **Compromis** : il faut un service de consensus disponible. Le renouvellement de bail peut échouer sous latence. Deux leaders temporaires sont possibles si le fencing n'est pas appliqué côté ressource.
-- **Quand ne pas l'utiliser** : tâche idempotente qui peut tourner partout, ou système sans coordinateur. Ne pas élire un leader pour une simple exclusion mutuelle courte.
-- **Source** : `S-DDS` (leader election, ownership election), `S-ETCD` (baux), `S-DBI`, `S-SRE`.
-- **Simuler et mesurer** : plus tard, avec `etcd` en trois nœuds, tuer le leader et mesurer le temps de reprise, le nombre de leaders simultanés et les actions refusées par le fencing. Le critère est zéro double exécution.
+- **Problem**: a single instance must run a task (scheduler, migration, cleanup), but several instances are running.
+- **How it works**: the instances attempt to acquire a lease in a consensus service. The one that obtains it becomes leader and renews the lease. If it fails, the lease expires and another takes over. A fencing token prevents the former leader from acting after the loss.
+- **Trade-offs**: you need an available consensus service. Lease renewal can fail under latency. Two temporary leaders are possible if fencing is not applied on the resource side.
+- **When not to use it**: an idempotent task that can run anywhere, or a system without a coordinator. Do not elect a leader for simple short mutual exclusion.
+- **Source**: `S-DDS` (leader election, ownership election), `S-ETCD` (leases), `S-DBI`, `S-SRE`.
+- **Simulate and measure**: later, with `etcd` on three nodes, kill the leader and measure the recovery time, the number of simultaneous leaders and the actions refused by fencing. The criterion is zero double execution.
 
-### A.2 API composition (familles 2 et 7)
+### A.2 API composition (families 2 and 7)
 
-- **Problème** : un client a besoin d'une vue qui combine les données de plusieurs services possédant chacun sa base.
-- **Fonctionnement** : un composeur appelle les services et assemble la réponse. Il peut être dans une passerelle, un BFF ou un service dédié. Les appels peuvent être parallèles, avec timeout et fallback.
-- **Compromis** : la latence est celle du plus lent ; une partie peut échouer. Le composeur connaît les contrats de plusieurs services et devient un point de couplage. La cohérence entre les sources n'est pas garantie.
-- **Quand ne pas l'utiliser** : jointure massive ou besoin de cohérence forte. Dans ce cas, revoir les frontières ou utiliser une projection.
-- **Source** : `S-MP` (API composition), `S-BM2`, `S-SAHP`, `S-SDI1`.
-- **Simuler et mesurer** : mesurer la latence p95 du composeur, le taux d'échec partiel et l'effet d'un service lent. Tester un appel parallèle avec timeout. Le critère est une réponse partielle utile plutôt qu'un échec global.
+- **Problem**: a client needs a view that combines the data of several services each owning its database.
+- **How it works**: a composer calls the services and assembles the response. It can be in a gateway, a BFF or a dedicated service. The calls can be parallel, with timeout and fallback.
+- **Trade-offs**: latency is that of the slowest; a part can fail. The composer knows the contracts of several services and becomes a coupling point. Consistency between sources is not guaranteed.
+- **When not to use it**: massive join or need for strong consistency. In that case, review the boundaries or use a projection.
+- **Source**: `S-MP` (API composition), `S-BM2`, `S-SAHP`, `S-SDI1`.
+- **Simulate and measure**: measure the p95 latency of the composer, the partial failure rate and the effect of a slow service. Test a parallel call with timeout. The criterion is a useful partial response rather than a global failure.
 
-### A.3 Strangler fig (famille 8 — Architecture)
+### A.3 Strangler fig (family 8 — Architecture)
 
-- **Problème** : il faut remplacer un monolithe sans big bang.
-- **Fonctionnement** : on place une façade devant l'ancien système, on extrait une fonctionnalité à la fois, on route progressivement vers le nouveau, puis on retire l'ancien morceau. Chaque étape est déployable et réversible.
-- **Compromis** : coexistence de deux systèmes, double maintenance, synchronisation des données, et période longue. La façade peut devenir un point de complexité.
-- **Quand ne pas l'utiliser** : système trop petit pour justifier la migration, ou absence de frontière claire. Un monolithe modulaire peut suffire.
-- **Source** : `S-M2M` (strangler fig), `S-BM2`, `S-SAHP`, `S-FOWLER-MICRO`.
-- **Simuler et mesurer** : mesurer le pourcentage de trafic migré, le taux d'erreur par chemin, la latence, et le temps de retour arrière. Le critère est une migration réversible, pas une réécriture totale.
+- **Problem**: you must replace a monolith without a big bang.
+- **How it works**: put a facade in front of the old system, extract one feature at a time, route progressively to the new one, then remove the old piece. Each step is deployable and reversible.
+- **Trade-offs**: coexistence of two systems, double maintenance, data synchronization, and a long period. The facade can become a point of complexity.
+- **When not to use it**: a system too small to justify the migration, or absence of a clear boundary. A modular monolith may be enough.
+- **Source**: `S-M2M` (strangler fig), `S-BM2`, `S-SAHP`, `S-FOWLER-MICRO`.
+- **Simulate and measure**: measure the percentage of migrated traffic, the error rate per path, the latency, and the rollback time. The criterion is a reversible migration, not a total rewrite.
 
-### A.4 Sidecar (famille 8 — Architecture)
+### A.4 Sidecar (family 8 — Architecture)
 
-- **Problème** : on veut ajouter des fonctions transverses (proxy, TLS, logs, métriques) sans modifier chaque service.
-- **Fonctionnement** : un conteneur ou processus accompagne le service et intercepte son trafic ou ses appels. Il partage le cycle de vie du service.
-- **Compromis** : ressources supplémentaires par instance, latence, complexité de configuration et de débogage. Le sidecar doit être mis à jour et surveillé.
-- **Quand ne pas l'utiliser** : peu de services, ou fonctionnalité qui peut être centralisée sans sidecar. `Envoy` seul ou un proxy partagé suffit parfois.
-- **Source** : `S-DDS` (sidecar), `S-ENVOY`, `S-K8S`, `S-CNCF`.
-- **Simuler et mesurer** : mesurer la latence ajoutée, la mémoire par sidecar et le comportement quand le sidecar tombe. Le critère est un gain d'exploitation qui dépasse le coût.
+- **Problem**: you want to add cross-cutting functions (proxy, TLS, logs, metrics) without modifying each service.
+- **How it works**: a container or process accompanies the service and intercepts its traffic or its calls. It shares the service lifecycle.
+- **Trade-offs**: additional resources per instance, latency, configuration and debugging complexity. The sidecar must be updated and monitored.
+- **When not to use it**: few services, or a feature that can be centralized without a sidecar. `Envoy` alone or a shared proxy is sometimes enough.
+- **Source**: `S-DDS` (sidecar), `S-ENVOY`, `S-K8S`, `S-CNCF`.
+- **Simulate and measure**: measure the added latency, the memory per sidecar and the behavior when the sidecar fails. The criterion is an operational gain that exceeds the cost.
 
-### A.5 Ambassador (famille 8 — Architecture)
+### A.5 Ambassador (family 8 — Architecture)
 
-- **Problème** : un service doit parler à un système externe avec des règles communes (retry, TLS, authentification, routage), mais on ne veut pas les coder dans chaque service.
-- **Fonctionnement** : un proxy sortant (ambassador) accompagne le service et gère les appels vers l'extérieur. Le service parle à un point local ; l'ambassador applique les règles.
-- **Compromis** : un composant de plus, une latence, une configuration à maintenir, et un point de panne local.
-- **Quand ne pas l'utiliser** : un seul client externe simple, ou bibliothèque cliente déjà satisfaisante.
-- **Source** : `S-DDS` (ambassador), `S-ENVOY`, `S-BM2`.
-- **Simuler et mesurer** : mesurer la latence, le taux de succès des retries et le comportement quand l'externe tombe. Le critère est une politique commune sans duplication.
+- **Problem**: a service must talk to an external system with common rules (retry, TLS, authentication, routing), but you do not want to code them in each service.
+- **How it works**: an outbound proxy (ambassador) accompanies the service and manages calls to the outside. The service talks to a local point; the ambassador applies the rules.
+- **Trade-offs**: one more component, latency, a configuration to maintain, and a local point of failure.
+- **When not to use it**: a single simple external client, or a client library that is already satisfactory.
+- **Source**: `S-DDS` (ambassador), `S-ENVOY`, `S-BM2`.
+- **Simulate and measure**: measure the latency, the retry success rate and the behavior when the external system fails. The criterion is a common policy without duplication.
 
-### A.6 Adapter (famille 8 — Architecture)
+### A.6 Adapter (family 8 — Architecture)
 
-- **Problème** : un service doit exposer une interface standard alors que son implémentation ou son protocole est différent.
-- **Fonctionnement** : un adaptateur traduit les appels et les formats. Le reste du système dépend de l'interface stable, pas de l'implémentation.
-- **Compromis** : code de traduction, perte possible d'information, et maintenance lors des changements de protocole.
-- **Quand ne pas l'utiliser** : deux systèmes qui parlent déjà le même contrat, ou adaptation jetable.
-- **Source** : `S-DDS` (adapter), `S-CA` (ports et adaptateurs), `S-BM2`.
-- **Simuler et mesurer** : mesurer le coût de traduction, le taux d'erreur de mapping et le temps de changement d'implémentation. Le critère est l'isolation du domaine.
+- **Problem**: a service must expose a standard interface while its implementation or protocol is different.
+- **How it works**: an adapter translates calls and formats. The rest of the system depends on the stable interface, not the implementation.
+- **Trade-offs**: translation code, possible loss of information, and maintenance during protocol changes.
+- **When not to use it**: two systems that already speak the same contract, or disposable adaptation.
+- **Source**: `S-DDS` (adapter), `S-CA` (ports and adapters), `S-BM2`.
+- **Simulate and measure**: measure the translation cost, the mapping error rate and the time to change the implementation. The criterion is the isolation of the domain.
 
-### A.7 Scatter/gather (familles 6 et 7)
+### A.7 Scatter/gather (families 6 and 7)
 
-- **Problème** : une requête doit interroger plusieurs sources en parallèle et combiner les résultats, avec une tolérance aux lenteurs.
-- **Fonctionnement** : on envoie la requête à N sources en parallèle, on attend un nombre suffisant de réponses ou un délai, puis on agrège. On peut ignorer une source lente.
-- **Compromis** : la réponse peut être partielle ; la latence est celle de la plus lente sauf si on coupe. L'agrégation doit gérer les doublons et les erreurs. Le coût réseau augmente.
-- **Quand ne pas l'utiliser** : besoin d'une réponse complète et cohérente, ou une seule source suffit.
-- **Source** : `S-DDS` (scatter/gather), `S-BM2`, `S-SDI1`.
-- **Simuler et mesurer** : mesurer la latence p95, le taux de réponses partielles et l'effet d'une source lente avec et sans délai. Le critère est une dégradation contrôlée.
+- **Problem**: a request must query several sources in parallel and combine the results, with tolerance to slowness.
+- **How it works**: send the request to N sources in parallel, wait for a sufficient number of responses or a deadline, then aggregate. A slow source can be ignored.
+- **Trade-offs**: the response can be partial; the latency is that of the slowest unless you cut. Aggregation must handle duplicates and errors. The network cost increases.
+- **When not to use it**: need for a complete and consistent response, or a single source is enough.
+- **Source**: `S-DDS` (scatter/gather), `S-BM2`, `S-SDI1`.
+- **Simulate and measure**: measure the p95 latency, the partial response rate and the effect of a slow source with and without a deadline. The criterion is controlled degradation.
 
-### A.8 Claim check (famille 4 — Messagerie)
+### A.8 Claim check (family 4 — Messaging)
 
-- **Problème** : un message est trop gros pour la file, ou contient une pièce jointe qu'il ne faut pas dupliquer.
-- **Fonctionnement** : le message contient une référence (clé) vers un stockage externe ; le consommateur récupère le contenu à la demande. La file reste petite.
-- **Compromis** : une étape de plus, un stockage à gérer, et un risque de référence orpheline ou de contenu supprimé. La sécurité d'accès au stockage doit être soignée.
-- **Quand ne pas l'utiliser** : messages petits, ou besoin d'un contenu atomique avec le message. Ne pas ajouter un stockage externe sans cycle de vie.
-- **Source** : **non couvert par une entrée dédiée de `SOURCES.md`**. Sources les plus proches : `S-BM2` (communication), `S-MP`, `S-MINIO`. À traiter comme **non vérifié** pour le nom et les détails du pattern.
-- **Simuler et mesurer** : mesurer la taille des messages, le temps de récupération, le taux de références manquantes et le coût de stockage. Le critère est une file légère sans perte de contenu.
+- **Problem**: a message is too large for the queue, or contains an attachment that must not be duplicated.
+- **How it works**: the message contains a reference (key) to external storage; the consumer retrieves the content on demand. The queue stays small.
+- **Trade-offs**: one more step, storage to manage, and a risk of an orphaned reference or deleted content. Access security to the storage must be careful.
+- **When not to use it**: small messages, or need for content atomic with the message. Do not add external storage without a lifecycle.
+- **Source**: **not covered by a dedicated entry in `SOURCES.md`**. Closest sources: `S-BM2` (communication), `S-MP`, `S-MINIO`. Treat as **unverified** for the name and details of the pattern.
+- **Simulate and measure**: measure the message size, the retrieval time, the missing-reference rate and the storage cost. The criterion is a light queue without content loss.
 
-### A.9 Request coalescing (familles 2 et 3)
+### A.9 Request coalescing (families 2 and 3)
 
-- **Problème** : plusieurs requêtes simultanées demandent le même calcul ou la même clé, et la base reçoit N fois le même travail.
-- **Fonctionnement** : la première requête déclenche le calcul ; les suivantes attendent le même résultat. On déduplique par clé. C'est une forme de singleflight.
-- **Compromis** : les requêtes en attente partagent l'échec ; un calcul lent bloque tout le monde. La clé doit être correcte, sinon on sert le mauvais résultat. Le gain dépend du taux de simultanéité.
-- **Quand ne pas l'utiliser** : requêtes toutes différentes, calcul très rapide, ou besoin d'isolation stricte entre utilisateurs.
-- **Source** : `S-DISCORD-T` (request coalescing), `S-SLACK`, `S-DDIA`.
-- **Simuler et mesurer** : créer un pic de requêtes sur la même clé, mesurer le nombre d'appels base avec et sans coalescing, la latence des suiveurs et le taux d'échec partagé. Le critère est la réduction d'appels sans dégrader la latence.
+- **Problem**: several simultaneous requests ask for the same computation or the same key, and the database receives the same work N times.
+- **How it works**: the first request triggers the computation; the following ones wait for the same result. You deduplicate by key. This is a form of singleflight.
+- **Trade-offs**: waiting requests share the failure; a slow computation blocks everyone. The key must be correct, otherwise you serve the wrong result. The gain depends on the simultaneity rate.
+- **When not to use it**: requests that are all different, very fast computation, or need for strict isolation between users.
+- **Source**: `S-DISCORD-T` (request coalescing), `S-SLACK`, `S-DDIA`.
+- **Simulate and measure**: create a spike of requests on the same key, measure the number of database calls with and without coalescing, the latency of the followers and the shared failure rate. The criterion is the reduction of calls without degrading latency.
 
-### A.10 Hedged requests (famille 6 — Résilience)
+### A.10 Hedged requests (family 6 — Resilience)
 
-- **Problème** : une requête peut être lente à cause d'une queue ou d'un nœud, alors qu'un autre nœud répondrait vite.
-- **Fonctionnement** : après un délai, on envoie la même requête à une autre réplique et on garde la première réponse. On annule l'autre si possible. Cela réduit la queue des percentiles élevés.
-- **Compromis** : double charge sur les dépendances, risque de doublons si l'opération n'est pas idempotente, et complexité d'annulation. Sur une dépendance déjà saturée, cela aggrave la charge.
-- **Quand ne pas l'utiliser** : opérations non idempotentes, dépendance saturée, ou budget de charge serré. Ne pas hedger une écriture de paiement sans idempotence.
-- **Source** : **non couvert par une entrée dédiée de `SOURCES.md`**. Sources les plus proches : `S-AMZ` (retries et timeouts), `S-RI2`, `S-SRE`. À traiter comme **non vérifié** pour les détails.
-- **Simuler et mesurer** : avec `Toxiproxy`, ralentir une réplique et comparer p95/p99 avec et sans hedging, ainsi que la charge totale. Le critère est un gain de queue qui ne sature pas la dépendance.
+- **Problem**: a request may be slow because of a queue or a node, while another node would answer fast.
+- **How it works**: after a delay, send the same request to another replica and keep the first response. Cancel the other if possible. This reduces the tail of the high percentiles.
+- **Trade-offs**: double load on the dependencies, risk of duplicates if the operation is not idempotent, and cancellation complexity. On an already saturated dependency, it worsens the load.
+- **When not to use it**: non-idempotent operations, saturated dependency, or tight load budget. Do not hedge a payment write without idempotency.
+- **Source**: **not covered by a dedicated entry in `SOURCES.md`**. Closest sources: `S-AMZ` (retries and timeouts), `S-RI2`, `S-SRE`. Treat as **unverified** for the details.
+- **Simulate and measure**: with `Toxiproxy`, slow a replica and compare p95/p99 with and without hedging, as well as the total load. The criterion is a tail gain that does not saturate the dependency.
 
-### A.11 Health check et connection draining (familles 1 et 13)
+### A.11 Health check and connection draining (families 1 and 13)
 
-- **Problème** : un répartiteur envoie du trafic à une instance qui démarre, qui est malade, ou qui s'arrête.
-- **Fonctionnement** : une sonde de vivacité vérifie que le processus répond ; une sonde de disponibilité vérifie qu'il peut servir. Avant un arrêt, on retire l'instance du trafic et on laisse finir les requêtes en cours (drainage), avec un délai maximal.
-- **Compromis** : une sonde trop stricte redémarre une instance qui se remet ; trop laxiste garde une instance morte. Le drainage allonge les déploiements. Les sondes doivent tester les dépendances avec prudence.
-- **Quand ne pas l'utiliser** : processus unique sans répartiteur. Même dans ce cas, un arrêt propre est utile.
-- **Source** : `S-K8S` (probes), `S-SREW` (release), `S-BM2`, `S-TRAEFIK`.
-- **Simuler et mesurer** : déployer une nouvelle version sous charge, mesurer les erreurs pendant le drainage et le temps de retrait. Tester une instance qui échoue à sa sonde. Le critère est zéro requête perdue au déploiement.
+- **Problem**: a dispatcher sends traffic to an instance that is starting, that is sick, or that is stopping.
+- **How it works**: a liveness probe checks that the process responds; a readiness probe checks that it can serve. Before a stop, remove the instance from traffic and let the requests in progress finish (draining), with a maximum delay.
+- **Trade-offs**: a probe that is too strict restarts an instance that is recovering; too laxist keeps a dead instance. Draining lengthens deployments. Probes must test the dependencies with caution.
+- **When not to use it**: a single process without a dispatcher. Even then, a graceful shutdown is useful.
+- **Source**: `S-K8S` (probes), `S-SREW` (release), `S-BM2`, `S-TRAEFIK`.
+- **Simulate and measure**: deploy a new version under load, measure the errors during draining and the removal time. Test an instance that fails its probe. The criterion is zero requests lost during deployment.
 
-### A.12 Quota et fairness (familles 6 et 11)
+### A.12 Quota and fairness (families 6 and 11)
 
-- **Problème** : un locataire ou un client consomme toute la capacité et affame les autres.
-- **Fonctionnement** : des quotas par client ou par tenant limitent le débit, la concurrence ou le stockage. Un ordonnanceur équitable (fair queuing) partage la capacité entre les demandeurs actifs. Les limites peuvent être pondérées par contrat.
-- **Compromis** : les quotas doivent être réglés et expliqués ; trop stricts, ils bloquent un usage légitime. L'équité ajoute de l'état et de la complexité. Un client peut contourner avec plusieurs comptes.
-- **Quand ne pas l'utiliser** : un seul client, ou capacité toujours suffisante. Dès qu'il y a plusieurs tenants, une limite est une protection.
-- **Source** : `S-AMZ` (« Fairness in multi-tenant systems »), `S-STRIPE-RL`, `S-SRE`, `S-SAHP`.
-- **Simuler et mesurer** : avec deux clients dont un très lourd, mesurer le débit et la latence de chacun avec et sans quota. Vérifier qu'aucun n'est affamé. Le critère est l'équité mesurée, pas la limite affichée.
+- **Problem**: a tenant or a client consumes all the capacity and starves the others.
+- **How it works**: quotas per client or per tenant limit the throughput, the concurrency or the storage. A fair scheduler (fair queuing) shares the capacity between the active requesters. The limits can be weighted by contract.
+- **Trade-offs**: quotas must be tuned and explained; too strict, they block a legitimate use. Fairness adds state and complexity. A client can bypass with several accounts.
+- **When not to use it**: a single client, or capacity always sufficient. As soon as there are several tenants, a limit is a protection.
+- **Source**: `S-AMZ` ("Fairness in multi-tenant systems"), `S-STRIPE-RL`, `S-SRE`, `S-SAHP`.
+- **Simulate and measure**: with two clients one of which is very heavy, measure the throughput and latency of each with and without a quota. Check that none is starved. The criterion is measured fairness, not the displayed limit.
 
-### A.13 Fan-out à l'écriture et à la lecture (familles 2 et 9)
+### A.13 Write and read fan-out (families 2 and 9)
 
-- **Problème** : un utilisateur doit voir le contenu de plusieurs personnes ou sources, et le coût de l'agrégation doit être placé quelque part.
-- **Fonctionnement** : en fan-out à l'écriture, l'événement est copié dans le flux de chaque abonné au moment de la publication (lecture rapide, écriture coûteuse). En fan-out à la lecture, le flux est assemblée à la demande (écriture légère, lecture coûteuse). Un hybride traite les comptes à forte audience séparément.
-- **Compromis** : le fan-out à l'écriture explose pour les comptes très suivis ; le fan-out à la lecture ajoute de la latence et de la charge. L'hybride est plus complexe.
-- **Quand ne pas l'utiliser** : pas de flux agrégé, ou volume faible où une simple requête suffit.
-- **Source** : `S-SDI1` (feed), `S-DDIA`, `S-DISCORD-T`, `S-SLACK`.
-- **Simuler et mesurer** : mesurer le coût d'écriture et de lecture pour un compte normal et pour un compte à forte audience. Tester les deux stratégies. Le critère est la latence de lecture et le coût d'écriture par abonné.
+- **Problem**: a user must see the content of several people or sources, and the cost of aggregation must be placed somewhere.
+- **How it works**: in write fan-out, the event is copied into each subscriber's feed at publication time (fast read, costly write). In read fan-out, the feed is assembled on demand (light write, costly read). A hybrid handles high-audience accounts separately.
+- **Trade-offs**: write fan-out explodes for highly followed accounts; read fan-out adds latency and load. The hybrid is more complex.
+- **When not to use it**: no aggregated feed, or low volume where a simple query is enough.
+- **Source**: `S-SDI1` (feed), `S-DDIA`, `S-DISCORD-T`, `S-SLACK`.
+- **Simulate and measure**: measure the write and read cost for a normal account and for a high-audience account. Test both strategies. The criterion is the read latency and the write cost per subscriber.
 
 ---
 
-## 16. Choisir la plus petite brique : table par symptôme
+## 16. Choosing the smallest building block: table by symptom
 
-Cette table ne remplace pas la mesure. Elle sert à formuler une **hypothèse** à tester.
+This table does not replace measurement. It serves to formulate an **assumption** to test.
 
-| Symptôme mesuré | Première hypothèse | Brique candidate | Métrique de décision | Garde-fou |
+| Measured symptom | First hypothesis | Candidate building block | Decision metric | Guardrail |
 |---|---|---|---|---|
-| CPU d'une instance à 100 %, base calme | Le calcul est le goulot | Vertical puis horizontal | Débit et p95 à charge égale | Ne pas saturer la machine de labo partagée |
-| Base à 100 %, application calme | Requêtes ou connexions | Index, plan, pool | Temps base par requête | Mesurer aussi les écritures |
-| Lectures répétées, base chaude | Lectures redondantes | Cache-aside + TTL | Taux de succès, charge base | Invalidation mesurée |
-| Pics après expiration | Stampede | Verrou/singleflight, jitter | Pic de QPS base | Valeur périmée acceptable ? |
-| Requêtes lentes sur grandes tables | Manque d'index ou volume | Index, partition | p95, pages lues | Coût d'écriture |
-| Base d'écriture saturée | Une machine ne suffit plus | Partition puis sharding | Charge par shard, hotspots | Transactions inter-shards |
-| Traitement long dans la requête | Couplage synchrone | File + consommateur | Profondeur, âge, débit | Idempotence et DLQ |
-| Événement perdu entre base et file | Double écriture | Outbox + relais | Perte, doublons, retard | Consommateur idempotent |
-| Opération multi-services bloquée | Transaction distribuée | Saga ou Temporal | Complétion, compensation | Aucune saga bloquée |
-| Dépendance lente qui bloque tout | Absence de borne | Timeout, circuit breaker, bulkhead | Erreurs, ressources, p95 | Fallback testé |
-| Trafic abusif ou pic | Surcharge | Rate limiting, load shedding | 429, latence des acceptés | Ne pas punir les légitimes |
-| Une zone tombe | Point unique | Réplica, failover | RTO, RPO, perte | Procédure testée |
-| Clients temps réel | Polling inefficace | WebSocket ou SSE | Connexions, latence, mémoire | Reconnexion et routage |
-| Visio multi-participants | P2P ne passe plus | SFU (ou MCU) | Latence, CPU, bande passante | TURN et perte réseau |
-| Vidéo qui bufferise | Débit fixe | HLS/DASH + CDN | Démarrage, rebuffering | Encodage et stockage |
-| Réponses du modèle lentes à démarrer | Attente complète | Streaming de tokens | TTFT, tokens/s | Annulation et proxy |
-| Coût du modèle élevé | Calculs répétés | Cache sémantique ou RAG | Hit rate, erreurs | Seuil de similarité mesuré |
-| Fuite de données entre clients | Filtre manquant | Multi-tenant + tests | Zéro accès croisé | Tests automatisés |
-| Incident invisible | Pas d'observabilité | Logs, métriques, traces, SLO | Détection, budget | Alertes actionnables |
-| Déploiement risqué | Pas de contrôle du trafic | Blue/green, canary, flags | Erreurs par version | Retour arrière testé |
+| CPU of an instance at 100%, database calm | Compute is the bottleneck | Vertical then horizontal | Throughput and p95 at equal load | Do not saturate the shared lab machine |
+| Database at 100%, application calm | Queries or connections | Index, plan, pool | Database time per request | Also measure writes |
+| Repeated reads, hot database | Redundant reads | Cache-aside + TTL | Hit rate, database load | Measured invalidation |
+| Spikes after expiration | Stampede | Lock/singleflight, jitter | Database QPS spike | Acceptable stale value? |
+| Slow queries on large tables | Missing index or volume | Index, partition | p95, pages read | Write cost |
+| Write database saturated | One machine is no longer enough | Partition then sharding | Load per shard, hotspots | Cross-shard transactions |
+| Long processing in the request | Synchronous coupling | Queue + consumer | Depth, age, throughput | Idempotency and DLQ |
+| Event lost between database and queue | Dual write | Outbox + relay | Loss, duplicates, lag | Idempotent consumer |
+| Multi-service operation blocked | Distributed transaction | Saga or Temporal | Completion, compensation | No blocked saga |
+| Slow dependency that blocks everything | No bound | Timeout, circuit breaker, bulkhead | Errors, resources, p95 | Tested fallback |
+| Abusive traffic or spike | Overload | Rate limiting, load shedding | 429, latency of accepted | Do not punish legitimate users |
+| A zone fails | Single point | Replica, failover | RTO, RPO, loss | Tested procedure |
+| Real-time clients | Inefficient polling | WebSocket or SSE | Connections, latency, memory | Reconnection and routing |
+| Multi-participant video | P2P no longer holds | SFU (or MCU) | Latency, CPU, bandwidth | TURN and network loss |
+| Video that buffers | Fixed bitrate | HLS/DASH + CDN | Startup, rebuffering | Encoding and storage |
+| Model responses slow to start | Full wait | Token streaming | TTFT, tokens/s | Cancellation and proxy |
+| High model cost | Repeated computations | Semantic cache or RAG | Hit rate, errors | Measured similarity threshold |
+| Data leak between clients | Missing filter | Multi-tenant + tests | Zero cross-access | Automated tests |
+| Invisible incident | No observability | Logs, metrics, traces, SLO | Detection, budget | Actionable alerts |
+| Risky deployment | No traffic control | Blue/green, canary, flags | Errors per version | Tested rollback |
 
 ---
 
-## 17. Correspondance avec les grands systèmes
+## 17. Correspondence with the large systems
 
-Cette section relie chaque type de produit aux familles et aux patterns les plus probables. C'est une **carte de lecture**, pas une recette : le goulot réel décide.
+This section links each type of product to the most likely families and patterns. It is a **reading map**, not a recipe: the real bottleneck decides.
 
-| Système | Familles dominantes | Patterns à mesurer en premier | Sources principales |
+| System | Dominant families | Patterns to measure first | Main sources |
 |---|---|---|---|
-| E-commerce type Amazon | Données, cache, messagerie, résilience, API | Index et plans, cache produit, outbox, saga commande/paiement, rate limiting, réplicas | `S-DDIA`, `S-BM2`, `S-MP`, `S-AMZ`, `S-SHOP`, `S-EBAY`, `S-ZALANDO`, `S-BOOKING` |
-| VTC type Uber/Yango | Données, temps réel, cache, résilience | Index géospatial (H3/S2/PostGIS), ingestion de positions, cellules chaudes, matching, timeouts | `S-H3`, `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-UBER`, `S-GRAB`, `S-SDI2` |
-| Streaming vidéo type Netflix/YouTube | Cache, données, temps réel, déploiement | CDN, cache segments, HLS/DASH, stockage objet, encodage, réplicas | `S-NETFLIX-OC`, `S-NETFLIX`, `S-DASHIF`, `S-RFC8216`, `S-HPBN`, `S-SPOTIFY` |
-| Visioconférence type Zoom | Temps réel, résilience, API | SFU/MCU, signalisation, TURN, perte réseau, salle d'attente | `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP` |
-| Chat type Discord/WhatsApp | Messagerie, données, temps réel, cache | WebSocket à grande échelle, stockage de messages, hot partitions, présence, cache | `S-DISCORD-B`, `S-DISCORD-T`, `S-SLACK`, `S-SIGNAL`, `S-MATRIX`, `S-RFC6455` |
-| Assistant conversationnel temps réel | ML, API, cache, observabilité | Streaming de tokens, files GPU, RAG, cache sémantique, TTFT, coût par requête | `S-VLLM`, `S-PAGED`, `S-ANYSCALE`, `S-MLS`, `S-HF` |
-| Paiements | Cohérence, messagerie, sécurité, résilience | Idempotence, outbox, saga, transactions, rate limiting, audit, secrets | `S-STRIPE-IDEM`, `S-STRIPE-MIG`, `S-STRIPE-RL`, `S-MP`, `S-SE3`, `S-PCI` |
-| Recherche | Données, cache, API | Index inversé, analyzers, pertinence, indexation asynchrone, autocomplete | `S-LUCENE`, `S-ELASTIC`, `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE`, `S-SDI1` |
-| Billetterie / forte concurrence | Cohérence, données, résilience, cache | Transactions, verrouillage, file d'attente virtuelle, inventaire, rate limiting | `S-SDI2`, `S-QUEUEIT`, `S-SEATGEEK`, `S-BOOKING`, `S-STRIPE-RL` |
-| Réseau social / feed | Données, cache, messagerie, temps réel | Fan-out, cache de feed, pagination, CQRS, stockage de messages | `S-SDI1`, `S-DDIA`, `S-DISCORD-T`, `S-SLACK` |
-| SaaS multi-tenant | Sécurité, données, observabilité, déploiement | Isolation tenant, quotas, autorisation, SLO, feature flags | `S-AMZ`, `S-OWASP-ASVS`, `S-SLACK`, `S-SRE`, `S-SAHP` |
+| E-commerce type Amazon | Data, cache, messaging, resilience, API | Index and plans, product cache, outbox, order/payment saga, rate limiting, replicas | `S-DDIA`, `S-BM2`, `S-MP`, `S-AMZ`, `S-SHOP`, `S-EBAY`, `S-ZALANDO`, `S-BOOKING` |
+| Ride-hailing type Uber/Yango | Data, real time, cache, resilience | Geospatial index (H3/S2/PostGIS), position ingestion, hot cells, matching, timeouts | `S-H3`, `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-UBER`, `S-GRAB`, `S-SDI2` |
+| Video streaming type Netflix/YouTube | Cache, data, real time, deployment | CDN, segment cache, HLS/DASH, object storage, encoding, replicas | `S-NETFLIX-OC`, `S-NETFLIX`, `S-DASHIF`, `S-RFC8216`, `S-HPBN`, `S-SPOTIFY` |
+| Video conferencing type Zoom | Real time, resilience, API | SFU/MCU, signaling, TURN, network loss, waiting room | `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP` |
+| Chat type Discord/WhatsApp | Messaging, data, real time, cache | WebSocket at large scale, message storage, hot partitions, presence, cache | `S-DISCORD-B`, `S-DISCORD-T`, `S-SLACK`, `S-SIGNAL`, `S-MATRIX`, `S-RFC6455` |
+| Real-time conversational assistant | ML, API, cache, observability | Token streaming, GPU queues, RAG, semantic cache, TTFT, cost per request | `S-VLLM`, `S-PAGED`, `S-ANYSCALE`, `S-MLS`, `S-HF` |
+| Payments | Consistency, messaging, security, resilience | Idempotency, outbox, saga, transactions, rate limiting, audit, secrets | `S-STRIPE-IDEM`, `S-STRIPE-MIG`, `S-STRIPE-RL`, `S-MP`, `S-SE3`, `S-PCI` |
+| Search | Data, cache, API | Inverted index, analyzers, relevance, asynchronous indexing, autocomplete | `S-LUCENE`, `S-ELASTIC`, `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE`, `S-SDI1` |
+| Ticketing / high concurrency | Consistency, data, resilience, cache | Transactions, locking, virtual queue, inventory, rate limiting | `S-SDI2`, `S-QUEUEIT`, `S-SEATGEEK`, `S-BOOKING`, `S-STRIPE-RL` |
+| Social network / feed | Data, cache, messaging, real time | Fan-out, feed cache, pagination, CQRS, message storage | `S-SDI1`, `S-DDIA`, `S-DISCORD-T`, `S-SLACK` |
+| Multi-tenant SaaS | Security, data, observability, deployment | Tenant isolation, quotas, authorization, SLO, feature flags | `S-AMZ`, `S-OWASP-ASVS`, `S-SLACK`, `S-SRE`, `S-SAHP` |
 
 ---
 
-## 18. Ce qu'il ne faut pas faire
+## 18. What not to do
 
-### 18.1 Les briques tombées du ciel
+### 18.1 Building blocks fallen from the sky
 
-Une brique « tombée du ciel » est ajoutée parce qu'elle est populaire, sans mesure ni problème nommé. Signes typiques :
+A building block "fallen from the sky" is added because it is popular, without measurement or a named problem. Typical signs:
 
-- « On met Kafka au cas où. »
-- « On sharde parce que ça scale. »
-- « On passe en microservices parce que le monolithe c'est mal. »
-- « On ajoute Redis devant tout. »
-- « On met du multi-région pour la disponibilité. »
-- « On ajoute un service mesh pour la sécurité. »
+- "We put Kafka in, just in case."
+- "We shard because it scales."
+- "We move to microservices because the monolith is bad."
+- "We put Redis in front of everything."
+- "We add multi-region for availability."
+- "We add a service mesh for security."
 
-Chacune de ces phrases peut être vraie **après** une mesure. Sans mesure, c'est de la complexité gratuite, et chaque brique ajoute une panne possible.
+Each of these sentences can be true **after** a measurement. Without measurement, it is free complexity, and each building block adds a possible failure.
 
-### 18.2 Les erreurs de raisonnement
+### 18.2 Reasoning errors
 
-| Erreur | Pourquoi c'est faux | Correction |
+| Error | Why it is wrong | Correction |
 |---|---|---|
-| Confondre latence moyenne et queue | La moyenne cache les p99 | Toujours regarder p95/p99 |
-| Optimiser sans mesure | On déplace le goulot au hasard | Mesurer avant et après |
-| Ajouter cache et index ensemble | On ne sait pas ce qui a marché | Une variable à la fois |
-| Croire que horizontal règle la base | La base reste le goulot | Mesurer la base séparément |
-| Promettre exactly-once sans frontière | Le transport et les effets de bord diffèrent | Définir la frontière et rendre idempotent |
-| Retry partout | Amplifie la panne | Retry seulement si idempotent + backoff + jitter |
-| Cache sans invalidation | Sert des données fausses | Invalidation mesurée ou versionnement |
-| Sharding précoce | Coût énorme, bénéfice hypothétique | Épuiser index, pool, réplica, partition |
-| Multi-région précoce | Complexité et cohérence explosent | Mesurer la latence utilisateur d'abord |
-| Confondre logs et métriques | Coût et usage différents | Logs pour le détail, métriques pour les tendances |
-| SLO sans données | Cible inventée | Mesurer, puis fixer un SLO réaliste |
-| Déployer sans retour arrière | Un incident devient irréversible | Blue/green, canary, migration compatible |
+| Confusing average latency and tail | The average hides the p99 | Always look at p95/p99 |
+| Optimizing without measurement | You move the bottleneck at random | Measure before and after |
+| Adding cache and index together | You do not know what worked | One variable at a time |
+| Believing horizontal scaling solves the database | The database remains the bottleneck | Measure the database separately |
+| Promising exactly-once without a boundary | Transport and side effects differ | Define the boundary and make it idempotent |
+| Retry everywhere | Amplifies the failure | Retry only if idempotent + backoff + jitter |
+| Cache without invalidation | Serves false data | Measured invalidation or versioning |
+| Early sharding | Huge cost, hypothetical benefit | Exhaust index, pool, replica, partition |
+| Early multi-region | Complexity and consistency explode | Measure user latency first |
+| Confusing logs and metrics | Different cost and use | Logs for detail, metrics for trends |
+| SLO without data | Invented target | Measure, then set a realistic SLO |
+| Deploying without rollback | An incident becomes irreversible | Blue/green, canary, compatible migration |
 
-### 18.3 La règle des trois questions
+### 18.3 The rule of three questions
 
-Avant d'ajouter une brique :
+Before adding a building block:
 
-1. **Quel problème mesuré** règle-t-elle ? Si la réponse est « aucun », ne pas l'ajouter.
-2. **Quel est son coût** en latence, complexité, argent et pannes possibles ? Si le coût dépasse le gain mesuré, ne pas l'ajouter.
-3. **Comment la retirer** si elle ne sert pas ? Si le retrait est impossible, la décision est trop lourde pour être prise sans preuve.
+1. **Which measured problem** does it solve? If the answer is "none", do not add it.
+2. **What is its cost** in latency, complexity, money and possible failures? If the cost exceeds the measured gain, do not add it.
+3. **How to remove it** if it is not useful? If removal is impossible, the decision is too heavy to be made without proof.
 
 ---
 
-## 19. Parcours conseillé : du petit serveur au très grand système
+## 19. Recommended path: from the small server to the very large system
 
-Ce parcours n'est pas une liste d'exercices isolés. Chaque étape reprend le **même système**, mesure, ajoute une brique, puis mesure de nouveau.
+This path is not a list of isolated exercises. Each step takes the **same system**, measures, adds a building block, then measures again.
 
 ```mermaid
 flowchart TD
-    P0["0. CRUD + PostgreSQL<br/>mesurer une API simple"] --> P1["1. Raccourcisseur d'URL<br/>index, cache, redirection"]
-    P1 --> P2["2. SaaS multi-tenant<br/>auth, isolation, quotas, SLO"]
-    P2 --> P3["3. E-commerce<br/>catalogue, panier, commande, paiement"]
-    P3 --> P4["4. Messagerie<br/>WebSocket, stockage, présence"]
-    P4 --> P5["5. VTC<br/>géolocalisation, matching, temps réel"]
-    P5 --> P6["6. Streaming<br/>segments, CDN, adaptatif"]
-    P6 --> P7["7. Visio<br/>WebRTC, SFU, TURN"]
-    P7 --> P8["8. ML<br/>inférence, streaming, RAG, cache"]
-    P8 --> P9["9. Recherche et billetterie<br/>index, concurrence, files"]
-    P9 --> P10["10. Très grande échelle<br/>sharding, multi-région, chaos"]
+    P0["0. CRUD + PostgreSQL<br/>measure a simple API"] --> P1["1. URL shortener<br/>index, cache, redirect"]
+    P1 --> P2["2. Multi-tenant SaaS<br/>auth, isolation, quotas, SLO"]
+    P2 --> P3["3. E-commerce<br/>catalog, cart, order, payment"]
+    P3 --> P4["4. Messaging<br/>WebSocket, storage, presence"]
+    P4 --> P5["5. Ride-hailing<br/>geolocation, matching, real time"]
+    P5 --> P6["6. Streaming<br/>segments, CDN, adaptive"]
+    P6 --> P7["7. Video conferencing<br/>WebRTC, SFU, TURN"]
+    P7 --> P8["8. ML<br/>inference, streaming, RAG, cache"]
+    P8 --> P9["9. Search and ticketing<br/>index, concurrency, queues"]
+    P9 --> P10["10. Very large scale<br/>sharding, multi-region, chaos"]
 ```
 
-**À chaque étape** :
+**At each step**:
 
-1. Écrire le cas d'usage et les exigences non fonctionnelles **mesurables**.
-2. Construire la version la plus simple.
-3. Mesurer une base avec `k6` ou `Artillery`.
-4. Nommer le goulot avec des chiffres.
-5. Choisir **une** brique dans ce catalogue.
-6. L'implémenter, puis re-mesurer.
-7. Documenter la décision : problème, brique, coût, résultat, condition de retrait.
+1. Write the use case and the **measurable** non-functional requirements.
+2. Build the simplest version.
+3. Measure a baseline with `k6` or `Artillery`.
+4. Name the bottleneck with figures.
+5. Choose **one** building block from this catalog.
+6. Implement it, then re-measure.
+7. Document the decision: problem, building block, cost, result, removal condition.
 
-### 19.1 Ce que chaque projet doit produire
+### 19.1 What each project must produce
 
-| Livrable | Pourquoi |
+| Deliverable | Why |
 |---|---|
-| Un `README` avec le problème et le schéma Mermaid | Un modèle doit être compréhensible sans lire le code |
-| Un scénario de charge `k6` versionné | La mesure doit être reproductible |
-| Un tableau avant/après | Prouver que la brique a servi |
-| Une section « compromis » | Montrer qu'on sait dire non |
-| Une section « quand ne pas » | Éviter le dogme |
-| Des tests de panne avec `Toxiproxy` ou `WireMock` | La résilience se prouve |
-| Des traces et métriques | L'observabilité n'est pas optionnelle |
-| Une procédure de retour arrière | Un déploiement sans retour est un pari |
+| A `README` with the problem and the Mermaid diagram | A model must be understandable without reading the code |
+| A versioned `k6` load scenario | The measurement must be reproducible |
+| A before/after table | Prove that the building block was useful |
+| A "trade-offs" section | Show that you know how to say no |
+| A "when not to" section | Avoid dogma |
+| Failure tests with `Toxiproxy` or `WireMock` | Resilience is proven |
+| Traces and metrics | Observability is not optional |
+| A rollback procedure | A deployment without a rollback is a bet |
 
-### 19.2 Ordre de lecture des sources
+### 19.2 Reading order of the sources
 
-- **Avant de coder** : `S-12FACTOR`, `S-FSA`, `S-LDDD`, `S-SDI1`.
-- **Pour mesurer** : `S-SP2`, `S-SRE`, `S-SREW`, `S-K6-DOC`, `S-PROM-DOC`.
-- **Pour les données** : `S-DDIA`, `S-DBI`, `S-POSTGRES`.
-- **Pour la fiabilité** : `S-RI2`, `S-BSRS`, `S-CE`, `S-CHAOS-PRINCIPLES`.
-- **Pour les systèmes distribués** : `S-UDS`, `S-MIT`, `S-CAMBRIDGE`, `S-ETCD`.
-- **Pour les domaines** : les blogs d'entreprise (`S-UBER`, `S-DISCORD-T`, `S-NETFLIX`, `S-STRIPE-RL`, `S-STRIPE-MIG`, `S-STRIPE-IDEM`, `S-VLLM`).
+- **Before coding**: `S-12FACTOR`, `S-FSA`, `S-LDDD`, `S-SDI1`.
+- **For measuring**: `S-SP2`, `S-SRE`, `S-SREW`, `S-K6-DOC`, `S-PROM-DOC`.
+- **For data**: `S-DDIA`, `S-DBI`, `S-POSTGRES`.
+- **For reliability**: `S-RI2`, `S-BSRS`, `S-CE`, `S-CHAOS-PRINCIPLES`.
+- **For distributed systems**: `S-UDS`, `S-MIT`, `S-CAMBRIDGE`, `S-ETCD`.
+- **For domains**: the company blogs (`S-UBER`, `S-DISCORD-T`, `S-NETFLIX`, `S-STRIPE-RL`, `S-STRIPE-MIG`, `S-STRIPE-IDEM`, `S-VLLM`).
 
 ---
 
-## 20. Protocole de simulation sur la machine de labo partagée
+## 20. Simulation protocol on the shared lab machine
 
-### 20.1 Règles de sécurité
+### 20.1 Safety rules
 
-1. **Rien n'est lancé pendant la rédaction de ce catalogue.** Les protocoles ci-dessous sont à exécuter plus tard, avec accord et fenêtre.
-2. Vérifier l'espace disque et la RAM avant toute campagne.
-3. Isoler les conteneurs et les processus avec des limites CPU/mémoire.
-4. Ne jamais pointer une charge sur les sites en production.
-5. Utiliser des ports et des réseaux dédiés.
-6. Prévoir une commande d'arrêt immédiat.
-7. Commencer par une charge minuscule et augmenter par paliers.
-8. Surveiller l'impact sur les sites voisins (latence, CPU, disque, réseau) et arrêter au premier signe.
+1. **Nothing is launched while this catalog is being written.** The protocols below are to be run later, with agreement and a window.
+2. Check the disk space and RAM before any campaign.
+3. Isolate containers and processes with CPU/memory limits.
+4. Never point a load at production sites.
+5. Use dedicated ports and networks.
+6. Provide an immediate stop command.
+7. Start with a tiny load and increase by load steps.
+8. Monitor the impact on neighboring sites (latency, CPU, disk, network) and stop at the first sign.
 
-### 20.2 Outils et usage
+### 20.2 Tools and usage
 
-| Outil | Usage | Source | Statut |
+| Tool | Usage | Source | Status |
 |---|---|---|---|
-| `k6` | Charge HTTP et WebSocket, scénarios en JS | `S-K6`, `S-K6-DOC` | vérifié |
-| `Artillery` | Scénarios HTTP/WebSocket | `S-ARTILLERY` | vérifié |
-| `Toxiproxy` | Latence, coupure, bande passante, reset | `S-TOXIPROXY` | vérifié |
-| `WireMock` | Faux services, erreurs, contrats | `S-WIREMOCK` | vérifié |
-| `LocalStack` | SQS, S3, DynamoDB, Lambda émulés | `S-LOCALSTACK` | vérifié |
-| `MinIO` | S3 émulé | `S-MINIO` | vérifié |
-| `Prometheus` | Métriques | `S-PROM`, `S-PROM-DOC` | vérifié |
-| `OpenTelemetry` | Traces, métriques, logs Node.js | `S-OTEL`, `S-OTEL-DOC` | vérifié |
-| `Jaeger` | Traces | `S-JAEGER` | vérifié |
-| `Chaos Mesh` / `Litmus` | Chaos sur Kubernetes | `S-CHAOS-MESH`, `S-LITMUS` | vérifié |
-| `k3s` / `kind` | Kubernetes local | `S-K3S`, `S-KIND` | vérifié |
-| `PostgreSQL` | Base, index, plans, réplication | `S-POSTGRES` | vérifié |
-| `Redis` / `Valkey` | Cache, TTL, verrous, streams | `S-REDIS`, `S-VALKEY` | vérifié |
-| `Kafka` / `NATS` / `Redpanda` | Files, pub/sub, logs | `S-KAFKA`, `S-NATS`, `S-REDPANDA` | vérifié |
-| `etcd` | Consensus, baux, verrous | `S-ETCD` | vérifié |
-| `Vitess` / `CockroachDB` / `TiDB` | Sharding et SQL distribué | `S-VITESS`, `S-COCKROACH`, `S-TIDB` | vérifié |
-| `Elasticsearch` / `OpenSearch` / `Meilisearch` / `Typesense` | Recherche | `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE` | vérifié |
-| `LiveKit` / `Jitsi` / `mediasoup` / `Pion` | Temps réel | `S-LIVEKIT`, `S-JITSI`, `S-MEDIASOUP`, `S-PION` | vérifié (dernier commit de `mediasoup` non vérifié) |
-| `vLLM` / `Ray` | Inférence et calcul distribué | `S-VLLM`, `S-RAY` | vérifié |
-| `Traefik` / `Envoy` / `Kong` / `APISIX` | Proxy et passerelle | `S-TRAEFIK`, `S-ENVOY`, `S-KONG`, `S-APISIX` | vérifié |
-| `Argo CD` | GitOps | `S-ARGOCD` | vérifié |
-| `ffmpeg` | Générer des segments HLS/DASH de test | outil local | non couvert par `SOURCES.md` |
+| `k6` | HTTP and WebSocket load, JS scenarios | `S-K6`, `S-K6-DOC` | verified |
+| `Artillery` | HTTP/WebSocket scenarios | `S-ARTILLERY` | verified |
+| `Toxiproxy` | Latency, cut, bandwidth, reset | `S-TOXIPROXY` | verified |
+| `WireMock` | Fake services, errors, contracts | `S-WIREMOCK` | verified |
+| `LocalStack` | Emulated SQS, S3, DynamoDB, Lambda | `S-LOCALSTACK` | verified |
+| `MinIO` | Emulated S3 | `S-MINIO` | verified |
+| `Prometheus` | Metrics | `S-PROM`, `S-PROM-DOC` | verified |
+| `OpenTelemetry` | Traces, metrics, Node.js logs | `S-OTEL`, `S-OTEL-DOC` | verified |
+| `Jaeger` | Traces | `S-JAEGER` | verified |
+| `Chaos Mesh` / `Litmus` | Chaos on Kubernetes | `S-CHAOS-MESH`, `S-LITMUS` | verified |
+| `k3s` / `kind` | Local Kubernetes | `S-K3S`, `S-KIND` | verified |
+| `PostgreSQL` | Database, index, plans, replication | `S-POSTGRES` | verified |
+| `Redis` / `Valkey` | Cache, TTL, locks, streams | `S-REDIS`, `S-VALKEY` | verified |
+| `Kafka` / `NATS` / `Redpanda` | Queues, pub/sub, logs | `S-KAFKA`, `S-NATS`, `S-REDPANDA` | verified |
+| `etcd` | Consensus, leases, locks | `S-ETCD` | verified |
+| `Vitess` / `CockroachDB` / `TiDB` | Sharding and distributed SQL | `S-VITESS`, `S-COCKROACH`, `S-TIDB` | verified |
+| `Elasticsearch` / `OpenSearch` / `Meilisearch` / `Typesense` | Search | `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE` | verified |
+| `LiveKit` / `Jitsi` / `mediasoup` / `Pion` | Real time | `S-LIVEKIT`, `S-JITSI`, `S-MEDIASOUP`, `S-PION` | verified (`mediasoup` last commit unverified) |
+| `vLLM` / `Ray` | Inference and distributed compute | `S-VLLM`, `S-RAY` | verified |
+| `Traefik` / `Envoy` / `Kong` / `APISIX` | Proxy and gateway | `S-TRAEFIK`, `S-ENVOY`, `S-KONG`, `S-APISIX` | verified |
+| `Argo CD` | GitOps | `S-ARGOCD` | verified |
+| `ffmpeg` | Generate test HLS/DASH segments | local tool | not covered by `SOURCES.md` |
 
-### 20.3 Modèle de fiche de mesure
+### 20.3 Measurement sheet template
 
-À copier pour chaque campagne :
+Copy for each campaign:
 
 ```markdown
-## Campagne : <nom>
+## Campaign: <name>
 
-- Date :
-- Auteur :
-- Version du code (commit) :
-- Machine / limites (CPU, RAM, disque) :
-- Données (volume, distribution) :
-- Outil de charge et scénario :
-- Durée et paliers :
+- Date:
+- Author:
+- Code version (commit):
+- Machine / limits (CPU, RAM, disk):
+- Data (volume, distribution):
+- Load tool and scenario:
+- Duration and load steps:
 
-### Résultat avant
+### Result before
 
-| Métrique | Valeur |
+| Metric | Value |
 |---|---|
-| Débit (req/s) | |
+| Throughput (req/s) | |
 | p50 / p95 / p99 | |
-| Taux d'erreur | |
-| CPU / RAM / disque | |
-| Goulot identifié | |
+| Error rate | |
+| CPU / RAM / disk | |
+| Identified bottleneck | |
 
-### Brique ajoutée
+### Building block added
 
-- Brique :
-- Pourquoi (problème mesuré) :
-- Coût attendu :
+- Building block:
+- Why (measured problem):
+- Expected cost:
 
-### Résultat après
+### Result after
 
-| Métrique | Valeur |
+| Metric | Value |
 |---|---|
-| Débit | |
+| Throughput | |
 | p50 / p95 / p99 | |
-| Taux d'erreur | |
-| CPU / RAM / disque | |
-| Nouveau goulot | |
+| Error rate | |
+| CPU / RAM / disk | |
+| New bottleneck | |
 
-### Décision
+### Decision
 
-- Garder / retirer :
-- Condition de retrait :
-- Source consultée :
+- Keep / remove:
+- Removal condition:
+- Source consulted:
 ```
 
 ---
 
-## 21. Couverture des sources et limites de ce catalogue
+## 21. Source coverage and limits of this catalog
 
-### 21.1 Ce qui est bien couvert
+### 21.1 What is well covered
 
-- Les compromis de données et de distribution : `S-DDIA`, `S-DBI`, `S-UDS`, `S-MIT`, `S-CAMBRIDGE`.
-- La fiabilité et la production : `S-SRE`, `S-SREW`, `S-BSRS`, `S-RI2`, `S-CE`, `S-AMZ`.
-- Les patterns microservices : `S-MP`, `S-BM2`, `S-M2M`, `S-SAHP`.
-- Les cas concrets : `S-SDI1`, `S-SDI2`, `S-UBER`, `S-DISCORD-T`, `S-NETFLIX`, `S-STRIPE-RL`, `S-STRIPE-MIG`, `S-STRIPE-IDEM`, `S-VLLM`.
-- Les outils nécessaires à la simulation : les dépôts listés dans la section 20.
+- Data and distribution trade-offs: `S-DDIA`, `S-DBI`, `S-UDS`, `S-MIT`, `S-CAMBRIDGE`.
+- Reliability and production: `S-SRE`, `S-SREW`, `S-BSRS`, `S-RI2`, `S-CE`, `S-AMZ`.
+- Microservices patterns: `S-MP`, `S-BM2`, `S-M2M`, `S-SAHP`.
+- Concrete cases: `S-SDI1`, `S-SDI2`, `S-UBER`, `S-DISCORD-T`, `S-NETFLIX`, `S-STRIPE-RL`, `S-STRIPE-MIG`, `S-STRIPE-IDEM`, `S-VLLM`.
+- The tools needed for simulation: the repositories listed in section 20.
 
-### 21.2 Ce qui est partiellement couvert ou non couvert
+### 21.2 What is partially covered or not covered
 
-| Sujet | État | Source la plus proche | Action |
+| Topic | State | Closest source | Action |
 |---|---|---|---|
-| GraphQL | Non couvert par une entrée dédiée | `S-AIP`, `S-ZALANDO-API`, `S-BM2` | Ajouter une source vérifiée avant de publier un cours |
-| Feature flags | Non couvert par une entrée dédiée | `S-SREW`, `S-BM2` | Idem |
-| Cache sémantique | Non couvert par une entrée dédiée | `S-VLLM`, `S-HF` | Idem |
-| OAuth/OIDC (RFC) | Non listé dans `SOURCES.md` | `S-OWASP-CS`, `S-SE3` | Vérifier les RFC avant de citer un numéro |
-| PACELC | Non couvert par une entrée dédiée | `S-DDIA`, `S-UDS` | Utiliser CAP/PACELC comme grille, sans citer un papier non vérifié |
-| CRDT | Couvert par le cours Cambridge | `S-CAMBRIDGE` | Compléter par une source spécialisée vérifiée |
-| Service mesh | Couvert indirectement | `S-ENVOY`, `S-K8S`, `S-CNCF` | Vérifier un article d'entreprise avant de publier |
-| Multi-région | Couvert indirectement | `S-DDIA`, `S-SRE`, `S-COCKROACH` | Mesurer avant de promettre |
-| Sécurité applicative | Bien couvert | `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-T10`, `S-OWASP-CS`, `S-TM`, `S-BSRS` | Compléter par une revue de code |
+| GraphQL | Not covered by a dedicated entry | `S-AIP`, `S-ZALANDO-API`, `S-BM2` | Add a verified source before publishing a course |
+| Feature flags | Not covered by a dedicated entry | `S-SREW`, `S-BM2` | Idem |
+| Semantic cache | Not covered by a dedicated entry | `S-VLLM`, `S-HF` | Idem |
+| OAuth/OIDC (RFC) | Not listed in `SOURCES.md` | `S-OWASP-CS`, `S-SE3` | Verify the RFCs before citing a number |
+| PACELC | Not covered by a dedicated entry | `S-DDIA`, `S-UDS` | Use CAP/PACELC as a grid, without citing an unverified paper |
+| CRDT | Covered by the Cambridge course | `S-CAMBRIDGE` | Supplement with a verified specialized source |
+| Service mesh | Covered indirectly | `S-ENVOY`, `S-K8S`, `S-CNCF` | Verify a company article before publishing |
+| Multi-region | Covered indirectly | `S-DDIA`, `S-SRE`, `S-COCKROACH` | Measure before promising |
+| Application security | Well covered | `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-T10`, `S-OWASP-CS`, `S-TM`, `S-BSRS` | Supplement with a code review |
 
-### 21.3 Règle de publication
+### 21.3 Publication rule
 
-Avant de transformer ce catalogue en cours public :
+Before turning this catalog into a public course:
 
-1. Re-vérifier chaque lien de `SOURCES.md` (le monde change).
-2. Ajouter une source vérifiée pour chaque sujet marqué « non couvert ».
-3. Ne jamais publier un chiffre sans date, machine et charge.
-4. Ne jamais publier un titre, un auteur ou une édition de mémoire.
-5. Marquer « non vérifié » tout ce qui n'a pas été ouvert.
-
----
-
-## 22. Checklist finale avant d'ajouter une brique
-
-- [ ] Le problème est décrit avec une métrique, pas une intuition.
-- [ ] La mesure de base est reproductible et datée.
-- [ ] Le goulot est localisé (CPU, mémoire, disque, réseau, base, file, verrou).
-- [ ] La brique choisie est la plus petite qui traite ce goulot.
-- [ ] Le compromis est écrit (latence, coût, cohérence, exploitation).
-- [ ] Le cas « quand ne pas l'utiliser » est écrit.
-- [ ] La source est vérifiée dans `SOURCES.md`.
-- [ ] Le protocole de simulation est écrit et respecte la machine de labo partagée.
-- [ ] Une métrique de succès et un seuil d'abandon sont définis.
-- [ ] La condition de retrait est définie.
-- [ ] Le retour arrière est possible.
-- [ ] L'observabilité permet de voir l'effet de la brique.
+1. Re-verify each link in `SOURCES.md` (the world changes).
+2. Add a verified source for each topic marked "not covered".
+3. Never publish a figure without a date, machine and load.
+4. Never publish a title, an author or an edition from memory.
+5. Mark "unverified" anything that has not been opened.
 
 ---
 
-## 23. Le mot de la fin
+## 22. Final checklist before adding a building block
 
-Un senior ne connaît pas tous les patterns par cœur. Il sait :
-
-- **poser la question** : quel est le problème mesuré ?
-- **choisir la plus petite brique** qui le règle ;
-- **dire ce qu'elle coûte** et **quand elle est une mauvaise idée** ;
-- **mesurer avant et après**, et accepter de retirer ce qui ne sert pas.
-
-Le catalogue donne les cartes. La mesure donne la direction.
+- [ ] The problem is described with a metric, not an intuition.
+- [ ] The baseline measurement is reproducible and dated.
+- [ ] The bottleneck is localized (CPU, memory, disk, network, database, queue, lock).
+- [ ] The chosen building block is the smallest that handles this bottleneck.
+- [ ] The trade-off is written (latency, cost, consistency, operations).
+- [ ] The "when not to use it" case is written.
+- [ ] The source is verified in `SOURCES.md`.
+- [ ] The simulation protocol is written and respects the shared lab machine.
+- [ ] A success metric and an abandonment threshold are defined.
+- [ ] The removal condition is defined.
+- [ ] Rollback is possible.
+- [ ] Observability makes it possible to see the effect of the building block.
 
 ---
 
-*Les sources détaillées, dates et statuts de vérification sont dans `SOURCES.md`. Aucun test de charge n'a été lancé et aucune installation n'a été faite sur la machine de labo.*
+## 23. Closing words
+
+A senior does not know all the patterns by heart. They know how to:
+
+- **ask the question**: what is the measured problem?
+- **choose the smallest building block** that solves it;
+- **say what it costs** and **when it is a bad idea**;
+- **measure before and after**, and accept removing what is not useful.
+
+The catalog gives the maps. Measurement gives the direction.
+
+---
+
+*The detailed sources, dates and verification statuses are in `SOURCES.md`. No load test was run and no installation was made on the lab machine.*
+

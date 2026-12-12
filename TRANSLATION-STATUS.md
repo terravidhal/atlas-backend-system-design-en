@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **21**
-- Pending (`todo`): **263**
+- Translated (`done`): **23**
+- Pending (`todo`): **261**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -292,8 +292,8 @@ French source counterpart.
 | 275 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0006-pas-authentification-v1.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0006-no-authentication-v1.md` | todo |
 | 276 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0007-sql-direct-et-pglite.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0007-raw-sql-and-pglite.md` | todo |
 | 277 | `niveau-0/fondations-nestjs/projet-01/docs/adr/README.md` | `level-0/nestjs-foundations/projet-01/docs/adr/README.md` | todo |
-| 278 | `programme/CAS-REELS.md` | `curriculum/REAL-WORLD-CASES.md` | todo |
-| 279 | `programme/CATALOGUE.md` | `curriculum/CATALOG.md` | todo |
+| 278 | `programme/CAS-REELS.md` | `curriculum/REAL-WORLD-CASES.md` | done |
+| 279 | `programme/CATALOGUE.md` | `curriculum/CATALOG.md` | done |
 | 280 | `programme/LABO.md` | `curriculum/LAB.md` | todo |
 | 281 | `programme/METHODE.md` | `curriculum/METHOD.md` | done |
 | 282 | `programme/PROGRAMME.md` | `curriculum/CURRICULUM.md` | done |
