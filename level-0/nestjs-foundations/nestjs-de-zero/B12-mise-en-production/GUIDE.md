@@ -1,35 +1,32 @@
-# B12 — Mise en production
+# B12 — Going to production
 
-> **Durée** : 5 à 7 h · **Prérequis** : B11 terminé ·
-> **Livrable** : une API livrée en image Docker multi-étapes, démarrée avec
-> PostgreSQL par `docker compose`, avec migrations au déploiement, deux sondes
-> de santé et des logs sur la sortie standard.
+> **Duration**: 5 to 7 h · **Prerequisites**: B11 completed ·
+> **Deliverable**: an API shipped as a multi-stage Docker image, started with
+> PostgreSQL by `docker compose`, with migrations at deployment, two health
+> probes and logs on standard output.
 
-## 1. Objectif
+## 1. Goal
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre une image, un conteneur et un registre ;
-- [ ] écrire un `Dockerfile` en deux étapes, sans compilateur dans l'image
-      finale ;
-- [ ] faire tourner l'application avec un utilisateur non privilégié ;
-- [ ] compiler les migrations en JavaScript pour l'image de production ;
-- [ ] appliquer les migrations avant de démarrer l'API ;
-- [ ] distinguer une sonde de vie d'une sonde de disponibilité ;
-- [ ] renvoyer `503` au format RFC 9457 quand PostgreSQL ne répond pas ;
-- [ ] démarrer PostgreSQL et l'API avec `docker compose`, dans le bon ordre ;
-- [ ] journaliser méthode, chemin, statut et durée sans écrire de donnée
-      sensible ;
-- [ ] réutiliser les variables de B8 et garder les secrets hors du dépôt ;
-- [ ] expliquer ce qui reste à faire avant un vrai déploiement ;
-- [ ] lancer les tests sans Docker, avec un PostgreSQL jetable.
+- [ ] explain the difference between an image, a container and a registry;
+- [ ] write a two-stage `Dockerfile`, without a compiler in the final image;
+- [ ] run the application with a non-privileged user;
+- [ ] compile the migrations to JavaScript for the production image;
+- [ ] apply the migrations before starting the API;
+- [ ] distinguish a liveness probe from a readiness probe;
+- [ ] return `503` in RFC 9457 format when PostgreSQL does not respond;
+- [ ] start PostgreSQL and the API with `docker compose`, in the right order;
+- [ ] log method, path, status and duration without writing sensitive data;
+- [ ] reuse the B8 variables and keep secrets out of the repository;
+- [ ] explain what remains to be done before a real deployment;
+- [ ] run the tests without Docker, with a disposable PostgreSQL.
 
-**Pourquoi ce chapitre existe.** B11 sait chercher, filtrer, trier et calculer
-des statistiques. Mais l'application ne se lance qu'avec `npm run start:dev` sur
-une machine préparée à la main. Personne ne peut la livrer de façon
-reproductible, savoir si elle peut recevoir du trafic ou retrouver ses logs. B12
-transforme le projet en artefact déployable : une image, une base, des
-migrations, des sondes et des logs.
+**Why this chapter exists.** B11 knows how to search, filter, sort and compute
+statistics. But the application only starts with `npm run start:dev` on a
+machine prepared by hand. Nobody can ship it reproducibly, know whether it can
+receive traffic or find its logs. B12 turns the project into a deployable
+artifact: an image, a database, migrations, probes and logs.
 
 ```mermaid
 flowchart LR
@@ -38,32 +35,31 @@ flowchart LR
     C1 --> C2["Bonus C2<br/>révision"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne pousse pas l'image dans un registre,
-on ne signe pas l'image, on ne déploie sur aucun serveur, on ne met pas en place
-TLS, un reverse proxy, un gestionnaire de secrets, des sauvegardes ni
-Kubernetes. On explique ces sujets, on ne les prétend pas faits. On ne change
-aucune décision de B5, B8, B9, B10 ou B11.
+**What we do not do yet.** We do not push the image to a registry, we do not sign
+the image, we do not deploy to any server, we do not set up TLS, a reverse proxy,
+a secrets manager, backups or Kubernetes. We explain these topics, we do not
+claim them done. We change no decision of B5, B8, B9, B10 or B11.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions validated on December 6, 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | 8-hour server session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Limitation | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
+**How to read this chapter.** The folder is already complete and starts on its
+own. Read the goal and the tree first, then replay the steps. The files
 `Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml`,
-`src/sante/sante.service.ts` et `src/config/database.config.ts` méritent une
-lecture ligne par ligne.
+`src/sante/sante.service.ts` and `src/config/database.config.ts` deserve a
+line-by-line reading.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B12-mise-en-production/
@@ -133,73 +129,72 @@ B12-mise-en-production/
   LICENSE                               licence MIT
 ```
 
-Les fichiers marqués `NOUVEAU` sont les seuls ajouts par rapport à B11. Les
-autres sont modifiés pour brancher les sondes, le journal et les migrations
-compilées.
+The files marked `NOUVEAU` are the only additions compared with B11. The others
+are modified to wire the probes, the log and the compiled migrations.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé ; la vérification de ce chapitre a utilisé Node **24.22.1**.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended; the verification of this chapter used Node **24.22.1**.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B11**. Si tu ne l'as pas, copie le dossier
-`B11-requetes-avancees` sous le nom `B12-mise-en-production`, sans
-`node_modules`, `dist`, `coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B11**. If you do not have it, copy the
+`B11-requetes-avancees` folder under the name `B12-mise-en-production`, without
+`node_modules`, `dist`, `coverage`, `.pgdata` or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape. Si tu suis le dossier tel quel,
-passe directement à la lecture des fichiers et à l'exercice.
+The delivered folder is already complete. The steps below show how to replay it
+cleanly, with one commit per step. If you follow the folder as is, go directly to
+reading the files and to the exercise.
 
-### Tableau des étapes
+### Step table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B11 | tout le dossier | `npm ci` | `chore(b12): initialize chapter from b11` |
-| 2 | Ajouter les sondes de santé | `sante/`, filtre `503`, tests | `npm run test:unit` | `feat(b12): add readiness probe` |
-| 3 | Journaliser les requêtes | middleware, `application.ts`, test | `npm run test:unit` | `feat(b12): add request logging` |
-| 4 | Compiler les migrations | `tsconfig.migrations.json`, scripts, config | `npm run build` | `feat(b12): compile migrations for production` |
-| 5 | Construire l'image | `Dockerfile`, `docker/`, `.dockerignore` | `npm run lint && npm run build` | `feat(b12): add multi-stage docker image` |
-| 6 | Décrire Compose | `docker-compose.yml`, `.env.example` | `npm run typecheck` | `feat(b12): add postgres compose stack` |
-| 7 | Tester la disponibilité | e2e `/sante/pret` | `npm test` | `test(b12): cover readiness and logging` |
-| 8 | Écrire la documentation | `docs/13-*`, `docs/adr/0007-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b12): add production chapter guide` |
-| 9 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b12 chapter and versions` |
+| 1 | Start from B11 | the whole folder | `npm ci` | `chore(b12): initialize chapter from b11` |
+| 2 | Add the health probes | `sante/`, `503` filter, tests | `npm run test:unit` | `feat(b12): add readiness probe` |
+| 3 | Log the requests | middleware, `application.ts`, test | `npm run test:unit` | `feat(b12): add request logging` |
+| 4 | Compile the migrations | `tsconfig.migrations.json`, scripts, config | `npm run build` | `feat(b12): compile migrations for production` |
+| 5 | Build the image | `Dockerfile`, `docker/`, `.dockerignore` | `npm run lint && npm run build` | `feat(b12): add multi-stage docker image` |
+| 6 | Describe Compose | `docker-compose.yml`, `.env.example` | `npm run typecheck` | `feat(b12): add postgres compose stack` |
+| 7 | Test readiness | e2e `/sante/pret` | `npm test` | `test(b12): cover readiness and logging` |
+| 8 | Write the documentation | `docs/13-*`, `docs/adr/0007-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b12): add production chapter guide` |
+| 9 | Link the chapter to the path | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b12 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split into two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B11
+#### Step 1 — Start from B11
 
-**But.** Obtenir un projet identique à la fin de B11, qui s'installe seul.
+**Goal.** Get a project identical to the end of B11, which installs on its own.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. B12 réutilise NestJS 12,
-TypeORM 1.1.4, `@nestjs/config`, `class-validator` et les outils de test de B11.
+**What changes.** No new dependency. B12 reuses NestJS 12, TypeORM 1.1.4,
+`@nestjs/config`, `class-validator` and the test tools of B11.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests de B11 passent encore. C'est le point de départ.
+The B11 tests still pass. This is the starting point.
 
 **Commit.**
 
@@ -208,20 +203,20 @@ git add B12-mise-en-production
 git commit -m "chore(b12): initialize chapter from b11"
 ```
 
-#### Étape 2 — Ajouter les sondes de santé
+#### Step 2 — Add the health probes
 
-**But.** Séparer « le processus répond » de « la base répond ».
+**Goal.** Separate "the process responds" from "the database responds".
 
-**Ce qui change.**
+**What changes.**
 
-- `src/sante/sante.service.ts` exécute `SELECT 1` et lève un
-  `ServiceUnavailableException` en cas d'échec ;
-- `src/sante/sante.controller.ts` expose `GET /sante/pret` ;
-- `src/sante/sante.module.ts` déclare le service ;
-- `src/common/filtres/filtre-exceptions-http.ts` connaît le titre du `503` ;
-- des tests unitaires couvrent le succès, l'échec et le titre.
+- `src/sante/sante.service.ts` runs `SELECT 1` and throws a
+  `ServiceUnavailableException` on failure;
+- `src/sante/sante.controller.ts` exposes `GET /sante/pret`;
+- `src/sante/sante.module.ts` declares the service;
+- `src/common/filtres/filtre-exceptions-http.ts` knows the `503` title;
+- unit tests cover the success, the failure and the title.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -234,19 +229,19 @@ git add B12-mise-en-production
 git commit -m "feat(b12): add readiness probe"
 ```
 
-#### Étape 3 — Journaliser les requêtes
+#### Step 3 — Log the requests
 
-**But.** Écrire un journal d'accès utile, sans donnée sensible.
+**Goal.** Write a useful access log, without sensitive data.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/common/journalisation/journal-requetes.middleware.ts` écoute `finish` et
-  écrit méthode, chemin, statut et durée ;
-- `src/config/application.ts` branche le middleware pour l'application et les
-  tests ;
-- un test unitaire vérifie que la suite est appelée et que la ligne est écrite.
+- `src/common/journalisation/journal-requetes.middleware.ts` listens to `finish`
+  and writes method, path, status and duration;
+- `src/config/application.ts` wires the middleware for the application and the
+  tests;
+- a unit test checks that the suite is called and that the line is written.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -259,34 +254,33 @@ git add B12-mise-en-production
 git commit -m "feat(b12): add request logging"
 ```
 
-#### Étape 4 — Compiler les migrations
+#### Step 4 — Compile the migrations
 
-**But.** Faire tourner les migrations dans une image qui ne contient pas
-TypeScript.
+**Goal.** Run the migrations in an image that does not contain TypeScript.
 
-**Ce qui change.**
+**What changes.**
 
-- `tsconfig.migrations.json` compile `migrations/` dans `dist/migrations/` ;
-- `package.json` ajoute `build:migrations`, `migration:run:prod` et
-  `migration:show:prod` ;
-- `src/config/database.config.ts` choisit `migrations/*.ts` en développement et
-  `dist/migrations/*.js` en production ;
-- des tests unitaires couvrent les deux chemins.
+- `tsconfig.migrations.json` compiles `migrations/` into `dist/migrations/`;
+- `package.json` adds `build:migrations`, `migration:run:prod` and
+  `migration:show:prod`;
+- `src/config/database.config.ts` chooses `migrations/*.ts` in development and
+  `dist/migrations/*.js` in production;
+- unit tests cover both paths.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run build
 ```
 
-Puis, avec une base accessible en production :
+Then, with a database reachable in production:
 
 ```bash
 NODE_ENV=production npm run migration:run:prod
 ```
 
-Résultat attendu : les sept migrations sont trouvées et appliquées. La
-vérification réelle du chapitre a produit :
+Expected result: the seven migrations are found and applied. The real
+verification of the chapter produced:
 
 ```text
 7 migrations were found in the source code.
@@ -302,27 +296,26 @@ git add B12-mise-en-production
 git commit -m "feat(b12): compile migrations for production"
 ```
 
-#### Étape 5 — Construire l'image
+#### Step 5 — Build the image
 
-**But.** Décrire une image reproductible, sans compilateur ni dépendances de
-test dans l'étape finale.
+**Goal.** Describe a reproducible image, without a compiler or test dependencies
+in the final stage.
 
-**Ce qui change.**
+**What changes.**
 
-- `Dockerfile` : étapes `construction` et `production` ;
-- `docker/entrypoint.sh` : migrations puis `exec node dist/main.js` ;
-- `docker/healthcheck.mjs` : sonde `/sante/pret` avec `fetch` ;
-- `.dockerignore` : exclut `node_modules`, `dist`, `.env` et les données
-  locales.
+- `Dockerfile`: `construction` and `production` stages;
+- `docker/entrypoint.sh`: migrations then `exec node dist/main.js`;
+- `docker/healthcheck.mjs`: probe `/sante/pret` with `fetch`;
+- `.dockerignore`: excludes `node_modules`, `dist`, `.env` and the local data.
 
-**Vérification.** Sans Docker, on vérifie ce qui est vérifiable :
+**Verification.** Without Docker, we check what is checkable:
 
 ```bash
 npm run lint
 npm run build
 ```
 
-Avec Docker, sur une machine équipée :
+With Docker, on a machine that has it:
 
 ```bash
 docker build -t prets:local .
@@ -335,25 +328,24 @@ git add B12-mise-en-production
 git commit -m "feat(b12): add multi-stage docker image"
 ```
 
-#### Étape 6 — Décrire Compose
+#### Step 6 — Describe Compose
 
-**But.** Démarrer PostgreSQL et l'API dans le bon ordre, avec des healthchecks.
+**Goal.** Start PostgreSQL and the API in the right order, with healthchecks.
 
-**Ce qui change.**
+**What changes.**
 
-- `docker-compose.yml` ajoute les services `db` et `api` ;
-- `api` attend `db` avec `condition: service_healthy` ;
-- l'API tourne en lecture seule, sans capacités Linux et sans nouveaux
-  privilèges ;
-- `.env.example` documente `MIGRATIONS_AU_DEMARRAGE` et `PORT_LOCAL`.
+- `docker-compose.yml` adds the `db` and `api` services;
+- `api` waits for `db` with `condition: service_healthy`;
+- the API runs read-only, without Linux capabilities and without new privileges;
+- `.env.example` documents `MIGRATIONS_AU_DEMARRAGE` and `PORT_LOCAL`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
 ```
 
-La configuration Compose se vérifie avec Docker :
+The Compose configuration is verified with Docker:
 
 ```bash
 docker compose config
@@ -366,21 +358,21 @@ git add B12-mise-en-production
 git commit -m "feat(b12): add postgres compose stack"
 ```
 
-#### Étape 7 — Tester la disponibilité
+#### Step 7 — Test readiness
 
-**But.** Prouver contre un vrai PostgreSQL que la sonde répond, et que les
-parcours de B3 à B11 n'ont pas régressé.
+**Goal.** Prove against a real PostgreSQL that the probe responds, and that the
+paths of B3 to B11 have not regressed.
 
-**Ce qui change.** `test/base-de-donnees.e2e-spec.ts` ajoute un test
-`GET /sante/pret`. Le reste des tests ne change pas.
+**What changes.** `test/base-de-donnees.e2e-spec.ts` adds a `GET /sante/pret`
+test. The rest of the tests do not change.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Résultats réels du dossier :
+Real results of the folder:
 
 ```text
 30 fichiers / 217 tests unitaires
@@ -395,16 +387,16 @@ git add B12-mise-en-production
 git commit -m "test(b12): cover readiness and logging"
 ```
 
-#### Étape 8 — Écrire la documentation
+#### Step 8 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais écrit de
+**Goal.** Make the chapter usable by a person who has never written a
 `Dockerfile`.
 
-**Ce qui change.** Création de `docs/13-going-to-production.md` et de
-`docs/adr/0007-deployment.md` ; mise à jour de `README.md`, `GUIDE.md` et
+**What changes.** Creation of `docs/13-going-to-production.md` and of
+`docs/adr/0007-deployment.md`; update of `README.md`, `GUIDE.md` and
 `openapi.yaml` (version `0.8.0`).
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -420,12 +412,12 @@ git add B12-mise-en-production
 git commit -m "docs(b12): add production chapter guide"
 ```
 
-#### Étape 9 — Relier le chapitre au parcours
+#### Step 9 — Link the chapter to the path
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B12 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B12.
+**What changes.** The root `README.md` marks B12 as available; `docs/VERSIONS.md`
+notes the verification of B12.
 
 **Commit.**
 
@@ -434,9 +426,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b12 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'un déploiement
+### 4.1 The path of a deployment
 
 ```mermaid
 sequenceDiagram
@@ -460,275 +452,272 @@ sequenceDiagram
     C-->>O: api healthy
 ```
 
-L'ordre compte : la base d'abord, les migrations ensuite, l'application en
-dernier. Une sonde de disponibilité qui échoue retire l'instance du trafic sans
-la tuer.
+The order matters: the database first, the migrations next, the application
+last. A readiness probe that fails removes the instance from traffic without
+killing it.
 
 ### `Dockerfile`
 
-**Rôle.** Construire une image de production reproductible.
+**Role.** Build a reproducible production image.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. La première étape part de `node:24.22.1-bookworm-slim` et installe toutes les
-   dépendances avec `npm ci`.
-2. `COPY package.json package-lock.json ./` précède le code : la couche `npm ci`
-   reste en cache tant que le verrou ne change pas.
-3. `RUN npm run build` produit `dist/` et `dist/migrations/`.
-4. La seconde étape repart de la même image de base, sans les outils.
-5. `npm ci --omit=dev` n'installe que les dépendances de production.
-6. `COPY --from=construction /app/dist ./dist` récupère le résultat compilé.
-7. `USER node` abandonne les privilèges ; `EXPOSE 3000` documente le port.
-8. `HEALTHCHECK` appelle `docker/healthcheck.mjs`.
-9. `ENTRYPOINT ["sh", "docker/entrypoint.sh"]` applique les migrations puis
-   lance Node.
+1. The first stage starts from `node:24.22.1-bookworm-slim` and installs all the
+   dependencies with `npm ci`.
+2. `COPY package.json package-lock.json ./` comes before the code: the `npm ci`
+   layer stays cached as long as the lock does not change.
+3. `RUN npm run build` produces `dist/` and `dist/migrations/`.
+4. The second stage restarts from the same base image, without the tools.
+5. `npm ci --omit=dev` installs only the production dependencies.
+6. `COPY --from=construction /app/dist ./dist` retrieves the compiled result.
+7. `USER node` drops the privileges; `EXPOSE 3000` documents the port.
+8. `HEALTHCHECK` calls `docker/healthcheck.mjs`.
+9. `ENTRYPOINT ["sh", "docker/entrypoint.sh"]` applies the migrations then starts
+   Node.
 
-**À retenir.** Une image ne doit pas contenir ce qui sert seulement à la
-construire : compilateur, tests, dépendances de développement.
+**To remember.** An image must not contain what only serves to build it:
+compiler, tests, development dependencies.
 
-**Piège.** Copier tout le dossier avant `npm ci` invalide le cache à chaque
-changement de code et allonge chaque construction.
+**Trap.** Copying the whole folder before `npm ci` invalidates the cache on each
+code change and lengthens each build.
 
 ### `.dockerignore`
 
-**Rôle.** Retirer du contexte de construction ce qui ne doit pas y entrer.
+**Role.** Remove from the build context what must not enter it.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `node_modules`, `dist`, `coverage` et `*.tsbuildinfo` sont régénérés dans
-   l'image.
-2. `.env` et `.env.*` sont exclus : aucun secret ne doit entrer dans une couche
-   Docker.
-3. `.pgdata`, `.pgdata-test`, `.git`, `.github` et les fichiers d'éditeur ne
-   servent pas à l'image.
-4. `.env.example` reste autorisé : c'est un modèle sans secret.
+1. `node_modules`, `dist`, `coverage` and `*.tsbuildinfo` are regenerated in the
+   image.
+2. `.env` and `.env.*` are excluded: no secret must enter a Docker layer.
+3. `.pgdata`, `.pgdata-test`, `.git`, `.github` and the editor files do not serve
+   the image.
+4. `.env.example` stays allowed: it is a template without a secret.
 
-**À retenir.** Un `.dockerignore` protège autant qu'il accélère.
+**To remember.** A `.dockerignore` protects as much as it speeds up.
 
-**Piège.** Sans `.dockerignore`, un `.env` oublié peut être copié par
-`COPY . .` et rester dans l'image, même s'il est supprimé plus tard.
+**Trap.** Without `.dockerignore`, a forgotten `.env` can be copied by `COPY . .`
+and stay in the image, even if it is deleted later.
 
 ### `docker/entrypoint.sh`
 
-**Rôle.** Appliquer les migrations, puis démarrer l'application.
+**Role.** Apply the migrations, then start the application.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `set -eu` arrête le script à la première erreur ou variable absente.
-2. `MIGRATIONS_AU_DEMARRAGE` vaut `true` par défaut.
+1. `set -eu` stops the script at the first error or missing variable.
+2. `MIGRATIONS_AU_DEMARRAGE` is `true` by default.
 3. `node ./node_modules/typeorm/cli.js migration:run -d dist/config/data-source.js`
-   utilise les migrations compilées.
-4. `exec node dist/main.js` remplace le shell : le processus Node reçoit
-   directement `SIGTERM`.
+   uses the compiled migrations.
+4. `exec node dist/main.js` replaces the shell: the Node process directly
+   receives `SIGTERM`.
 
-**À retenir.** `exec` est essentiel pour que `docker stop` ferme proprement
-l'application au lieu de tuer un shell qui laisse Node orphelin.
+**To remember.** `exec` is essential so that `docker stop` cleanly closes the
+application instead of killing a shell that leaves Node orphaned.
 
-**Piège.** Lancer `node` sans `exec` fait que le signal d'arrêt va au shell, pas
-à Node.
+**Trap.** Running `node` without `exec` means the stop signal goes to the shell,
+not to Node.
 
 ### `docker/healthcheck.mjs`
 
-**Rôle.** Interroger `/sante/pret` depuis l'intérieur du conteneur.
+**Role.** Query `/sante/pret` from inside the container.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le port vient de `PORT`, avec `3000` par défaut.
-2. `fetch` est fourni par Node : aucun `curl` n'est installé dans l'image.
-3. `AbortSignal.timeout(4000)` borne l'attente.
-4. Un statut non `2xx` ou un `donnees.statut` différent de `ok` fait sortir en
-   code `1`.
-5. Une erreur réseau fait aussi sortir en code `1`.
+1. The port comes from `PORT`, with `3000` by default.
+2. `fetch` is provided by Node: no `curl` is installed in the image.
+3. `AbortSignal.timeout(4000)` bounds the wait.
+4. A non-`2xx` status or a `donnees.statut` different from `ok` makes it exit
+   with code `1`.
+5. A network error also makes it exit with code `1`.
 
-**À retenir.** Docker ne lit que le code de sortie : `0` est sain, tout le reste
-est malsain.
+**To remember.** Docker only reads the exit code: `0` is healthy, everything else
+is unhealthy.
 
-**Piège.** Une sonde qui ne vérifie que le code HTTP sans lire le corps peut
-accepter une page d'erreur renvoyée par un proxy.
+**Trap.** A probe that only checks the HTTP code without reading the body can
+accept an error page returned by a proxy.
 
 ### `docker-compose.yml`
 
-**Rôle.** Décrire la démonstration locale : PostgreSQL puis API.
+**Role.** Describe the local demonstration: PostgreSQL then API.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `db` utilise `postgres:18.7` et un volume nommé `postgres_data`.
-2. Le `healthcheck` de `db` appelle `pg_isready`.
-3. `api` dépend de `db` avec `condition: service_healthy`.
-4. `DATABASE_URL` utilise l'hôte `db`, le nom du service dans le réseau Compose.
-5. `MIGRATIONS_AU_DEMARRAGE` est passé à l'entrypoint.
-6. `read_only: true` et `tmpfs: /tmp` empêchent l'écriture sur le disque.
-7. `cap_drop: ALL` et `no-new-privileges:true` réduisent les privilèges.
-8. Le `healthcheck` de `api` appelle `docker/healthcheck.mjs`.
+1. `db` uses `postgres:18.7` and a named volume `postgres_data`.
+2. The `healthcheck` of `db` calls `pg_isready`.
+3. `api` depends on `db` with `condition: service_healthy`.
+4. `DATABASE_URL` uses the host `db`, the service name in the Compose network.
+5. `MIGRATIONS_AU_DEMARRAGE` is passed to the entrypoint.
+6. `read_only: true` and `tmpfs: /tmp` prevent writing to the disk.
+7. `cap_drop: ALL` and `no-new-privileges:true` reduce the privileges.
+8. The `healthcheck` of `api` calls `docker/healthcheck.mjs`.
 
-**À retenir.** `depends_on` seul attend que le conteneur soit « démarré », pas
-qu'il soit « prêt ». `condition: service_healthy` attend le healthcheck.
+**To remember.** `depends_on` alone waits for the container to be "started", not
+to be "ready". `condition: service_healthy` waits for the healthcheck.
 
-**Piège.** Mettre `POSTGRES_PASSWORD` dans un fichier commité. Ici, la valeur
-`POSTGRES_PASSWORD` est une valeur de démonstration, jamais un secret réel.
+**Trap.** Putting `POSTGRES_PASSWORD` in a committed file. Here, the
+`POSTGRES_PASSWORD` value is a demonstration value, never a real secret.
 
 ### `src/sante/sante.service.ts`
 
-**Rôle.** Vérifier que PostgreSQL répond, sans fuiter de détail technique.
+**Role.** Check that PostgreSQL responds, without leaking technical detail.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@InjectDataSource()` donne accès à la connexion TypeORM.
-2. `await this.base.query('SELECT 1')` prouve une connexion utilisable.
-3. En cas d'échec, `Logger.warn` garde le détail côté serveur.
-4. `ServiceUnavailableException` renvoie `503`.
-5. Le corps du problème contient `type`, `title`, `status` et `detail`, sans
-   adresse de base ni message du pilote.
+1. `@InjectDataSource()` gives access to the TypeORM connection.
+2. `await this.base.query('SELECT 1')` proves a usable connection.
+3. On failure, `Logger.warn` keeps the detail on the server side.
+4. `ServiceUnavailableException` returns `503`.
+5. The problem body contains `type`, `title`, `status` and `detail`, without a
+   database address or driver message.
 
-**À retenir.** Une sonde de disponibilité doit échouer proprement : un `503`
-RFC 9457 est plus utile qu'un `500` avec une pile d'appels.
+**To remember.** A readiness probe must fail cleanly: an RFC 9457 `503` is more
+useful than a `500` with a stack trace.
 
-**Piège.** Renvoyer `erreur.message` au client peut exposer un hôte, un
-utilisateur ou un nom de base.
+**Trap.** Returning `erreur.message` to the client can expose a host, a user or a
+database name.
 
 ### `src/sante/sante.controller.ts`
 
-**Rôle.** Exposer les deux sondes.
+**Role.** Expose the two probes.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `GET /sante` ne dépend de rien : c'est la sonde de vie.
-2. `GET /sante/pret` délègue au service : c'est la sonde de disponibilité.
-3. Le contrôleur reste mince : aucune requête SQL dans le contrôleur.
-4. L'enveloppe `donnees`/`meta` s'applique automatiquement.
+1. `GET /sante` depends on nothing: it is the liveness probe.
+2. `GET /sante/pret` delegates to the service: it is the readiness probe.
+3. The controller stays thin: no SQL query in the controller.
+4. The `donnees`/`meta` envelope applies automatically.
 
-**À retenir.** Vie et disponibilité répondent à deux questions différentes ;
-les mélanger provoque des redémarrages inutiles.
+**To remember.** Liveness and readiness answer two different questions; mixing
+them causes unnecessary restarts.
 
-**Piège.** Faire de `/sante` une sonde qui interroge la base : une panne de base
-redémarre alors toutes les instances applicatives.
+**Trap.** Making `/sante` a probe that queries the database: a database outage
+then restarts all the application instances.
 
 ### `src/common/journalisation/journal-requetes.middleware.ts`
 
-**Rôle.** Écrire une ligne de journal par requête, sur stdout.
+**Role.** Write one log line per request, to stdout.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `process.hrtime.bigint()` mesure une durée monotone.
-2. `reponse.on('finish')` se déclenche quand la réponse est réellement envoyée.
-3. `requete.path` exclut la query string, qui peut contenir des données.
-4. La ligne contient méthode, chemin, statut et durée.
-5. Aucun corps, en-tête ou cookie n'est journalisé.
+1. `process.hrtime.bigint()` measures a monotonic duration.
+2. `reponse.on('finish')` fires when the response is actually sent.
+3. `requete.path` excludes the query string, which may contain data.
+4. The line contains method, path, status and duration.
+5. No body, header or cookie is logged.
 
-**À retenir.** Un journal d'accès est un flux d'événements : on l'écrit sur
-stdout et l'environnement le collecte.
+**To remember.** An access log is an event stream: we write it to stdout and the
+environment collects it.
 
-**Piège.** Journaliser l'URL complète peut écrire un jeton de réinitialisation
-ou un email dans les logs.
+**Trap.** Logging the full URL can write a reset token or an email into the logs.
 
 ### `src/config/database.config.ts`
 
-**Rôle.** Choisir le bon dossier de migrations selon l'environnement.
+**Role.** Choose the right migrations folder depending on the environment.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `MIGRATIONS_DEVELOPPEMENT` vaut `migrations/*.ts`.
-2. `MIGRATIONS_PRODUCTION` vaut `dist/migrations/*.js`.
-3. `construireOptionsBase` reçoit le chemin en paramètre, avec un défaut
-   TypeScript pour les tests.
-4. `optionsDepuisEnvironnement` lit `application.environnement`.
-5. `synchronize: false` et `migrationsRun: false` restent inchangés.
+1. `MIGRATIONS_DEVELOPPEMENT` is `migrations/*.ts`.
+2. `MIGRATIONS_PRODUCTION` is `dist/migrations/*.js`.
+3. `construireOptionsBase` receives the path as a parameter, with a TypeScript
+   default for the tests.
+4. `optionsDepuisEnvironnement` reads `application.environnement`.
+5. `synchronize: false` and `migrationsRun: false` stay unchanged.
 
-**À retenir.** Le code de production ne doit pas dépendre de `tsx` ni de
-TypeScript pour migrer.
+**To remember.** The production code must not depend on `tsx` or TypeScript to
+migrate.
 
-**Piège.** Garder `migrations/*.ts` dans l'image finale : la CLI ne trouve aucun
-fichier, ou échoue à charger TypeScript.
+**Trap.** Keeping `migrations/*.ts` in the final image: the CLI finds no file, or
+fails to load TypeScript.
 
-### `tsconfig.migrations.json` et les scripts
+### `tsconfig.migrations.json` and the scripts
 
-**Rôle.** Compiler les migrations à part de l'application.
+**Role.** Compile the migrations separately from the application.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `extends` reprend la configuration commune.
-2. `rootDir: "."` et `outDir: "./dist"` placent `migrations/x.ts` dans
+1. `extends` takes up the common configuration.
+2. `rootDir: "."` and `outDir: "./dist"` place `migrations/x.ts` in
    `dist/migrations/x.js`.
-3. `incremental: false` évite de mélanger les fichiers d'état avec `nest build`.
-4. `build` lance `nest build` puis `build:migrations`.
-5. `migration:run:prod` utilise `node`, pas `tsx`.
+3. `incremental: false` avoids mixing the state files with `nest build`.
+4. `build` runs `nest build` then `build:migrations`.
+5. `migration:run:prod` uses `node`, not `tsx`.
 
-**À retenir.** Un artefact de production ne doit pas embarquer la chaîne de
-compilation.
+**To remember.** A production artifact must not embed the compilation chain.
 
-**Piège.** Compiler les migrations dans `dist/src/migrations` casse le chemin
-attendu par `database.config.ts`.
+**Trap.** Compiling the migrations into `dist/src/migrations` breaks the path
+expected by `database.config.ts`.
 
 ### `.env.example`
 
-**Rôle.** Documenter les variables sans fournir de secret.
+**Role.** Document the variables without providing a secret.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Les variables de B8 restent : `NODE_ENV`, `PORT`, `DATABASE_URL`,
+1. The B8 variables remain: `NODE_ENV`, `PORT`, `DATABASE_URL`,
    `DATABASE_LOGGING`.
-2. `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` servent à Compose.
-3. `MIGRATIONS_AU_DEMARRAGE` contrôle l'entrypoint.
-4. `PORT_LOCAL` contrôle le port publié sur l'hôte.
-5. Toutes les valeurs sont des valeurs de développement manifestes.
+2. `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` are used by Compose.
+3. `MIGRATIONS_AU_DEMARRAGE` controls the entrypoint.
+4. `PORT_LOCAL` controls the port published on the host.
+5. All the values are manifest development values.
 
-**À retenir.** Un fichier d'exemple ne doit jamais contenir une valeur qui
-fonctionne en production.
+**To remember.** An example file must never contain a value that works in
+production.
 
-**Piège.** Commiter un `.env.production` : même supprimé ensuite, il reste dans
-l'historique Git.
+**Trap.** Committing an `.env.production`: even deleted afterward, it stays in
+the Git history.
 
-### `docs/13-going-to-production.md` et `docs/adr/0007-deployment.md`
+### `docs/13-going-to-production.md` and `docs/adr/0007-deployment.md`
 
-**Rôle.** Approfondir les notions et garder la décision.
+**Role.** Deepen the notions and keep the decision.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. La note explique image, conteneur, registre, multi-étapes, migrations,
-   sondes, logs et secrets.
-2. Elle rappelle que Docker n'a pas été lancé dans cet environnement.
-3. L'ADR compare les stratégies de migration et les alternatives écartées.
-4. L'ADR rappelle que les décisions du 06/12 ne changent pas.
+1. The note explains image, container, registry, multi-stage, migrations, probes,
+   logs and secrets.
+2. It recalls that Docker was not started in this environment.
+3. The ADR compares the migration strategies and the rejected alternatives.
+4. The ADR recalls that the decisions of 06/12 do not change.
 
-**À retenir.** Une décision de déploiement se relit avec l'artefact, pas
-seulement avec le schéma.
+**To remember.** A deployment decision is re-read with the artifact, not only
+with the schema.
 
-**Piège.** Écrire « déployé » alors que seule l'image a été décrite. La
-documentation doit distinguer ce qui est vérifié de ce qui reste à rejouer.
+**Trap.** Writing "deployed" when only the image has been described. The
+documentation must distinguish what is verified from what remains to be replayed.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `Avoid referencing unbound methods` au lint | `expect(base.query)` sur une méthode non liée | capturer `vi.fn()` dans une variable et l'asserter |
-| `Cannot find module '/app/dist/main.js'` | `npm run build` a échoué ou `dist` n'a pas été copié | vérifier l'étape `construction` et `COPY --from` |
-| `relation "utilisateur" does not exist` | migrations non appliquées | `MIGRATIONS_AU_DEMARRAGE=true` ou `migration:run:prod` |
-| `password authentication failed` | mauvais mot de passe ou URL mal formée | vérifier `DATABASE_URL`, encoder les caractères spéciaux |
-| `EACCES: permission denied` | fichier non lisible par `node` | copier avec les bons droits, ne pas écrire dans l'image |
-| `api` reste `unhealthy` | `/sante/pret` échoue : la base est absente | `docker compose logs api` et état de `db` |
-| `ECONNREFUSED db:5432` | l'API démarre avant PostgreSQL | garder `condition: service_healthy` |
-| Le cookie de session n'est pas renvoyé | `Secure` exige HTTPS | terminer TLS devant l'API |
-| `extension "pg_trgm" is not available` | extension absente | installer `postgresql-contrib` ou utiliser `embedded-postgres` |
-| `0 migrations are already loaded` mais 7 trouvées | première exécution sur une base neuve | normal : les sept migrations vont être appliquées |
-| `Cannot use import statement outside a module` | migration `.ts` lancée par `node` | utiliser `migration:run` (`tsx`) en développement |
-| Le conteneur s'arrête sans message | `set -eu` a arrêté l'entrypoint | lire `docker compose logs api` |
+| `Avoid referencing unbound methods` at lint | `expect(base.query)` on an unbound method | capture `vi.fn()` in a variable and assert on it |
+| `Cannot find module '/app/dist/main.js'` | `npm run build` failed or `dist` was not copied | check the `construction` stage and `COPY --from` |
+| `relation "utilisateur" does not exist` | migrations not applied | `MIGRATIONS_AU_DEMARRAGE=true` or `migration:run:prod` |
+| `password authentication failed` | wrong password or malformed URL | check `DATABASE_URL`, encode special characters |
+| `EACCES: permission denied` | file not readable by `node` | copy with the right permissions, do not write into the image |
+| `api` stays `unhealthy` | `/sante/pret` fails: the database is absent | `docker compose logs api` and state of `db` |
+| `ECONNREFUSED db:5432` | the API starts before PostgreSQL | keep `condition: service_healthy` |
+| The session cookie is not returned | `Secure` requires HTTPS | terminate TLS in front of the API |
+| `extension "pg_trgm" is not available` | extension missing | install `postgresql-contrib` or use `embedded-postgres` |
+| `0 migrations are already loaded` but 7 found | first run on a new database | normal: the seven migrations are about to be applied |
+| `Cannot use import statement outside a module` | `.ts` migration launched by `node` | use `migration:run` (`tsx`) in development |
+| The container stops without a message | `set -eu` stopped the entrypoint | read `docker compose logs api` |
 
-### Le vrai avertissement de lint rencontré
+### The real lint warning encountered
 
-Le premier test de `SanteService` écrivait :
+The first test of `SanteService` wrote:
 
 ```ts
 expect(base.query).toHaveBeenCalledWith('SELECT 1');
 ```
 
-`oxlint` a signalé :
+`oxlint` reported:
 
 ```text
 warning typescript(unbound-method): Avoid referencing unbound methods which may
 cause unintentional scoping of `this`.
 ```
 
-La correction est de capturer la doublure :
+The fix is to capture the double:
 
 ```ts
 const query = vi.fn(reponse);
@@ -737,11 +726,11 @@ const base = { query } as unknown as DataSource;
 expect(query).toHaveBeenCalledWith('SELECT 1');
 ```
 
-C'est une vraie erreur rencontrée pendant l'écriture de ce chapitre.
+This is a real error encountered while writing this chapter.
 
-### Voir la vraie forme d'un 503
+### See the real shape of a 503
 
-Avec une base arrêtée, la sonde de disponibilité répond :
+With a stopped database, the readiness probe responds:
 
 ```json
 {
@@ -753,48 +742,48 @@ Avec une base arrêtée, la sonde de disponibilité répond :
 }
 ```
 
-Le message technique du pilote reste dans les lignes `WARN` du serveur.
+The driver's technical message stays in the `WARN` lines of the server.
 
-### Pourquoi `exec` dans l'entrypoint
+### Why `exec` in the entrypoint
 
-Sans `exec`, le script shell reste le processus principal du conteneur. Quand
-Docker envoie `SIGTERM`, le shell le reçoit et peut terminer sans transmettre le
-signal à Node. Avec `exec`, Node devient le processus principal et
-`app.enableShutdownHooks()` peut fermer les connexions.
+Without `exec`, the shell script stays the main process of the container. When
+Docker sends `SIGTERM`, the shell receives it and can terminate without
+forwarding the signal to Node. With `exec`, Node becomes the main process and
+`app.enableShutdownHooks()` can close the connections.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajoute une route publique `GET /sante/version` qui renvoie le nom et la version
-de l'application, lus dans `package.json`.
+Add a public route `GET /sante/version` that returns the application name and
+version, read from `package.json`.
 
 ```text
 GET /sante/version
 ```
 
-- la route ne lit aucun secret ;
-- elle renvoie `{ nom, version }` ;
-- le nom et la version viennent de `package.json`, pas d'une constante recopiée ;
-- un test unitaire et un test e2e couvrent le comportement ;
-- aucune nouvelle dépendance.
+- the route reads no secret;
+- it returns `{ nom, version }`;
+- the name and the version come from `package.json`, not from a copied constant;
+- a unit test and an e2e test cover the behavior;
+- no new dependency.
 
-### Contraintes
+### Constraints
 
-- [ ] créer `src/config/version.ts` qui lit `package.json` ;
-- [ ] importer ce module dans `SanteController` ;
-- [ ] la route passe par l'enveloppe `donnees`/`meta` ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] create `src/config/version.ts` that reads `package.json`;
+- [ ] import this module in `SanteController`;
+- [ ] the route goes through the `donnees`/`meta` envelope;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-`import.meta.url` donne l'URL du fichier courant. Depuis `src/config/version.ts`
-comme depuis `dist/config/version.js`, `../../package.json` pointe vers la racine
-du projet. Utilise `readFileSync` de `node:fs`.
+`import.meta.url` gives the URL of the current file. From
+`src/config/version.ts` as from `dist/config/version.js`, `../../package.json`
+points to the project root. Use `readFileSync` from `node:fs`.
 
 ### Correction
 
-**1. Lire la version.**
+**1. Read the version.**
 
 ```ts
 // src/config/version.ts
@@ -805,8 +794,8 @@ interface Paquet {
   version: string;
 }
 
-// Le chemin fonctionne en développement (`src/config/`) et dans l'image
-// (`dist/config/`) : dans les deux cas, `../../package.json` est à la racine.
+// The path works in development (`src/config/`) and in the image
+// (`dist/config/`): in both cases, `../../package.json` is at the root.
 const paquet = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
 ) as Paquet;
@@ -815,7 +804,7 @@ export const NOM_PAQUET = paquet.name;
 export const VERSION_APPLICATION = paquet.version;
 ```
 
-**2. La route.**
+**2. The route.**
 
 ```ts
 // src/sante/sante.controller.ts
@@ -838,8 +827,8 @@ export class SanteController {
     return this.sante.verifierDisponibilite();
   }
 
-  // La version sert au déploiement et au support : elle ne contient aucun
-  // secret et ne dépend pas de la base.
+  // The version serves deployment and support: it contains no secret and does
+  // not depend on the database.
   @Get('version')
   version(): { nom: string; version: string } {
     return { nom: NOM_PAQUET, version: VERSION_APPLICATION };
@@ -847,7 +836,7 @@ export class SanteController {
 }
 ```
 
-**3. Le test unitaire.**
+**3. The unit test.**
 
 ```ts
 // src/sante/sante.controller.spec.ts
@@ -863,7 +852,7 @@ it('renvoie le nom et la version du paquet', () => {
 });
 ```
 
-**4. Le test e2e.**
+**4. The e2e test.**
 
 ```ts
 // test/base-de-donnees.e2e-spec.ts
@@ -878,7 +867,7 @@ it('GET /sante/version renvoie la version du paquet', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -886,59 +875,58 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe, et `GET /sante/version` renvoie le nom du paquet
-et sa version.
+Expected result: everything passes, and `GET /sante/version` returns the package
+name and its version.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une information de déploiement se lit à la source, pas recopiée. Le même chemin
-fonctionne en TypeScript et dans l'image compilée. La version est publique :
-elle ne doit jamais contenir de secret ni d'identifiant interne.
+A deployment piece of information is read at the source, not copied. The same
+path works in TypeScript and in the compiled image. The version is public: it
+must never contain a secret or an internal identifier.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **Docker — Multi-stage builds** —
-  <https://docs.docker.com/build/building/multi-stage/> — pourquoi séparer
-  construction et exécution, et comment copier seulement l'artefact utile.
+  <https://docs.docker.com/build/building/multi-stage/> — why separate the build
+  and the runtime, and how to copy only the useful artifact.
 - **Docker — Control startup and shutdown order in Compose** —
   <https://docs.docker.com/compose/how-tos/startup-order/> — `depends_on`,
-  `condition: service_healthy` et l'ordre d'arrêt.
+  `condition: service_healthy` and the shutdown order.
 - **OWASP — Docker Security Cheat Sheet** —
   <https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html>
-  — utilisateur non privilégié, capacités, lecture seule et secrets.
+  — non-privileged user, capabilities, read-only and secrets.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `cp .env.example .env` suffit à préparer une machine de développement.
-- [ ] Les sept migrations sont appliquées et `synchronize: false` reste vrai.
-- [ ] `npm run build` compile `dist/` et `dist/migrations/`.
-- [ ] `npm run migration:run:prod` applique les sept migrations compilées.
-- [ ] `GET /sante` répond `200` sans dépendre de la base.
-- [ ] `GET /sante/pret` répond `200` quand PostgreSQL répond.
-- [ ] `GET /sante/pret` répond `503` RFC 9457 quand PostgreSQL est absent.
-- [ ] Le `Dockerfile` a deux étapes et se termine par `USER node`.
-- [ ] `.dockerignore` exclut `node_modules`, `dist` et les fichiers `.env`.
-- [ ] `docker-compose.yml` attend `service_healthy` avant de démarrer l'API.
-- [ ] L'API tourne en lecture seule, sans capacités et sans nouveaux privilèges.
-- [ ] Les logs sortent sur stdout et ne contiennent ni cookie ni corps.
-- [ ] Aucun secret réel dans le dépôt ; seul `.env.example` est versionné.
-- [ ] `npm run lint` passe.
-- [ ] `npm run test:unit` passe (30 fichiers, 217 tests).
-- [ ] `npm run test:cov` respecte les seuils `95 / 90 / 95 / 95` :
-      statements 100 %, branches 91,17 %, functions 100 %, lines 100 %.
-- [ ] `npm run test:integration` passe (8 fichiers, 50 tests).
-- [ ] `npm run test:e2e` passe (3 fichiers, 31 tests).
-- [ ] `npm test` passe (217 unitaires, 50 intégration, 31 e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5, B8, B9, B10 et B11 sont conservées sans
-      changement.
+- [ ] The folder starts on its own with `npm ci && npm run start:dev`.
+- [ ] `cp .env.example .env` is enough to prepare a development machine.
+- [ ] The seven migrations are applied and `synchronize: false` stays true.
+- [ ] `npm run build` compiles `dist/` and `dist/migrations/`.
+- [ ] `npm run migration:run:prod` applies the seven compiled migrations.
+- [ ] `GET /sante` returns `200` without depending on the database.
+- [ ] `GET /sante/pret` returns `200` when PostgreSQL responds.
+- [ ] `GET /sante/pret` returns an RFC 9457 `503` when PostgreSQL is absent.
+- [ ] The `Dockerfile` has two stages and ends with `USER node`.
+- [ ] `.dockerignore` excludes `node_modules`, `dist` and the `.env` files.
+- [ ] `docker-compose.yml` waits for `service_healthy` before starting the API.
+- [ ] The API runs read-only, without capabilities and without new privileges.
+- [ ] The logs go to stdout and contain neither cookie nor body.
+- [ ] No real secret in the repository; only `.env.example` is versioned.
+- [ ] `npm run lint` passes.
+- [ ] `npm run test:unit` passes (30 files, 217 tests).
+- [ ] `npm run test:cov` meets the thresholds `95 / 90 / 95 / 95`:
+      statements 100%, branches 91.17%, functions 100%, lines 100%.
+- [ ] `npm run test:integration` passes (8 files, 50 tests).
+- [ ] `npm run test:e2e` passes (3 files, 31 tests).
+- [ ] `npm test` passes (217 unit, 50 integration, 31 e2e).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a correction and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The validated decisions of B5, B8, B9, B10 and B11 are kept unchanged.

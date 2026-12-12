@@ -1,106 +1,104 @@
-# ADR-0007 — Déploiement : image multi-étapes, Compose et migrations au démarrage
+# ADR-0007 — Deployment: multi-stage image, Compose and migrations at startup
 
-> **Date** : 6 décembre 2026.
-> **Statut** : proposé, à valider par toi.
-> **Contexte** : chapitre B12, à partir du code final de B11. Aucun envoi sur
-> GitHub, aucun déploiement réel dans cet environnement.
+> **Date**: December 6, 2026.
+> **Status**: proposed, to be validated by you.
+> **Context**: chapter B12, from the final code of B11. No push to GitHub, no
+> real deployment in this environment.
 
-## Contexte
+## Context
 
-Jusqu'à B11, l'application se lance avec `npm run start:dev` sur une machine de
-développement. Pour la mettre en production, il faut répondre à quatre
-questions :
+Until B11, the application is launched with `npm run start:dev` on a development
+machine. To put it into production, four questions must be answered:
 
-1. comment construire un artefact reproductible ?
-2. comment démarrer PostgreSQL et l'API ensemble ?
-3. quand appliquer les migrations ?
-4. comment savoir si une instance peut recevoir du trafic ?
+1. how to build a reproducible artifact?
+2. how to start PostgreSQL and the API together?
+3. when to apply the migrations?
+4. how to know whether an instance can receive traffic?
 
-Les décisions du 06/12 ne changent pas : Argon2id, session serveur de 8 heures,
-cookie `HttpOnly`/`SameSite=Lax` (`Secure` en production), 5 essais par 15
-minutes, erreurs RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et
+The decisions of 06/12 do not change: Argon2id, 8-hour server session,
+`HttpOnly`/`SameSite=Lax` cookie (`Secure` in production), 5 attempts per 15
+minutes, RFC 9457 errors, TypeORM 1.1.4, TypeScript 6.0.3 and
 `synchronize: false`.
 
-## Décision
+## Decision
 
-1. **Image Docker multi-étapes.**
-   - Étape `construction` : `node:24.22.1-bookworm-slim`, `npm ci`,
+1. **Multi-stage Docker image.**
+   - `construction` stage: `node:24.22.1-bookworm-slim`, `npm ci`,
      `npm run build`.
-   - Étape `production` : même base, `npm ci --omit=dev`, copie de `dist/` et de
+   - `production` stage: same base, `npm ci --omit=dev`, copy of `dist/` and of
      `docker/`.
-   - L'image finale ne contient ni TypeScript, ni la CLI NestJS, ni les
-     dépendances de test.
+   - The final image contains neither TypeScript, nor the NestJS CLI, nor the
+     test dependencies.
 
-2. **Utilisateur non privilégié.** L'image se termine par `USER node`. L'application
-   écoute sur `3000`, un port non privilégié.
+2. **Non-privileged user.** The image ends with `USER node`. The application
+   listens on `3000`, a non-privileged port.
 
-3. **Migrations compilées et appliquées au démarrage.**
-   - `npm run build` compile `src/` puis `migrations/` dans `dist/`.
-   - `optionsDepuisEnvironnement()` choisit `dist/migrations/*.js` quand
+3. **Migrations compiled and applied at startup.**
+   - `npm run build` compiles `src/` then `migrations/` into `dist/`.
+   - `optionsDepuisEnvironnement()` chooses `dist/migrations/*.js` when
      `NODE_ENV=production`.
-   - `docker/entrypoint.sh` lance `migration:run:prod` avant `node dist/main.js`.
-   - `MIGRATIONS_AU_DEMARRAGE=false` permet de déporter les migrations dans une
-     tâche séparée.
+   - `docker/entrypoint.sh` runs `migration:run:prod` before `node dist/main.js`.
+   - `MIGRATIONS_AU_DEMARRAGE=false` lets you move the migrations to a separate
+     job.
 
-4. **Deux sondes distinctes.**
-   - `GET /sante` : vie du processus, sans dépendance.
-   - `GET /sante/pret` : disponibilité, avec `SELECT 1` sur PostgreSQL.
-   - Un échec de la seconde renvoie `503` RFC 9457.
+4. **Two distinct probes.**
+   - `GET /sante`: process liveness, without dependency.
+   - `GET /sante/pret`: readiness, with `SELECT 1` on PostgreSQL.
+   - A failure of the second returns an RFC 9457 `503`.
 
-5. **Logs sur la sortie standard.** Un middleware journalise méthode, chemin,
-   statut et durée. Il n'écrit ni corps, ni en-tête, ni cookie. Aucun fichier de
-   log n'est géré par l'application.
+5. **Logs to standard output.** A middleware logs the method, path, status and
+   duration. It writes neither body, nor header, nor cookie. No log file is
+   managed by the application.
 
-6. **Docker Compose pour la démonstration locale.** Deux services (`db` et
-   `api`), `depends_on` avec `condition: service_healthy`, un volume nommé pour
-   PostgreSQL et des healthchecks. L'API tourne avec un système de fichiers en
-   lecture seule, `cap_drop: ALL` et `no-new-privileges:true`.
+6. **Docker Compose for the local demonstration.** Two services (`db` and
+   `api`), `depends_on` with `condition: service_healthy`, a named volume for
+   PostgreSQL and healthchecks. The API runs with a read-only file system,
+   `cap_drop: ALL` and `no-new-privileges:true`.
 
-7. **Aucune nouvelle variable obligatoire.** B12 réutilise `NODE_ENV`, `PORT`,
-   `DATABASE_URL` et `DATABASE_LOGGING` de B8, et ajoute seulement deux réglages
-   de déploiement local : `MIGRATIONS_AU_DEMARRAGE` et `PORT_LOCAL`.
+7. **No new mandatory variable.** B12 reuses `NODE_ENV`, `PORT`, `DATABASE_URL`
+   and `DATABASE_LOGGING` from B8, and adds only two local deployment settings:
+   `MIGRATIONS_AU_DEMARRAGE` and `PORT_LOCAL`.
 
-## Alternatives examinées
+## Alternatives examined
 
-| Alternative | Pourquoi elle n'est pas retenue ici |
+| Alternative | Why it is not chosen here |
 |---|---|
-| `synchronize: true` | détruit la reproductibilité et peut supprimer des données |
-| migration dans `main.ts` | mélange le démarrage HTTP et une opération de schéma, plus difficile à désactiver |
-| une seule étape Docker | embarque compilateur et dépendances de test, image plus grosse et plus exposée |
-| `node:latest` | version non reproductible ; le socle fige les versions |
-| Kubernetes dès B12 | hors du périmètre de la formation ; Compose suffit à expliquer les notions |
-| healthcheck qui interroge la base sur `/sante` | un incident de base provoquerait des redémarrages inutiles |
+| `synchronize: true` | destroys reproducibility and can delete data |
+| migration in `main.ts` | mixes the HTTP startup and a schema operation, harder to disable |
+| a single Docker stage | embeds the compiler and the test dependencies, a bigger and more exposed image |
+| `node:latest` | non-reproducible version; the base pins the versions |
+| Kubernetes from B12 | outside the scope of the training; Compose is enough to explain the notions |
+| a healthcheck that queries the database on `/sante` | a database incident would cause unnecessary restarts |
 
-## Conséquences
+## Consequences
 
-- L'image est plus petite et ne contient pas de secrets.
-- Le déploiement est reproductible : même image, mêmes migrations.
-- Avec plusieurs instances, les migrations au démarrage peuvent se chevaucher :
-  il faudra une tâche de déploiement séparée ou un verrou explicite.
-- Le cookie `Secure` exige HTTPS : un vrai déploiement doit terminer TLS devant
-  l'API. Compose en HTTP local ne suffit pas pour tester la connexion dans un
-  navigateur.
-- Le chapitre n'aborde pas le registre d'images, les sauvegardes, le
-  gestionnaire de secrets ni le déploiement multi-machines : ce sont des sujets
-  séparés.
+- The image is smaller and contains no secrets.
+- The deployment is reproducible: same image, same migrations.
+- With several instances, the migrations at startup can overlap: a separate
+  deployment job or an explicit lock will be needed.
+- The `Secure` cookie requires HTTPS: a real deployment must terminate TLS in
+  front of the API. Compose in local HTTP is not enough to test the sign-in in a
+  browser.
+- The chapter does not address the image registry, the backups, the secrets
+  manager or the multi-machine deployment: these are separate topics.
 
-## Vérification
+## Verification
 
-- `npm ci`, `npm run lint`, `npm test`, `npm run build` et `npm run typecheck`
-  passent dans ce dossier.
-- La migration de production compilée a été appliquée sur un PostgreSQL 18.7
-  jetable : sept migrations exécutées.
-- `docker build` et `docker compose up` n'ont pas été exécutés dans cet
-  environnement. Les commandes sont fournies dans `docs/13-going-to-production.md`
-  pour être rejouées sur une machine avec Docker.
+- `npm ci`, `npm run lint`, `npm test`, `npm run build` and `npm run typecheck`
+  pass in this folder.
+- The compiled production migration was applied on a disposable PostgreSQL 18.7:
+  seven migrations run.
+- `docker build` and `docker compose up` were not run in this environment. The
+  commands are provided in `docs/13-going-to-production.md` to be replayed on a
+  machine with Docker.
 
-## Références
+## References
 
-- Docker — Multi-stage builds :
+- Docker — Multi-stage builds:
   <https://docs.docker.com/build/building/multi-stage/>
-- Docker — Control startup and shutdown order in Compose :
+- Docker — Control startup and shutdown order in Compose:
   <https://docs.docker.com/compose/how-tos/startup-order/>
-- TypeORM — Migrations setup : <https://typeorm.io/docs/migrations/setup/>
-- The Twelve-Factor App — XI. Logs : <https://12factor.net/logs>
-- OWASP — Docker Security Cheat Sheet :
+- TypeORM — Migrations setup: <https://typeorm.io/docs/migrations/setup/>
+- The Twelve-Factor App — XI. Logs: <https://12factor.net/logs>
+- OWASP — Docker Security Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html>

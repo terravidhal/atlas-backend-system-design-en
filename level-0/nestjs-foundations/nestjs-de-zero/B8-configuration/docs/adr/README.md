@@ -1,24 +1,24 @@
-# Index des décisions — chapitres B5 à B8
+# Decision index — chapters B5 to B8
 
-> Une décision acceptée est datée et attribuée à son décideur. Une décision
-> remplacée n'est jamais supprimée : on écrit un nouvel ADR qui la référence.
-> Les décisions de B5 et B8 restent proposées, à valider par toi.
+> An accepted decision is dated and attributed to its decider. A superseded
+> decision is never deleted: we write a new ADR that references it.
+> The B5 and B8 decisions remain proposals, for you to validate.
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| [ADR-0001](0001-orm.md) | TypeORM pour le projet B | accepté (validé pour ce parcours) |
-| [ADR-0002](0002-server-sessions.md) | Session serveur plutôt que JWT pour B5 | proposé, à valider par toi |
-| [ADR-0003](0003-configuration.md) | Configuration par environnement et validation au démarrage pour B8 | proposé, à valider par toi |
+| [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this course) |
+| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B5 | proposed, for you to validate |
+| [ADR-0003](0003-configuration.md) | Configuration by environment and validation at startup for B8 | proposed, for you to validate |
 
-B5 réutilise ADR-0001 : il ajoute deux tables, deux dépôts et une garde sans
-changer l'ORM ni la façon de migrer. ADR-0002 explique le choix de la session
-serveur, ses risques et ce qui serait différent avec un jeton JWT. ADR-0003
-ajoute `@nestjs/config`, un schéma de validation au démarrage et une règle
-unique pour les fichiers `.env` ; il ne change ni l'ORM, ni les migrations, ni
-les décisions de sécurité de B5.
+B5 reuses ADR-0001: it adds two tables, two repositories and a guard without
+changing the ORM or the way of migrating. ADR-0002 explains the choice of the
+server-side session, its risks and what would be different with a JWT token.
+ADR-0003 adds `@nestjs/config`, a validation schema at startup and a single rule
+for the `.env` files; it changes neither the ORM, nor the migrations, nor the B5
+security decisions.
 
-## Références
+## References
 
-- Michael Nygard — *Documenting Architecture Decisions* :
+- Michael Nygard — *Documenting Architecture Decisions*:
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
-- ADR officiel du socle : [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).
+- Official ADR of the base: [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).

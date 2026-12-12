@@ -1,56 +1,56 @@
-# Droits, rôles et propriété d'une ressource
+# Permissions, roles, and resource ownership
 
-> **Date** : 6 décembre 2026.
-> **But** : comprendre la différence entre authentification et autorisation,
-> puis appliquer deux règles simples : un rôle donne un niveau d'accès, la
-> propriété donne un droit sur une ligne précise.
+> **Date**: December 6, 2026.
+> **Goal**: understand the difference between authentication and authorization,
+> then apply two simple rules: a role gives a level of access, ownership gives a
+> permission on a precise row.
 
-## 1. Authentification et autorisation
+## 1. Authentication and authorization
 
-L'**authentification** répond à « qui es-tu ? ». B5 s'en charge : un mot de
-passe vérifié, une session serveur, un cookie `HttpOnly`.
+**Authentication** answers "who are you?". B5 handles it: a verified password, a
+server-side session, an `HttpOnly` cookie.
 
-L'**autorisation** répond à « as-tu le droit de faire cette action ? ». B10
-s'en charge. Une session valide ne suffit pas : un utilisateur connecté ne doit
-pas modifier le matériel d'un autre.
+**Authorization** answers "are you allowed to perform this action?". B10 handles
+it. A valid session is not enough: a logged-in user must not modify another's
+material.
 
-| Situation | Code HTTP | Pourquoi |
+| Situation | HTTP code | Why |
 |---|---|---|
-| Pas de cookie, session expirée, jeton inconnu | `401` | Il faut s'authentifier. Se reconnecter peut changer la réponse. |
-| Session valide, rôle insuffisant | `403` | La personne est connue, mais son rôle ne permet pas l'action. |
-| Session valide, pas propriétaire de la ressource | `403` | La personne est connue, mais la ressource ne lui appartient pas. |
-| Ressource absente | `404` | Il n'y a rien à modifier ou à lire. |
+| No cookie, expired session, unknown token | `401` | You must authenticate. Logging in again can change the response. |
+| Valid session, insufficient role | `403` | The person is known, but their role does not allow the action. |
+| Valid session, not the owner of the resource | `403` | The person is known, but the resource does not belong to them. |
+| Missing resource | `404` | There is nothing to modify or read. |
 
-Le `401` et le `403` ne racontent pas la même chose. Un client qui reçoit `401`
-peut proposer une connexion ; un client qui reçoit `403` doit afficher un refus,
-pas redemander un mot de passe.
+`401` and `403` do not say the same thing. A client that receives `401` can offer
+a login; a client that receives `403` must display a refusal, not ask for a
+password again.
 
-## 2. Deux rôles
+## 2. Two roles
 
-Le projet B garde volontairement peu de rôles :
+Project B deliberately keeps few roles:
 
-| Rôle | Droits |
+| Role | Permissions |
 |---|---|
-| `utilisateur` | publier un matériel, modifier ou retirer **ses** matériels, lire le catalogue |
-| `admin` | les mêmes actions, plus la modification et le retrait des matériels de tous les comptes, et la liste des comptes |
+| `utilisateur` | publish a material, modify or remove **their** materials, read the catalog |
+| `admin` | the same actions, plus modification and removal of the materials of all accounts, and the account list |
 
-Un rôle est une propriété du compte, stockée dans `utilisateur.role`. La
-migration `0006` remplace l'ancienne liste (`membre`, `moderateur`, `admin`)
-par deux valeurs et convertit les lignes existantes. Le type TypeScript
-`Role` reprend la même liste : une faute de frappe se voit à la compilation.
+A role is a property of the account, stored in `utilisateur.role`. Migration
+`0006` replaces the old list (`membre`, `moderateur`, `admin`) with two values
+and converts the existing rows. The TypeScript type `Role` uses the same list: a
+typo is visible at compilation.
 
-Le rôle ne doit pas être accepté depuis le corps d'une requête. `POST
-/utilisateurs` ignore un champ `role` grâce à la validation stricte du DTO :
-un client ne choisit pas son propre rôle.
+The role must not be accepted from a request body. `POST /utilisateurs` ignores a
+`role` field thanks to the strict validation of the DTO: a client does not choose
+their own role.
 
-## 3. Une garde qui lit une métadonnée
+## 3. A guard that reads metadata
 
-NestJS exécute les gardes **avant** le contrôleur. Une garde peut donc refuser
-la requête sans exécuter la moindre règle métier.
+NestJS runs the guards **before** the controller. A guard can therefore refuse
+the request without running the slightest business rule.
 
-`GardeSession` (B5) vérifie le cookie et pose `requete.sessionActive`.
-`GardeRoles` (B10) lit la métadonnée posée par `@Roles('admin')` et compare le
-rôle de la session.
+`GardeSession` (B5) checks the cookie and sets `requete.sessionActive`.
+`GardeRoles` (B10) reads the metadata set by `@Roles('admin')` and compares the
+session role.
 
 ```ts
 @Get()
@@ -61,16 +61,16 @@ lister(@Query() pagination: ListerUtilisateursDto) {
 }
 ```
 
-L'ordre de `@UseGuards` compte : `GardeSession` d'abord, `GardeRoles` ensuite,
-car la seconde a besoin de la session remplie par la première.
+The order of `@UseGuards` matters: `GardeSession` first, `GardeRoles` next,
+because the second needs the session filled by the first.
 
-Le décorateur ne fait pas le contrôle. Il attache une métadonnée :
+The decorator does not do the check. It attaches metadata:
 
 ```ts
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 ```
 
-La garde la relit avec `Reflector` :
+The guard reads it back with `Reflector`:
 
 ```ts
 const roles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
@@ -79,16 +79,16 @@ const roles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
 ]);
 ```
 
-`getAllAndOverride` privilégie la méthode sur la classe. Une route peut donc
-être plus précise que son contrôleur.
+`getAllAndOverride` gives priority to the method over the class. A route can
+therefore be more precise than its controller.
 
-## 4. Propriété d'une ressource
+## 4. Resource ownership
 
-Un rôle dit « quel niveau », la propriété dit « quelle ligne ». Un utilisateur
-ordinaire ne peut modifier que les matériels dont `proprietaire_id` vaut son
-identifiant. Un administrateur passe outre.
+A role says "which level", ownership says "which row". An ordinary user can only
+modify the materials whose `proprietaire_id` equals their identifier. An
+administrator bypasses this.
 
-La vérification est faite **dans le service**, après avoir chargé le minimum :
+The check is done **in the service**, after loading the minimum:
 
 ```ts
 const materiel = await this.depot.trouverPourGestion(id);
@@ -103,20 +103,20 @@ if (utilisateur.role !== 'admin' &&
 }
 ```
 
-Trois raisons de la mettre dans le service :
+Three reasons to put it in the service:
 
-1. tous les appelants passent par la même règle (contrôleur, futur travailleur
-   de file, script) ;
-2. le contrôleur reste mince ;
-3. le test unitaire peut vérifier la règle sans HTTP ni base.
+1. all callers go through the same rule (controller, future queue worker,
+   script);
+2. the controller stays thin;
+3. the unit test can verify the rule without HTTP or a database.
 
-Le dépôt ne reçoit qu'une vue minimale `MaterielGestion { id, proprietaireId }`.
-Il n'a pas besoin du nom, des catégories ni du hash pour décider.
+The repository only receives a minimal view `MaterielGestion { id, proprietaireId
+}`. It does not need the name, the categories, or the hash to decide.
 
-## 5. Le refus 403 au format RFC 9457
+## 5. The 403 refusal in RFC 9457 format
 
-Le filtre global de B4 transforme toute `HttpException` en
-`application/problem+json`. B10 ajoute un type dédié :
+B4's global filter turns any `HttpException` into `application/problem+json`.
+B10 adds a dedicated type:
 
 ```json
 {
@@ -128,35 +128,34 @@ Le filtre global de B4 transforme toute `HttpException` en
 }
 ```
 
-`instance` est le chemin réel de la requête. Le client peut traiter toutes les
-erreurs avec le même code : `title`, `status`, `detail` et `instance` sont
-toujours présents. Le détail ne révèle ni le hash, ni l'email, ni l'existence
-d'un compte.
+`instance` is the real path of the request. The client can process all the errors
+with the same code: `title`, `status`, `detail`, and `instance` are always
+present. The detail reveals neither the hash, nor the email, nor the existence of
+an account.
 
-## 6. Pourquoi un `404` avant un `403` ?
+## 6. Why a `404` before a `403`?
 
-Quand la ressource n'existe pas, le service renvoie `404`. Quand elle existe
-mais appartient à quelqu'un d'autre, il renvoie `403`.
+When the resource does not exist, the service returns `404`. When it exists but
+belongs to someone else, it returns `403`.
 
-Certains systèmes préfèrent renvoyer `404` dans les deux cas pour ne pas
-confirmer l'existence d'une ressource. C'est un compromis : ici, les
-identifiants ne sont pas secrets et un `403` explicite aide le client. La règle
-est écrite et testée ; elle pourra changer si le besoin de confidentialité
-augmente.
+Some systems prefer to return `404` in both cases to avoid confirming the
+existence of a resource. This is a trade-off: here, the identifiers are not
+secret and an explicit `403` helps the client. The rule is written and tested; it
+can change if the need for confidentiality increases.
 
-## 7. Suppression logique
+## 7. Logical deletion
 
-`DELETE /materiels/:id` ne supprime pas la ligne. Il remplit `masque_le` avec
-la date du jour. Le catalogue public filtre déjà `masque_le IS NULL` depuis
-B9. Les emprunts passés gardent donc une référence valide.
+`DELETE /materiels/:id` does not delete the row. It fills `masque_le` with the
+current date. The public catalog has already filtered `masque_le IS NULL` since
+B9. Past loans therefore keep a valid reference.
 
-Le contrôleur répond `204`, sans corps. Une lecture suivante renvoie `404`.
+The controller responds `204`, without a body. A following read returns `404`.
 
-## 8. Lister les comptes
+## 8. Listing the accounts
 
-`GET /utilisateurs` est réservé aux administrateurs. Deux gardes s'appliquent :
-session puis rôle. La réponse est paginée et ne contient que `UtilisateurVue`,
-jamais `motDePasseHash`.
+`GET /utilisateurs` is reserved for administrators. Two guards apply: session
+then role. The response is paginated and contains only `UtilisateurVue`, never
+`motDePasseHash`.
 
 ```json
 {
@@ -170,58 +169,58 @@ jamais `motDePasseHash`.
 }
 ```
 
-## 9. Tester les refus
+## 9. Testing refusals
 
-Un test de droits doit prouver **le refus**, pas seulement le succès :
+A permissions test must prove **the refusal**, not only the success:
 
-- sans session : `401` ;
-- avec une session de rôle insuffisant : `403` et `application/problem+json` ;
-- avec une session valide mais pas propriétaire : `403` ;
-- avec le propriétaire : succès ;
-- avec un administrateur : succès sur la ressource d'un autre ;
-- après un refus, la donnée n'a pas changé en base.
+- without a session: `401`;
+- with a session of insufficient role: `403` and `application/problem+json`;
+- with a valid session but not the owner: `403`;
+- with the owner: success;
+- with an administrator: success on another's resource;
+- after a refusal, the data has not changed in the database.
 
-Les tests unitaires couvrent la garde et le service avec des doublures. Les
-tests d'intégration rejouent les mêmes cas contre un vrai PostgreSQL, avec de
-vraies sessions et de vraies requêtes HTTP.
+The unit tests cover the guard and the service with doubles. The integration
+tests replay the same cases against a real PostgreSQL, with real sessions and
+real HTTP requests.
 
-## 10. Erreurs fréquentes
+## 10. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `403` alors que l'utilisateur est propriétaire | identifiants comparés en texte et en nombre | convertir les `bigint` à la frontière du dépôt |
-| `401` au lieu de `403` | `GardeRoles` s'exécute avant `GardeSession` | mettre `GardeSession` en premier dans `@UseGuards` |
-| Toutes les routes renvoient `403` | métadonnée lue sur la mauvaise cible | vérifier `ROLES_KEY` et `getAllAndOverride` |
-| `Nest can't resolve dependencies of GardeSession` | module qui utilise la garde n'importe pas `AuthModule` | importer `AuthModule` ou utiliser `forwardRef` |
-| `GET /materiels/mes` renvoie `400` | route statique déclarée après `:id` | déclarer la route statique avant la route paramétrée |
-| Un utilisateur modifie le matériel d'un autre | contrôle uniquement dans le contrôleur ou absent | vérifier la propriété dans le service |
-| Le rôle `membre` viole la contrainte | migration `0006` non appliquée | `npm run migration:run` |
-| La liste des comptes contient le hash | dépôt renvoie l'entité complète | renvoyer `UtilisateurVue` puis `UtilisateurReponse` |
+| `403` while the user is the owner | identifiers compared as text and as number | convert the `bigint` at the repository boundary |
+| `401` instead of `403` | `GardeRoles` runs before `GardeSession` | put `GardeSession` first in `@UseGuards` |
+| All routes return `403` | metadata read on the wrong target | check `ROLES_KEY` and `getAllAndOverride` |
+| `Nest can't resolve dependencies of GardeSession` | module using the guard does not import `AuthModule` | import `AuthModule` or use `forwardRef` |
+| `GET /materiels/mes` returns `400` | static route declared after `:id` | declare the static route before the parameterized route |
+| A user modifies another's material | check only in the controller or missing | check ownership in the service |
+| The `membre` role violates the constraint | migration `0006` not applied | `npm run migration:run` |
+| The account list contains the hash | repository returns the full entity | return `UtilisateurVue` then `UtilisateurReponse` |
 
 ## 11. Sources
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- NestJS — Guards : <https://docs.nestjs.com/guards> — gardes, métadonnées,
-  `Reflector` et rôles.
-- NestJS — Authorization : <https://docs.nestjs.com/security/authorization> —
-  politiques, refus `401` et `403`, vérification ligne par ligne.
-- NestJS — Circular dependency :
+- NestJS — Guards: <https://docs.nestjs.com/guards> — guards, metadata,
+  `Reflector`, and roles.
+- NestJS — Authorization: <https://docs.nestjs.com/security/authorization> —
+  policies, `401` and `403` refusals, row-by-row checks.
+- NestJS — Circular dependency:
   <https://docs.nestjs.com/fundamentals/circular-dependency> — `forwardRef`
-  entre modules.
-- OWASP — Authorization Cheat Sheet :
+  between modules.
+- OWASP — Authorization Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html>
-  — moindre privilège, refus par défaut, tests des règles.
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/> — exigences de contrôle d'accès.
-- RFC 9457 — Problem Details for HTTP APIs :
-  <https://www.rfc-editor.org/rfc/rfc9457.html> — format des erreurs.
-- MDN — 403 Forbidden :
+  — least privilege, deny by default, rule tests.
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/> — access control requirements.
+- RFC 9457 — Problem Details for HTTP APIs:
+  <https://www.rfc-editor.org/rfc/rfc9457.html> — error format.
+- MDN — 403 Forbidden:
   <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403> —
-  différence entre `401` et `403`.
-- PostgreSQL 18 — `ALTER TABLE` :
-  <https://www.postgresql.org/docs/18/sql-altertable.html> — ajout et
-  remplacement d'une contrainte `CHECK`.
-- TypeORM — Relations : <https://typeorm.io/docs/relations/relations> — relecture
-  du chargement et des colonnes de relation.
+  difference between `401` and `403`.
+- PostgreSQL 18 — `ALTER TABLE`:
+  <https://www.postgresql.org/docs/18/sql-altertable.html> — adding and replacing
+  a `CHECK` constraint.
+- TypeORM — Relations: <https://typeorm.io/docs/relations/relations> — re-reading
+  of loading and relation columns.
 
-Les explications et le code sont originaux. Aucun cours payant n'est utilisé.
+The explanations and the code are original. No paid course is used.

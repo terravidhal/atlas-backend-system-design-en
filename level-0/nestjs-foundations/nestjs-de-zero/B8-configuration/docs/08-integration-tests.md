@@ -1,42 +1,41 @@
-# Tests d'intégration — notes du chapitre B7
+# Integration tests — chapter B7 notes
 
-> Ce document complète `GUIDE.md`. Il explique ce qu'un test d'intégration
-> prouve de plus qu'un test unitaire, comment démarrer une vraie base, comment
-> isoler chaque test et comment fabriquer des données sans rendre la suite
-> fragile.
+> This document complements `GUIDE.md`. It explains what an integration test
+> proves beyond a unit test, how to start a real database, how to isolate each
+> test and how to build data without making the suite fragile.
 
-## 1. Unitaire, intégration, e2e
+## 1. Unit, integration, e2e
 
-Les trois mots ne sont pas des niveaux de qualité : ce sont des **périmètres**.
+The three words are not quality levels: they are **scopes**.
 
-| Type | Ce qu'il met en jeu | Exemple |
+| Type | What it involves | Example |
 |---|---|---|
-| **Unitaire** | Une classe isolée, avec des doublures. | `AuthService` refuse un compte suspendu. |
-| **Intégration** | Le code réel contre une vraie base, un vrai adaptateur SQL ou une vraie route HTTP. | La contrainte `pas_de_chevauchement` refuse deux emprunts actifs. |
-| **e2e** | Le parcours complet, du client HTTP au stockage. | S'inscrire, se connecter, lire `/sessions/moi`, se déconnecter. |
+| **Unit** | An isolated class, with test doubles. | `AuthService` rejects a suspended account. |
+| **Integration** | The real code against a real database, a real SQL adapter or a real HTTP route. | The `pas_de_chevauchement` constraint rejects two active loans. |
+| **e2e** | The complete journey, from the HTTP client to storage. | Register, log in, read `/sessions/moi`, log out. |
 
-B6 a approfondi le premier. B5 possédait déjà des tests e2e, mais ils
-partageaient les mêmes données pendant tout un fichier. B7 ajoute une suite
-d'intégration où **chaque test part d'une base vide**.
+B6 went deeper into the first. B5 already had e2e tests, but they shared the same
+data for the duration of a file. B7 adds an integration suite where **each test
+starts from an empty database**.
 
-Un test d'intégration ne remplace pas un test unitaire : il coûte plus cher, il
-démarre PostgreSQL et il est plus lent. On l'utilise pour prouver ce qu'un faux
-dépôt ne peut pas prouver :
+An integration test does not replace a unit test: it costs more, it starts
+PostgreSQL and it is slower. We use it to prove what a fake repository cannot
+prove:
 
-- une migration crée bien les tables, les index et les contraintes ;
-- l'adaptateur TypeORM envoie bien la requête attendue ;
-- une transaction ou un `ON DELETE CASCADE` se comporte comme prévu ;
-- la route HTTP réelle, le pipe, la garde et le filtre travaillent ensemble.
+- a migration really creates the tables, the indexes and the constraints;
+- the TypeORM adapter really sends the expected query;
+- a transaction or an `ON DELETE CASCADE` behaves as expected;
+- the real HTTP route, the pipe, the guard and the filter work together.
 
-## 2. Démarrer une vraie base
+## 2. Starting a real database
 
-`test/support/base-de-test.ts` existe depuis B2. Il :
+`test/support/base-de-test.ts` has existed since B2. It:
 
-1. supprime l'ancien dossier `.pgdata-test` ;
-2. démarre un PostgreSQL jetable avec `embedded-postgres` sur le port `55432` ;
-3. crée la base `prets_test` ;
-4. ouvre un `DataSource` et applique **toutes les migrations** ;
-5. rend l'URL à l'application Nest par `DATABASE_URL`.
+1. deletes the old `.pgdata-test` folder;
+2. starts a disposable PostgreSQL with `embedded-postgres` on port `55432`;
+3. creates the `prets_test` database;
+4. opens a `DataSource` and applies **all the migrations**;
+5. gives the URL back to the Nest application through `DATABASE_URL`.
 
 ```ts
 const dataSource = new DataSource(construireOptionsBase());
@@ -44,18 +43,18 @@ await dataSource.initialize();
 await dataSource.runMigrations();
 ```
 
-`runMigrations()` est la différence importante avec `synchronize: true`. Le
-schéma vient des fichiers de `migrations/`, pas d'une comparaison automatique
-entre les entités et la base. Un test d'intégration vérifie donc le même schéma
-qu'un déploiement réel.
+`runMigrations()` is the important difference with `synchronize: true`. The
+schema comes from the files in `migrations/`, not from an automatic comparison
+between the entities and the database. An integration test therefore verifies
+the same schema as a real deployment.
 
-Le chapitre reste sans Docker : `embedded-postgres` est déjà l'option retenue
-depuis B2. `docker compose up -d` reste possible pour lancer l'application à la
-main.
+The chapter stays without Docker: `embedded-postgres` is already the option
+chosen since B2. `docker compose up -d` remains possible to start the
+application by hand.
 
-## 3. Un contexte par fichier, une base vide par test
+## 3. One context per file, an empty database per test
 
-Chaque fichier d'intégration suit le même rythme :
+Each integration file follows the same rhythm:
 
 ```ts
 let contexte: ContexteIntegration;
@@ -75,29 +74,30 @@ afterAll(async () => {
 }, 120000);
 ```
 
-- `beforeAll` démarre PostgreSQL, applique les migrations, compile `AppModule`
-  et ouvre l'application Nest.
-- `beforeEach` vide les tables. Chaque test voit les identifiants repartir à 1.
-- `afterAll` ferme l'application, détruit le `DataSource` et arrête PostgreSQL.
+- `beforeAll` starts PostgreSQL, applies the migrations, compiles `AppModule`
+  and opens the Nest application.
+- `beforeEach` empties the tables. Each test sees the identifiers restart at 1.
+- `afterAll` closes the application, destroys the `DataSource` and stops
+  PostgreSQL.
 
-Pourquoi un fichier par base plutôt qu'une base pour toute la suite ? Parce que
-deux fichiers Vitest pourraient sinon se disputer le même port et le même
-dossier. La configuration impose déjà `fileParallelism: false`, mais démarrer
-une base par fichier rend la règle évidente et isole aussi les pannes.
+Why one database per file rather than one database for the whole suite? Because
+two Vitest files could otherwise fight over the same port and the same folder.
+The configuration already imposes `fileParallelism: false`, but starting a
+database per file makes the rule obvious and also isolates the failures.
 
-## 4. Nettoyer : `TRUNCATE` plutôt qu'une transaction
+## 4. Cleaning up: `TRUNCATE` rather than a transaction
 
-Deux stratégies courantes existent.
+Two common strategies exist.
 
-### 4.1 Transaction par test
+### 4.1 Transaction per test
 
-Le test ouvre une transaction, exécute la requête, puis fait un `ROLLBACK`. Très
-rapide, mais il faut que **tout le code testé utilise la même connexion** que la
-transaction. Ici, l'application Nest possède son propre pool de connexions : une
-transaction ouverte par le test ne voit pas les requêtes faites par l'application.
-La stratégie ne fonctionne donc pas telle quelle.
+The test opens a transaction, runs the query, then does a `ROLLBACK`. Very fast,
+but **all the tested code must use the same connection** as the transaction.
+Here, the Nest application has its own connection pool: a transaction opened by
+the test does not see the queries made by the application. The strategy
+therefore does not work as is.
 
-### 4.2 `TRUNCATE` avant chaque test
+### 4.2 `TRUNCATE` before each test
 
 ```sql
 TRUNCATE TABLE
@@ -109,21 +109,20 @@ TRUNCATE TABLE
 RESTART IDENTITY CASCADE;
 ```
 
-- `RESTART IDENTITY` remet les séquences à leur début ;
-- `CASCADE` inclut les tables qui référencent celles de la liste ;
-- la base repart vide, quel que soit l'ordre des tests.
+- `RESTART IDENTITY` resets the sequences to their start;
+- `CASCADE` includes the tables that reference those in the list;
+- the database starts empty, whatever the order of the tests.
 
-C'est la stratégie choisie. Elle est simple à lire et difficile à casser. Son
-coût : un `ACCESS EXCLUSIVE` sur les tables, acceptable pour une suite qui
-s'exécute fichier par fichier.
+This is the chosen strategy. It is simple to read and hard to break. Its cost: an
+`ACCESS EXCLUSIVE` on the tables, acceptable for a suite that runs file by file.
 
-`TRUNCATE` ne déclenche pas les triggers `ON DELETE`, contrairement à `DELETE`.
-Ce n'est pas un problème ici : le nettoyage ne sert pas à tester une cascade. La
-cascade est testée séparément avec un vrai `DELETE FROM utilisateur`.
+`TRUNCATE` does not trigger the `ON DELETE` triggers, unlike `DELETE`. This is
+not a problem here: the cleanup is not meant to test a cascade. The cascade is
+tested separately with a real `DELETE FROM utilisateur`.
 
-## 5. Fabriques de données
+## 5. Data factories
 
-Une fabrique crée une ligne prête à l'emploi sans passer par HTTP :
+A factory creates a ready-to-use row without going through HTTP:
 
 ```ts
 const proprietaire = await creerUtilisateur(contexte.base.dataSource, {
@@ -137,35 +136,35 @@ await creerMateriel(contexte.base.dataSource, {
 });
 ```
 
-Règles des fabriques de B7 :
+Rules of the B7 factories:
 
-1. **Un défaut lisible, des options explicites.** `nom` vaut `Perceuse` par
-   défaut ; un test qui veut un autre nom l'écrit.
-2. **Le vrai hash.** Les utilisateurs sont créés avec Argon2id, pas avec une
-   chaîne `hash`. Une connexion réelle doit pouvoir fonctionner sur ces comptes.
-3. **Pas d'état global.** La fabrique reçoit le `DataSource` et n'écrit que dans
-   la base courante.
-4. **Pas de dépendance à l'ordre.** Elle ne suppose pas qu'une autre ligne
-   existe déjà, sauf quand le test le dit clairement (`proprietaireId`).
+1. **A readable default, explicit options.** `nom` is `Perceuse` by
+   default; a test that wants another name writes it.
+2. **The real hash.** The users are created with Argon2id, not with a
+   `hash` string. A real login must be able to work on these accounts.
+3. **No global state.** The factory receives the `DataSource` and writes only to
+   the current database.
+4. **No dependency on order.** It does not assume that another row already
+   exists, except when the test says so clearly (`proprietaireId`).
 
-On utilise une fabrique pour le **décor** (un compte suspendu, un propriétaire,
-un matériel masqué). On utilise la route HTTP pour le **parcours testé**
-(inscription, connexion, déconnexion). Mélanger les deux fait perdre la preuve :
-si l'inscription passe par une fabrique, on ne teste plus l'inscription.
+We use a factory for the **setting** (a suspended account, an owner,
+hidden equipment). We use the HTTP route for the **tested journey**
+(registration, login, logout). Mixing the two loses the proof:
+if registration goes through a factory, registration is no longer tested.
 
-## 6. Parcours complets et erreurs
+## 6. Complete journeys and errors
 
-Les tests de B7 couvrent :
+The B7 tests cover:
 
-- l'inscription : validation, normalisation, hash Argon2id, email unique ;
-- la connexion : cookie `HttpOnly`, session en base, expiration de 8 heures ;
-- la limitation : cinq échecs, puis `429` avec `retry_after_secondes` ;
-- la déconnexion : suppression de la ligne et refus de l'ancien cookie ;
-- les erreurs : `400`, `401`, `404`, `409`, `429` au format RFC 9457 ;
-- le catalogue : pagination SQL, matériels masqués ;
-- le schéma : migrations, contrainte d'exclusion, `ON DELETE CASCADE`.
+- registration: validation, normalization, Argon2id hash, unique email;
+- login: `HttpOnly` cookie, session in the database, 8-hour expiration;
+- limiting: five failures, then `429` with `retry_after_secondes`;
+- logout: deletion of the row and rejection of the old cookie;
+- errors: `400`, `401`, `404`, `409`, `429` in RFC 9457 format;
+- the catalogue: SQL pagination, hidden equipment;
+- the schema: migrations, exclusion constraint, `ON DELETE CASCADE`.
 
-Pour une erreur, on ne vérifie pas seulement le code HTTP. On vérifie aussi :
+For an error, we do not only verify the HTTP code. We also verify:
 
 ```ts
 expect(reponse.headers['content-type']).toContain(
@@ -180,38 +179,38 @@ expect(reponse.body).toMatchObject({
 });
 ```
 
-Un test qui ne regarde que `reponse.status` laisserait passer une erreur qui ne
-respecte pas le contrat. Un test qui compare toute la réponse casse au premier
-champ ajouté : on vérifie les champs qui portent le contrat, pas les détails
-futurs.
+A test that only looks at `reponse.status` would let an error that does not
+respect the contract through. A test that compares the whole response breaks at
+the first added field: we verify the fields that carry the contract, not the
+future details.
 
-## 7. Ce que B7 ne teste pas
+## 7. What B7 does not test
 
-- **Le unitaire déjà couvert par B6.** On ne réécrit pas les règles isolées.
-- **Les bibliothèques tierces.** On vérifie notre usage d'Argon2id, pas
-  l'algorithme lui-même.
-- **Le navigateur.** Supertest simule des requêtes HTTP ; il ne prouve pas
-  qu'un vrai navigateur renvoie un cookie `Secure` sur HTTPS.
-- **La charge.** Aucune mesure de performance ici : c'est le rôle des projets
-  suivants.
-- **Le déploiement.** Docker et la production arrivent en B12.
+- **The unit tests already covered by B6.** We do not rewrite the isolated rules.
+- **Third-party libraries.** We verify our use of Argon2id, not the
+  algorithm itself.
+- **The browser.** Supertest simulates HTTP requests; it does not prove
+  that a real browser sends back a `Secure` cookie over HTTPS.
+- **Load.** No performance measurement here: that is the role of the
+  next projects.
+- **Deployment.** Docker and production arrive in B12.
 
-## 8. Erreurs fréquentes
+## 8. Common errors
 
-| Symptôme | Cause | Correction |
+| Symptom | Cause | Fix |
 |---|---|---|
-| `EADDRINUSE` sur le port `55432` | une autre suite e2e tourne encore | arrêter l'autre exécution, puis relancer |
-| Le test passe seul mais échoue en suite | une donnée n'a pas été nettoyée | vérifier `beforeEach` et la liste des tables |
-| `relation ... does not exist` | les migrations n'ont pas été appliquées | appeler `runMigrations()` dans le support |
-| Un identifiant attendu n'est plus le même | `RESTART IDENTITY` absent | ajouter `RESTART IDENTITY` au `TRUNCATE` |
-| Un test dépend d'un autre | une fabrique réutilise une ligne créée ailleurs | créer les données dans le test, laisser `beforeEach` vider |
-| `TRUNCATE` échoue sur une clé étrangère | `CASCADE` absent ou table oubliée | ajouter `CASCADE`, lister toutes les tables métier |
-| Le cookie n'est pas trouvé | l'en-tête `set-cookie` est un tableau | lire le premier élément, puis garder la paire `session=...` |
-| Un `409` arrive au lieu d'un `400` | le corps est valide mais l'email existe déjà | vérifier l'ordre du test et la base vide |
-| `showMigrations()` renvoie `true` | une migration n'a pas été appliquée | lire la sortie de `runMigrations()` |
-| Le test reste bloqué | PostgreSQL n'a pas démarré | regarder les logs, vérifier le dossier `.pgdata-test` |
+| `EADDRINUSE` on port `55432` | another e2e suite is still running | stop the other run, then relaunch |
+| The test passes alone but fails in a suite | data was not cleaned | check `beforeEach` and the list of tables |
+| `relation ... does not exist` | the migrations were not applied | call `runMigrations()` in the support |
+| An expected identifier is no longer the same | `RESTART IDENTITY` missing | add `RESTART IDENTITY` to the `TRUNCATE` |
+| A test depends on another | a factory reuses a row created elsewhere | create the data in the test, let `beforeEach` empty |
+| `TRUNCATE` fails on a foreign key | `CASCADE` missing or forgotten table | add `CASCADE`, list all the business tables |
+| The cookie is not found | the `set-cookie` header is an array | read the first element, then keep the `session=...` pair |
+| A `409` arrives instead of a `400` | the body is valid but the email already exists | check the test order and the empty database |
+| `showMigrations()` returns `true` | a migration was not applied | read the output of `runMigrations()` |
+| The test stays blocked | PostgreSQL did not start | look at the logs, check the `.pgdata-test` folder |
 
-### Un test qui dépend de l'ordre
+### A test that depends on order
 
 ```ts
 it('crée un compte', async () => {
@@ -219,27 +218,27 @@ it('crée un compte', async () => {
 });
 
 it('refuse le même email', async () => {
-  // Suppose que le test précédent a créé le compte : fragile.
+  // Assumes the previous test created the account: fragile.
 });
 ```
 
-Avec `beforeEach`, le second test ne voit pas le compte du premier. Il doit le
-créer lui-même. C'est plus long à écrire, mais le test peut être lancé seul et
-dans n'importe quel ordre.
+With `beforeEach`, the second test does not see the first test's account. It
+must create it itself. This is longer to write, but the test can be run alone and
+in any order.
 
 ## 9. Sources
 
-- NestJS — Testing : <https://docs.nestjs.com/fundamentals/testing>
-- TypeORM — Migrations, Setup : <https://typeorm.io/docs/migrations/setup/>
-- PostgreSQL 18 — Constraints :
+- NestJS — Testing: <https://docs.nestjs.com/fundamentals/testing>
+- TypeORM — Migrations, Setup: <https://typeorm.io/docs/migrations/setup/>
+- PostgreSQL 18 — Constraints:
   <https://www.postgresql.org/docs/18/ddl-constraints.html>
-- PostgreSQL 18 — TRUNCATE :
+- PostgreSQL 18 — TRUNCATE:
   <https://www.postgresql.org/docs/18/sql-truncate.html>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- Vitest — Coverage : <https://vitest.dev/guide/coverage>
-- supertest — HTTP assertions made easy via superagent :
+- Vitest — Coverage: <https://vitest.dev/guide/coverage>
+- supertest — HTTP assertions made easy via superagent:
   <https://github.com/forwardemail/supertest>
 
-Ces pages sont libres et ont été consultées pour ce chapitre. Aucun texte d'un
-cours payant n'est repris.
+These pages are free and were consulted for this chapter. No text from a paid
+course is reproduced.

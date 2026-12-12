@@ -1,199 +1,196 @@
-# B8 — Configuration par environnement
+# B8 — Configuration by environment
 
-> **Durée** : 4 à 6 h · **Prérequis** : B7 terminé ·
-> **Livrable** : une API qui lit ses réglages dans l'environnement, refuse de
-> démarrer si une variable obligatoire manque et ne stocke aucun secret dans
+> **Duration**: 4 to 6 h · **Prerequisites**: B7 completed ·
+> **Deliverable**: an API that reads its settings from the environment, refuses to
+> start if a required variable is missing, and stores no secret in
 > Git.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you can:
 
-- [ ] expliquer pourquoi la configuration doit sortir du code ;
-- [ ] distinguer les environnements `development`, `test` et `production` ;
-- [ ] choisir un fichier `.env` selon l'environnement, avec un ordre de
-      priorité clair ;
-- [ ] charger les variables avec `@nestjs/config` ;
-- [ ] écrire un schéma de validation qui arrête le démarrage si une variable
-      manque ou si sa valeur est invalide ;
-- [ ] appliquer des valeurs par défaut sûres ;
-- [ ] lire la configuration par domaine avec `ConfigService` ;
-- [ ] garder les secrets hors du code et hors de Git ;
-- [ ] tester la validation sans base de données ;
-- [ ] vérifier que les tests unitaires, d'intégration et e2e de B7 restent
-      verts.
+- [ ] explain why configuration must leave the code;
+- [ ] distinguish the `development`, `test` and `production` environments;
+- [ ] choose a `.env` file according to the environment, with a clear priority
+      order;
+- [ ] load the variables with `@nestjs/config`;
+- [ ] write a validation schema that stops startup if a variable is missing or
+      its value is invalid;
+- [ ] apply safe default values;
+- [ ] read the configuration by domain with `ConfigService`;
+- [ ] keep secrets out of the code and out of Git;
+- [ ] test the validation without a database;
+- [ ] check that the unit, integration and e2e tests of B7 stay green.
 
-**Pourquoi ce chapitre existe.** B7 prouve le code contre une vraie base. Mais
-la configuration est encore dispersée : `database.config.ts` lit
-`process.env.DATABASE_URL`, `cookies.ts` lit `process.env.NODE_ENV`, et
-`main.ts` lit `process.env.PORT`. Si une variable manque, l'erreur arrive
-tardivement et ne dit pas toujours quoi corriger. Si un secret est écrit dans le
-code, il finit dans Git. B8 regroupe la configuration, la valide une seule fois
-au démarrage et rend explicites les valeurs par défaut.
+**Why this chapter exists.** B7 proves the code against a real database. But
+configuration is still scattered: `database.config.ts` reads
+`process.env.DATABASE_URL`, `cookies.ts` reads `process.env.NODE_ENV`, and
+`main.ts` reads `process.env.PORT`. If a variable is missing, the error arrives
+late and does not always say what to fix. If a secret is written in the code, it
+ends up in Git. B8 groups the configuration, validates it once at startup and
+makes the default values explicit.
 
 ```mermaid
 flowchart LR
-    B6["B6<br/>tests unitaires<br/>doublures, couverture"] --> B7["B7<br/>tests d'intégration<br/>vraie base, isolation"]
+    B6["B6<br/>unit tests<br/>doubles, coverage"] --> B7["B7<br/>integration tests<br/>real database, isolation"]
     B7 --> B8["B8<br/>configuration<br/>validation, secrets"]
-    B8 --> B9["B9<br/>relations<br/>entre entités"]
+    B8 --> B9["B9<br/>relations<br/>between entities"]
 ```
 
-**Ce que l'on ne fait pas encore.** On n'ajoute aucune route et on ne change pas
-le contrat OpenAPI de B5. On ne branche aucun gestionnaire de secrets externe
-(Vault, Parameter Store, Secret Manager) : ce sera le travail du déploiement en
-B12. On ne rend pas configurables les seuils de sécurité de B5 (session de
-8 heures, 5 essais par 15 minutes) : une variable mal réglée ne doit pas pouvoir
-affaiblir l'authentification. On ne touche ni aux relations de B9 ni aux droits
-de B10.
+**What we do not do yet.** We add no route and we do not change the OpenAPI
+contract of B5. We wire no external secret manager (Vault, Parameter Store,
+Secret Manager): that will be the deployment work in B12. We do not make the
+security thresholds of B5 configurable (8-hour session, 5 attempts per 15
+minutes): a badly set variable must not be able to weaken authentication. We
+touch neither the relations of B9 nor the permissions of B10.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions validated on 6 December 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | server-side session of 8 hours |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Rate limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`src/config/environnement.ts`, `src/config/configuration.ts` et
-`src/config/environnement.spec.ts` méritent une lecture ligne par ligne. Le
-reste du chapitre explique surtout comment le code existant consomme la
-configuration.
+**How to read this chapter.** The folder is already complete and runs on its own.
+Read the objective and the tree first, then replay the steps. The files
+`src/config/environnement.ts`, `src/config/configuration.ts` and
+`src/config/environnement.spec.ts` deserve a line-by-line read. The rest of the
+chapter mainly explains how the existing code consumes the configuration.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B8-configuration/
   src/
-    main.ts                             démarre Nest, lit le port validé
-    app.module.ts                       branche ConfigModule (global)
+    main.ts                             starts Nest, reads the validated port
+    app.module.ts                       wires ConfigModule (global)
     config/
-      environnement.ts                  NOUVEAU : environnements, fichiers,
-                                         schéma class-validator, validation
-      environnement.spec.ts             NOUVEAU : tests du schéma et des défauts
-      configuration.ts                  NOUVEAU : configuration typée par domaine
-      application.ts                    pipes, intercepteurs et filtre communs
-      database.config.ts                options TypeORM à partir de la config
-      data-source.ts                    DataSource CLI + chargement des .env
-      validation.ts                     pipe de validation des DTO
-      validation.spec.ts                tests du pipe de validation
+      environnement.ts                  NEW: environments, files,
+                                         class-validator schema, validation
+      environnement.spec.ts             NEW: schema and default tests
+      configuration.ts                  NEW: typed configuration by domain
+      application.ts                    shared pipes, interceptors and filter
+      database.config.ts                TypeORM options from the config
+      data-source.ts                    CLI DataSource + .env loading
+      validation.ts                     DTO validation pipe
+      validation.spec.ts                validation pipe tests
     base-de-donnees/
       base-de-donnees.module.ts         TypeOrmModule + ConfigService
-      entites/                          utilisateur, matériel, emprunt,
-                                         session, tentative
+      entites/                          user, equipment, loan,
+                                         session, attempt
     auth/
-      auth.controller.ts                routes de session
-      auth.service.ts                   connexion, déconnexion, validation
-      garde-session.ts                  garde des routes protégées
-      infrastructure/cookies.ts         cookie Secure selon l'environnement
-    utilisateurs/                       création et lecture des comptes
-    catalogue/                          routes et dépôt des matériels
+      auth.controller.ts                session routes
+      auth.service.ts                   login, logout, validation
+      garde-session.ts                  guard for protected routes
+      infrastructure/cookies.ts         Secure cookie depending on environment
+    utilisateurs/                       account creation and reading
+    catalogue/                          equipment routes and repository
     sante/                              GET /sante
-    seed/                               données de démonstration
+    seed/                               demonstration data
   test/
-    setup-environnement.ts              NOUVEAU : NODE_ENV=test + URL jetable
-    support/base-de-test.ts             démarre PostgreSQL et applique
-                                         les migrations
-    integration/                        tests d'intégration de B7
-    auth.e2e-spec.ts                    e2e de B5
-    base-de-donnees.e2e-spec.ts         e2e de B2 et B4
-    utilisateurs.e2e-spec.ts            e2e de B3 et B4
-  migrations/                           migrations de B2 à B5
+    setup-environnement.ts              NEW: NODE_ENV=test + disposable URL
+    support/base-de-test.ts             starts PostgreSQL and applies
+                                         the migrations
+    integration/                        B7 integration tests
+    auth.e2e-spec.ts                    B5 e2e
+    base-de-donnees.e2e-spec.ts         B2 and B4 e2e
+    utilisateurs.e2e-spec.ts            B3 and B4 e2e
+  migrations/                           migrations from B2 to B5
   docs/
-    06-authentication.md              notes de B5
-    07-unit-tests.md               notes de B6
-    08-integration-tests.md             notes de B7
-    09-configuration.md                 NOUVEAU : priorité, validation, secrets
-    adr/0003-configuration.md           NOUVEAU : décision de B8
-  scripts/postgres-embedded.mjs         option sans Docker
-  docker-compose.yml                    option avec Docker
-  .env.example                          noms et valeurs de développement
-  .gitignore                            ignore .env et .env.*
-  openapi.yaml                          contrat d'API du projet B, inchangé
-  vitest.config.ts                      tests unitaires et couverture
-  vitest.config.integration.ts          tests d'intégration + setup
-  vitest.config.e2e.ts                  tests e2e + setup
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  tsconfig.json                         configuration TypeScript
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    06-authentication.md              B5 notes
+    07-unit-tests.md               B6 notes
+    08-integration-tests.md             B7 notes
+    09-configuration.md                 NEW: priority, validation, secrets
+    adr/0003-configuration.md           NEW: B8 decision
+  scripts/postgres-embedded.mjs         option without Docker
+  docker-compose.yml                    option with Docker
+  .env.example                          development names and values
+  .gitignore                            ignores .env and .env.*
+  openapi.yaml                          project B API contract, unchanged
+  vitest.config.ts                      unit tests and coverage
+  vitest.config.integration.ts          integration tests + setup
+  vitest.config.e2e.ts                  e2e tests + setup
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  tsconfig.json                         TypeScript configuration
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Les fichiers marqués `NOUVEAU` sont les seuls ajouts par rapport à B7. Le
-comportement de l'API ne change pas : B8 est un chapitre de configuration.
+The files marked `NEW` are the only additions compared with B7. The API behavior
+does not change: B8 is a configuration chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B7**. Si tu ne l'as pas, copie le dossier
-`B7-tests-integration` sous le nom `B8-configuration`, sans `node_modules`,
-`dist`, `coverage`, `.pgdata` ni `.env`.
+We start from **the final B7 code**. If you do not have it, copy the
+`B7-tests-integration` folder as `B8-configuration`, without `node_modules`,
+`dist`, `coverage`, `.pgdata` or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape. Si tu suis le dossier tel quel,
-passe directement à la lecture des fichiers et à l'exercice.
+The delivered folder is already complete. The steps below show how to replay it
+cleanly, with one commit per step. If you follow the folder as it is, go straight
+to reading the files and to the exercise.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B7 et ajouter `@nestjs/config` | `package.json`, `package-lock.json` | `npm ci` | `chore(b8): initialize chapter from b7` |
-| 2 | Décrire les environnements et les fichiers | `config/environnement.ts` | `npm run test:unit` | `feat(b8): add environment selection and safe defaults` |
-| 3 | Valider les variables au démarrage | `config/environnement.ts`, `config/environnement.spec.ts` | `npm run test:unit` | `feat(b8): validate environment variables at startup` |
-| 4 | Charger une configuration typée | `config/configuration.ts`, `app.module.ts`, `main.ts` | `npm run build` | `feat(b8): load typed configuration with config module` |
-| 5 | Brancher la base, la CLI et les cookies | `config/database.config.ts`, `config/data-source.ts`, `base-de-donnees.module.ts`, `cookies.ts` | `npm run test:integration` | `refactor(b8): read database and cookie settings from config` |
-| 6 | Tester la validation sans base | `config/database.config.spec.ts`, `test/setup-environnement.ts`, `vitest.config.*` | `npm test` | `test(b8): cover configuration validation and test setup` |
-| 7 | Écrire la documentation | `docs/09-*`, `docs/adr/0003-*`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b8): add configuration chapter guide` |
-| 8 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b8 chapter and versions` |
+| 1 | Start again from B7 and add `@nestjs/config` | `package.json`, `package-lock.json` | `npm ci` | `chore(b8): initialize chapter from b7` |
+| 2 | Describe the environments and the files | `config/environnement.ts` | `npm run test:unit` | `feat(b8): add environment selection and safe defaults` |
+| 3 | Validate the variables at startup | `config/environnement.ts`, `config/environnement.spec.ts` | `npm run test:unit` | `feat(b8): validate environment variables at startup` |
+| 4 | Load a typed configuration | `config/configuration.ts`, `app.module.ts`, `main.ts` | `npm run build` | `feat(b8): load typed configuration with config module` |
+| 5 | Wire the database, the CLI and the cookies | `config/database.config.ts`, `config/data-source.ts`, `base-de-donnees.module.ts`, `cookies.ts` | `npm run test:integration` | `refactor(b8): read database and cookie settings from config` |
+| 6 | Test the validation without a database | `config/database.config.spec.ts`, `test/setup-environnement.ts`, `vitest.config.*` | `npm test` | `test(b8): cover configuration validation and test setup` |
+| 7 | Write the documentation | `docs/09-*`, `docs/adr/0003-*`, `README.md`, `GUIDE.md` | `npm run lint && npm test && npm run build` | `docs(b8): add configuration chapter guide` |
+| 8 | Link the chapter to the curriculum | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b8 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, split it in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B7 et ajouter `@nestjs/config`
+#### Step 1 — Start again from B7 and add `@nestjs/config`
 
-**But.** Obtenir un projet identique à la fin de B7, avec une seule dépendance
-nouvelle pour la configuration.
+**Goal.** Obtain a project identical to the end of B7, with a single new
+dependency for configuration.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** `package.json` passe de `b7-tests-integration` à
-`b8-configuration` et ajoute `@nestjs/config@12.1.1`. Le `package-lock.json`
-est régénéré et commité.
+**What changes.** `package.json` goes from `b7-tests-integration` to
+`b8-configuration` and adds `@nestjs/config@12.1.1`. The `package-lock.json` is
+regenerated and committed.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests unitaires de B7 passent encore. C'est le point de départ.
+The B7 unit tests still pass. That is the starting point.
 
 **Commit.**
 
@@ -202,26 +199,26 @@ git add B8-configuration
 git commit -m "chore(b8): initialize chapter from b7"
 ```
 
-#### Étape 2 — Décrire les environnements et les fichiers
+#### Step 2 — Describe the environments and the files
 
-**But.** Définir les trois environnements acceptés, la valeur par défaut et
-l'ordre des fichiers `.env`.
+**Goal.** Define the three accepted environments, the default value and the
+order of the `.env` files.
 
-**Ce qui change.** Création de `src/config/environnement.ts` avec :
+**What changes.** Creation of `src/config/environnement.ts` with:
 
-- `ENVIRONNEMENTS` et `Environnement` ;
-- `lireEnvironnement()` ;
-- `fichiersEnvironnement()` ;
+- `ENVIRONNEMENTS` and `Environnement`;
+- `lireEnvironnement()`;
+- `fichiersEnvironnement()`;
 - `estEnProduction()`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-À cette étape, les tests existants passent. Les tests dédiés arrivent à l'étape
-suivante.
+At this step, the existing tests pass. The dedicated tests come in the next
+step.
 
 **Commit.**
 
@@ -230,27 +227,27 @@ git add B8-configuration
 git commit -m "feat(b8): add environment selection and safe defaults"
 ```
 
-#### Étape 3 — Valider les variables au démarrage
+#### Step 3 — Validate the variables at startup
 
-**But.** Ajouter le schéma `class-validator`, les valeurs par défaut et les
-tests qui prouvent le refus d'une configuration invalide.
+**Goal.** Add the `class-validator` schema, the default values and the tests
+that prove an invalid configuration is rejected.
 
-**Ce qui change.**
+**What changes.**
 
-- `VariablesEnvironnement` décrit `NODE_ENV`, `PORT`, `DATABASE_URL` et
-  `DATABASE_LOGGING` ;
-- `validerEnvironnement()` applique les défauts, convertit les chaînes et lève
-  une erreur lisible ;
-- `src/config/environnement.spec.ts` couvre les cas heureux et les cas
-  d'erreur.
+- `VariablesEnvironnement` describes `NODE_ENV`, `PORT`, `DATABASE_URL` and
+  `DATABASE_LOGGING`;
+- `validerEnvironnement()` applies the defaults, converts the strings and raises
+  a readable error;
+- `src/config/environnement.spec.ts` covers the happy paths and the error
+  cases.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests de configuration passent sans PostgreSQL et sans réseau.
+The configuration tests pass without PostgreSQL and without a network.
 
 **Commit.**
 
@@ -259,31 +256,31 @@ git add B8-configuration
 git commit -m "feat(b8): validate environment variables at startup"
 ```
 
-#### Étape 4 — Charger une configuration typée
+#### Step 4 — Load a typed configuration
 
-**But.** Regrouper les valeurs par domaine et brancher `ConfigModule`.
+**Goal.** Group the values by domain and wire `ConfigModule`.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/config/configuration.ts` expose `Configuration`, `construireConfiguration()`
-  et la fabrique `configuration` ;
-- `AppModule` importe `ConfigModule.forRoot({ isGlobal: true, validate, load })` ;
-- `main.ts` lit le port avec `ConfigService`, sans `process.env.PORT`.
+- `src/config/configuration.ts` exposes `Configuration`, `construireConfiguration()`
+  and the `configuration` factory;
+- `AppModule` imports `ConfigModule.forRoot({ isGlobal: true, validate, load })`;
+- `main.ts` reads the port with `ConfigService`, without `process.env.PORT`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run build
 npm run typecheck
 ```
 
-Tu peux aussi provoquer l'échec de démarrage :
+You can also trigger the startup failure:
 
 ```bash
 node dist/main.js
 ```
 
-Sans `DATABASE_URL`, la sortie contient :
+Without `DATABASE_URL`, the output contains:
 
 ```text
 Configuration invalide : DATABASE_URL est obligatoire. Copie .env.example vers .env, puis adapte la valeur. DATABASE_URL doit être une chaîne.
@@ -296,27 +293,27 @@ git add B8-configuration
 git commit -m "feat(b8): load typed configuration with config module"
 ```
 
-#### Étape 5 — Brancher la base, la CLI et les cookies
+#### Step 5 — Wire the database, the CLI and the cookies
 
-**But.** Supprimer les lectures directes de `process.env` dans le reste du code.
+**Goal.** Remove the direct `process.env` reads in the rest of the code.
 
-**Ce qui change.**
+**What changes.**
 
-- `database.config.ts` reçoit un objet `ConfigurationBaseDeDonnees` ;
-- `data-source.ts` charge les fichiers `.env` de l'environnement puis construit
-  le `DataSource` ;
-- `BaseDeDonneesModule` injecte `ConfigService` dans `TypeOrmModule.forRootAsync` ;
-- `cookies.ts` utilise `estEnProduction()` au lieu de comparer `NODE_ENV` à la
-  main ;
-- `test/support/base-de-test.ts` appelle `construireOptionsBase({ url, logging })`.
+- `database.config.ts` receives a `ConfigurationBaseDeDonnees` object;
+- `data-source.ts` loads the environment's `.env` files and then builds the
+  `DataSource`;
+- `BaseDeDonneesModule` injects `ConfigService` into `TypeOrmModule.forRootAsync`;
+- `cookies.ts` uses `estEnProduction()` instead of comparing `NODE_ENV` by
+  hand;
+- `test/support/base-de-test.ts` calls `construireOptionsBase({ url, logging })`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
 ```
 
-Les tests d'intégration de B7 passent avec la nouvelle configuration.
+The B7 integration tests pass with the new configuration.
 
 **Commit.**
 
@@ -325,26 +322,26 @@ git add B8-configuration
 git commit -m "refactor(b8): read database and cookie settings from config"
 ```
 
-#### Étape 6 — Tester la validation sans base
+#### Step 6 — Test the validation without a database
 
-**But.** Prouver que la configuration est vérifiée avant tout démarrage et que
-les suites qui importent `AppModule` préparent leur environnement.
+**Goal.** Prove that the configuration is checked before any startup and that
+the suites that import `AppModule` prepare their environment.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/config/database.config.spec.ts` vérifie les options TypeORM ;
-- `test/setup-environnement.ts` pose `NODE_ENV=test` et l'URL de la base
-  jetable ;
-- `vitest.config.integration.ts` et `vitest.config.e2e.ts` déclarent
+- `src/config/database.config.spec.ts` checks the TypeORM options;
+- `test/setup-environnement.ts` sets `NODE_ENV=test` and the disposable database
+  URL;
+- `vitest.config.integration.ts` and `vitest.config.e2e.ts` declare
   `setupFiles`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les trois suites passent dans l'ordre : unitaires, intégration, e2e.
+The three suites pass in order: unit, integration, e2e.
 
 **Commit.**
 
@@ -353,15 +350,15 @@ git add B8-configuration
 git commit -m "test(b8): cover configuration validation and test setup"
 ```
 
-#### Étape 7 — Écrire la documentation
+#### Step 7 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais séparé
-la configuration du code.
+**Goal.** Make the chapter usable by someone who has never separated
+configuration from code.
 
-**Ce qui change.** Création de `docs/09-configuration.md` et
-`docs/adr/0003-configuration.md` ; mise à jour de `README.md` et `GUIDE.md`.
+**What changes.** Creation of `docs/09-configuration.md` and
+`docs/adr/0003-configuration.md`; update of `README.md` and `GUIDE.md`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -377,13 +374,12 @@ git add B8-configuration
 git commit -m "docs(b8): add configuration chapter guide"
 ```
 
-#### Étape 8 — Relier le chapitre au parcours
+#### Step 8 — Link the chapter to the curriculum
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the course index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B8 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B8 et la version de
-`@nestjs/config`.
+**What changes.** The root `README.md` marks B8 as available;
+`docs/VERSIONS.md` records the B8 verification and the `@nestjs/config` version.
 
 **Commit.**
 
@@ -392,9 +388,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b8 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'un démarrage
+### 4.1 The path of a startup
 
 ```mermaid
 sequenceDiagram
@@ -406,315 +402,314 @@ sequenceDiagram
     participant D as TypeOrmModule
     participant A as Application
 
-    N->>C: import de AppModule
-    C->>C: lit .env.<environnement>.local, .env.<environnement>, .env.local, .env
+    N->>C: import of AppModule
+    C->>C: reads .env.<environment>.local, .env.<environment>, .env.local, .env
     C->>V: validate(variables)
-    alt variable absente ou invalide
+    alt missing or invalid variable
         V-->>C: Error
-        C-->>N: démarrage refusé
-    else configuration valide
-        V-->>C: valeurs + défauts
-        C->>S: expose application.* et baseDeDonnees.*
+        C-->>N: startup refused
+    else valid configuration
+        V-->>C: values + defaults
+        C->>S: exposes application.* and baseDeDonnees.*
         N->>S: getOrThrow('application.port')
-        N->>D: forRootAsync injecte ConfigService
+        N->>D: forRootAsync injects ConfigService
         D->>S: getOrThrow('baseDeDonnees.url')
-        D-->>A: connexion PostgreSQL
-        A-->>N: prêt à écouter
+        D-->>A: PostgreSQL connection
+        A-->>N: ready to listen
     end
 ```
 
-La validation a lieu **avant** la connexion à la base. C'est le point important :
-une URL absente ne doit pas produire une erreur SQL obscure, mais un message de
-configuration immédiat.
+Validation takes place **before** the database connection. That is the important
+point: a missing URL must not produce an obscure SQL error, but an immediate
+configuration message.
 
 ### `src/config/environnement.ts`
 
-**Rôle.** C'est le cœur du chapitre : décrire les environnements, l'ordre des
-fichiers et le schéma de validation.
+**Role.** This is the heart of the chapter: describing the environments, the file
+order and the validation schema.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ENVIRONNEMENTS` est un tableau `as const` : les valeurs autorisées et le
-   type TypeScript viennent de la même source.
-2. `estEnvironnementValide` vérifie qu'une valeur est bien l'une des trois
-   chaînes attendues ; c'est un garde de type.
-3. `lireEnvironnement` normalise les espaces et la casse, puis refuse une
-   valeur inconnue avec un message qui liste les valeurs acceptées.
-4. `fichiersEnvironnement` renvoie les quatre chemins dans l'ordre de priorité.
-5. `estEnProduction` évite de répéter la comparaison `=== 'production'` dans le
-   code des cookies.
-6. `VariablesEnvironnement` porte les décorateurs `class-validator` :
+1. `ENVIRONNEMENTS` is an `as const` array: the allowed values and the TypeScript
+   type come from the same source.
+2. `estEnvironnementValide` checks that a value is indeed one of the three
+   expected strings; it is a type guard.
+3. `lireEnvironnement` normalizes spaces and case, then rejects an unknown
+   value with a message that lists the accepted values.
+4. `fichiersEnvironnement` returns the four paths in priority order.
+5. `estEnProduction` avoids repeating the `=== 'production'` comparison in the
+   cookie code.
+6. `VariablesEnvironnement` carries the `class-validator` decorators:
    `@IsIn`, `@IsInt`, `@Min`, `@Max`, `@IsString`, `@IsNotEmpty`, `@IsBoolean`.
-7. `@Transform` convertit `'TRUE'` en `true` et `'false'` en `false`, mais
-   laisse une valeur inconnue telle quelle pour que `@IsBoolean` la refuse.
-8. `validerEnvironnement` applique les défauts **avant** la validation, puis
-   rassemble les messages d'erreur.
-9. L'URL est vérifiée deux fois : par `class-validator` pour le type, puis par
-   `new URL` pour le format et le protocole.
-10. Le retour est un objet simple, pas une instance de classe : il peut être
-    enregistré par `@nestjs/config` et lu par `ConfigService`.
+7. `@Transform` converts `'TRUE'` to `true` and `'false'` to `false`, but leaves
+   an unknown value as is so that `@IsBoolean` rejects it.
+8. `validerEnvironnement` applies the defaults **before** validation, then
+   gathers the error messages.
+9. The URL is checked twice: by `class-validator` for the type, then by
+   `new URL` for the format and the protocol.
+10. The return value is a plain object, not a class instance: it can be
+    registered by `@nestjs/config` and read by `ConfigService`.
 
-**À retenir.** Un schéma de validation n'est pas un formulaire : c'est une
-barrière au démarrage. Si la barrière est mal placée, l'application tourne avec
-une configuration incomplète.
+**Key takeaway.** A validation schema is not a form: it is a barrier at startup.
+If the barrier is badly placed, the application runs with an incomplete
+configuration.
 
-**Piège.** Écrire une valeur par défaut pour `DATABASE_URL` revient à cacher
-une erreur. Une URL contient des credentials : elle doit venir de
-l'environnement, jamais du code.
+**Pitfall.** Writing a default value for `DATABASE_URL` amounts to hiding an
+error. A URL contains credentials: it must come from the environment, never from
+the code.
 
 ### `src/config/configuration.ts`
 
-**Rôle.** Transformer les variables validées en une configuration typée, rangée
-par domaine.
+**Role.** Turn the validated variables into a typed configuration, arranged by
+domain.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ConfigurationApplication` contient le nom stable, l'environnement et le
+1. `ConfigurationApplication` contains the stable name, the environment and the
    port.
-2. `ConfigurationBaseDeDonnees` contient l'URL et le booléen de journalisation.
-3. `construireConfiguration` reçoit un objet de variables ; elle est pure et
+2. `ConfigurationBaseDeDonnees` contains the URL and the logging boolean.
+3. `construireConfiguration` receives an object of variables; it is pure and
    testable.
-4. La fonction appelle `validerEnvironnement` : impossible de construire une
-   configuration non validée.
-5. La fabrique `configuration` ne fait qu'appeler `construireConfiguration()`
-   avec `process.env` ; c'est elle que `ConfigModule` enregistre via `load`.
+4. The function calls `validerEnvironnement`: it is impossible to build an
+   unvalidated configuration.
+5. The `configuration` factory only calls `construireConfiguration()` with
+   `process.env`; it is what `ConfigModule` registers via `load`.
 
-**À retenir.** Le code métier ne connaît pas les noms des variables
-d'environnement. Il connaît des clés typées comme `baseDeDonnees.url`.
+**Key takeaway.** The business code does not know the environment variable
+names. It knows typed keys such as `baseDeDonnees.url`.
 
-**Piège.** Mettre la lecture des fichiers `.env` dans `construireConfiguration`
-rendrait la fonction impure et les tests dépendants du disque. Le chargement
-des fichiers appartient à `ConfigModule` et à `data-source.ts`.
+**Pitfall.** Putting the reading of the `.env` files in `construireConfiguration`
+would make the function impure and the tests dependent on the disk. File loading
+belongs to `ConfigModule` and `data-source.ts`.
 
 ### `src/app.module.ts`
 
-**Rôle.** Brancher la configuration pour toute l'application.
+**Role.** Wire the configuration for the whole application.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ConfigModule.forRoot` est importé en premier.
-2. `isGlobal: true` évite de réimporter `ConfigModule` dans chaque module.
-3. `cache: true` garde les valeurs lues en mémoire.
-4. `envFilePath` reçoit `fichiersEnvironnement()`.
-5. `validate: validerEnvironnement` est la barrière de démarrage.
-6. `load: [configuration]` expose les clés `application` et `baseDeDonnees`.
+1. `ConfigModule.forRoot` is imported first.
+2. `isGlobal: true` avoids reimporting `ConfigModule` in each module.
+3. `cache: true` keeps the read values in memory.
+4. `envFilePath` receives `fichiersEnvironnement()`.
+5. `validate: validerEnvironnement` is the startup barrier.
+6. `load: [configuration]` exposes the keys `application` and `baseDeDonnees`.
 
-**À retenir.** `forRoot` s'exécute au chargement de `AppModule`, pas au premier
-appel HTTP. C'est pour cela que les tests d'intégration et e2e ont besoin d'un
-`setupFiles` qui prépare `NODE_ENV` et `DATABASE_URL` avant l'import.
+**Key takeaway.** `forRoot` runs when `AppModule` is loaded, not on the first
+HTTP call. That is why the integration and e2e tests need a `setupFiles` that
+prepares `NODE_ENV` and `DATABASE_URL` before the import.
 
-**Piège.** Oublier `load` donne un `ConfigService` qui connaît les variables
-brutes, mais pas les clés imbriquées `application.port` et
+**Pitfall.** Forgetting `load` gives a `ConfigService` that knows the raw
+variables, but not the nested keys `application.port` and
 `baseDeDonnees.url`.
 
 ### `src/main.ts`
 
-**Rôle.** Démarrer Nest et écouter sur le port validé.
+**Role.** Start Nest and listen on the validated port.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `import 'reflect-metadata'` reste nécessaire pour les décorateurs.
-2. `app.get(ConfigService)` récupère le service global.
-3. `getOrThrow<number>('application.port')` lève une erreur si la clé manque.
-4. `app.listen(port)` ne lit plus `process.env` directement.
+1. `import 'reflect-metadata'` is still required for the decorators.
+2. `app.get(ConfigService)` retrieves the global service.
+3. `getOrThrow<number>('application.port')` raises an error if the key is
+   missing.
+4. `app.listen(port)` no longer reads `process.env` directly.
 
-**À retenir.** Le point d'entrée ne décide d'aucune valeur : il demande la
-valeur déjà validée.
+**Key takeaway.** The entry point decides no value: it asks for the value that is
+already validated.
 
-**Piège.** Utiliser `config.get('application.port')` sans valeur de repli peut
-passer `undefined` à `listen` et produire une erreur moins claire.
+**Pitfall.** Using `config.get('application.port')` without a fallback can pass
+`undefined` to `listen` and produce a less clear error.
 
 ### `src/config/database.config.ts`
 
-**Rôle.** Construire les options TypeORM à partir d'une configuration déjà
-validée.
+**Role.** Build the TypeORM options from an already validated configuration.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `construireOptionsBase` prend `ConfigurationBaseDeDonnees` en paramètre.
-2. `synchronize: false` et `migrationsRun: false` restent inchangés.
-3. Les entités et le dossier de migrations ne dépendent pas de
-   l'environnement.
-4. `optionsDepuisEnvironnement` sert à la CLI et au seed, qui ne passent pas par
-   Nest.
+1. `construireOptionsBase` takes `ConfigurationBaseDeDonnees` as a parameter.
+2. `synchronize: false` and `migrationsRun: false` remain unchanged.
+3. The entities and the migrations folder do not depend on the environment.
+4. `optionsDepuisEnvironnement` is used by the CLI and the seed, which do not go
+   through Nest.
 
-**À retenir.** La fonction ne lit plus de variable globale ; elle reçoit ce dont
-elle a besoin. C'est plus facile à tester et impossible à appeler avec une URL
-non validée par erreur.
+**Key takeaway.** The function no longer reads a global variable; it receives
+what it needs. That is easier to test and impossible to call with an unvalidated
+URL by mistake.
 
-**Piège.** Garder un `process.env.DATABASE_URL` dans cette fonction recréerait
-une seconde source de vérité, différente de celle de Nest.
+**Pitfall.** Keeping a `process.env.DATABASE_URL` in this function would recreate
+a second source of truth, different from Nest's.
 
 ### `src/config/data-source.ts`
 
-**Rôle.** Fournir un `DataSource` à la CLI TypeORM et au script de seed.
+**Role.** Provide a `DataSource` to the TypeORM CLI and the seed script.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `dotenv` est chargé explicitement, car la CLI ne passe pas par Nest.
-2. `fichiersEnvironnement()` applique le même ordre de priorité que
-   l'application.
-3. `quiet: true` évite un message pour chaque fichier absent.
-4. `optionsDepuisEnvironnement()` valide puis construit les options.
+1. `dotenv` is loaded explicitly, because the CLI does not go through Nest.
+2. `fichiersEnvironnement()` applies the same priority order as the
+   application.
+3. `quiet: true` avoids a message for each missing file.
+4. `optionsDepuisEnvironnement()` validates then builds the options.
 
-**À retenir.** Un outil en ligne de commande doit lire la même configuration que
-l'application, sinon les migrations peuvent viser une autre base.
+**Key takeaway.** A command-line tool must read the same configuration as the
+application, otherwise the migrations may target another database.
 
-**Piège.** Utiliser `import 'dotenv/config'` seul ne lit que `.env` et ignore
-`.env.production` ou `.env.test`.
+**Pitfall.** Using `import 'dotenv/config'` alone reads only `.env` and ignores
+`.env.production` or `.env.test`.
 
 ### `src/base-de-donnees/base-de-donnees.module.ts`
 
-**Rôle.** Brancher TypeORM dans Nest avec la configuration validée.
+**Role.** Wire TypeORM into Nest with the validated configuration.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ConfigModule` est importé pour rendre `ConfigService` disponible.
-2. `TypeOrmModule.forRootAsync` attend que les dépendances soient prêtes.
-3. `inject: [ConfigService]` demande le service global.
-4. `getOrThrow` lit `baseDeDonnees.url` et `baseDeDonnees.logging`.
-5. `construireOptionsBase` reçoit un objet propre, pas `process.env`.
+1. `ConfigModule` is imported to make `ConfigService` available.
+2. `TypeOrmModule.forRootAsync` waits for the dependencies to be ready.
+3. `inject: [ConfigService]` requests the global service.
+4. `getOrThrow` reads `baseDeDonnees.url` and `baseDeDonnees.logging`.
+5. `construireOptionsBase` receives a clean object, not `process.env`.
 
-**À retenir.** `forRootAsync` est le bon endroit pour construire une connexion
-qui dépend d'une configuration chargée au démarrage.
+**Key takeaway.** `forRootAsync` is the right place to build a connection that
+depends on a configuration loaded at startup.
 
-**Piège.** Lire la configuration à l'import du module fige les valeurs avant que
-les tests aient préparé leur base.
+**Pitfall.** Reading the configuration at module import freezes the values before
+the tests have prepared their database.
 
 ### `src/auth/infrastructure/cookies.ts`
 
-**Rôle.** Poser et effacer le cookie de session avec les bons attributs.
+**Role.** Set and clear the session cookie with the right attributes.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `HttpOnly` et `SameSite=Lax` ne changent pas.
-2. `secure: estEnProduction()` remplace la comparaison directe avec
+1. `HttpOnly` and `SameSite=Lax` do not change.
+2. `secure: estEnProduction()` replaces the direct comparison with
    `process.env.NODE_ENV`.
-3. `Path=/` et les attributs d'effacement restent identiques.
-4. La fonction reste pure : elle ne lit pas de fichier et ne dépend pas de Nest.
+3. `Path=/` and the clearing attributes stay identical.
+4. The function stays pure: it reads no file and does not depend on Nest.
 
-**À retenir.** L'environnement validé est la seule source pour décider si un
-cookie doit être `Secure`.
+**Key takeaway.** The validated environment is the only source for deciding
+whether a cookie must be `Secure`.
 
-**Piège.** Activer `Secure` en développement sur `http://localhost` empêche
-certains navigateurs de renvoyer le cookie. Le défaut `development` protège
-contre cette erreur.
+**Pitfall.** Enabling `Secure` in development on `http://localhost` prevents some
+browsers from sending the cookie back. The `development` default protects against
+this error.
 
-### `.env.example` et `.gitignore`
+### `.env.example` and `.gitignore`
 
-**Rôle.** Montrer les variables attendues sans versionner de secret.
+**Role.** Show the expected variables without versioning a secret.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `.env.example` contient `NODE_ENV`, `PORT`, `DATABASE_URL` et
+1. `.env.example` contains `NODE_ENV`, `PORT`, `DATABASE_URL` and
    `DATABASE_LOGGING`.
-2. Les variables `POSTGRES_*` servent uniquement à `docker compose`.
-3. `.gitignore` ignore `.env` et `.env.*`, puis réautorise `.env.example`.
-4. Aucun fichier `.env` réel n'est présent dans le dossier livré.
+2. The `POSTGRES_*` variables are used only by `docker compose`.
+3. `.gitignore` ignores `.env` and `.env.*`, then re-allows `.env.example`.
+4. No real `.env` file is present in the delivered folder.
 
-**À retenir.** Un exemple de configuration est un document : il doit être
-complet, mais ne doit jamais contenir une valeur réelle.
+**Key takeaway.** A configuration example is a document: it must be complete, but
+it must never contain a real value.
 
-**Piège.** Commiter un `.env` puis le supprimer ne suffit pas : le secret reste
-dans l'historique Git et doit être révoqué.
+**Pitfall.** Committing a `.env` and then deleting it is not enough: the secret
+stays in the Git history and must be revoked.
 
-### `test/setup-environnement.ts` et les configurations Vitest
+### `test/setup-environnement.ts` and the Vitest configurations
 
-**Rôle.** Préparer l'environnement avant l'import de `AppModule` dans les tests
-d'intégration et e2e.
+**Role.** Prepare the environment before the import of `AppModule` in the
+integration and e2e tests.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `NODE_ENV=test` évite de charger un fichier de production.
-2. `DATABASE_URL` pointe vers le PostgreSQL jetable du port `55432`.
-3. `??=` ne remplace pas une URL fournie par la CI.
-4. `setupFiles` est déclaré dans `vitest.config.integration.ts` et
+1. `NODE_ENV=test` avoids loading a production file.
+2. `DATABASE_URL` points to the disposable PostgreSQL on port `55432`.
+3. `??=` does not replace a URL provided by CI.
+4. `setupFiles` is declared in `vitest.config.integration.ts` and
    `vitest.config.e2e.ts`.
-5. Les tests unitaires n'utilisent pas ce fichier : ils ne chargent pas
-   `AppModule`.
+5. The unit tests do not use this file: they do not load `AppModule`.
 
-**À retenir.** `ConfigModule.forRoot` valide au chargement du module. Un test qui
-importe `AppModule` doit donc avoir préparé ses variables avant cet import.
+**Key takeaway.** `ConfigModule.forRoot` validates when the module is loaded. A
+test that imports `AppModule` must therefore have prepared its variables before
+that import.
 
-**Piège.** Croire que `beforeAll` suffit : il s'exécute après l'import du fichier
-de test, donc après la validation de `ConfigModule`.
+**Pitfall.** Believing that `beforeAll` is enough: it runs after the import of the
+test file, therefore after `ConfigModule` validation.
 
 ### `src/config/environnement.spec.ts`
 
-**Rôle.** Prouver le schéma de validation sans base de données.
+**Role.** Prove the validation schema without a database.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Chaque test sauvegarde et restaure `process.env`.
-2. Les cas d'erreur vérifient le message, pas seulement le fait qu'une erreur
-   est levée.
-3. Les valeurs par défaut sont vérifiées sur un objet vide (sauf `DATABASE_URL`).
-4. `PORT` est testé comme chaîne, comme nombre et hors bornes.
-5. `DATABASE_LOGGING` accepte `true`, `false`, `'TRUE'` et `'false'`, et refuse
-   le reste.
-6. L'URL est testée avec un mauvais format, un mauvais protocole et le protocole
-   `postgresql://`.
-7. `construireConfiguration` est testé avec un objet explicite puis avec
+1. Each test saves and restores `process.env`.
+2. The error cases check the message, not only the fact that an error is
+   raised.
+3. The default values are checked on an empty object (except `DATABASE_URL`).
+4. `PORT` is tested as a string, as a number and out of range.
+5. `DATABASE_LOGGING` accepts `true`, `false`, `'TRUE'` and `'false'`, and rejects
+   the rest.
+6. The URL is tested with a bad format, a bad protocol and the
+   `postgresql://` protocol.
+7. `construireConfiguration` is tested with an explicit object then with
    `process.env`.
 
-**À retenir.** Un test de validation doit couvrir la frontière : la valeur juste
-passe, la valeur voisine échoue.
+**Key takeaway.** A validation test must cover the boundary: the right value
+passes, the neighboring value fails.
 
-**Piège.** Tester seulement `expect(() => ...).toThrow()` laisse passer un
-message incompréhensible pour l'utilisateur.
+**Pitfall.** Testing only `expect(() => ...).toThrow()` lets an incomprehensible
+message through for the user.
 
-### `docs/09-configuration.md` et `docs/adr/0003-configuration.md`
+### `docs/09-configuration.md` and `docs/adr/0003-configuration.md`
 
-**Rôle.** Approfondir les notions et garder la décision.
+**Role.** Go deeper into the concepts and record the decision.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. La note explique la priorité des fichiers et la règle des secrets.
-2. L'ADR compare `@nestjs/config`, `process.env` direct et Joi.
-3. L'ADR rappelle que les seuils de sécurité ne sont pas configurables.
-4. Les sources sont officielles ou libres.
+1. The note explains the file priority and the secret rule.
+2. The ADR compares `@nestjs/config`, direct `process.env` and Joi.
+3. The ADR recalls that the security thresholds are not configurable.
+4. The sources are official or free.
 
-**À retenir.** Une décision de configuration doit être écrite une fois, puis
-respectée par les chapitres suivants.
+**Key takeaway.** A configuration decision must be written once, then respected
+by the following chapters.
 
-**Piège.** Ajouter une variable sans documenter son défaut ni sa validation
-transforme la configuration en liste de courses.
+**Pitfall.** Adding a variable without documenting its default or its validation
+turns configuration into a shopping list.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `Configuration invalide : DATABASE_URL est obligatoire` | aucun `.env` et aucune variable dans le shell | `cp .env.example .env` |
-| `NODE_ENV invalide : "dev"` | valeur non acceptée | écrire `development` |
-| `PORT doit être un entier` | valeur vide, texte ou décimale | écrire un entier entre 1 et 65535 |
-| `PORT doit être inférieur ou égal à 65535` | port hors bornes | choisir un port valide |
-| `DATABASE_LOGGING doit valoir true ou false` | valeur `oui`, `1` ou vide | écrire `true` ou `false` |
-| `DATABASE_URL doit commencer par postgres://` | URL MySQL ou `file:` | fournir une URL PostgreSQL |
-| `DATABASE_URL est mal formée` | caractères manquants ou URL incomplète | recopier le modèle de `.env.example` |
-| L'application écoute sur un autre port | `PORT` défini dans le shell | une variable d'environnement gagne sur le fichier |
-| Les tests e2e échouent à l'import | `setupFiles` absent | ajouter `test/setup-environnement.ts` |
-| `relation "utilisateur" does not exist` | migrations non appliquées | `npm run migration:run` |
-| `Configuration key "baseDeDonnees.url" does not exist` | clé mal orthographiée ou `load` oublié | vérifier `Configuration` et `load: [configuration]` |
-| `Cannot find module '@nestjs/config'` | dépendance non installée | `npm ci` |
-| Un fichier `.env` apparaît dans `git status` | `.gitignore` incomplet | vérifier `.env` et `.env.*` |
-| Le cookie n'est pas renvoyé en production | HTTPS absent ou `NODE_ENV` mal réglé | servir l'API en HTTPS |
+| `Configuration invalide : DATABASE_URL est obligatoire` | no `.env` and no variable in the shell | `cp .env.example .env` |
+| `NODE_ENV invalide : "dev"` | value not accepted | write `development` |
+| `PORT doit être un entier` | empty, text or decimal value | write an integer between 1 and 65535 |
+| `PORT doit être inférieur ou égal à 65535` | port out of range | choose a valid port |
+| `DATABASE_LOGGING doit valoir true ou false` | value `oui`, `1` or empty | write `true` or `false` |
+| `DATABASE_URL doit commencer par postgres://` | MySQL or `file:` URL | provide a PostgreSQL URL |
+| `DATABASE_URL est mal formée` | missing characters or incomplete URL | copy the template from `.env.example` |
+| The application listens on another port | `PORT` set in the shell | an environment variable wins over the file |
+| The e2e tests fail on import | `setupFiles` missing | add `test/setup-environnement.ts` |
+| `relation "utilisateur" does not exist` | migrations not applied | `npm run migration:run` |
+| `Configuration key "baseDeDonnees.url" does not exist` | misspelled key or forgotten `load` | check `Configuration` and `load: [configuration]` |
+| `Cannot find module '@nestjs/config'` | dependency not installed | `npm ci` |
+| A `.env` file shows up in `git status` | incomplete `.gitignore` | check `.env` and `.env.*` |
+| The cookie is not sent back in production | HTTPS missing or `NODE_ENV` badly set | serve the API over HTTPS |
 
-### Voir le vrai message d'une variable absente
+### See the real message for a missing variable
 
 ```bash
 node dist/main.js
 ```
 
-Sans `DATABASE_URL`, la sortie réelle contient :
+Without `DATABASE_URL`, the real output contains:
 
 ```text
 Configuration invalide : DATABASE_URL est obligatoire. Copie .env.example vers .env, puis adapte la valeur. DATABASE_URL doit être une chaîne.
 ```
 
-Le message est volontairement long : il dit quelle variable manque, comment la
-créer et quel type est attendu.
+The message is deliberately long: it says which variable is missing, how to
+create it and which type is expected.
 
-### Voir le vrai message d'un `NODE_ENV` invalide
+### See the real message for an invalid `NODE_ENV`
 
 ```bash
 NODE_ENV=dev node dist/main.js
@@ -724,53 +719,53 @@ NODE_ENV=dev node dist/main.js
 NODE_ENV invalide : "dev". Valeurs acceptées : development, test, production.
 ```
 
-Ce message vient de `lireEnvironnement()` : le choix du fichier `.env` échoue
-avant même la validation du schéma. Si tu appelles `validerEnvironnement()`
-directement, le message devient
+This message comes from `lireEnvironnement()`: the choice of the `.env` file
+fails even before the schema validation. If you call `validerEnvironnement()`
+directly, the message becomes
 `Configuration invalide : NODE_ENV doit valoir development, test, production.`
-Les deux refusent la même valeur ; ils arrivent simplement à deux endroits
-différents du démarrage.
+Both reject the same value; they simply arrive at two different places in the
+startup.
 
-### Pourquoi une variable du shell gagne sur le fichier
+### Why a shell variable wins over the file
 
-`dotenv` et `@nestjs/config` ne remplacent pas une variable déjà définie dans
-`process.env` par défaut. C'est voulu : un conteneur ou une CI doit pouvoir
-fournir `DATABASE_URL` sans écrire de fichier. Si tu veux qu'un fichier gagne,
-il faut le dire explicitement avec `override`, mais ce n'est pas le choix de ce
-chapitre : l'environnement réel reste prioritaire.
+`dotenv` and `@nestjs/config` do not replace a variable already defined in
+`process.env` by default. This is intentional: a container or a CI must be able
+to provide `DATABASE_URL` without writing a file. If you want a file to win, you
+must say so explicitly with `override`, but that is not the choice of this
+chapter: the real environment stays the priority.
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute une variable `LOG_NIVEAU` qui détermine le niveau de journalisation :
+Add a `LOG_NIVEAU` variable that determines the logging level:
 
-- valeurs acceptées : `debug`, `info`, `warn`, `error` ;
-- valeur par défaut : `info` ;
-- la casse et les espaces sont normalisés (` WARN ` devient `warn`) ;
-- une valeur inconnue empêche le démarrage ;
-- la valeur est exposée dans la configuration sous
-  `application.niveauJournalisation` ;
-- trois tests couvrent le défaut, la normalisation et le refus.
+- accepted values: `debug`, `info`, `warn`, `error`;
+- default value: `info`;
+- case and spaces are normalized (` WARN ` becomes `warn`);
+- an unknown value prevents startup;
+- the value is exposed in the configuration under
+  `application.niveauJournalisation`;
+- three tests cover the default, the normalization and the rejection.
 
-### Contraintes
+### Constraints
 
-- [ ] `LOG_NIVEAU` est optionnel et vaut `info` par défaut ;
-- [ ] le schéma utilise `@IsIn` et `@Transform` ;
-- [ ] `EnvironnementValide` et `ConfigurationApplication` sont mis à jour ;
-- [ ] les tests existants qui comparent toute la configuration sont mis à jour ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `LOG_NIVEAU` is optional and defaults to `info`;
+- [ ] the schema uses `@IsIn` and `@Transform`;
+- [ ] `EnvironnementValide` and `ConfigurationApplication` are updated;
+- [ ] the existing tests that compare the whole configuration are updated;
+- [ ] no new dependency;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-La conversion de casse est la même que pour `NODE_ENV`. Le type
-`NiveauJournalisation` peut être dérivé d'un tableau `as const`, comme
+The case conversion is the same as for `NODE_ENV`. The
+`NiveauJournalisation` type can be derived from an `as const` array, like
 `Environnement`.
 
-### Correction
+### Solution
 
-**1. Le type et le schéma.**
+**1. The type and the schema.**
 
 ```ts
 // src/config/environnement.ts
@@ -814,7 +809,7 @@ export function validerEnvironnement(
     LOG_NIVEAU: config.LOG_NIVEAU ?? 'info',
   };
 
-  // ... validation inchangée
+  // ... validation unchanged
 
   return {
     NODE_ENV: instance.NODE_ENV,
@@ -826,7 +821,7 @@ export function validerEnvironnement(
 }
 ```
 
-**2. La configuration typée.**
+**2. The typed configuration.**
 
 ```ts
 // src/config/configuration.ts
@@ -862,7 +857,7 @@ export function construireConfiguration(
 }
 ```
 
-**3. Les tests.**
+**3. The tests.**
 
 ```ts
 // src/config/environnement.spec.ts
@@ -891,11 +886,11 @@ it('refuse un niveau de journalisation inconnu', () => {
 });
 ```
 
-Il faut aussi compléter les objets attendus dans les tests
-`regroupe les valeurs par domaine` et `la fabrique lue par Nest lit process.env`
-avec `niveauJournalisation: 'info'`.
+You must also complete the expected objects in the tests
+`regroupe les valeurs par domaine` and `la fabrique lue par Nest lit process.env`
+with `niveauJournalisation: 'info'`.
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -903,52 +898,52 @@ npm run test:unit
 npm run build
 ```
 
-Résultat attendu : tout passe, et les trois nouveaux tests de
-`environnement.spec.ts` sont verts.
+Expected result: everything passes, and the three new tests in
+`environnement.spec.ts` are green.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Ajouter une variable ne se limite pas à lire `process.env` : il faut lui donner
-un type, une valeur par défaut, un message de refus et un test. Une variable non
-validée est une promesse non tenue.
+Adding a variable is not limited to reading `process.env`: it must be given a
+type, a default value, a rejection message and a test. An unvalidated variable is
+an unfulfilled promise.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **NestJS — Configuration** — <https://docs.nestjs.com/techniques/configuration>
-  — la documentation officielle de `ConfigModule`, des fichiers `.env` et des
-  schémas de validation.
-- **The Twelve-Factor App — III. Config** — <https://12factor.net/config> — la
-  règle « stocker la configuration dans l'environnement » et le test qui
-  consiste à rendre le dépôt public sans exposer de secret.
+  — the official documentation of `ConfigModule`, `.env` files and validation
+  schemas.
+- **The Twelve-Factor App — III. Config** — <https://12factor.net/config> — the
+  rule "store configuration in the environment" and the test that consists of
+  making the repository public without exposing any secret.
 - **OWASP — Secrets Management Cheat Sheet** —
   <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>
-  — cycle de vie, rotation et stockage des secrets en production.
+  — lifecycle, rotation and storage of secrets in production.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `cp .env.example .env` suffit à préparer une machine de développement.
-- [ ] Aucun fichier `.env` réel n'est présent ni commité.
-- [ ] `NODE_ENV` accepte `development`, `test` et `production`, et rien d'autre.
-- [ ] Sans `DATABASE_URL`, le démarrage échoue avec un message clair.
-- [ ] `PORT` vaut `3000` par défaut et refuse une valeur hors bornes.
-- [ ] `DATABASE_LOGGING` vaut `false` par défaut et refuse une valeur inconnue.
-- [ ] `ConfigService` fournit `application.port` et `baseDeDonnees.url`.
-- [ ] La base, la CLI et le seed lisent la même configuration.
-- [ ] Le cookie reste `HttpOnly`, `SameSite=Lax` et `Secure` en production.
-- [ ] `npm run lint` passe.
-- [ ] `npm run test:unit` passe sans base de données.
-- [ ] `npm run test:integration` passe avec un PostgreSQL réel.
-- [ ] `npm test` passe (unitaires, intégration et e2e).
-- [ ] `npm run test:cov` respecte les seuils `95 / 90 / 95 / 95`.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5 sont conservées sans changement.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `cp .env.example .env` is enough to prepare a development machine.
+- [ ] No real `.env` file is present or committed.
+- [ ] `NODE_ENV` accepts `development`, `test` and `production`, and nothing else.
+- [ ] Without `DATABASE_URL`, startup fails with a clear message.
+- [ ] `PORT` is `3000` by default and rejects an out-of-range value.
+- [ ] `DATABASE_LOGGING` is `false` by default and rejects an unknown value.
+- [ ] `ConfigService` provides `application.port` and `baseDeDonnees.url`.
+- [ ] The database, the CLI and the seed read the same configuration.
+- [ ] The cookie remains `HttpOnly`, `SameSite=Lax` and `Secure` in production.
+- [ ] `npm run lint` passes.
+- [ ] `npm run test:unit` passes without a database.
+- [ ] `npm run test:integration` passes with a real PostgreSQL.
+- [ ] `npm test` passes (unit, integration and e2e).
+- [ ] `npm run test:cov` meets the `95 / 90 / 95 / 95` thresholds.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The validated B5 decisions are kept unchanged.

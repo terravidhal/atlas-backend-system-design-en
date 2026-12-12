@@ -1,219 +1,218 @@
-# B9 — Relations entre entités
+# B9 — Relations between entities
 
-> **Durée** : 5 à 7 h · **Prérequis** : B8 terminé ·
-> **Livrable** : un catalogue qui renvoie le propriétaire et les catégories de
-> chaque matériel, avec un chargement explicite et un N+1 mesuré puis corrigé.
+> **Duration**: 5 to 7 h · **Prerequisites**: B8 completed ·
+> **Deliverable**: a catalogue that returns the owner and the categories of
+> each item, with explicit loading and an N+1 problem measured then fixed.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+At the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre un-à-plusieurs et plusieurs-à-plusieurs ;
-- [ ] dire quel côté possède la clé étrangère et quel côté porte `@JoinTable` ;
-- [ ] ajouter `@ManyToOne` et `@OneToMany` sans changer le schéma existant ;
-- [ ] ajouter un `@ManyToMany` avec une table de liaison et une migration ;
-- [ ] charger une relation explicitement, sans `eager: true` ;
-- [ ] reconnaître un problème N+1 et le corriger avec une jointure ;
-- [ ] mesurer le nombre de requêtes avec un journal TypeORM ;
-- [ ] filtrer le catalogue par catégorie sans perdre les autres catégories ;
-- [ ] tester les relations et le N+1 contre un vrai PostgreSQL ;
-- [ ] conserver les décisions de B5 et de B8 sans changement.
+- [ ] explain the difference between one-to-many and many-to-many;
+- [ ] say which side owns the foreign key and which side carries `@JoinTable`;
+- [ ] add `@ManyToOne` and `@OneToMany` without changing the existing schema;
+- [ ] add a `@ManyToMany` with a join table and a migration;
+- [ ] load a relation explicitly, without `eager: true`;
+- [ ] recognize an N+1 problem and fix it with a join;
+- [ ] measure the number of queries with a TypeORM logger;
+- [ ] filter the catalogue by category without losing the other categories;
+- [ ] test the relations and N+1 against a real PostgreSQL;
+- [ ] keep the B5 and B8 decisions unchanged.
 
-**Pourquoi ce chapitre existe.** B8 sait configurer l'application, mais le
-catalogue ne renvoie encore que `proprietaire_id` et aucune catégorie. Pour
-afficher le nom du propriétaire, un client devrait appeler
-`GET /utilisateurs/:id` pour chaque matériel. Pour classer les objets, il
-faudrait une nouvelle table. B9 apprend à décrire ces liens dans TypeORM, à les
-charger au bon moment et à éviter la requête par ligne.
+**Why this chapter exists.** B8 knows how to configure the application, but the
+catalogue still returns only `proprietaire_id` and no category. To display the
+owner's name, a client would have to call `GET /utilisateurs/:id` for each item.
+To classify the objects, a new table would be needed. B9 teaches how to describe
+these links in TypeORM, how to load them at the right time and how to avoid the
+per-row query.
 
 ```mermaid
 flowchart LR
-    B7["B7<br/>tests d'intégration<br/>vraie base, isolation"] --> B8["B8<br/>configuration<br/>validation, secrets"]
-    B8 --> B9["B9<br/>relations TypeORM<br/>chargement explicite, N+1"]
-    B9 --> B10["B10<br/>droits<br/>admin et utilisateur"]
+    B7["B7<br/>integration tests<br/>real database, isolation"] --> B8["B8<br/>configuration<br/>validation, secrets"]
+    B8 --> B9["B9<br/>TypeORM relations<br/>explicit loading, N+1"]
+    B9 --> B10["B10<br/>permissions<br/>admin and user"]
 ```
 
-**Ce que l'on ne fait pas encore.** On n'implémente pas `POST /materiels` ni
-les routes d'emprunt : elles arrivent en B10 avec les droits. On n'active ni
-`eager` ni `lazy`. On ne crée pas d'entité de liaison avec des colonnes
-supplémentaires : le besoin actuel est un simple classement. On ne met pas de
-cache : la correction du N+1 suffit pour ce chapitre.
+**What we do not do yet.** We do not implement `POST /materiels` or the loan
+routes: they arrive in B10 with the permissions. We enable neither `eager` nor
+`lazy`. We do not create a link entity with additional columns: the current need
+is a simple classification. We do not add a cache: the N+1 fix is enough for this
+chapter.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions validated on December 6, 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Rate limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
+**How to read this chapter.** The folder is already complete and runs on its
+own. Read the objective and the tree first, then replay the steps. The files
 `src/base-de-donnees/entites/materiel.entity.ts`,
-`src/catalogue/infrastructure/depot-materiel.typeorm.ts` et
-`test/integration/relations.integration-spec.ts` méritent une lecture ligne par
-ligne. Le reste du chapitre explique comment le catalogue consomme ces
-relations.
+`src/catalogue/infrastructure/depot-materiel.typeorm.ts` and
+`test/integration/relations.integration-spec.ts` deserve a line-by-line read.
+The rest of the chapter explains how the catalogue consumes these relations.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B9-relations/
   src/
-    main.ts                             démarre Nest et lit la configuration
-    app.module.ts                       branche ConfigModule et les modules
+    main.ts                             starts Nest and reads the configuration
+    app.module.ts                       wires ConfigModule and the modules
     config/
-      environnement.ts                  environnements et validation
-      configuration.ts                  configuration typée par domaine
-      database.config.ts                entités, migrations, synchronize: false
-      data-source.ts                    DataSource pour la CLI et le seed
-      application.ts                    pipes, intercepteurs et filtre communs
-      validation.ts                     pipe de validation des DTO
+      environnement.ts                  environments and validation
+      configuration.ts                  configuration typed by domain
+      database.config.ts                entities, migrations, synchronize: false
+      data-source.ts                    DataSource for the CLI and the seed
+      application.ts                    common pipes, interceptors and filter
+      validation.ts                     DTO validation pipe
     common/
-      serialisation/utilisateur-reponse.ts  jamais de hash dans une réponse
-      interception/                     enveloppe et temps de réponse
-      filtres/filtre-exceptions-http.ts format RFC 9457 unique
+      serialisation/utilisateur-reponse.ts  never a hash in a response
+      interception/                     envelope and response time
+      filtres/filtre-exceptions-http.ts single RFC 9457 format
     base-de-donnees/
       base-de-donnees.module.ts         TypeORM + ConfigService
       entites/
-        utilisateur.entity.ts           OneToMany vers matériels et emprunts
-        materiel.entity.ts              ManyToOne propriétaire, OneToMany emprunts,
-                                        ManyToMany catégories avec @JoinTable
-        emprunt.entity.ts               ManyToOne matériel et emprunteur
-        categorie.entity.ts             NOUVEAU : ManyToMany inverse
-        session-utilisateur.entity.ts   sessions serveur
-        tentative-connexion.entity.ts   comptage des échecs
-    utilisateurs/                       comptes, DTO, Argon2id
-    auth/                               connexion, session, garde, déconnexion
+        utilisateur.entity.ts           OneToMany to items and loans
+        materiel.entity.ts              ManyToOne owner, OneToMany loans,
+                                        ManyToMany categories with @JoinTable
+        emprunt.entity.ts               ManyToOne item and borrower
+        categorie.entity.ts             NEW: inverse ManyToMany
+        session-utilisateur.entity.ts   server sessions
+        tentative-connexion.entity.ts   failure counting
+    utilisateurs/                       accounts, DTOs, Argon2id
+    auth/                               login, session, guard, logout
     catalogue/
-      catalogue.controller.ts           GET /materiels et /materiels/:id
-      catalogue.service.ts              pagination et 404
+      catalogue.controller.ts           GET /materiels and /materiels/:id
+      catalogue.service.ts              pagination and 404
       dto/
-        pagination.dto.ts               page et taille validées
-        lister-materiels.dto.ts         NOUVEAU : filtre par slug
+        pagination.dto.ts               validated page and size
+        lister-materiels.dto.ts         NEW: filter by slug
       domain/
-        depot-materiel.ts               contrat + vues propriétaire et catégorie
-        resultat-pagine.ts              forme commune des listes paginées
+        depot-materiel.ts               contract + owner and category views
+        resultat-pagine.ts              common shape of paginated lists
       infrastructure/
-        depot-materiel.typeorm.ts       chargement explicite, filtre, N+1 corrigé
+        depot-materiel.typeorm.ts       explicit loading, filter, fixed N+1
     sante/                              GET /sante
     seed/
-      donnees-demonstration.ts          seed idempotent avec catégories
-      seed.ts                           commande npm run seed
+      donnees-demonstration.ts          idempotent seed with categories
+      seed.ts                           npm run seed command
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
     1764850200000-AjouterEmailNormaliseUtilisateur.ts
     1764850300000-AjouterSessionsEtTentatives.ts
-    1764850400000-AjouterCategoriesEtLiaisons.ts   NOUVEAU
+    1764850400000-AjouterCategoriesEtLiaisons.ts   NEW
   test/
-    setup-environnement.ts              NODE_ENV=test + URL jetable
-    support/base-de-test.ts             démarre PostgreSQL jetable
-    base-de-donnees.e2e-spec.ts         e2e du catalogue et des contraintes
-    utilisateurs.e2e-spec.ts            e2e des comptes
-    auth.e2e-spec.ts                    e2e de l'authentification
+    setup-environnement.ts              NODE_ENV=test + disposable URL
+    support/base-de-test.ts             starts a disposable PostgreSQL
+    base-de-donnees.e2e-spec.ts         e2e of the catalogue and the constraints
+    utilisateurs.e2e-spec.ts            e2e of the accounts
+    auth.e2e-spec.ts                    e2e of authentication
     integration/
       catalogue-et-schema.integration-spec.ts
       connexion.integration-spec.ts
       erreurs-rfc9457.integration-spec.ts
       inscription.integration-spec.ts
       limite-essais.integration-spec.ts
-      relations.integration-spec.ts     NOUVEAU : relations et N+1
+      relations.integration-spec.ts     NEW: relations and N+1
       support/
-        contexte.ts                     démarrage et nettoyage des tables
-        fabriques.ts                    utilisateurs, matériels, catégories
-        http.ts                         lecture du cookie de session
-        compteur-requetes.ts            NOUVEAU : journal TypeORM qui compte
+        contexte.ts                     startup and table cleanup
+        fabriques.ts                    users, items, categories
+        http.ts                         session cookie reading
+        compteur-requetes.ts            NEW: TypeORM logger that counts
   docs/
-    00-data-model.md             modèle B9 avec catégories
-    02-migrations.md                    cinq migrations
-    03-seed.md                          données de démonstration
-    10-relations.md                     NOUVEAU : relations et N+1
-    adr/0004-relations.md               NOUVEAU : décision de B9
-  scripts/postgres-embedded.mjs         option sans Docker
-  docker-compose.yml                    option avec Docker
-  .env.example                          noms et valeurs de développement
-  openapi.yaml                          contrat d'API, version 0.5.0
-  vitest.config.ts                      tests unitaires et couverture
-  vitest.config.integration.ts          tests d'intégration + setup
-  vitest.config.e2e.ts                  tests e2e + setup
-  package.json                          versions exactes
-  package-lock.json                     verrou des dépendances
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    00-data-model.md             B9 model with categories
+    02-migrations.md                    five migrations
+    03-seed.md                          seed data
+    10-relations.md                     NEW: relations and N+1
+    adr/0004-relations.md               NEW: B9 decision
+  scripts/postgres-embedded.mjs         option without Docker
+  docker-compose.yml                    option with Docker
+  .env.example                          names and development values
+  openapi.yaml                          API contract, version 0.5.0
+  vitest.config.ts                      unit tests and coverage
+  vitest.config.integration.ts          integration tests + setup
+  vitest.config.e2e.ts                  e2e tests + setup
+  package.json                          exact versions
+  package-lock.json                     dependency lock
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Les fichiers marqués `NOUVEAU` sont les seuls ajouts par rapport à B8. Les
-autres fichiers ont été modifiés pour utiliser les relations.
+The files marked `NEW` are the only additions compared with B8. The other files
+were modified to use the relations.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B8**. Si tu ne l'as pas, copie le dossier
-`B8-configuration` sous le nom `B9-relations`, sans `node_modules`, `dist`,
-`coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B8**. If you do not have it, copy the
+`B8-configuration` folder under the name `B9-relations`, without `node_modules`,
+`dist`, `coverage`, `.pgdata` or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape si tu le souhaites. Si tu suis le
-dossier tel quel, passe directement à la lecture des fichiers et à l'exercice.
+The delivered folder is already complete. The steps below show how to replay it
+cleanly, with one commit per step if you wish. If you follow the folder as is, go
+directly to reading the files and to the exercise.
 
-### Tableau des étapes
+### Step table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B8 | tout le dossier | `npm ci` | `chore(b9): initialize chapter from b8` |
-| 2 | Ajouter les relations un-à-plusieurs | `entites/utilisateur.entity.ts`, `materiel.entity.ts`, `emprunt.entity.ts` | `npm run typecheck` | `feat(b9): add one-to-many relations` |
-| 3 | Ajouter catégories et table de liaison | `categorie.entity.ts`, migration `0005`, `database.config.ts` | `npm run test:integration` | `feat(b9): add categories and join table` |
-| 4 | Charger explicitement dans le catalogue | `catalogue/domain`, `dto`, `infrastructure`, `controller`, `service` | `npm run test:unit` | `feat(b9): load relations in the catalogue` |
-| 5 | Mesurer et corriger le N+1 | `relations.integration-spec.ts`, `compteur-requetes.ts` | `npm run test:integration` | `perf(b9): measure and fix the n+1 query` |
-| 6 | Mettre à jour le seed et les tests | `seed/`, `fabriques.ts`, `contexte.ts`, e2e | `npm test` | `test(b9): cover relations, seed and e2e` |
-| 7 | Écrire la documentation | `docs/10-*`, `docs/adr/0004-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b9): add relations chapter guide` |
-| 8 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b9 chapter and versions` |
+| 1 | Start from B8 | the whole folder | `npm ci` | `chore(b9): initialize chapter from b8` |
+| 2 | Add the one-to-many relations | `entites/utilisateur.entity.ts`, `materiel.entity.ts`, `emprunt.entity.ts` | `npm run typecheck` | `feat(b9): add one-to-many relations` |
+| 3 | Add categories and the join table | `categorie.entity.ts`, migration `0005`, `database.config.ts` | `npm run test:integration` | `feat(b9): add categories and join table` |
+| 4 | Load explicitly in the catalogue | `catalogue/domain`, `dto`, `infrastructure`, `controller`, `service` | `npm run test:unit` | `feat(b9): load relations in the catalogue` |
+| 5 | Measure and fix N+1 | `relations.integration-spec.ts`, `compteur-requetes.ts` | `npm run test:integration` | `perf(b9): measure and fix the n+1 query` |
+| 6 | Update the seed and the tests | `seed/`, `fabriques.ts`, `contexte.ts`, e2e | `npm test` | `test(b9): cover relations, seed and e2e` |
+| 7 | Write the documentation | `docs/10-*`, `docs/adr/0004-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b9): add relations chapter guide` |
+| 8 | Connect the chapter to the curriculum | `../README.md`, `../docs/VERSIONS.md` | proofreading | `docs: list b9 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with an English message;
+- if a step breaks the project, it is split in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B8
+#### Step 1 — Start from B8
 
-**But.** Obtenir un projet identique à la fin de B8, qui s'installe seul.
+**Goal.** Get a project identical to the end of B8, which installs on its own.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. B9 réutilise NestJS 12,
-TypeORM 1.1.4, `@nestjs/config` et les outils de test de B8.
+**What changes.** No new dependency. B9 reuses NestJS 12, TypeORM 1.1.4,
+`@nestjs/config` and the B8 test tools.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests de B8 passent encore. C'est le point de départ.
+The B8 tests still pass. This is the starting point.
 
 **Commit.**
 
@@ -222,29 +221,29 @@ git add B9-relations
 git commit -m "chore(b9): initialize chapter from b8"
 ```
 
-#### Étape 2 — Ajouter les relations un-à-plusieurs
+#### Step 2 — Add the one-to-many relations
 
-**But.** Rendre navigables les clés étrangères déjà présentes depuis B2.
+**Goal.** Make the foreign keys already present since B2 navigable.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/base-de-donnees/entites/utilisateur.entity.ts` reçoit
-  `@OneToMany` vers `materiels` et `emprunts` ;
-- `src/base-de-donnees/entites/materiel.entity.ts` reçoit
-  `@ManyToOne` vers `proprietaire` et `@OneToMany` vers `emprunts` ;
-- `src/base-de-donnees/entites/emprunt.entity.ts` reçoit `@ManyToOne` vers
-  `materiel` et `emprunteur` ;
-- les colonnes `proprietaire_id`, `materiel_id` et `emprunteur_id` restent
-  présentes : `@JoinColumn` réutilise le même nom.
+- `src/base-de-donnees/entites/utilisateur.entity.ts` receives
+  `@OneToMany` to `materiels` and `emprunts`;
+- `src/base-de-donnees/entites/materiel.entity.ts` receives
+  `@ManyToOne` to `proprietaire` and `@OneToMany` to `emprunts`;
+- `src/base-de-donnees/entites/emprunt.entity.ts` receives `@ManyToOne` to
+  `materiel` and `emprunteur`;
+- the `proprietaire_id`, `materiel_id` and `emprunteur_id` columns remain
+  present: `@JoinColumn` reuses the same name.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
 ```
 
-Aucune migration n'est nécessaire : le schéma ne change pas. Les relations
-un-à-plusieurs lisent les clés étrangères créées en B2.
+No migration is necessary: the schema does not change. The one-to-many relations
+read the foreign keys created in B2.
 
 **Commit.**
 
@@ -253,33 +252,33 @@ git add B9-relations
 git commit -m "feat(b9): add one-to-many relations"
 ```
 
-#### Étape 3 — Ajouter catégories et table de liaison
+#### Step 3 — Add categories and the join table
 
-**But.** Ajouter le plusieurs-à-plusieurs du catalogue et sa migration.
+**Goal.** Add the catalogue many-to-many relation and its migration.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/base-de-donnees/entites/categorie.entity.ts` ;
-- `@ManyToMany` sur `Materiel.categories`, avec `@JoinTable` ;
-- `@ManyToMany` inverse sur `Categorie.materiels` ;
-- `migrations/1764850400000-AjouterCategoriesEtLiaisons.ts` ;
-- `src/config/database.config.ts` ajoute `Categorie` à la liste des entités.
+- `src/base-de-donnees/entites/categorie.entity.ts`;
+- `@ManyToMany` on `Materiel.categories`, with `@JoinTable`;
+- inverse `@ManyToMany` on `Categorie.materiels`;
+- `migrations/1764850400000-AjouterCategoriesEtLiaisons.ts`;
+- `src/config/database.config.ts` adds `Categorie` to the list of entities.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
 ```
 
-Les tests appliquent les cinq migrations dans une base jetable. Tu peux aussi
-lancer, avec une base locale :
+The tests apply the five migrations in a disposable database. You can also run,
+with a local database:
 
 ```bash
 npm run migration:run
 npm run migration:show
 ```
 
-Les cinq migrations doivent être marquées `[X]`.
+The five migrations must be marked `[X]`.
 
 **Commit.**
 
@@ -288,29 +287,29 @@ git add B9-relations
 git commit -m "feat(b9): add categories and join table"
 ```
 
-#### Étape 4 — Charger explicitement dans le catalogue
+#### Step 4 — Load explicitly in the catalogue
 
-**But.** Renvoyer le propriétaire et les catégories dans `GET /materiels` et
-`GET /materiels/:id`, sans `eager`.
+**Goal.** Return the owner and the categories in `GET /materiels` and
+`GET /materiels/:id`, without `eager`.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/catalogue/domain/depot-materiel.ts` ajoute `ProprietaireVue`,
-  `CategorieVue` et les champs correspondants dans `MaterielVue` ;
-- `src/catalogue/dto/lister-materiels.dto.ts` ajoute le filtre `categorie` ;
-- `src/catalogue/infrastructure/depot-materiel.typeorm.ts` utilise
-  `leftJoinAndSelect`, `distinct(true)` et une jointure de filtre séparée ;
-- `src/catalogue/catalogue.service.ts` transmet la catégorie ;
-- `src/catalogue/catalogue.controller.ts` expose les nouveaux champs.
+- `src/catalogue/domain/depot-materiel.ts` adds `ProprietaireVue`,
+  `CategorieVue` and the corresponding fields in `MaterielVue`;
+- `src/catalogue/dto/lister-materiels.dto.ts` adds the `categorie` filter;
+- `src/catalogue/infrastructure/depot-materiel.typeorm.ts` uses
+  `leftJoinAndSelect`, `distinct(true)` and a separate filter join;
+- `src/catalogue/catalogue.service.ts` passes the category through;
+- `src/catalogue/catalogue.controller.ts` exposes the new fields.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests unitaires du catalogue passent avec les nouvelles vues. Les tests
-d'intégration complets arrivent à l'étape 5.
+The catalogue unit tests pass with the new views. The complete integration tests
+arrive in step 5.
 
 **Commit.**
 
@@ -319,30 +318,30 @@ git add B9-relations
 git commit -m "feat(b9): load relations in the catalogue"
 ```
 
-#### Étape 5 — Mesurer et corriger le N+1
+#### Step 5 — Measure and fix N+1
 
-**But.** Prouver le coût d'un chargement naïf, puis montrer que le dépôt
-corrigé garde un nombre de requêtes constant.
+**Goal.** Prove the cost of a naive load, then show that the fixed repository
+keeps a constant number of queries.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/integration/support/compteur-requetes.ts` : journal TypeORM qui compte
-  les requêtes ;
-- `test/integration/relations.integration-spec.ts` : comparaison naïve et
-  corrigée sur 3 puis 6 matériels.
+- `test/integration/support/compteur-requetes.ts`: TypeORM logger that counts
+  the queries;
+- `test/integration/relations.integration-spec.ts`: naive and fixed comparison
+  on 3 then 6 items.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
 ```
 
-Résultats réels du test :
+Actual test results:
 
-| Matériels | Chargement naïf | Chargement corrigé |
+| Items | Naive loading | Fixed loading |
 |---|---|---|
-| 3 | 10 requêtes | 2 requêtes |
-| 6 | 19 requêtes | 2 requêtes |
+| 3 | 10 queries | 2 queries |
+| 6 | 19 queries | 2 queries |
 
 **Commit.**
 
@@ -351,24 +350,23 @@ git add B9-relations
 git commit -m "perf(b9): measure and fix the n+1 query"
 ```
 
-#### Étape 6 — Mettre à jour le seed et les tests
+#### Step 6 — Update the seed and the tests
 
-**But.** Donner des catégories aux données de démonstration et couvrir les
-routes e2e.
+**Goal.** Give categories to the seed data and cover the e2e routes.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/seed/donnees-demonstration.ts` crée Outillage, Cuisine, Jardin et les
-  liaisons ;
-- `src/seed/seed.ts` affiche le nombre de catégories ;
-- `test/integration/support/fabriques.ts` ajoute `creerCategorie` et
-  `categories` à `creerMateriel` ;
-- `test/integration/support/contexte.ts` vide `categorie` et
-  `materiel_categorie` ;
-- `test/base-de-donnees.e2e-spec.ts` vérifie le propriétaire, les catégories et
-  le filtre.
+- `src/seed/donnees-demonstration.ts` creates Tools, Kitchen, Garden and the
+  links;
+- `src/seed/seed.ts` displays the number of categories;
+- `test/integration/support/fabriques.ts` adds `creerCategorie` and
+  `categories` to `creerMateriel`;
+- `test/integration/support/contexte.ts` empties `categorie` and
+  `materiel_categorie`;
+- `test/base-de-donnees.e2e-spec.ts` verifies the owner, the categories and the
+  filter.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
@@ -381,17 +379,17 @@ git add B9-relations
 git commit -m "test(b9): cover relations, seed and e2e"
 ```
 
-#### Étape 7 — Écrire la documentation
+#### Step 7 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais écrit
-de relation TypeORM.
+**Goal.** Make the chapter usable by someone who has never written a TypeORM
+relation.
 
-**Ce qui change.** Création de `docs/10-relations.md` et
-`docs/adr/0004-relations.md` ; mise à jour de `docs/00-data-model.md`,
-`docs/02-migrations.md`, `docs/03-seed.md`, `README.md`, `GUIDE.md` et
+**What changes.** Creation of `docs/10-relations.md` and
+`docs/adr/0004-relations.md`; update of `docs/00-data-model.md`,
+`docs/02-migrations.md`, `docs/03-seed.md`, `README.md`, `GUIDE.md` and
 `openapi.yaml`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -407,12 +405,12 @@ git add B9-relations
 git commit -m "docs(b9): add relations chapter guide"
 ```
 
-#### Étape 8 — Relier le chapitre au parcours
+#### Step 8 — Connect the chapter to the curriculum
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the version table.
 
-**Ce qui change.** `README.md` racine marque B9 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B9.
+**What changes.** The root `README.md` marks B9 as available;
+`docs/VERSIONS.md` notes the B9 verification.
 
 **Commit.**
 
@@ -421,9 +419,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b9 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'une requête catalogue
+### 4.1 The path of a catalogue request
 
 ```mermaid
 sequenceDiagram
@@ -437,305 +435,298 @@ sequenceDiagram
     C->>CT: GET /materiels?categorie=outillage
     CT->>S: listerMateriels({ page, taille, categorie })
     S->>D: listerVisibles(page, taille, categorie)
-    D->>P: SELECT matériel + propriétaire + catégories
-    D->>P: SELECT count(DISTINCT matériel)
-    P-->>D: lignes + total
-    D-->>S: MaterielVue[] avec propriétaire et catégories
+    D->>P: SELECT item + owner + categories
+    D->>P: SELECT count(DISTINCT item)
+    P-->>D: rows + total
+    D-->>S: MaterielVue[] with owner and categories
     S-->>CT: elements + pagination
-    CT-->>C: enveloppe { donnees, meta }
+    CT-->>C: envelope { donnees, meta }
 ```
 
-Deux requêtes suffisent, quel que soit le nombre de matériels.
+Two queries are enough, whatever the number of items.
 
 ### `src/base-de-donnees/entites/materiel.entity.ts`
 
-**Rôle.** Décrire le matériel, son propriétaire, ses emprunts et ses
-catégories.
+**Role.** Describe the item, its owner, its loans and its categories.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `@Column({ name: 'proprietaire_id' })` garde la colonne existante.
-2. `@ManyToOne(() => Utilisateur, ...)` décrit le lien vers le propriétaire.
-3. `@JoinColumn({ name: 'proprietaire_id' })` réutilise la même colonne.
-4. `@OneToMany(() => Emprunt, ...)` décrit les emprunts du matériel.
-5. `@ManyToMany(() => Categorie, ...)` décrit le classement.
-6. `@JoinTable({ name: 'materiel_categorie', ... })` possède la table de
-   liaison.
-7. `Relation<...>` évite de lire la classe au moment de la métadonnée de type.
+1. `@Column({ name: 'proprietaire_id' })` keeps the existing column.
+2. `@ManyToOne(() => Utilisateur, ...)` describes the link to the owner.
+3. `@JoinColumn({ name: 'proprietaire_id' })` reuses the same column.
+4. `@OneToMany(() => Emprunt, ...)` describes the loans of the item.
+5. `@ManyToMany(() => Categorie, ...)` describes the classification.
+6. `@JoinTable({ name: 'materiel_categorie', ... })` owns the join table.
+7. `Relation<...>` avoids reading the class at the type metadata time.
 
-**À retenir.** Le côté `@ManyToOne` possède la clé étrangère. Le côté
-`@JoinTable` possède la table de liaison.
+**Keep in mind.** The `@ManyToOne` side owns the foreign key. The `@JoinTable`
+side owns the join table.
 
-**Piège.** Mettre `@JoinTable` des deux côtés crée deux tables de liaison et
-des données incohérentes.
+**Pitfall.** Putting `@JoinTable` on both sides creates two join tables and
+inconsistent data.
 
 ### `src/base-de-donnees/entites/utilisateur.entity.ts`
 
-**Rôle.** Décrire les collections d'un utilisateur.
+**Role.** Describe the collections of a user.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `@OneToMany(() => Materiel, (materiel) => materiel.proprietaire)` ;
-2. `@OneToMany(() => Emprunt, (emprunt) => emprunt.emprunteur)` ;
-3. aucune de ces relations n'est `eager`.
+1. `@OneToMany(() => Materiel, (materiel) => materiel.proprietaire)`;
+2. `@OneToMany(() => Emprunt, (emprunt) => emprunt.emprunteur)`;
+3. none of these relations is `eager`.
 
-**À retenir.** Un `@OneToMany` décrit le retour d'une relation dont la clé est
-dans l'autre table.
+**Keep in mind.** A `@OneToMany` describes the return side of a relation whose
+key is in the other table.
 
-**Piège.** Oublier le deuxième argument `(materiel) => materiel.proprietaire`
-laisse TypeORM deviner le lien et produit une erreur de métadonnée.
+**Pitfall.** Forgetting the second argument `(materiel) => materiel.proprietaire`
+lets TypeORM guess the link and produces a metadata error.
 
 ### `src/base-de-donnees/entites/emprunt.entity.ts`
 
-**Rôle.** Relier un emprunt à son matériel et à son emprunteur.
+**Role.** Link a loan to its item and to its borrower.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `@ManyToOne(() => Materiel, (materiel) => materiel.emprunts)` ;
-2. `@JoinColumn({ name: 'materiel_id' })` ;
-3. `@ManyToOne(() => Utilisateur, (utilisateur) => utilisateur.emprunts)` ;
+1. `@ManyToOne(() => Materiel, (materiel) => materiel.emprunts)`;
+2. `@JoinColumn({ name: 'materiel_id' })`;
+3. `@ManyToOne(() => Utilisateur, (utilisateur) => utilisateur.emprunts)`;
 4. `@JoinColumn({ name: 'emprunteur_id' })`.
 
-**À retenir.** Une table peut avoir plusieurs `@ManyToOne` ; chacun a sa
-colonne.
+**Keep in mind.** A table can have several `@ManyToOne`; each one has its own
+column.
 
-**Piège.** Deux relations qui utilisent la même colonne sans le dire créent une
-ambiguïté.
+**Pitfall.** Two relations that use the same column without saying so create an
+ambiguity.
 
 ### `src/base-de-donnees/entites/categorie.entity.ts`
 
-**Rôle.** Décrire une catégorie et son côté inverse.
+**Role.** Describe a category and its inverse side.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `nom` et `slug` sont uniques ;
-2. `@ManyToMany(() => Materiel, (materiel) => materiel.categories)` ;
-3. pas de `@JoinTable` : le côté propriétaire est `Materiel.categories`.
+1. `nom` and `slug` are unique;
+2. `@ManyToMany(() => Materiel, (materiel) => materiel.categories)`;
+3. no `@JoinTable`: the owning side is `Materiel.categories`.
 
-**À retenir.** Le côté inverse ne crée rien ; il lit la table de liaison créée
-par l'autre côté.
+**Keep in mind.** The inverse side creates nothing; it reads the join table
+created by the other side.
 
-**Piège.** Ajouter `@JoinTable` ici duplique la table de liaison.
+**Pitfall.** Adding `@JoinTable` here duplicates the join table.
 
 ### `migrations/1764850400000-AjouterCategoriesEtLiaisons.ts`
 
-**Rôle.** Créer `categorie` et `materiel_categorie`.
+**Role.** Create `categorie` and `materiel_categorie`.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `categorie` a une clé primaire, un nom unique et un slug unique ;
-2. `materiel_categorie` a une clé primaire composite ;
-3. les deux clés étrangères utilisent `ON DELETE CASCADE` ;
-4. un index sur `categorie_id` sert le sens inverse ;
-5. `down` supprime l'index, la table de liaison puis la table `categorie`.
+1. `categorie` has a primary key, a unique name and a unique slug;
+2. `materiel_categorie` has a composite primary key;
+3. the two foreign keys use `ON DELETE CASCADE`;
+4. an index on `categorie_id` serves the reverse direction;
+5. `down` drops the index, the join table then the `categorie` table.
 
-**À retenir.** Un plusieurs-à-plusieurs a besoin d'une table de liaison ; une
-relation un-à-plusieurs n'en a pas besoin.
+**Keep in mind.** A many-to-many needs a join table; a one-to-many relation does
+not.
 
-**Piège.** Oublier `ON DELETE CASCADE` laisse des lignes de liaison orphelines
-quand une catégorie est supprimée.
+**Pitfall.** Forgetting `ON DELETE CASCADE` leaves orphan link rows when a
+category is deleted.
 
 ### `src/catalogue/infrastructure/depot-materiel.typeorm.ts`
 
-**Rôle.** Traduire le contrat du catalogue en une requête qui charge les
-relations sans N+1.
+**Role.** Translate the catalogue contract into a query that loads the relations
+without N+1.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `leftJoinAndSelect` charge le propriétaire et les catégories ;
-2. `where('materiel.masqueLe IS NULL')` garde le catalogue public ;
-3. `distinct(true)` évite les doublons quand un matériel a plusieurs
-   catégories ;
-4. `skip` et `take` paginent la requête ;
-5. `innerJoin` avec l'alias `categorie_filtre` filtre sans cacher les autres
-   catégories ;
-6. `getManyAndCount` exécute la page et le comptage ;
-7. `trouverVisibleParId` utilise `relations: { proprietaire: true, categories: true }` ;
-8. `versVue` convertit les `bigint` et trie les catégories par nom.
+1. `leftJoinAndSelect` loads the owner and the categories;
+2. `where('materiel.masqueLe IS NULL')` keeps the catalogue public;
+3. `distinct(true)` avoids duplicates when an item has several categories;
+4. `skip` and `take` paginate the query;
+5. `innerJoin` with the `categorie_filtre` alias filters without hiding the
+   other categories;
+6. `getManyAndCount` runs the page and the count;
+7. `trouverVisibleParId` uses `relations: { proprietaire: true, categories: true }`;
+8. `versVue` converts the `bigint` values and sorts the categories by name.
 
-**À retenir.** On filtre avec une jointure, on charge avec une autre. Les deux
-sont dans la même requête, mais elles n'ont pas le même rôle.
+**Keep in mind.** We filter with one join, we load with another. Both are in the
+same query, but they do not have the same role.
 
-**Piège.** Mettre la condition de catégorie sur l'alias de chargement
-`categorie` réduit la réponse à la catégorie filtrée.
+**Pitfall.** Putting the category condition on the loading alias `categorie`
+reduces the response to the filtered category.
 
 ### `src/catalogue/domain/depot-materiel.ts`
 
-**Rôle.** Décrire ce que le service attend du dépôt.
+**Role.** Describe what the service expects from the repository.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `ProprietaireVue` ne contient que `id` et `nom` ;
-2. `CategorieVue` contient `id`, `nom` et `slug` ;
-3. `MaterielVue` contient `proprietaire` et `categories` ;
-4. `listerVisibles` reçoit un slug de catégorie facultatif.
+1. `ProprietaireVue` contains only `id` and `nom`;
+2. `CategorieVue` contains `id`, `nom` and `slug`;
+3. `MaterielVue` contains `proprietaire` and `categories`;
+4. `listerVisibles` receives an optional category slug.
 
-**À retenir.** Le domaine ne connaît ni TypeORM ni la table de liaison.
+**Keep in mind.** The domain knows neither TypeORM nor the join table.
 
-**Piège.** Renvoyer l'email du propriétaire dans le catalogue public ajoute une
-donnée personnelle sans besoin.
+**Pitfall.** Returning the owner's email in the public catalogue adds personal
+data without a need.
 
 ### `src/catalogue/dto/lister-materiels.dto.ts`
 
-**Rôle.** Valider le filtre de catégorie.
+**Role.** Validate the category filter.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. le DTO étend `PaginationDto` ;
-2. `@IsOptional()` rend le filtre facultatif ;
-3. `@Transform` retire les espaces et passe en minuscules ;
-4. `@Matches(/^[a-z0-9-]+$/)` refuse les caractères d'URL invalides ;
-5. `@MaxLength(80)` borne la longueur.
+1. the DTO extends `PaginationDto`;
+2. `@IsOptional()` makes the filter optional;
+3. `@Transform` trims the spaces and lowercases;
+4. `@Matches(/^[a-z0-9-]+$/)` rejects invalid URL characters;
+5. `@MaxLength(80)` bounds the length.
 
-**À retenir.** Un filtre d'URL est une entrée comme une autre : il se valide.
+**Keep in mind.** A URL filter is an input like any other: it is validated.
 
-**Piège.** Accepter n'importe quelle chaîne laisse passer des requêtes
-coûteuses ou incohérentes.
+**Pitfall.** Accepting any string lets costly or inconsistent queries through.
 
-### `src/catalogue/catalogue.service.ts` et `catalogue.controller.ts`
+### `src/catalogue/catalogue.service.ts` and `catalogue.controller.ts`
 
-**Rôle.** Paginer, calculer le nombre de pages et mettre la réponse au format
-public.
+**Role.** Paginate, compute the number of pages and put the response in the
+public format.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. le service transmet `page`, `taille` et `categorie` au dépôt ;
-2. il calcule `nombre_pages` avec `Math.ceil` ;
-3. le contrôleur mappe `MaterielVue` vers `MaterielReponse` ;
-4. `proprietaire_id` reste présent pour compatibilité ;
-5. `proprietaire` et `categories` sont ajoutés.
+1. the service passes `page`, `taille` and `categorie` to the repository;
+2. it computes `nombre_pages` with `Math.ceil`;
+3. the controller maps `MaterielVue` to `MaterielReponse`;
+4. `proprietaire_id` remains present for compatibility;
+5. `proprietaire` and `categories` are added.
 
-**À retenir.** La réponse n'est pas une entité : c'est un contrat choisi.
+**Keep in mind.** The response is not an entity: it is a chosen contract.
 
-**Piège.** Renvoyer directement l'entité `Materiel` expose des relations
-chargées par accident et casse le contrat.
+**Pitfall.** Returning the `Materiel` entity directly exposes relations loaded by
+accident and breaks the contract.
 
 ### `src/seed/donnees-demonstration.ts`
 
-**Rôle.** Créer des données de démonstration idempotentes, avec catégories.
+**Role.** Create idempotent seed data, with categories.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. trois catégories : Outillage, Cuisine, Jardin ;
-2. `assurerCategorie` cherche par `slug` avant d'insérer ;
-3. `assurerMateriel` charge les catégories existantes avec
-   `relations: { categories: true }` ;
-4. il complète seulement les catégories manquantes ;
-5. le seed reste idempotent.
+1. three categories: Tools, Kitchen, Garden;
+2. `assurerCategorie` looks up by `slug` before inserting;
+3. `assurerMateriel` loads the existing categories with
+   `relations: { categories: true }`;
+4. it only fills in the missing categories;
+5. the seed remains idempotent.
 
-**À retenir.** Un seed qui ajoute une relation doit chercher l'existant, pas
-réinsérer.
+**Keep in mind.** A seed that adds a relation must look up what exists, not
+reinsert it.
 
-**Piège.** Réinsérer une catégorie à chaque exécution viole la contrainte
-`UNIQUE (slug)`.
+**Pitfall.** Reinserting a category on each run violates the `UNIQUE (slug)`
+constraint.
 
 ### `test/integration/relations.integration-spec.ts`
 
-**Rôle.** Prouver le chargement explicite, les deux sens des relations, le
-plusieurs-à-plusieurs et le N+1.
+**Role.** Prove explicit loading, both directions of the relations, the
+many-to-many and N+1.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `demarrerIntegration()` démarre un vrai PostgreSQL et applique les
-   migrations ;
-2. un second `DataSource` pointe vers la même base avec un
-   `CompteurRequetes` ;
-3. le test vérifie qu'une relation non demandée est `undefined` ;
-4. il charge un utilisateur avec ses matériels et ses emprunts ;
-5. il charge une catégorie avec ses matériels ;
-6. il compare le chargement naïf et le chargement corrigé ;
-7. il vérifie que 3 et 6 matériels donnent 2 requêtes avec le dépôt corrigé.
+1. `demarrerIntegration()` starts a real PostgreSQL and applies the migrations;
+2. a second `DataSource` points to the same database with a
+   `CompteurRequetes`;
+3. the test verifies that a relation not requested is `undefined`;
+4. it loads a user with their items and loans;
+5. it loads a category with its items;
+6. it compares the naive load and the fixed load;
+7. it verifies that 3 and 6 items give 2 queries with the fixed repository.
 
-**À retenir.** Un test de N+1 doit mesurer le nombre de requêtes, pas seulement
-le résultat.
+**Keep in mind.** An N+1 test must measure the number of queries, not only the
+result.
 
-**Piège.** Compter les requêtes avec `console.log` à la main rend le test
-fragile et illisible.
+**Pitfall.** Counting the queries by hand with `console.log` makes the test
+fragile and unreadable.
 
 ### `test/integration/support/compteur-requetes.ts`
 
-**Rôle.** Implémenter le contrat `Logger` de TypeORM et compter les requêtes.
+**Role.** Implement the TypeORM `Logger` contract and count the queries.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `logQuery` ajoute la requête au tableau ;
-2. `logQueryError` et `logQuerySlow` font de même ;
-3. `reinitialiser` vide le tableau ;
-4. `nombre` donne le compte courant.
+1. `logQuery` adds the query to the array;
+2. `logQueryError` and `logQuerySlow` do the same;
+3. `reinitialiser` empties the array;
+4. `nombre` gives the current count.
 
-**À retenir.** TypeORM accepte un journal personnalisé dans les options du
-`DataSource`.
+**Keep in mind.** TypeORM accepts a custom logger in the `DataSource` options.
 
-**Piège.** Oublier `logging: ['query']` : le journal ne reçoit rien.
+**Pitfall.** Forgetting `logging: ['query']`: the logger receives nothing.
 
 ### `test/integration/support/fabriques.ts`
 
-**Rôle.** Créer des utilisateurs, des catégories, des matériels et des
-emprunts pour les tests.
+**Role.** Create users, categories, items and loans for the tests.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `creerCategorie` crée une catégorie avec un nom et un slug ;
-2. `creerMateriel` accepte `categories?: Categorie[]` ;
-3. `creerEmprunt` reste inchangé ;
-4. les fabriques utilisent les vraies entités et la vraie base.
+1. `creerCategorie` creates a category with a name and a slug;
+2. `creerMateriel` accepts `categories?: Categorie[]`;
+3. `creerEmprunt` remains unchanged;
+4. the factories use the real entities and the real database.
 
-**À retenir.** Une fabrique prépare un décor sans passer par les routes.
+**Keep in mind.** A factory prepares a setting without going through the routes.
 
-**Piège.** Créer les catégories après les matériels oblige à un second
-`save` ; crée-les d'abord.
+**Pitfall.** Creating the categories after the items forces a second `save`;
+create them first.
 
-### `docs/10-relations.md` et `docs/adr/0004-relations.md`
+### `docs/10-relations.md` and `docs/adr/0004-relations.md`
 
-**Rôle.** Approfondir les notions et garder la décision.
+**Role.** Go deeper into the concepts and keep the decision.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. la note explique les quatre types de relations ;
-2. elle montre la table de liaison et le chargement explicite ;
-3. elle détaille le N+1 et sa mesure ;
-4. l'ADR compare les relations explicites, `eager` et les jointures manuelles ;
-5. l'ADR rappelle que les décisions du 06/12 ne changent pas.
+1. the note explains the four types of relations;
+2. it shows the join table and explicit loading;
+3. it details N+1 and its measurement;
+4. the ADR compares explicit relations, `eager` and manual joins;
+5. the ADR recalls that the decisions of 06/12 do not change.
 
-**À retenir.** Une décision de chargement doit être écrite une fois, puis
-respectée par les chapitres suivants.
+**Keep in mind.** A loading decision must be written once, then respected by the
+following chapters.
 
-**Piège.** Ajouter `eager: true` « pour simplifier » annule la décision et rend
-le N+1 invisible.
+**Pitfall.** Adding `eager: true` "to simplify" cancels the decision and makes
+N+1 invisible.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `materiel.proprietaire is undefined` | relation non demandée | ajouter `relations: { proprietaire: true }` ou `leftJoinAndSelect` |
-| Le total de pagination double | jointure plusieurs-à-plusieurs sans `distinct` | ajouter `distinct(true)` |
-| La réponse ne contient qu'une catégorie | condition posée sur l'alias de chargement | utiliser une jointure de filtre séparée |
-| `Entity metadata for ... was not found` | entité absente de `database.config.ts` | ajouter `Categorie` à `entities` |
-| `relation "materiel_categorie" does not exist` | migration 0005 non appliquée | `npm run migration:run` |
-| `Cannot access 'Utilisateur' before initialization` | import circulaire et métadonnée lue trop tôt | typer la propriété avec `Relation<Utilisateur>` |
-| `@JoinTable` en double | décorateur sur les deux côtés | garder `@JoinTable` uniquement sur `Materiel.categories` |
-| Le seed échoue sur `categorie_slug_cle` | insertion répétée sans recherche | chercher par slug avant d'insérer |
-| Le N+1 n'apparaît pas dans les logs | `logging` désactivé | activer `logging: ['query']` dans le DataSource de mesure |
-| Le test de N+1 est instable | requêtes de métadonnées comptées | initialiser le DataSource avant de remettre le compteur à zéro |
-| Le serveur ne démarre pas après l'ajout d'une relation | `@JoinColumn` pointe sur une colonne inexistante | vérifier le nom exact dans la migration |
-| Les catégories ne sont pas triées | ordre d'insertion dépendant | trier dans `versVue` |
-| Une catégorie supprimée laisse des liaisons | clé étrangère sans `ON DELETE CASCADE` | ajouter `ON DELETE CASCADE` dans la migration |
-| `Cannot read properties of undefined` dans un test | `app` non initialisé ou base non démarrée | vérifier `beforeAll` et le port 55432 |
+| `materiel.proprietaire is undefined` | relation not requested | add `relations: { proprietaire: true }` or `leftJoinAndSelect` |
+| The pagination total doubles | many-to-many join without `distinct` | add `distinct(true)` |
+| The response contains only one category | condition placed on the loading alias | use a separate filter join |
+| `Entity metadata for ... was not found` | entity missing from `database.config.ts` | add `Categorie` to `entities` |
+| `relation "materiel_categorie" does not exist` | migration 0005 not applied | `npm run migration:run` |
+| `Cannot access 'Utilisateur' before initialization` | circular import and metadata read too early | type the property with `Relation<Utilisateur>` |
+| Duplicate `@JoinTable` | decorator on both sides | keep `@JoinTable` only on `Materiel.categories` |
+| The seed fails on `categorie_slug_cle` | repeated insertion without lookup | look up by slug before inserting |
+| N+1 does not appear in the logs | `logging` disabled | enable `logging: ['query']` in the measurement DataSource |
+| The N+1 test is unstable | metadata queries counted | initialize the DataSource before resetting the counter to zero |
+| The server does not start after adding a relation | `@JoinColumn` points to a nonexistent column | check the exact name in the migration |
+| The categories are not sorted | insertion order dependent | sort in `versVue` |
+| A deleted category leaves links | foreign key without `ON DELETE CASCADE` | add `ON DELETE CASCADE` in the migration |
+| `Cannot read properties of undefined` in a test | `app` not initialized or database not started | check `beforeAll` and port 55432 |
 
-### Pourquoi le filtre sur l'alias de chargement cache les autres catégories
+### Why the filter on the loading alias hides the other categories
 
-Si tu écris :
+If you write:
 
 ```ts
 .leftJoinAndSelect('materiel.categories', 'categorie')
 .andWhere('categorie.slug = :categorie', { categorie })
 ```
 
-la condition s'applique à la jointure qui sert aussi à remplir
-`materiel.categories`. Un matériel classé à la fois « outillage » et
-« jardin » revient avec une seule catégorie : « outillage ».
+the condition applies to the join that also fills `materiel.categories`. An item
+classified both as "outillage" and "jardin" comes back with only one category:
+"outillage".
 
-La correction utilisée dans le dépôt sépare les rôles :
+The fix used in the repository separates the roles:
 
 ```ts
 .leftJoinAndSelect('materiel.categories', 'categorie')
@@ -747,19 +738,19 @@ La correction utilisée dans le dépôt sépare les rôles :
 )
 ```
 
-La première jointure charge toutes les catégories. La seconde choisit les
-matériels. C'est une vraie erreur rencontrée pendant l'écriture du chapitre.
+The first join loads all the categories. The second selects the items. It is a
+real error encountered while writing the chapter.
 
-### Voir les vraies mesures du N+1
+### See the real N+1 measurements
 
-Le test `relations.integration-spec.ts` affiche des assertions, pas des
-messages. Pour retrouver les chiffres, lance :
+The `relations.integration-spec.ts` test displays assertions, not messages. To
+find the numbers again, run:
 
 ```bash
 npm run test:integration -- --reporter=verbose
 ```
 
-Les assertions testent :
+The assertions test:
 
 ```text
 3 matériels, chargement naïf : 10 requêtes
@@ -768,40 +759,40 @@ Les assertions testent :
 6 matériels, chargement corrigé : 2 requêtes
 ```
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute une route publique `GET /categories` qui renvoie chaque catégorie avec
-le nombre de **matériels visibles** qu'elle contient.
+Add a public route `GET /categories` that returns each category with the number
+of **visible items** it contains.
 
 ```text
 GET /categories
 ```
 
-- réponse triée par nom ;
-- une catégorie sans matériel visible renvoie `nombre_materiels: 0` ;
-- les matériels masqués (`masque_le` non nul) ne sont pas comptés ;
-- la route ne déclenche pas une requête par catégorie ;
-- un test d'intégration couvre le résultat.
+- response sorted by name;
+- a category without a visible item returns `nombre_materiels: 0`;
+- hidden items (`masque_le` not null) are not counted;
+- the route does not trigger one query per category;
+- an integration test covers the result.
 
-### Contraintes
+### Constraints
 
-- [ ] `Categorie` est déjà dans `TypeOrmModule.forFeature` du catalogue ;
-- [ ] le dépôt utilise un QueryBuilder avec `leftJoin` et `COUNT` ;
-- [ ] le contrôleur reste mince ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `Categorie` is already in the catalogue `TypeOrmModule.forFeature`;
+- [ ] the repository uses a QueryBuilder with `leftJoin` and `COUNT`;
+- [ ] the controller remains thin;
+- [ ] no new dependency;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-La relation inverse s'appelle `Categorie.materiels`. Tu peux la joindre avec
-`leftJoin('categorie.materiels', 'materiel', 'materiel.masqueLe IS NULL')`,
-puis grouper par catégorie.
+The inverse relation is called `Categorie.materiels`. You can join it with
+`leftJoin('categorie.materiels', 'materiel', 'materiel.masqueLe IS NULL')`, then
+group by category.
 
-### Correction
+### Solution
 
-**1. La vue du domaine.**
+**1. The domain view.**
 
 ```ts
 // src/catalogue/domain/depot-materiel.ts
@@ -813,7 +804,7 @@ export interface CategorieAvecCompteVue {
 }
 ```
 
-**2. Le contrat du dépôt.**
+**2. The repository contract.**
 
 ```ts
 // src/catalogue/domain/depot-materiel.ts
@@ -828,9 +819,9 @@ export interface DepotMateriel {
 }
 ```
 
-**3. L'adaptateur TypeORM.**
+**3. The TypeORM adapter.**
 
-Il faut injecter aussi le dépôt `Categorie` :
+You also need to inject the `Categorie` repository:
 
 ```ts
 // src/catalogue/infrastructure/depot-materiel.typeorm.ts
@@ -873,7 +864,7 @@ async listerCategories(): Promise<CategorieAvecCompteVue[]> {
 }
 ```
 
-**4. Le service.**
+**4. The service.**
 
 ```ts
 // src/catalogue/catalogue.service.ts
@@ -882,7 +873,7 @@ async listerCategories(): Promise<CategorieAvecCompteVue[]> {
 }
 ```
 
-**5. Le contrôleur.**
+**5. The controller.**
 
 ```ts
 // src/catalogue/categories.controller.ts
@@ -901,7 +892,7 @@ export class CategoriesController {
 }
 ```
 
-**6. Le module.**
+**6. The module.**
 
 ```ts
 // src/catalogue/catalogue.module.ts
@@ -909,7 +900,7 @@ imports: [TypeOrmModule.forFeature([Materiel, Categorie])],
 controllers: [CatalogueController, CategoriesController],
 ```
 
-**7. Le test d'intégration.**
+**7. The integration test.**
 
 ```ts
 // test/integration/relations.integration-spec.ts
@@ -955,7 +946,7 @@ it('liste les catégories avec le nombre de matériels visibles', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -963,55 +954,55 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe, et `GET /categories` renvoie deux catégories
-avec leurs comptes. Le matériel masqué n'est pas compté.
+Expected result: everything passes, and `GET /categories` returns two categories
+with their counts. The hidden item is not counted.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une relation inverse se lit aussi avec un QueryBuilder. `leftJoin` avec une
-condition sur le matériel permet de compter seulement les lignes visibles,
-sans une requête par catégorie. C'est la même idée que le N+1 : choisir la
-bonne jointure au bon endroit.
+An inverse relation can also be read with a QueryBuilder. `leftJoin` with a
+condition on the item makes it possible to count only the visible rows, without
+one query per category. It is the same idea as N+1: choose the right join in the
+right place.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **TypeORM — Relations** — <https://typeorm.io/docs/relations/relations> —
-  les quatre types de relations et leurs options.
+  the four types of relations and their options.
 - **TypeORM — Many-to-many relations** —
   <https://typeorm.io/docs/relations/many-to-many-relations> — `@JoinTable`,
-  côté propriétaire et chargement.
+  owning side and loading.
 - **TypeORM — Select using Query Builder** —
-  <https://typeorm.io/docs/query-builder/select-query-builder> — les jointures,
-  `getManyAndCount`, `skip` et `take`.
+  <https://typeorm.io/docs/query-builder/select-query-builder> — joins,
+  `getManyAndCount`, `skip` and `take`.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `cp .env.example .env` suffit à préparer une machine de développement.
-- [ ] Les cinq migrations sont appliquées et `synchronize: false` reste vrai.
-- [ ] `GET /materiels` renvoie `proprietaire` et `categories`.
-- [ ] `GET /materiels/:id` renvoie aussi ces relations.
-- [ ] `GET /materiels?categorie=outillage` filtre sans perdre les autres
-      catégories du matériel.
-- [ ] Une lecture sans `relations` ne charge pas la relation.
-- [ ] Aucun `eager: true` dans les entités.
-- [ ] Le N+1 est mesuré : 10 requêtes pour 3 matériels, 19 pour 6 en naïf.
-- [ ] Le dépôt corrigé reste à 2 requêtes pour 3 et 6 matériels.
-- [ ] Le seed crée trois catégories et reste idempotent.
-- [ ] `npm run lint` passe.
-- [ ] `npm run test:unit` passe (21 fichiers, 157 tests).
-- [ ] `npm run test:integration` passe (6 fichiers, 27 tests).
-- [ ] `npm test` passe (157 unitaires, 27 intégration, 30 e2e).
-- [ ] `npm run test:cov` respecte les seuils `95 / 90 / 95 / 95` :
-      statements 100 %, branches 93,05 %, functions 100 %, lines 100 %.
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5 et B8 sont conservées sans changement.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `cp .env.example .env` is enough to prepare a development machine.
+- [ ] The five migrations are applied and `synchronize: false` remains true.
+- [ ] `GET /materiels` returns `proprietaire` and `categories`.
+- [ ] `GET /materiels/:id` also returns these relations.
+- [ ] `GET /materiels?categorie=outillage` filters without losing the other
+      categories of the item.
+- [ ] A read without `relations` does not load the relation.
+- [ ] No `eager: true` in the entities.
+- [ ] N+1 is measured: 10 queries for 3 items, 19 for 6 in the naive version.
+- [ ] The fixed repository stays at 2 queries for 3 and 6 items.
+- [ ] The seed creates three categories and remains idempotent.
+- [ ] `npm run lint` passes.
+- [ ] `npm run test:unit` passes (21 files, 157 tests).
+- [ ] `npm run test:integration` passes (6 files, 27 tests).
+- [ ] `npm test` passes (157 unit, 27 integration, 30 e2e).
+- [ ] `npm run test:cov` respects the `95 / 90 / 95 / 95` thresholds:
+      statements 100%, branches 93.05%, functions 100%, lines 100%.
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its English commit if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a solution and a verification.
+- [ ] The versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The validated B5 and B8 decisions are kept unchanged.

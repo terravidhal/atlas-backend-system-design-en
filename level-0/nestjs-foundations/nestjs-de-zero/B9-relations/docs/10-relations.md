@@ -1,23 +1,22 @@
-# Relations entre entités — notes du chapitre B9
+# Relations between entities — chapter B9 notes
 
-> Ce document complète `GUIDE.md`. Il explique les types de relations TypeORM,
-> le côté qui possède la clé étrangère, la table de liaison, le chargement
-> explicite, le problème N+1 et la façon de le mesurer.
+> This document complements `GUIDE.md`. It explains the types of TypeORM
+> relations, the side that owns the foreign key, the join table, explicit
+> loading, the N+1 problem and how to measure it.
 
-## 1. Pourquoi des relations
+## 1. Why relations
 
-Depuis B2, les clés étrangères existent en base :
+Since B2, the foreign keys exist in the database:
 
-- `materiel.proprietaire_id` pointe vers `utilisateur.id` ;
-- `emprunt.materiel_id` pointe vers `materiel.id` ;
-- `emprunt.emprunteur_id` pointe vers `utilisateur.id`.
+- `materiel.proprietaire_id` points to `utilisateur.id`;
+- `emprunt.materiel_id` points to `materiel.id`;
+- `emprunt.emprunteur_id` points to `utilisateur.id`.
 
-Mais le code manipule encore ces liens comme de simples colonnes
-(`proprietaireId`, `materielId`, `emprunteurId`). Pour afficher le nom du
-propriétaire dans le catalogue, il faudrait écrire une requête supplémentaire
-pour chaque matériel.
+But the code still handles these links as simple columns (`proprietaireId`,
+`materielId`, `emprunteurId`). To display the owner's name in the catalogue,
+you would have to write an additional query for each item.
 
-Une relation TypeORM ajoute une **propriété navigable** à l'entité :
+A TypeORM relation adds a **navigable property** to the entity:
 
 ```ts
 const materiel = await depot.findOne({
@@ -28,23 +27,23 @@ const materiel = await depot.findOne({
 console.log(materiel.proprietaire.nom); // Camille
 ```
 
-La clé étrangère ne change pas. La relation est une vue sur cette clé.
+The foreign key does not change. The relation is a view on that key.
 
-## 2. Les quatre types de relations
+## 2. The four types of relations
 
-| Type | Exemple dans le projet | Décorateur | Clé étrangère |
+| Type | Example in the project | Decorator | Foreign key |
 |---|---|---|---|
-| un-à-un | pas encore utilisé | `@OneToOne` | dans l'une des deux tables |
-| plusieurs-à-un | un matériel a un propriétaire | `@ManyToOne` | dans `materiel` |
-| un-à-plusieurs | un utilisateur a plusieurs matériels | `@OneToMany` | dans `materiel`, côté `@ManyToOne` |
-| plusieurs-à-plusieurs | un matériel a plusieurs catégories | `@ManyToMany` | dans une table de liaison |
+| one-to-one | not used yet | `@OneToOne` | in one of the two tables |
+| many-to-one | an item has an owner | `@ManyToOne` | in `materiel` |
+| one-to-many | a user has several items | `@OneToMany` | in `materiel`, on the `@ManyToOne` side |
+| many-to-many | an item has several categories | `@ManyToMany` | in a join table |
 
-Règle importante : `@OneToMany` ne peut pas exister seul. Il décrit le retour
-d'une relation dont le côté `@ManyToOne` possède la clé étrangère.
+Important rule: `@OneToMany` cannot exist alone. It describes the return side
+of a relation whose `@ManyToOne` side owns the foreign key.
 
-## 3. Le côté propriétaire de la relation
+## 3. The owning side of the relation
 
-Pour un un-à-plusieurs, le côté `@ManyToOne` est propriétaire de la clé :
+For a one-to-many, the `@ManyToOne` side owns the key:
 
 ```ts
 // materiel.entity.ts
@@ -57,17 +56,17 @@ proprietaire: Relation<Utilisateur>;
 materiels: Relation<Materiel[]>;
 ```
 
-`@JoinColumn` indique le nom exact de la colonne. On le garde explicite pour
-que la base reste lisible et pour réutiliser la colonne créée en B2.
+`@JoinColumn` indicates the exact name of the column. We keep it explicit so
+that the database remains readable and to reuse the column created in B2.
 
-Pour un plusieurs-à-plusieurs, il n'y a pas de clé étrangère dans les deux
-tables. TypeORM utilise une **table de liaison**. Un seul côté porte
-`@JoinTable` : c'est le côté propriétaire. L'autre côté utilise `mappedBy` (le
-deuxième argument du décorateur) et ne porte pas `@JoinTable`.
+For a many-to-many, there is no foreign key in the two tables. TypeORM uses a
+**join table**. Only one side carries `@JoinTable`: it is the owning side. The
+other side uses `mappedBy` (the second argument of the decorator) and does not
+carry `@JoinTable`.
 
-## 4. La table de liaison
+## 4. The join table
 
-Le projet utilise une table nommée `materiel_categorie` :
+The project uses a table named `materiel_categorie`:
 
 ```sql
 CREATE TABLE materiel_categorie (
@@ -77,30 +76,30 @@ CREATE TABLE materiel_categorie (
 );
 ```
 
-Trois points à retenir :
+Three points to remember:
 
-1. La clé primaire composite `(materiel_id, categorie_id)` empêche d'insérer
-   deux fois le même couple.
-2. `ON DELETE CASCADE` nettoie la liaison quand un matériel ou une catégorie
-   est supprimé. L'autre côté n'est pas supprimé.
-3. Un index sur `categorie_id` accélère le sens inverse : « tous les matériels
-   d'une catégorie ». La clé primaire commence par `materiel_id`, elle ne sert
-   donc pas ce sens.
+1. The composite primary key `(materiel_id, categorie_id)` prevents inserting
+   the same pair twice.
+2. `ON DELETE CASCADE` cleans up the link when an item or a category is
+   deleted. The other side is not deleted.
+3. An index on `categorie_id` speeds up the reverse direction: "all the items in
+   a category". The primary key starts with `materiel_id`, so it does not serve
+   that direction.
 
-La migration `1764850400000-AjouterCategoriesEtLiaisons.ts` crée ces deux
-tables. Les relations un-à-plusieurs, elles, ne demandent aucune migration :
-leurs colonnes existent depuis B2.
+The migration `1764850400000-AjouterCategoriesEtLiaisons.ts` creates these two
+tables. The one-to-many relations, for their part, require no migration: their
+columns have existed since B2.
 
-## 5. Chargement explicite, pas de `eager`
+## 5. Explicit loading, no `eager`
 
-TypeORM propose `eager: true` pour charger une relation automatiquement. Ce
-chapitre ne l'utilise pas. Trois raisons :
+TypeORM offers `eager: true` to load a relation automatically. This chapter does
+not use it. Three reasons:
 
-- une relation `eager` se charge même quand on n'en a pas besoin ;
-- elle peut déclencher des jointures coûteuses sans que le code le montre ;
-- elle rend le comportement différent entre `find` et QueryBuilder.
+- an `eager` relation is loaded even when we do not need it;
+- it can trigger costly joins without the code showing it;
+- it makes the behavior different between `find` and QueryBuilder.
 
-À la place, chaque lecture demande ce dont elle a besoin :
+Instead, each read asks for what it needs:
 
 ```ts
 // FindOptions
@@ -117,19 +116,18 @@ const lignes = await depot
   .getMany();
 ```
 
-Une lecture sans `relations` ne charge pas la propriété. Les tests le
-prouvent : `materiel.proprietaire` vaut `undefined` tant qu'on ne la demande
-pas.
+A read without `relations` does not load the property. The tests prove it:
+`materiel.proprietaire` is `undefined` until it is requested.
 
-## 6. Le problème N+1
+## 6. The N+1 problem
 
-Le N+1 est un coût qui grandit avec le nombre de lignes :
+N+1 is a cost that grows with the number of rows:
 
-1. une requête charge N matériels ;
-2. pour chaque matériel, une ou plusieurs requêtes chargent ses relations ;
-3. le total devient 1 + N, ou 1 + 2N, ou plus.
+1. one query loads N items;
+2. for each item, one or more queries load its relations;
+3. the total becomes 1 + N, or 1 + 2N, or more.
 
-Version naïve :
+Naive version:
 
 ```ts
 const lignes = await materiels.find();
@@ -142,20 +140,20 @@ for (const ligne of lignes) {
 }
 ```
 
-Mesure réelle dans `test/integration/relations.integration-spec.ts` :
+Actual measurement in `test/integration/relations.integration-spec.ts`:
 
-| Matériels | Chargement naïf | Chargement corrigé |
+| Items | Naive loading | Fixed loading |
 |---|---|---|
-| 3 | 10 requêtes | 2 requêtes |
-| 6 | 19 requêtes | 2 requêtes |
+| 3 | 10 queries | 2 queries |
+| 6 | 19 queries | 2 queries |
 
-Le chargement corrigé utilise une seule requête de page avec ses jointures,
-plus une requête de comptage. Le nombre reste constant.
+The fixed loading uses a single page query with its joins, plus a count query.
+The number remains constant.
 
-## 7. Mesurer les requêtes
+## 7. Measuring the queries
 
-Pour compter les requêtes sans lire les logs à la main, le test utilise un
-journal TypeORM :
+To count the queries without reading the logs by hand, the test uses a TypeORM
+logger:
 
 ```ts
 class CompteurRequetes implements Logger {
@@ -165,27 +163,27 @@ class CompteurRequetes implements Logger {
     this.requetes.push(query);
   }
 
-  // ... autres méthodes du contrat Logger
+  // ... other methods of the Logger contract
 }
 ```
 
-Le `DataSource` de mesure active `logging: ['query']` et reçoit ce journal. Ce
-DataSource pointe vers la même base que l'application, mais ne remplace pas sa
-configuration. Le test peut donc comparer le nombre de requêtes avant et après
-la correction.
+The measurement `DataSource` enables `logging: ['query']` and receives this
+logger. This DataSource points to the same database as the application, but does
+not replace its configuration. The test can therefore compare the number of
+queries before and after the fix.
 
-## 8. Paginer avec des jointures
+## 8. Paginating with joins
 
-`leftJoinAndSelect` ajoute une ligne par catégorie. Sans précaution, un
-matériel avec trois catégories peut apparaître trois fois et fausser le total.
+`leftJoinAndSelect` adds one row per category. Without care, an item with three
+categories can appear three times and skew the total.
 
-Deux protections sont utilisées :
+Two protections are used:
 
-- `distinct(true)` évite de compter plusieurs fois le même matériel ;
-- `skip` et `take` sont préférés à `limit` et `offset`, car TypeORM les gère
-  mieux avec les jointures.
+- `distinct(true)` avoids counting the same item several times;
+- `skip` and `take` are preferred to `limit` and `offset`, because TypeORM
+  handles them better with joins.
 
-Le filtre par catégorie utilise une **jointure de filtre séparée** :
+The category filter uses a **separate filter join**:
 
 ```ts
 requete.innerJoin(
@@ -196,17 +194,17 @@ requete.innerJoin(
 );
 ```
 
-Si on mettait la condition sur l'alias `categorie` utilisé pour le chargement,
-TypeORM ne chargerait que la catégorie filtrée. La réponse perdrait les autres
-catégories du matériel. Séparer les deux alias garde toutes les catégories.
+If we put the condition on the `categorie` alias used for loading, TypeORM
+would load only the filtered category. The response would lose the other
+categories of the item. Separating the two aliases keeps all the categories.
 
-## 9. Imports circulaires et type `Relation<T>`
+## 9. Circular imports and the `Relation<T>` type
 
-Les entités se référencent entre elles : `Utilisateur` connaît `Materiel`, qui
-connaît `Utilisateur`. En ESM, cette boucle peut poser problème au moment où
-TypeScript émet la métadonnée `design:type`.
+The entities reference each other: `Utilisateur` knows `Materiel`, which knows
+`Utilisateur`. In ESM, this loop can cause a problem when TypeScript emits the
+`design:type` metadata.
 
-La solution utilisée est le type `Relation<T>` fourni par TypeORM :
+The solution used is the `Relation<T>` type provided by TypeORM:
 
 ```ts
 import type { Relation } from 'typeorm';
@@ -216,28 +214,28 @@ import { Utilisateur } from './utilisateur.entity.js';
 proprietaire!: Relation<Utilisateur>;
 ```
 
-Le décorateur reçoit une fonction `() => Utilisateur`, évaluée plus tard. La
-propriété est typée `Relation<Utilisateur>`, ce qui évite de lire la classe au
-moment de la définition. Le type reste vérifié par TypeScript.
+The decorator receives a `() => Utilisateur` function, evaluated later. The
+property is typed `Relation<Utilisateur>`, which avoids reading the class at
+definition time. The type remains checked by TypeScript.
 
 ## 10. Sources
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- TypeORM — Relations : <https://typeorm.io/docs/relations/relations>
-- TypeORM — Many-to-one / one-to-many relations :
+- TypeORM — Relations: <https://typeorm.io/docs/relations/relations>
+- TypeORM — Many-to-one / one-to-many relations:
   <https://typeorm.io/docs/relations/many-to-one-one-to-many-relations>
-- TypeORM — Many-to-many relations :
+- TypeORM — Many-to-many relations:
   <https://typeorm.io/docs/relations/many-to-many-relations>
-- TypeORM — Eager and Lazy Relations :
+- TypeORM — Eager and Lazy Relations:
   <https://typeorm.io/docs/relations/eager-and-lazy-relations>
-- TypeORM — Select using Query Builder :
+- TypeORM — Select using Query Builder:
   <https://typeorm.io/docs/query-builder/select-query-builder>
-- TypeORM — Logging : <https://typeorm.io/docs/logging>
-- TypeORM — Migrations, Setup : <https://typeorm.io/docs/migrations/setup/>
-- PostgreSQL 18 — Constraints :
+- TypeORM — Logging: <https://typeorm.io/docs/logging>
+- TypeORM — Migrations, Setup: <https://typeorm.io/docs/migrations/setup/>
+- PostgreSQL 18 — Constraints:
   <https://www.postgresql.org/docs/18/ddl-constraints.html>
-- NestJS — Database : <https://docs.nestjs.com/techniques/database>
+- NestJS — Database: <https://docs.nestjs.com/techniques/database>
 
-Ces pages sont libres et ont été consultées pour ce chapitre. Aucun texte d'un
-cours payant n'est repris.
+These pages are free and were consulted for this chapter. No text from a paid
+course is reproduced.

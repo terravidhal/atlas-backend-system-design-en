@@ -1,22 +1,21 @@
-# Authentification de zéro — mot de passe, session et garde
+# Authentication from scratch — password, session and guard
 
-> **Date** : 5 décembre 2026.
-> **But** : expliquer comment une API vérifie un mot de passe, ouvre une
-> session, protège une route et ferme la session, sans Passport et sans jeton
-> JWT. Toutes les décisions sont proposées, à valider par toi.
+> **Date**: December 5, 2026.
+> **Goal**: explain how an API verifies a password, opens a session, protects a
+> route and closes the session, without Passport and without a JWT token. All
+> the decisions are proposed, to be validated by you.
 
-## 1. S'authentifier n'est pas autoriser
+## 1. Authenticating is not authorizing
 
-Deux questions different souvent :
+Two questions are often different:
 
-- **Authentification** : « qui es-tu ? ». On vérifie un email et un mot de
-  passe, puis on ouvre une session.
-- **Autorisation** : « as-tu le droit ? ». On vérifie un rôle ou une
-  propriété. Ce sujet arrive en B10.
+- **Authentication**: "who are you?". We verify an email and a password, then
+  open a session.
+- **Authorization**: "are you allowed?". We check a role or an ownership. This
+  topic arrives in B10.
 
-B5 traite la première question. Une route protégée répond seulement si une
-session valide accompagne la requête. Le rôle et les droits restent pour plus
-tard.
+B5 handles the first question. A protected route responds only if a valid
+session accompanies the request. The role and the permissions remain for later.
 
 ```mermaid
 flowchart LR
@@ -29,14 +28,14 @@ flowchart LR
     G --> H["Déconnexion<br/>supprimer la session"]
 ```
 
-## 2. Vérifier le mot de passe
+## 2. Verify the password
 
-À l'inscription, B3 a stocké une empreinte Argon2id. À la connexion, on ne
-« déchiffre » rien : on recalcule l'empreinte du mot de passe fourni avec le
-même sel et les mêmes paramètres, puis on compare.
+At sign-up, B3 stored an Argon2id fingerprint. At sign-in, we do not "decrypt"
+anything: we recompute the fingerprint of the provided password with the same
+salt and the same parameters, then compare.
 
-Le paquet `argon2` expose `verify`. Le code traite une empreinte illisible
-comme un simple échec, pas comme une panne serveur.
+The `argon2` package exposes `verify`. The code treats an unreadable fingerprint
+as a simple failure, not as a server outage.
 
 ```mermaid
 sequenceDiagram
@@ -69,39 +68,38 @@ sequenceDiagram
     end
 ```
 
-### Pourquoi une empreinte factice pour un email inconnu
+### Why a fake fingerprint for an unknown email
 
-Si l'API répondait immédiatement pour un email inconnu et lentement pour un
-email connu, un attaquant pourrait deviner l'existence d'un compte en mesurant
-le temps. On vérifie donc un mot de passe contre une empreinte factice, calculée
-une seule fois par processus. Le coût ressemble à une vraie vérification.
+If the API responded immediately for an unknown email and slowly for a known
+email, an attacker could guess the existence of an account by measuring the
+time. We therefore verify a password against a fake fingerprint, computed once
+per process. The cost resembles a real verification.
 
-Ce n'est pas une protection parfaite : la latence réseau varie. C'est une
-barrière de plus, pas la seule.
+It is not perfect protection: network latency varies. It is one more barrier,
+not the only one.
 
-## 3. Session serveur ou jeton JWT
+## 3. Server session or JWT token
 
-Deux grandes familles existent.
+Two broad families exist.
 
-| Critère | Session serveur (choix de B5) | Jeton JWT autoporteur |
+| Criterion | Server session (B5 choice) | Self-contained JWT token |
 |---|---|---|
-| Où vit l'état | en base ou dans un cache serveur | dans le jeton lui-même |
-| Révocation immédiate | oui : on supprime la ligne | non : il faut une liste de révocation ou une courte durée |
-| Déconnexion | supprime la session | supprime le jeton côté client, pas côté serveur |
-| Taille | petit identifiant opaque | plus gros, contient des droits |
-| Fuite du jeton | révocable en un appel | utilisable jusqu'à expiration |
-| Passage à l'échelle | nécessite un stockage partagé | sans état, plus simple à répartir |
-| Risque principal | vol de cookie, CSRF | vol de jeton, mauvaise vérification de signature |
+| Where the state lives | in the database or a server cache | in the token itself |
+| Immediate revocation | yes: we delete the row | no: a revocation list or a short lifetime is needed |
+| Sign-out | deletes the session | deletes the token on the client, not on the server |
+| Size | small opaque identifier | larger, contains permissions |
+| Token leak | revocable in one call | usable until expiration |
+| Scaling | requires shared storage | stateless, simpler to distribute |
+| Main risk | cookie theft, CSRF | token theft, bad signature verification |
 
-B5 choisit la **session serveur** pour une raison pédagogique et concrète : on
-peut expliquer la révocation, la déconnexion et l'expiration avec une simple
-table PostgreSQL. Pour ce projet, la révocation immédiate compte plus que le
-passage à l'échelle sans état.
+B5 chooses the **server session** for a pedagogical and concrete reason: we can
+explain revocation, sign-out and expiration with a simple PostgreSQL table. For
+this project, immediate revocation matters more than stateless scaling.
 
-JWT n'est pas mauvais. C'est un autre compromis. Si le projet devait servir des
-millions de requêtes réparties sur plusieurs machines sans cache partagé, un
-jeton court avec rotation de refresh token serait plus adapté. Le choix devrait
-alors être écrit dans un nouvel ADR.
+JWT is not bad. It is another trade-off. If the project had to serve millions of
+requests spread over several machines without shared cache, a short token with
+refresh token rotation would be more suitable. The choice should then be
+written in a new ADR.
 
 ```mermaid
 flowchart TD
@@ -112,30 +110,30 @@ flowchart TD
     D -->|non| C
 ```
 
-### Ce que dit l'OWASP
+### What OWASP says
 
-L'OWASP Session Management Cheat Sheet recommande notamment :
+The OWASP Session Management Cheat Sheet recommends in particular:
 
-- un identifiant de session à forte entropie, au moins 128 bits ;
-- un cookie `HttpOnly`, `Secure` en production et `SameSite` adapté ;
-- une expiration, une invalidation à la déconnexion et un nouvel identifiant à
-  la connexion (pas de fixation de session) ;
-- jamais d'identifiant de session dans une URL.
+- a session identifier with high entropy, at least 128 bits;
+- an `HttpOnly` cookie, `Secure` in production and a suitable `SameSite`;
+- an expiration, an invalidation on sign-out and a new identifier on sign-in
+  (no session fixation);
+- never a session identifier in a URL.
 
-L'OWASP ASVS 5.0.0 regroupe ces règles dans les chapitres **V2
-(Authentication)** et **V3 (Session Management)**. Ce chapitre cite ces deux
-chapitres sans inventer de numéro de clause précis.
+OWASP ASVS 5.0.0 groups these rules in chapters **V2 (Authentication)** and
+**V3 (Session Management)**. This chapter cites these two chapters without
+inventing a precise clause number.
 
-## 4. Le jeton et le cookie
+## 4. The token and the cookie
 
-Le jeton est une valeur aléatoire de **256 bits**, produite par
-`crypto.randomBytes(32)` et encodée en `base64url`. Il est remis au client dans
-un cookie nommé `session`.
+The token is a random value of **256 bits**, produced by
+`crypto.randomBytes(32)` and encoded in `base64url`. It is given to the client in
+a cookie named `session`.
 
-La base ne stocke **pas** le jeton en clair : elle stocke son empreinte
-SHA-256. Si la base est copiée, l'attaquant ne peut pas rejouer les jetons. Un
-hash SHA-256 suffit ici : le jeton est déjà aléatoire et de haute entropie,
-contrairement à un mot de passe.
+The database does **not** store the token in clear text: it stores its SHA-256
+fingerprint. If the database is copied, the attacker cannot replay the tokens. A
+SHA-256 hash is enough here: the token is already random and high-entropy,
+unlike a password.
 
 ```mermaid
 flowchart LR
@@ -147,25 +145,24 @@ flowchart LR
     F --> D
 ```
 
-### Les attributs du cookie
+### The cookie attributes
 
-| Attribut | Valeur B5 | Pourquoi |
+| Attribute | B5 value | Why |
 |---|---|---|
-| `HttpOnly` | oui | JavaScript ne peut pas lire le jeton ; une faille XSS ne suffit pas à le voler |
-| `Secure` | oui en production | le cookie ne circule que sur HTTPS |
-| `SameSite` | `Lax` | le cookie n'accompagne pas une requête POST venue d'un autre site |
-| `Path` | `/` | le cookie sert toutes les routes de l'API |
-| `Expires` | date de fin de session | le navigateur oublie le cookie après expiration |
+| `HttpOnly` | yes | JavaScript cannot read the token; an XSS flaw is not enough to steal it |
+| `Secure` | yes in production | the cookie only travels over HTTPS |
+| `SameSite` | `Lax` | the cookie does not accompany a POST request from another site |
+| `Path` | `/` | the cookie serves all the API routes |
+| `Expires` | session end date | the browser forgets the cookie after expiration |
 
-`SameSite=Lax` réduit le risque de CSRF, mais ne le supprime pas pour tous les
-navigateurs et tous les cas. Une application qui accepte des formulaires
-inter-sites doit ajouter un jeton CSRF ou exiger un en-tête personnalisé. B5 ne
-le fait pas encore et le dit clairement.
+`SameSite=Lax` reduces the CSRF risk, but does not remove it for all browsers
+and all cases. An application that accepts cross-site forms must add a CSRF
+token or require a custom header. B5 does not yet do this and says so clearly.
 
-## 5. La garde NestJS
+## 5. The NestJS guard
 
-Une garde (`CanActivate`) décide si une route peut s'exécuter. Elle s'exécute
-avant le contrôleur.
+A guard (`CanActivate`) decides whether a route may run. It runs before the
+controller.
 
 ```mermaid
 sequenceDiagram
@@ -198,33 +195,33 @@ sequenceDiagram
     end
 ```
 
-Points importants :
+Important points:
 
-- la garde ne vérifie pas le rôle : c'est B10 ;
-- elle recharge l'utilisateur pour qu'une suspension prenne effet tout de suite ;
-- elle supprime une session expirée au passage ;
-- elle ne lit jamais le jeton en clair dans la base.
+- the guard does not check the role: that is B10;
+- it reloads the user so that a suspension takes effect immediately;
+- it deletes an expired session in passing;
+- it never reads the clear-text token from the database.
 
-## 6. La déconnexion
+## 6. Sign-out
 
-`DELETE /sessions` supprime la ligne de session, puis efface le cookie. Le même
-jeton ne fonctionne plus, même si quelqu'un l'a copié avant la déconnexion.
+`DELETE /sessions` deletes the session row, then clears the cookie. The same
+token no longer works, even if someone copied it before signing out.
 
-Une déconnexion qui ne ferait qu'effacer le cookie côté navigateur ne serait pas
-une vraie déconnexion : un jeton volé resterait valide jusqu'à expiration.
+A sign-out that only cleared the cookie in the browser would not be a real
+sign-out: a stolen token would remain valid until expiration.
 
-## 7. Limiter les essais de connexion
+## 7. Limit the sign-in attempts
 
-Sans limite, un attaquant peut essayer des milliers de mots de passe. B5
-applique une limite simple :
+Without a limit, an attacker can try thousands of passwords. B5 applies a simple
+limit:
 
-- fenêtre de **15 minutes** ;
-- au plus **5 échecs** pour un même email normalisé ;
-- au-delà, réponse `429` avec un champ d'extension
+- window of **15 minutes**;
+- at most **5 failures** for the same normalized email;
+- beyond that, a `429` response with an extension field
   `retry_after_secondes`.
 
-La clé de comptage est une empreinte SHA-256 de l'email, pas l'email en clair.
-Ainsi, la table des tentatives ne révèle pas quels emails ont été essayés.
+The counting key is a SHA-256 fingerprint of the email, not the clear-text
+email. Thus, the attempts table does not reveal which emails were tried.
 
 ```mermaid
 flowchart TD
@@ -237,19 +234,19 @@ flowchart TD
     F -->|oui| H["Effacer les échecs<br/>créer la session"]
 ```
 
-Limites connues :
+Known limits:
 
-- le comptage se fait par email, pas par adresse IP. Un attaquant qui change
-  d'email n'est pas ralenti. En production, on ajoute une limite par IP ou par
-  empreinte de client au niveau d'un reverse proxy ;
-- deux requêtes simultanées peuvent passer juste sous le seuil. Une
-  production utiliserait un compteur atomique dans un cache partagé ;
-- aucun nettoyage automatique des vieilles lignes n'est fait. Une tâche
-  planifiée pourra s'en charger plus tard.
+- counting is done per email, not per IP address. An attacker who changes email
+  is not slowed down. In production, we add a limit per IP or per client
+  fingerprint at the level of a reverse proxy;
+- two simultaneous requests can pass just under the threshold. A production
+  system would use an atomic counter in a shared cache;
+- no automatic cleanup of old rows is done. A scheduled job can take care of it
+  later.
 
-## 8. Ne pas révéler si l'email existe
+## 8. Do not reveal whether the email exists
 
-Tous les échecs de connexion renvoient le même `401` :
+All sign-in failures return the same `401`:
 
 ```json
 {
@@ -261,62 +258,62 @@ Tous les échecs de connexion renvoient le même `401` :
 }
 ```
 
-Le texte ne dit jamais « cet email n'existe pas » ni « ce mot de passe est
-faux ». Un compte suspendu reçoit le même message. Le temps de réponse est
-égalisé par une vérification factice.
+The text never says "this email does not exist" nor "this password is wrong". A
+suspended account receives the same message. The response time is equalized by
+a fake verification.
 
-C'est une règle de l'OWASP Authentication Cheat Sheet : les messages d'erreur
-d'authentification doivent être génériques.
+This is a rule of the OWASP Authentication Cheat Sheet: authentication error
+messages must be generic.
 
-## 9. Ce que B5 ne fait pas encore
+## 9. What B5 does not do yet
 
-- pas de réinitialisation de mot de passe ;
-- pas de vérification d'email par lien ;
-- pas de second facteur (MFA) ;
-- pas de rotation du jeton à chaque requête ;
-- pas de jeton CSRF pour les formulaires inter-sites ;
-- pas de limite par adresse IP ;
-- pas de nettoyage planifié des sessions expirées ;
-- pas de droits par rôle (B10).
+- no password reset;
+- no email verification by link;
+- no second factor (MFA);
+- no token rotation on each request;
+- no CSRF token for cross-site forms;
+- no limit per IP address;
+- no scheduled cleanup of expired sessions;
+- no permissions by role (B10).
 
-Ces sujets ne sont pas oubliés : ils sont hors du périmètre de ce chapitre.
+These topics are not forgotten: they are outside the scope of this chapter.
 
-## 10. Erreurs à éviter
+## 10. Mistakes to avoid
 
-| Erreur | Pourquoi c'est dangereux |
+| Mistake | Why it is dangerous |
 |---|---|
-| stocker le jeton en clair | une copie de la base donne des sessions utilisables |
-| mettre le jeton dans l'URL | il finit dans les journaux, l'historique et les référents |
-| cookie sans `HttpOnly` | une faille XSS peut lire le jeton |
-| cookie `Secure` absent en production | le jeton circule en clair sur le réseau |
-| message « email inconnu » | permet d'énumérer les comptes |
-| session jamais supprimée à la déconnexion | un jeton volé reste valide |
-| durée de session infinie | un vol de cookie devient permanent |
-| identifiant de session réutilisé après connexion | risque de fixation de session |
-| comparer les mots de passe avec `===` | ne vérifie pas l'empreinte Argon2id |
-| journaliser le corps de `/sessions` | le mot de passe se retrouve dans les logs |
+| store the token in clear text | a copy of the database gives usable sessions |
+| put the token in the URL | it ends up in the logs, the history and the referrers |
+| cookie without `HttpOnly` | an XSS flaw can read the token |
+| `Secure` cookie missing in production | the token travels in clear text over the network |
+| "unknown email" message | allows enumerating the accounts |
+| session never deleted on sign-out | a stolen token stays valid |
+| infinite session duration | a cookie theft becomes permanent |
+| session identifier reused after sign-in | risk of session fixation |
+| compare passwords with `===` | does not verify the Argon2id fingerprint |
+| log the body of `/sessions` | the password ends up in the logs |
 
 ## 11. Sources
 
-Consultées le 5 décembre 2026.
+Consulted on December 5, 2026.
 
-- NestJS — Guards : <https://docs.nestjs.com/guards>
-- NestJS — Cookies : <https://docs.nestjs.com/techniques/cookies>
-- NestJS — Authentication (présentation générale, sans Passport) :
+- NestJS — Guards: <https://docs.nestjs.com/guards>
+- NestJS — Cookies: <https://docs.nestjs.com/techniques/cookies>
+- NestJS — Authentication (general overview, without Passport):
   <https://docs.nestjs.com/security/authentication>
-- OWASP — Session Management Cheat Sheet :
+- OWASP — Session Management Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html>
-- OWASP — Authentication Cheat Sheet :
+- OWASP — Authentication Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
-- OWASP — Cross-Site Request Forgery Prevention Cheat Sheet :
+- OWASP — Cross-Site Request Forgery Prevention Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>
-- OWASP ASVS 5.0.0 (chapitres V2 et V3) : <https://asvs.owasp.org/>
-- NIST SP 800-63B-4 — Digital Identity Guidelines :
+- OWASP ASVS 5.0.0 (chapters V2 and V3): <https://asvs.owasp.org/>
+- NIST SP 800-63B-4 — Digital Identity Guidelines:
   <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>
-- MDN — `Set-Cookie` :
+- MDN — `Set-Cookie`:
   <https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie>
-- Node.js — `crypto` :
+- Node.js — `crypto`:
   <https://nodejs.org/api/crypto.html>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- TypeORM — site officiel (entités et décorateurs) : <https://typeorm.io/>
+- TypeORM — official site (entities and decorators): <https://typeorm.io/>

@@ -1,191 +1,188 @@
-# Mots de passe — hachage et choix d'Argon2id
+# Passwords — hashing and choosing Argon2id
 
-> **Date** : 5 décembre 2026.
-> **But** : expliquer pourquoi et comment un mot de passe est transformé avant
-> d'être stocké, et justifier le choix d'Argon2id pour le projet B.
+> **Date**: December 5, 2026.
+> **Goal**: explain why and how a password is transformed before being stored,
+> and justify the choice of Argon2id for project B.
 
-## 1. Le problème
+## 1. The problem
 
-Un mot de passe est un secret partagé entre la personne et le service. Si la
-base de données est copiée par un attaquant, un mot de passe stocké en clair est
-immédiatement utilisable. Il permet aussi d'essayer le même mot de passe sur
-d'autres services, car beaucoup de gens le réutilisent.
+A password is a secret shared between the person and the service. If the
+database is copied by an attacker, a password stored in clear text is immediately
+usable. It also allows trying the same password on other services, because many
+people reuse it.
 
-La règle du projet est simple : **le mot de passe en clair n'est jamais écrit
-dans la base, ni dans un journal, ni dans une réponse HTTP**.
+The project's rule is simple: **the clear-text password is never written to the
+database, nor to a log, nor to an HTTP response**.
 
-## 2. Hacher n'est pas chiffrer
+## 2. Hashing is not encrypting
 
-| Opération | Ce qu'elle fait | Réversible ? | Usage |
+| Operation | What it does | Reversible? | Use |
 |---|---|---|---|
-| Chiffrement | transforme un message avec une clé | oui, avec la clé | protéger une donnée que l'on doit relire |
-| Hachage | transforme un message en empreinte de taille fixe | non, en pratique | vérifier un mot de passe |
+| Encryption | transforms a message with a key | yes, with the key | protect data that must be read back |
+| Hashing | transforms a message into a fixed-size fingerprint | no, in practice | verify a password |
 
-Pour vérifier un mot de passe, on ne « déchiffre » pas le hash. On recalcule le
-hash du mot de passe fourni, avec le même sel et les mêmes paramètres, puis on
-compare les deux empreintes.
+To verify a password, we do not "decrypt" the hash. We recompute the hash of the
+provided password, with the same salt and the same parameters, then compare the
+two fingerprints.
 
 ```mermaid
 flowchart LR
-    A["Mot de passe en clair"] --> B["Argon2id<br/>+ sel aléatoire"]
-    B --> C["Hash stocké en base"]
-    D["Mot de passe saisi<br/>plus tard"] --> E["Argon2id<br/>+ même sel"]
-    E --> F["Hash recalculé"]
-    C --> G{"Les deux hash<br/>sont-ils égaux ?"}
+    A["Clear-text password"] --> B["Argon2id<br/>+ random salt"]
+    B --> C["Hash stored in DB"]
+    D["Password entered<br/>later"] --> E["Argon2id<br/>+ same salt"]
+    E --> F["Recomputed hash"]
+    C --> G{"Are the two hashes<br/>equal?"}
     F --> G
-    G -->|oui| H["Accès autorisé"]
-    G -->|non| I["Accès refusé"]
+    G -->|yes| H["Access granted"]
+    G -->|no| I["Access denied"]
 ```
 
-En B3, on apprend à produire le hash. En B5, on apprend à le vérifier avec
-`argon2.verify`, puis à ouvrir une session. On vérifie aussi un hash factice
-quand l'email est inconnu, pour que la durée de réponse ne révèle pas
-l'existence d'un compte.
+In B3, you learn to produce the hash. In B5, you learn to verify it with
+`argon2.verify`, then to open a session. We also verify a dummy hash when the
+email is unknown, so that the response time does not reveal the existence of an
+account.
 
-## 3. Pourquoi un sel
+## 3. Why a salt
 
-Un sel est une valeur aléatoire ajoutée au mot de passe avant le hachage. Il est
-stocké à côté du hash, souvent dans la même chaîne. Son but n'est pas d'être
-secret : il empêche deux personnes ayant le même mot de passe d'obtenir le même
-hash.
+A salt is a random value added to the password before hashing. It is stored next
+to the hash, often in the same string. Its purpose is not to be secret: it
+prevents two people with the same password from getting the same hash.
 
-Sans sel, un attaquant peut précalculer les hash des mots de passe les plus
-courants dans une grande table (une « rainbow table ») et les comparer à toute
-la base en une fois. Avec un sel différent par compte, ce précalcul devient
-inutilisable.
+Without a salt, an attacker can precompute the hashes of the most common
+passwords in a large table (a "rainbow table") and compare them to the whole
+database at once. With a different salt per account, this precomputation becomes
+unusable.
 
-Argon2 génère lui-même un sel aléatoire à chaque appel. C'est pourquoi hacher
-deux fois la même chaîne donne deux hash différents.
+Argon2 generates a random salt itself on each call. That is why hashing the same
+string twice gives two different hashes.
 
-## 4. Pourquoi Argon2id plutôt que bcrypt
+## 4. Why Argon2id rather than bcrypt
 
-Les deux sont de bons algorithmes. Le choix dépend de contraintes vérifiables,
-pas de la mode.
+Both are good algorithms. The choice depends on verifiable constraints, not on
+fashion.
 
-| Critère | Argon2id | bcrypt |
+| Criterion | Argon2id | bcrypt |
 |---|---|---|
-| Recommandation OWASP | premier choix | acceptable, après Argon2id et scrypt |
-| Coût mémoire réglable | oui | non |
-| Résistance aux attaques par GPU | forte grâce à la mémoire | moyenne |
-| Résistance aux attaques par canal auxiliaire | conçue pour | partielle |
-| Limite de longueur | pas de limite pratique | 72 octets, tronqués au-delà |
-| Sortie standard | `$argon2id$...` | `$2b$...` |
-| Bibliothèque retenue | `argon2@0.45.2` | — |
+| OWASP recommendation | first choice | acceptable, after Argon2id and scrypt |
+| Adjustable memory cost | yes | no |
+| Resistance to GPU attacks | strong thanks to memory | medium |
+| Resistance to side-channel attacks | designed for it | partial |
+| Length limit | no practical limit | 72 bytes, truncated beyond |
+| Standard output | `$argon2id$...` | `$2b$...` |
+| Library retained | `argon2@0.45.2` | — |
 
-Deux raisons ont décidé le projet :
+Two reasons decided the project:
 
-1. **La mémoire est un levier de sécurité.** Argon2id permet d'exiger une
-   quantité de mémoire par tentative. Un attaquant qui teste des milliards de
-   mots de passe doit donc payer cette mémoire pour chaque essai, ce qui réduit
-   fortement l'intérêt d'une ferme de GPU.
-2. **La limite de 72 octets de bcrypt.** Elle n'est pas bloquante pour des mots
-   de passe ordinaires, mais elle oblige à expliquer une troncature silencieuse.
-   Argon2id évite cette subtilité dans un cours pour débutants.
+1. **Memory is a security lever.** Argon2id lets you require an amount of memory
+   per attempt. An attacker testing billions of passwords must therefore pay this
+   memory for each try, which greatly reduces the interest of a GPU farm.
+2. **bcrypt's 72-byte limit.** It is not a blocker for ordinary passwords, but it
+   forces you to explain a silent truncation. Argon2id avoids this subtlety in a
+   course for beginners.
 
-bcrypt reste un choix défendable. Si une équipe impose bcrypt, on utilise un
-facteur de travail d'au moins 10 et on documente la limite de 72 octets. On ne
-mélange pas plusieurs algorithmes sans raison.
+bcrypt remains a defensible choice. If a team imposes bcrypt, use a work factor
+of at least 10 and document the 72-byte limit. Do not mix several algorithms
+without reason.
 
-## 5. Les paramètres retenus
+## 5. The retained parameters
 
-L'OWASP Password Storage Cheat Sheet recommande Argon2id avec, au minimum,
-l'une de ces configurations :
+The OWASP Password Storage Cheat Sheet recommends Argon2id with, at minimum, one
+of these configurations:
 
-- 19 Mio de mémoire, 2 passages, 1 fil ; ou
-- 46 Mio de mémoire, 1 passage, 1 fil.
+- 19 MiB of memory, 2 passes, 1 thread; or
+- 46 MiB of memory, 1 pass, 1 thread.
 
-Le projet retient la première, plus légère en mémoire pour une petite machine :
+The project retains the first, lighter in memory for a small machine:
 
 ```ts
 {
   type: argon2.argon2id,
-  memoryCost: 19456, // 19 Mio
-  timeCost: 2,       // deux passages
-  parallelism: 1,    // un fil
+  memoryCost: 19456, // 19 MiB
+  timeCost: 2,       // two passes
+  parallelism: 1,    // one thread
 }
 ```
 
-Ces valeurs sont écrites dans le code, pas laissées aux valeurs par défaut du
-paquet. Un changement de paramètre devient ainsi une décision visible, à
-documenter et à tester.
+These values are written in the code, not left to the package's default values.
+A parameter change thus becomes a visible decision, to be documented and tested.
 
-Le hash produit ressemble à ceci :
+The produced hash looks like this:
 
 ```text
 $argon2id$v=19$m=19456,t=2,p=1$<sel>$<empreinte>
 ```
 
-- `v=19` : version d'Argon2 ;
-- `m`, `t`, `p` : mémoire, passages et parallélisme ;
-- le sel et l'empreinte suivent, encodés en base64.
+- `v=19`: Argon2 version;
+- `m`, `t`, `p`: memory, passes and parallelism;
+- the salt and the fingerprint follow, encoded in base64.
 
-Le sel n'est pas secret. Les paramètres non plus. Le mot de passe, lui, ne doit
-jamais apparaître.
+The salt is not secret. Neither are the parameters. The password, however, must
+never appear.
 
-## 6. Règles de mot de passe
+## 6. Password rules
 
-Le projet applique des règles simples et compatibles avec les recommandations
-du NIST SP 800-63B-4 :
+The project applies simple rules compatible with the recommendations of NIST SP
+800-63B-4:
 
-- longueur minimale de **12 caractères** (le NIST impose au moins 8 et
-  recommande davantage ; 12 est un choix de ce cours) ;
-- longueur maximale de **200 caractères**, pour éviter un déni de service sur
-  une entrée absurde ;
-- pas de règle de composition imposée (majuscule, chiffre, symbole) : elles
-  poussent souvent à des mots de passe prévisibles ;
-- pas de troncature du mot de passe ;
-- comparaison et hachage côté serveur uniquement.
+- minimum length of **12 characters** (NIST requires at least 8 and recommends
+  more; 12 is a choice of this course);
+- maximum length of **200 characters**, to avoid a denial of service on an absurd
+  input;
+- no imposed composition rule (uppercase, digit, symbol): they often push toward
+  predictable passwords;
+- no truncation of the password;
+- comparison and hashing on the server only.
 
-En production, on ajoute aussi une liste de mots de passe compromis ou trop
-courants. La limitation du nombre de tentatives, elle, est traitée en B5 :
-cinq échecs par email et par fenêtre de quinze minutes, puis une réponse `429`.
-La liste de mots de passe compromis reste un sujet ultérieur.
+In production, we also add a list of compromised or too-common passwords. Limiting
+the number of attempts is handled in B5: five failures per email and per
+fifteen-minute window, then a `429` response. The list of compromised passwords
+remains a later topic.
 
-## 7. Ce que le code fait et ne fait pas
+## 7. What the code does and does not do
 
-**Ce qu'il fait :**
+**What it does:**
 
-- valide le DTO avant d'appeler le service ;
-- normalise l'email, pas le mot de passe ;
-- hache le mot de passe avec Argon2id à l'inscription ;
-- vérifie un mot de passe à la connexion avec `argon2.verify` ;
-- vérifie un hash factice quand l'email est inconnu ;
-- transmet seulement le hash au dépôt ;
-- ne renvoie jamais le hash dans la réponse HTTP.
+- validates the DTO before calling the service;
+- normalizes the email, not the password;
+- hashes the password with Argon2id at registration;
+- verifies a password at login with `argon2.verify`;
+- verifies a dummy hash when the email is unknown;
+- passes only the hash to the repository;
+- never returns the hash in the HTTP response.
 
-**Ce qu'il ne fait pas encore :**
+**What it does not do yet:**
 
-- réinitialiser un mot de passe oublié ;
-- vérifier le mot de passe contre une liste de fuites connues (production) ;
-- imposer un second facteur (MFA).
+- reset a forgotten password;
+- check the password against a list of known leaks (production);
+- require a second factor (MFA).
 
-## 8. Erreurs à éviter
+## 8. Errors to avoid
 
-| Erreur | Pourquoi c'est dangereux |
+| Error | Why it is dangerous |
 |---|---|
-| stocker le mot de passe en clair | une copie de la base donne tous les comptes |
-| utiliser MD5 ou SHA-1 | trop rapides, cassés pour les mots de passe |
-| hacher sans sel | les rainbow tables redeviennent utiles |
-| utiliser un sel fixe pour tous | le précalcul redevient partagé |
-| baisser les paramètres « pour aller plus vite » | le coût de l'attaque baisse aussi |
-| journaliser le corps de la requête | le mot de passe se retrouve dans les logs |
-| renvoyer le hash dans l'API | il devient une cible à part entière |
+| store the password in clear text | a copy of the database gives all the accounts |
+| use MD5 or SHA-1 | too fast, broken for passwords |
+| hash without a salt | rainbow tables become useful again |
+| use a fixed salt for everyone | precomputation becomes shared again |
+| lower the parameters "to go faster" | the cost of the attack drops too |
+| log the request body | the password ends up in the logs |
+| return the hash in the API | it becomes a target in its own right |
 
 ## 9. Sources
 
-Consultées le 5 décembre 2026.
+Consulted on December 5, 2026.
 
-- OWASP — Password Storage Cheat Sheet :
+- OWASP — Password Storage Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
-- OWASP — Authentication Cheat Sheet :
+- OWASP — Authentication Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- NIST SP 800-63B-4 — Digital Identity Guidelines :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- NIST SP 800-63B-4 — Digital Identity Guidelines:
   <https://csrc.nist.gov/pubs/sp/800/63/B/4/final>
-- RFC 9106 — Argon2 Memory-Hard Function :
+- RFC 9106 — Argon2 Memory-Hard Function:
   <https://www.rfc-editor.org/rfc/rfc9106.html>
-- Argon2 — dépôt de référence :
+- Argon2 — reference repository:
   <https://github.com/P-H-C/phc-winner-argon2>
-- `argon2` — paquet npm : <https://www.npmjs.com/package/argon2>
-- Node.js — `crypto.scrypt` :
+- `argon2` — npm package: <https://www.npmjs.com/package/argon2>
+- Node.js — `crypto.scrypt`:
   <https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback>

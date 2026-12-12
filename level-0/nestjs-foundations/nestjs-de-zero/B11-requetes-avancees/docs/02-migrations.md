@@ -1,27 +1,27 @@
-# Migrations — créer, lancer, annuler
+# Migrations — create, run, revert
 
-> **Date** : 5 décembre 2026.
-> **Règle** : `synchronize: false`. Le schéma ne change que par une migration
-> versionnée, revue et commitée.
+> **Date**: December 5, 2026.
+> **Rule**: `synchronize: false`. The schema changes only through a versioned,
+> reviewed and committed migration.
 
-## 1. Pourquoi des migrations
+## 1. Why migrations
 
-Un ORM peut modifier les tables automatiquement (`synchronize: true`). C'est
-pratique pour un brouillon, dangereux pour une vraie base : une modification de
-classe peut supprimer une colonne, et personne ne relit le SQL.
+An ORM can modify tables automatically (`synchronize: true`). That is convenient
+for a draft, dangerous for a real database: a class change can delete a column,
+and nobody reviews the SQL.
 
-Une migration est un fichier versionné avec deux fonctions :
+A migration is a versioned file with two functions:
 
-- `up` : applique le changement ;
-- `down` : l'annule.
+- `up`: applies the change;
+- `down`: reverts it.
 
-TypeORM enregistre les migrations déjà appliquées dans la table `migrations`. Au
-démarrage, il compare les fichiers avec cette table. Il ne rejoue pas une
-migration déjà notée.
+TypeORM records the migrations already applied in the `migrations` table. At
+startup, it compares the files with that table. It does not replay a migration
+that is already recorded.
 
 ## 2. Configuration
 
-`src/config/database.config.ts` fixe les points importants :
+`src/config/database.config.ts` fixes the important points:
 
 ```ts
 {
@@ -32,75 +32,73 @@ migration déjà notée.
 }
 ```
 
-- `synchronize: false` : aucune modification automatique du schéma.
-- `migrationsRun: false` : l'application ne lance pas les migrations au
-  démarrage. On les lance explicitement, pour voir ce qui se passe.
-- `migrationsTableName: 'migrations'` : le journal des migrations.
-- `migrations: ['migrations/*.ts']` : les fichiers sont chargés par la CLI et
-  par les tests. En production, on utiliserait aussi les fichiers compilés.
+- `synchronize: false`: no automatic schema changes.
+- `migrationsRun: false`: the application does not run migrations at startup. We
+  run them explicitly, to see what happens.
+- `migrationsTableName: 'migrations'`: the migration log.
+- `migrations: ['migrations/*.ts']`: the files are loaded by the CLI and by the
+  tests. In production, we would also use the compiled files.
 
-## 3. Les migrations du chapitre
+## 3. The chapter's migrations
 
-| Fichier | Ce qu'elle fait |
+| File | What it does |
 |---|---|
-| `migrations/1764850000000-CreerSchemaInitial.ts` | crée l'extension `btree_gist`, les tables `utilisateur`, `materiel`, `emprunt`, leurs clés et leurs `CHECK` (B2) |
-| `migrations/1764850100000-AjouterContraintesEtIndex.ts` | ajoute la contrainte d'exclusion `pas_de_chevauchement` et les index (B2) |
-| `migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts` | ajoute l'index unique `utilisateur_email_normalise_cle` sur `lower(email)` (B3) |
-| `migrations/1764850300000-AjouterSessionsEtTentatives.ts` | crée `session_utilisateur` (jeton haché, expiration) et `tentative_connexion` (comptage des échecs) (B5) |
-| `migrations/1764850400000-AjouterCategoriesEtLiaisons.ts` | crée `categorie` et la table de liaison `materiel_categorie` du plusieurs-à-plusieurs (B9) |
-| `migrations/1764850500000-AjouterRolesAdminEtUtilisateur.ts` | convertit les anciens rôles et remplace la contrainte par `utilisateur` et `admin` (B10) |
-| `migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts` | active `pg_trgm`, remplace l'index de tri et ajoute les index de recherche et de filtre (B11) |
+| `migrations/1764850000000-CreerSchemaInitial.ts` | creates the `btree_gist` extension, the `utilisateur`, `materiel`, `emprunt` tables, their keys and their `CHECK`s (B2) |
+| `migrations/1764850100000-AjouterContraintesEtIndex.ts` | adds the `pas_de_chevauchement` exclusion constraint and the indexes (B2) |
+| `migrations/1764850200000-AjouterEmailNormaliseUtilisateur.ts` | adds the unique index `utilisateur_email_normalise_cle` on `lower(email)` (B3) |
+| `migrations/1764850300000-AjouterSessionsEtTentatives.ts` | creates `session_utilisateur` (hashed token, expiration) and `tentative_connexion` (failure counting) (B5) |
+| `migrations/1764850400000-AjouterCategoriesEtLiaisons.ts` | creates `categorie` and the many-to-many join table `materiel_categorie` (B9) |
+| `migrations/1764850500000-AjouterRolesAdminEtUtilisateur.ts` | converts the old roles and replaces the constraint with `utilisateur` and `admin` (B10) |
+| `migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts` | enables `pg_trgm`, replaces the sort index and adds the search and filter indexes (B11) |
 
-Le préfixe numérique est un horodatage. Il donne l'ordre d'application. Ne
-renomme pas un fichier déjà appliqué en production : cela changerait son
-identité.
+The numeric prefix is a timestamp. It gives the order of application. Do not
+rename a file already applied in production: that would change its identity.
 
-## 4. Commandes
+## 4. Commands
 
-### Voir l'état
+### See the status
 
 ```bash
 npm run migration:show
 ```
 
-Affiche `[X]` pour une migration appliquée et `[ ]` pour une migration en
-attente.
+Shows `[X]` for an applied migration and `[ ]` for a pending migration.
 
-### Lancer les migrations
+### Run the migrations
 
 ```bash
 npm run migration:run
 ```
 
-TypeORM applique les migrations en attente, dans l'ordre, puis écrit une ligne
-par migration dans la table `migrations`. Par défaut, l'ensemble est exécuté
-dans une transaction : si une migration échoue, rien n'est validé.
+TypeORM applies the pending migrations, in order, then writes one row per
+migration in the `migrations` table. By default, the whole set runs in a
+transaction: if a migration fails, nothing is committed.
 
-### Annuler la dernière migration
+### Revert the last migration
 
 ```bash
 npm run migration:revert
 ```
 
-TypeORM appelle `down` de la dernière migration appliquée et retire sa ligne du
-journal. Relance la commande pour annuler l'avant-dernière.
+TypeORM calls `down` of the last applied migration and removes its row from the
+log. Run the command again to revert the one before.
 
-### Créer une migration vide
+### Create an empty migration
 
 ```bash
 npm run migration:create migrations/ExempleDeMigration
 ```
 
-La commande crée un fichier avec les fonctions `up` et `down` vides. À toi
-d'écrire le SQL. Pour générer une migration à partir d'un écart entre les
-entités et la base, TypeORM propose `migration:generate`, mais il faut une base
-accessible et relire le SQL produit. Le chapitre écrit les migrations à la main
-pour apprendre ce qu'elles contiennent.
+The command creates a file with empty `up` and `down` functions. It is up to you
+to write the SQL. To generate a migration from a difference between the entities
+and the database, TypeORM offers `migration:generate`, but it requires an
+accessible database and a review of the produced SQL. The chapter writes the
+migrations by hand to learn what they contain.
 
-## 5. Vérification complète
+## 5. Full verification
 
-Avec une base locale démarrée (`docker compose up -d` ou `npm run db:start`) et
-un fichier `.env` :
+With a local database started (`docker compose up -d` or `npm run db:start`) and
+a `.env` file:
 
 ```bash
 npm run migration:show
@@ -117,13 +115,13 @@ npm run migration:show
 npm run migration:run
 ```
 
-Après les sept `revert`, les tables doivent avoir disparu. Après le dernier
-`migration:run`, elles reviennent. Les tests e2e font la même chose
-automatiquement dans une base jetable.
+After the seven `revert`s, the tables should have disappeared. After the last
+`migration:run`, they come back. The e2e tests do the same thing automatically in
+a throwaway database.
 
-### Résultat attendu (format de la CLI TypeORM)
+### Expected result (TypeORM CLI format)
 
-Avant `migration:run` :
+Before `migration:run`:
 
 ```text
 [ ] CreerSchemaInitial1764850000000
@@ -135,7 +133,7 @@ Avant `migration:run` :
 [ ] AjouterIndexRechercheEtStatistiques1764850600000
 ```
 
-Après `migration:run` :
+After `migration:run`:
 
 ```text
 [X] 1 CreerSchemaInitial1764850000000
@@ -147,36 +145,34 @@ Après `migration:run` :
 [X] 7 AjouterIndexRechercheEtStatistiques1764850600000
 ```
 
-Après un `migration:revert`, la septième repasse à `[ ]`. Un `migration:run`
-final la réapplique. Les tests e2e font la même chose dans une base jetable.
+After a `migration:revert`, the seventh goes back to `[ ]`. A final
+`migration:run` reapplies it. The e2e tests do the same thing in a throwaway
+database.
 
-## 6. Ce qu'il ne faut pas faire
+## 6. What not to do
 
-- Modifier une migration déjà appliquée en production : crée une nouvelle
-  migration.
-- Mettre `synchronize: true` « juste pour aller vite » : le schéma devient
-  imprévisible.
-- Lancer `migration:run` en production sans sauvegarde ni test de restauration.
-- Écrire un `down` vide : une migration qui ne peut pas être annulée est un
-  aller simple.
-- Mélanger une migration de schéma et une grosse migration de données sans
-  réflexion sur le temps de verrouillage.
+- Modify a migration already applied in production: create a new migration.
+- Set `synchronize: true` "just to go faster": the schema becomes unpredictable.
+- Run `migration:run` in production without a backup or a restore test.
+- Write an empty `down`: a migration that cannot be reverted is a one-way trip.
+- Mix a schema migration and a large data migration without thinking about lock
+  time.
 
 ## 7. Sources
 
-Consultées le 4 décembre 2026.
+Consulted on December 4, 2026.
 
-- TypeORM — Migrations, mise en place :
+- TypeORM — Migrations, setup:
   <https://typeorm.io/docs/migrations/setup/>.
-- TypeORM — Exécuter des migrations :
+- TypeORM — Running migrations:
   <https://typeorm.io/docs/migrations/executing>.
-- TypeORM — Annuler des migrations :
+- TypeORM — Reverting migrations:
   <https://typeorm.io/docs/migrations/reverting>.
-- TypeORM — DataSource :
+- TypeORM — DataSource:
   <https://typeorm.io/docs/data-source/data-source>.
-- NestJS — Database :
+- NestJS — Database:
   <https://docs.nestjs.com/techniques/database>.
-- PostgreSQL 18 — `ALTER TABLE` :
+- PostgreSQL 18 — `ALTER TABLE`:
   <https://www.postgresql.org/docs/18/sql-altertable.html>.
-- PostgreSQL 18 — Transactions :
+- PostgreSQL 18 — Transactions:
   <https://www.postgresql.org/docs/18/tutorial-transactions.html>.

@@ -1,42 +1,41 @@
-# Modèle de données — version B11
+# Data model — B11 version
 
-> **Date** : 6 décembre 2026.
-> **Origine** : le modèle a été conçu au chapitre B1, puis transformé en
-> migrations SQL et en entités TypeORM au chapitre B2. B3 ajoute l'unicité de
-> l'email insensible à la casse. B5 ajoute deux tables techniques pour
-> l'authentification. B9 ajoute les relations TypeORM et le plusieurs-à-
-> plusieurs du catalogue : `categorie` et `materiel_categorie`. B10 ramène les
-> rôles à deux valeurs, `utilisateur` et `admin`, et ajoute les règles de
-> propriété dans le service du catalogue. B11 n'ajoute aucune table : il ajoute
-> des index de recherche et de tri, et un calcul de statistiques.
+> **Date**: December 6, 2026.
+> **Origin**: the model was designed in chapter B1, then turned into
+> SQL migrations and TypeORM entities in chapter B2. B3 adds case-insensitive
+> email uniqueness. B5 adds two technical tables for authentication. B9 adds the
+> TypeORM relations and the catalog many-to-many: `categorie` and
+> `materiel_categorie`. B10 reduces the roles to two values, `utilisateur` and
+> `admin`, and adds the ownership rules in the catalog service. B11 adds no
+> table: it adds search and sort indexes, and a statistics computation.
 
-## 1. Les tables du métier
+## 1. The business tables
 
-| Table | Rôle | Clé primaire | Contraintes principales |
+| Table | Role | Primary key | Main constraints |
 |---|---|---|---|
-| `utilisateur` | compte qui publie et emprunte | `id` | email unique (insensible à la casse), rôle et statut dans une liste fermée |
-| `materiel` | objet publié par un utilisateur | `id` | propriétaire obligatoire, nom non vide, état dans une liste |
-| `emprunt` | réservation d'un matériel sur une période | `id` | dates cohérentes, pas de chevauchement actif |
-| `categorie` | classement du catalogue | `id` | nom unique, slug unique |
-| `materiel_categorie` | liaison plusieurs-à-plusieurs | `(materiel_id, categorie_id)` | clés étrangères avec `ON DELETE CASCADE` |
+| `utilisateur` | account that publishes and borrows | `id` | unique email (case-insensitive), role and status in a closed list |
+| `materiel` | item published by a user | `id` | mandatory owner, non-empty name, state in a list |
+| `emprunt` | reservation of an item over a period | `id` | consistent dates, no active overlap |
+| `categorie` | catalog classification | `id` | unique name, unique slug |
+| `materiel_categorie` | many-to-many link | `(materiel_id, categorie_id)` | foreign keys with `ON DELETE CASCADE` |
 
-### Les deux tables techniques de B5
+### The two technical tables of B5
 
-| Table | Rôle | Clé primaire | Contraintes principales |
+| Table | Role | Primary key | Main constraints |
 |---|---|---|---|
-| `session_utilisateur` | session ouverte après connexion | `id` | `jeton_hash` unique, `utilisateur_id` obligatoire, `expire_le` obligatoire |
-| `tentative_connexion` | comptage des échecs de connexion | `id` | `cle_email` et `cree_le` indexés |
+| `session_utilisateur` | session opened after sign-in | `id` | unique `jeton_hash`, mandatory `utilisateur_id`, mandatory `expire_le` |
+| `tentative_connexion` | counts failed sign-ins | `id` | `cle_email` and `cree_le` indexed |
 
-### Les deux rôles de B10
+### The two roles of B10
 
-| Rôle | Ce qu'il peut faire |
+| Role | What it can do |
 |---|---|
-| `utilisateur` | gérer ses propres matériels et lire le catalogue public |
-| `admin` | gérer les matériels de tous les comptes et lister les comptes |
+| `utilisateur` | manage its own items and read the public catalog |
+| `admin` | manage the items of all accounts and list the accounts |
 
-Le rôle ne remplace pas la propriété : un administrateur passe outre, un
-utilisateur ordinaire ne peut agir que sur ce qu'il possède. La règle est
-écrite dans le service du catalogue, pas dans le contrôleur.
+The role does not replace ownership: an administrator overrides, an ordinary
+user can only act on what it owns. The rule is written in the catalog service,
+not in the controller.
 
 ```mermaid
 erDiagram
@@ -104,16 +103,16 @@ erDiagram
     }
 ```
 
-Chaque relation du diagramme correspond à une clé étrangère réelle :
+Each relation in the diagram corresponds to a real foreign key:
 `materiel.proprietaire_id`, `emprunt.materiel_id`,
 `emprunt.emprunteur_id`, `session_utilisateur.utilisateur_id`,
-`materiel_categorie.materiel_id` et `materiel_categorie.categorie_id`.
-`tentative_connexion` n'a volontairement aucune clé étrangère : un échec peut
-concerner un email qui n'a pas de compte.
+`materiel_categorie.materiel_id` and `materiel_categorie.categorie_id`.
+`tentative_connexion` deliberately has no foreign key: a failure may involve an
+email that has no account.
 
-## 2. Correspondance entité / table
+## 2. Entity / table mapping
 
-| Entité TypeORM | Table | Fichier |
+| TypeORM entity | Table | File |
 |---|---|---|
 | `Utilisateur` | `utilisateur` | `src/base-de-donnees/entites/utilisateur.entity.ts` |
 | `Materiel` | `materiel` | `src/base-de-donnees/entites/materiel.entity.ts` |
@@ -122,27 +121,27 @@ concerner un email qui n'a pas de compte.
 | `SessionUtilisateur` | `session_utilisateur` | `src/base-de-donnees/entites/session-utilisateur.entity.ts` |
 | `TentativeConnexion` | `tentative_connexion` | `src/base-de-donnees/entites/tentative-connexion.entity.ts` |
 
-Une entité TypeORM ne crée pas la table : `synchronize: false` reste la règle.
-Le schéma vient uniquement des migrations.
+A TypeORM entity does not create the table: `synchronize: false` remains the
+rule. The schema comes only from the migrations.
 
-## 3. Les relations de B9
+## 3. The relations of B9
 
-### Un-à-plusieurs
+### One-to-many
 
-| Relation | Côté propriétaire de la clé | Côté inverse |
+| Relation | Side that owns the key | Inverse side |
 |---|---|---|
 | Utilisateur → Materiel | `Materiel.proprietaire` (`@ManyToOne`) | `Utilisateur.materiels` (`@OneToMany`) |
 | Utilisateur → Emprunt | `Emprunt.emprunteur` (`@ManyToOne`) | `Utilisateur.emprunts` (`@OneToMany`) |
 | Materiel → Emprunt | `Emprunt.materiel` (`@ManyToOne`) | `Materiel.emprunts` (`@OneToMany`) |
 
-Ces relations réutilisent les colonnes `proprietaire_id`, `emprunteur_id` et
-`materiel_id` créées en B2. Aucune migration de schéma n'est nécessaire pour
-ces trois liens.
+These relations reuse the columns `proprietaire_id`, `emprunteur_id` and
+`materiel_id` created in B2. No schema migration is needed for these three
+links.
 
-### Plusieurs-à-plusieurs
+### Many-to-many
 
-`Materiel.categories` porte `@JoinTable`. `Categorie.materiels` est le côté
-inverse et ne porte pas `@JoinTable`. La table de liaison est
+`Materiel.categories` carries `@JoinTable`. `Categorie.materiels` is the
+inverse side and does not carry `@JoinTable`. The link table is
 `materiel_categorie`.
 
 ```ts
@@ -155,9 +154,9 @@ inverse et ne porte pas `@JoinTable`. La table de liaison est
 categories!: Relation<Categorie[]>;
 ```
 
-### Chargement
+### Loading
 
-Aucune relation n'est `eager`. Une lecture charge seulement ce qu'elle demande :
+No relation is `eager`. A read loads only what it asks for:
 
 ```ts
 const materiel = await depot.findOne({
@@ -166,61 +165,60 @@ const materiel = await depot.findOne({
 });
 ```
 
-Le dépôt du catalogue utilise `leftJoinAndSelect` pour la page et une jointure
-de filtre séparée pour la catégorie. Cette séparation évite de perdre les
-catégories non filtrées dans la réponse.
+The catalog repository uses `leftJoinAndSelect` for the page and a separate
+filter join for the category. This separation avoids losing the unfiltered
+categories in the response.
 
-## 4. Pourquoi des `bigint`
+## 4. Why `bigint`
 
-Les identifiants sont des entiers 64 bits. Le pilote `pg` renvoie souvent un
-`bigint` sous forme de chaîne, pour ne pas perdre de précision au-delà de
-`Number.MAX_SAFE_INTEGER`. L'infrastructure convertit explicitement en nombre à
-la frontière du domaine (`src/catalogue/infrastructure/depot-materiel.typeorm.ts`).
-Ce choix évite de laisser fuiter un détail du pilote dans le reste du code.
+The identifiers are 64-bit integers. The `pg` driver often returns a `bigint`
+as a string, so as not to lose precision beyond `Number.MAX_SAFE_INTEGER`. The
+infrastructure explicitly converts it to a number at the domain boundary
+(`src/catalogue/infrastructure/depot-materiel.typeorm.ts`). This choice avoids
+letting a driver detail leak into the rest of the code.
 
-## 5. Contraintes et leur but
+## 5. Constraints and their purpose
 
-| Table | Contrainte | Ce qu'elle empêche | Migration |
+| Table | Constraint | What it prevents | Migration |
 |---|---|---|---|
-| `utilisateur` | `UNIQUE (email)` | deux comptes avec le même email écrit à l'identique | 0001 |
-| `utilisateur` | `UNIQUE INDEX (lower(email))` | deux comptes avec le même email à la casse près | 0003 |
-| `utilisateur` | `CHECK (role IN ('utilisateur', 'admin'))` | un rôle inventé | 0006 |
-| `utilisateur` | `CHECK (statut IN (...))` | un statut inventé | 0001 |
-| `materiel` | `proprietaire_id REFERENCES utilisateur` | un matériel sans propriétaire | 0001 |
-| `materiel` | `CHECK (length(trim(nom)) > 0)` | un nom vide | 0001 |
-| `materiel` | `CHECK (etat IN (...))` | un état inventé | 0001 |
-| `emprunt` | `CHECK (retour_prevu_le > debut_le)` | des dates impossibles | 0001 |
-| `emprunt` | `CHECK (statut IN (...))` | un statut inventé | 0001 |
-| `emprunt` | `EXCLUDE USING gist (...)` | deux emprunts actifs qui se chevauchent | 0002 |
-| `categorie` | `UNIQUE (nom)` et `UNIQUE (slug)` | deux catégories identiques | 0005 |
-| `categorie` | `CHECK (slug ~ '^[a-z0-9-]+$')` | un slug avec des caractères d'URL invalides | 0005 |
-| `materiel_categorie` | `PRIMARY KEY (materiel_id, categorie_id)` | deux fois le même couple | 0005 |
-| `materiel_categorie` | `REFERENCES ... ON DELETE CASCADE` | une liaison orpheline | 0005 |
-| `session_utilisateur` | `UNIQUE (jeton_hash)` | deux sessions avec le même jeton | 0004 |
-| `session_utilisateur` | `utilisateur_id REFERENCES utilisateur ON DELETE CASCADE` | une session orpheline ; les sessions partent avec le compte | 0004 |
-| `session_utilisateur` | `expire_le NOT NULL` | une session sans date de fin | 0004 |
+| `utilisateur` | `UNIQUE (email)` | two accounts with the same email written identically | 0001 |
+| `utilisateur` | `UNIQUE INDEX (lower(email))` | two accounts with the same email up to case | 0003 |
+| `utilisateur` | `CHECK (role IN ('utilisateur', 'admin'))` | an invented role | 0006 |
+| `utilisateur` | `CHECK (statut IN (...))` | an invented status | 0001 |
+| `materiel` | `proprietaire_id REFERENCES utilisateur` | an item without an owner | 0001 |
+| `materiel` | `CHECK (length(trim(nom)) > 0)` | an empty name | 0001 |
+| `materiel` | `CHECK (etat IN (...))` | an invented state | 0001 |
+| `emprunt` | `CHECK (retour_prevu_le > debut_le)` | impossible dates | 0001 |
+| `emprunt` | `CHECK (statut IN (...))` | an invented status | 0001 |
+| `emprunt` | `EXCLUDE USING gist (...)` | two active loans that overlap | 0002 |
+| `categorie` | `UNIQUE (nom)` and `UNIQUE (slug)` | two identical categories | 0005 |
+| `categorie` | `CHECK (slug ~ '^[a-z0-9-]+$')` | a slug with invalid URL characters | 0005 |
+| `materiel_categorie` | `PRIMARY KEY (materiel_id, categorie_id)` | the same pair twice | 0005 |
+| `materiel_categorie` | `REFERENCES ... ON DELETE CASCADE` | an orphaned link | 0005 |
+| `session_utilisateur` | `UNIQUE (jeton_hash)` | two sessions with the same token | 0004 |
+| `session_utilisateur` | `utilisateur_id REFERENCES utilisateur ON DELETE CASCADE` | an orphaned session; sessions go with the account | 0004 |
+| `session_utilisateur` | `expire_le NOT NULL` | a session without an end date | 0004 |
 
-Une contrainte de base protège les données **même si un autre programme écrit
-dans la base**. Un test protège le comportement de l'API. Les deux sont
-complémentaires.
+A database constraint protects the data **even if another program writes to the
+database**. A test protects the API's behavior. The two are complementary.
 
-## 6. Unicité de l'email
+## 6. Email uniqueness
 
-Deux règles se complètent :
+Two rules complement each other:
 
-1. `UNIQUE (email)` compare les chaînes telles quelles ;
+1. `UNIQUE (email)` compares the strings as they are;
 2. `UNIQUE INDEX utilisateur_email_normalise_cle ON utilisateur (lower(email))`
-   compare la version minuscule.
+   compares the lowercase version.
 
-L'application normalise aussi l'email avant l'insertion (`trim` puis
-`toLowerCase`). Une requête `POST /utilisateurs` avec `Camille@Exemple.Test`
-crée donc le compte `camille@exemple.test`.
+The application also normalizes the email before insertion (`trim` then
+`toLowerCase`). A `POST /utilisateurs` request with `Camille@Exemple.Test`
+therefore creates the account `camille@exemple.test`.
 
-## 7. La contrainte d'exclusion
+## 7. The exclusion constraint
 
-La règle « pas deux emprunts actifs sur le même matériel aux mêmes dates » ne
-s'exprime pas avec un `UNIQUE` simple. Un `UNIQUE (materiel_id)` interdirait
-**tous** les emprunts d'un même matériel, même passés.
+The rule "no two active loans on the same item at the same dates" cannot be
+expressed with a simple `UNIQUE`. A `UNIQUE (materiel_id)` would forbid **all**
+loans of the same item, even past ones.
 
 ```sql
 ALTER TABLE emprunt
@@ -232,78 +230,78 @@ ALTER TABLE emprunt
   WHERE (statut IN ('en_attente', 'accepte', 'en_cours'));
 ```
 
-Elle a besoin de l'extension `btree_gist`, qui permet d'utiliser l'opérateur
-d'égalité dans un index GiST. Une demande `en_attente` réserve les dates le temps
-que le prêteur réponde : c'est une décision de conception du projet B.
+It needs the `btree_gist` extension, which allows the equality operator in a
+GiST index. An `en_attente` request reserves the dates while the lender
+responds: it is a design decision of project B.
 
-## 8. Index
+## 8. Indexes
 
-| Table | Index | Requête visée |
+| Table | Index | Targeted query |
 |---|---|---|
-| `materiel` | `materiel_proprietaire_id_idx` | « mes matériels » |
-| `materiel` | `materiel_cree_le_idx` | catalogue trié par date |
-| `materiel` | `materiel_visible_cree_id_idx` (partiel) | catalogue public trié par date, ordre stable |
-| `materiel` | `materiel_visible_etat_cree_idx` (partiel) | filtre par état puis tri par date |
-| `materiel` | `materiel_nom_recherche_trgm_idx` (GIN, partiel) | recherche `%mot%` dans le nom |
-| `materiel` | `materiel_description_recherche_trgm_idx` (GIN, partiel) | recherche `%mot%` dans la description |
-| `emprunt` | `emprunteur_id` | « mes emprunts » |
-| `emprunt` | `materiel_id` | disponibilité d'un matériel |
-| `utilisateur` | `utilisateur_email_normalise_cle` (unique) | empêcher deux comptes avec le même email à la casse près |
-| `categorie` | `categorie_nom_cle`, `categorie_slug_cle` (uniques) | filtrer par slug, éviter les doublons |
-| `materiel_categorie` | clé primaire `(materiel_id, categorie_id)` | lister les catégories d'un matériel |
-| `materiel_categorie` | `materiel_categorie_categorie_id_idx` | lister les matériels d'une catégorie |
-| `session_utilisateur` | `session_utilisateur_utilisateur_id_idx` | retrouver et supprimer les sessions d'un compte |
-| `session_utilisateur` | `session_utilisateur_expire_le_idx` | lister les sessions à nettoyer |
-| `tentative_connexion` | `tentative_connexion_cle_email_cree_le_idx` | compter les échecs récents par email |
+| `materiel` | `materiel_proprietaire_id_idx` | "my items" |
+| `materiel` | `materiel_cree_le_idx` | catalog sorted by date |
+| `materiel` | `materiel_visible_cree_id_idx` (partial) | public catalog sorted by date, stable order |
+| `materiel` | `materiel_visible_etat_cree_idx` (partial) | filter by state then sort by date |
+| `materiel` | `materiel_nom_recherche_trgm_idx` (GIN, partial) | `%word%` search in the name |
+| `materiel` | `materiel_description_recherche_trgm_idx` (GIN, partial) | `%word%` search in the description |
+| `emprunt` | `emprunteur_id` | "my loans" |
+| `emprunt` | `materiel_id` | availability of an item |
+| `utilisateur` | `utilisateur_email_normalise_cle` (unique) | prevent two accounts with the same email up to case |
+| `categorie` | `categorie_nom_cle`, `categorie_slug_cle` (unique) | filter by slug, avoid duplicates |
+| `materiel_categorie` | primary key `(materiel_id, categorie_id)` | list the categories of an item |
+| `materiel_categorie` | `materiel_categorie_categorie_id_idx` | list the items of a category |
+| `session_utilisateur` | `session_utilisateur_utilisateur_id_idx` | find and delete the sessions of an account |
+| `session_utilisateur` | `session_utilisateur_expire_le_idx` | list the sessions to clean up |
+| `tentative_connexion` | `tentative_connexion_cle_email_cree_le_idx` | count recent failures per email |
 
-L'index de la contrainte d'exclusion sert déjà les recherches de chevauchement
-par matériel. On n'ajoute pas d'index sans une requête mesurée qui le justifie.
+The index of the exclusion constraint already serves the overlap lookups by
+item. We do not add an index without a measured query that justifies it.
 
 ## 9. Migrations
 
-| Migration | Fichier | Contenu | Réversible |
+| Migration | File | Content | Reversible |
 |---|---|---|---|
-| 0001 | `1764850000000-CreerSchemaInitial.ts` | extension, trois tables, clés, `CHECK`, `UNIQUE` | oui |
-| 0002 | `1764850100000-AjouterContraintesEtIndex.ts` | contrainte d'exclusion et index | oui |
-| 0003 | `1764850200000-AjouterEmailNormaliseUtilisateur.ts` | index unique sur `lower(email)` | oui |
-| 0004 | `1764850300000-AjouterSessionsEtTentatives.ts` | `session_utilisateur` et `tentative_connexion` | oui |
-| 0005 | `1764850400000-AjouterCategoriesEtLiaisons.ts` | `categorie` et `materiel_categorie` | oui |
-| 0006 | `1764850500000-AjouterRolesAdminEtUtilisateur.ts` | rôles `utilisateur` et `admin`, conversion des anciennes valeurs | oui |
-| 0007 | `1764850600000-AjouterIndexRechercheEtStatistiques.ts` | `pg_trgm`, index de recherche, de tri et de filtre | oui |
+| 0001 | `1764850000000-CreerSchemaInitial.ts` | extension, three tables, keys, `CHECK`, `UNIQUE` | yes |
+| 0002 | `1764850100000-AjouterContraintesEtIndex.ts` | exclusion constraint and indexes | yes |
+| 0003 | `1764850200000-AjouterEmailNormaliseUtilisateur.ts` | unique index on `lower(email)` | yes |
+| 0004 | `1764850300000-AjouterSessionsEtTentatives.ts` | `session_utilisateur` and `tentative_connexion` | yes |
+| 0005 | `1764850400000-AjouterCategoriesEtLiaisons.ts` | `categorie` and `materiel_categorie` | yes |
+| 0006 | `1764850500000-AjouterRolesAdminEtUtilisateur.ts` | roles `utilisateur` and `admin`, conversion of old values | yes |
+| 0007 | `1764850600000-AjouterIndexRechercheEtStatistiques.ts` | `pg_trgm`, search, sort and filter indexes | yes |
 
-B11 active `pg_trgm` pour les deux index GIN. La migration `0007` remplace
-`materiel_visible_idx`, qui ne couvrait que `cree_le`, par un index composite
-`(cree_le DESC, id DESC)`. `down` recrée l'ancien index et supprime
-l'extension.
+B11 enables `pg_trgm` for the two GIN indexes. Migration `0007` replaces
+`materiel_visible_idx`, which only covered `cree_le`, with a composite index
+`(cree_le DESC, id DESC)`. `down` recreates the old index and drops the
+extension.
 
-Les commandes pour créer, lancer, annuler et inspecter les migrations sont dans
+The commands to create, run, revert and inspect migrations are in
 [`02-migrations.md`](02-migrations.md).
 
-## 10. Suppression et conservation
+## 10. Deletion and retention
 
-- Un compte n'est pas supprimé tant qu'un emprunt existe. L'anonymisation est
-  envisagée ; la durée exacte reste une question ouverte.
-- Un matériel avec un historique est masqué (`masque_le`), pas supprimé.
-- Un emprunt n'est jamais supprimé : il prouve le prêt.
-- Une catégorie peut être supprimée : les lignes de `materiel_categorie`
-  partent avec elle grâce à `ON DELETE CASCADE`.
-- Une session expirée est supprimée au passage lors d'une validation, ou par
-  une tâche de nettoyage à prévoir.
-- Une tentative de connexion ne sert qu'au comptage : elle peut être purgée
-  après la fenêtre de quinze minutes.
-- Les durées de conservation seront décidées avant la mise en service.
+- An account is not deleted while a loan exists. Anonymization is
+  considered; the exact duration remains an open question.
+- An item with a history is hidden (`masque_le`), not deleted.
+- A loan is never deleted: it proves the loan.
+- A category can be deleted: the rows of `materiel_categorie` go with it thanks
+  to `ON DELETE CASCADE`.
+- An expired session is deleted in passing during a validation, or by a cleanup
+  job to be planned.
+- A login attempt is only used for counting: it can be purged after the
+  fifteen-minute window.
+- The retention periods will be decided before going live.
 
 ## 11. Sources
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- PostgreSQL 18 — Contraintes :
+- PostgreSQL 18 — Constraints:
   <https://www.postgresql.org/docs/18/ddl-constraints.html>.
-- TypeORM — Relations : <https://typeorm.io/docs/relations/relations>.
-- TypeORM — Many-to-many relations :
+- TypeORM — Relations: <https://typeorm.io/docs/relations/relations>.
+- TypeORM — Many-to-many relations:
   <https://typeorm.io/docs/relations/many-to-many-relations>.
-- TypeORM — Migrations, Setup : <https://typeorm.io/docs/migrations/setup/>.
-- PostgreSQL 18 — 14.1. Using EXPLAIN :
+- TypeORM — Migrations, Setup: <https://typeorm.io/docs/migrations/setup/>.
+- PostgreSQL 18 — 14.1. Using EXPLAIN:
   <https://www.postgresql.org/docs/18/using-explain.html>.
 - PostgreSQL 18 — F.35. pg_trgm — support for similarity of text using
-  trigram matching : <https://www.postgresql.org/docs/18/pgtrgm.html>.
+  trigram matching: <https://www.postgresql.org/docs/18/pgtrgm.html>.

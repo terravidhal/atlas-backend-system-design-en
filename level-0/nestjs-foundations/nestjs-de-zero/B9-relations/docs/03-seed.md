@@ -1,43 +1,43 @@
-# Données de démonstration — le seed
+# Seed data — the seed
 
-> **Date** : 5 décembre 2026.
-> **But** : partir d'une base vide et obtenir assez de données pour tester les
-> routes et les contraintes, sans les inventer à la main à chaque fois.
+> **Date**: December 5, 2026.
+> **Goal**: start from an empty database and get enough data to test the routes
+> and the constraints, without inventing it by hand every time.
 
-## 1. Commande
+## 1. Command
 
-Avec une base locale démarrée et un fichier `.env` :
+With a local database started and a `.env` file:
 
 ```bash
 npm run migration:run
 npm run seed
 ```
 
-Le script :
+The script:
 
-1. ouvre la connexion avec le même `DataSource` que la CLI ;
-2. cherche chaque donnée avant de l'insérer ;
-3. n'insère que ce qui manque ;
-4. affiche un compte ;
-5. referme la connexion.
+1. opens the connection with the same `DataSource` as the CLI;
+2. looks for each piece of data before inserting it;
+3. inserts only what is missing;
+4. displays an account;
+5. closes the connection.
 
-## 2. Données créées
+## 2. Data created
 
-| Table | Données |
+| Table | Data |
 |---|---|
-| `utilisateur` | Camille, Alex, Morgan (modérateur) |
-| `categorie` | Outillage, Cuisine, Jardin |
-| `materiel` | Perceuse (Outillage), Échelle (Outillage, Jardin), Machine à raclette (Cuisine), Appareil à fondue (Cuisine, masqué) |
-| `emprunt` | une demande `en_attente` d'Alex sur la Perceuse, du 10 au 17 décembre 2026 |
+| `utilisateur` | Camille, Alex, Morgan (moderator) |
+| `categorie` | Tools, Kitchen, Garden |
+| `materiel` | Drill (Tools), Ladder (Tools, Garden), Raclette machine (Kitchen), Fondue set (Kitchen, hidden) |
+| `emprunt` | an `en_attente` request by Alex for the Drill, from December 10 to 17, 2026 |
 
-Depuis B9, le seed crée aussi les catégories et les liaisons
-`materiel_categorie`. Il reste idempotent : une deuxième exécution complète les
-liaisons manquantes sans créer de doublon.
+Since B9, the seed also creates the categories and the `materiel_categorie`
+links. It remains idempotent: a second run fills in the missing links without
+creating duplicates.
 
-Aucun nom de ville ni de pays n'est utilisé. Depuis B3, le seed ne stocke plus
-une chaîne factice : il hache un mot de passe de démonstration avec Argon2id
-avant l'insertion. Ce mot de passe n'est pas un secret réel ; il ne sert qu'à
-une base locale. Depuis B5, on peut s'en servir pour se connecter :
+No city or country name is used. Since B3, the seed no longer stores a fake
+string: it hashes a demo password with Argon2id before insertion. This password
+is not a real secret; it is only used for a local database. Since B5, you can use
+it to log in:
 
 ```bash
 curl -s -c cookies.txt -X POST http://localhost:3000/sessions \
@@ -45,50 +45,49 @@ curl -s -c cookies.txt -X POST http://localhost:3000/sessions \
   -d '{"email":"camille@exemple.test","mot_de_passe":"demonstration-locale-2026"}'
 ```
 
-Le cookie de session est écrit dans `cookies.txt`. Ne commit jamais ce fichier :
-il contient un jeton de démonstration.
+The session cookie is written to `cookies.txt`. Never commit this file: it
+contains a demo token.
 
-## 3. Pourquoi le seed est idempotent
+## 3. Why the seed is idempotent
 
-Le seed ne fait pas `DELETE` puis `INSERT`. Il cherche par une clé stable
-(email pour un utilisateur, propriétaire et nom pour un matériel, matériel,
-emprunteur et date de début pour un emprunt). Deux exécutions donnent donc le
-même résultat, sans doublon et sans effacer les données existantes.
+The seed does not do `DELETE` then `INSERT`. It looks up by a stable key (email
+for a user, owner and name for an item, item, borrower and start date for a
+loan). Two runs therefore give the same result, without duplicates and without
+erasing the existing data.
 
-C'est testé en e2e :
+This is tested in e2e:
 
 ```ts
 await seedDonneesDeDemonstration(base.dataSource);
 await expect(depot.count()).resolves.toBe(avant);
 ```
 
-## 4. Ce que le seed n'est pas
+## 4. What the seed is not
 
-- Ce n'est pas une migration : les données de démonstration ne doivent pas être
-  appliquées en production.
-- Ce n'est pas une sauvegarde : supprimer `.pgdata/` ou le volume Docker efface
-  tout.
-- Ce n'est pas un jeu de données de test complet : les tests e2e utilisent les
-  mêmes fonctions, mais dans une base jetable créée pour l'occasion.
+- It is not a migration: the seed data must not be applied in production.
+- It is not a backup: deleting `.pgdata/` or the Docker volume wipes
+  everything.
+- It is not a complete test dataset: the e2e tests use the same functions, but
+  in a disposable database created for the occasion.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `relation "utilisateur" does not exist` | les migrations n'ont pas été lancées | `npm run migration:run` |
-| `duplicate key value violates unique constraint "utilisateur_email_cle"` | la fonction de recherche a été contournée | vérifier `assurerUtilisateur` |
-| `DATABASE_URL est obligatoire` | `.env` absent | `cp .env.example .env` |
-| `password authentication failed` | mot de passe différent de la base | aligner `.env` et le conteneur ou `embedded-postgres` |
-| le seed affiche toujours 0 | tu regardes une autre base | vérifier le port et le nom de base dans `DATABASE_URL` |
+| `relation "utilisateur" does not exist` | the migrations were not run | `npm run migration:run` |
+| `duplicate key value violates unique constraint "utilisateur_email_cle"` | the lookup function was bypassed | check `assurerUtilisateur` |
+| `DATABASE_URL est obligatoire` | `.env` missing | `cp .env.example .env` |
+| `password authentication failed` | password different from the database | align `.env` and the container or `embedded-postgres` |
+| the seed always displays 0 | you are looking at another database | check the port and the database name in `DATABASE_URL` |
 
 ## 6. Sources
 
-Consultées le 4 décembre 2026.
+Consulted on December 4, 2026.
 
-- TypeORM — `Repository` et `EntityManager` :
+- TypeORM — `Repository` and `EntityManager`:
   <https://typeorm.io/docs/working-with-entity-manager/working-with-entity-manager>.
-- TypeORM — DataSource :
+- TypeORM — DataSource:
   <https://typeorm.io/docs/data-source/data-source>.
-- PostgreSQL 18 — `INSERT` :
+- PostgreSQL 18 — `INSERT`:
   <https://www.postgresql.org/docs/18/sql-insert.html>.
-- The Twelve-Factor App — Config : <https://12factor.net/config>.
+- The Twelve-Factor App — Config: <https://12factor.net/config>.

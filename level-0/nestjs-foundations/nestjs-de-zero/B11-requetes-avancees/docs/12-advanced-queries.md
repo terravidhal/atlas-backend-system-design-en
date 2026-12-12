@@ -1,26 +1,26 @@
-# Requêtes avancées — recherche, filtres, statistiques et index
+# Advanced queries — search, filters, statistics and indexes
 
-> **Date** : 6 décembre 2026.
-> **Périmètre** : chapitre B11. On part du catalogue paginé de B10 et on lui
-> ajoute une recherche, des filtres combinables, un tri, des statistiques et
-> quatre index prouvés par `EXPLAIN`.
+> **Date**: December 6, 2026.
+> **Scope**: chapter B11. We start from the paginated catalogue of B10 and add a
+> search, combinable filters, a sort, statistics and four indexes proven by
+> `EXPLAIN`.
 
-## 1. Pourquoi une seule requête
+## 1. Why a single query
 
-Une page de catalogue répond à plusieurs questions à la fois :
+A catalogue page answers several questions at once:
 
-- quels matériels sont visibles ?
-- lesquels contiennent ce mot ?
-- lesquels ont cet état ou cette catégorie ?
-- dans quel ordre ?
-- quelle page ?
+- which items are visible?
+- which ones contain this word?
+- which ones have this state or this category?
+- in what order?
+- which page?
 
-Si on répond à ces questions avec plusieurs `find` puis des `filter` en
-JavaScript, l'API charge toute la table pour n'afficher que dix lignes. Le coût
-augmente avec le catalogue, pas avec la page.
+If we answer these questions with several `find` calls and then `filter` in
+JavaScript, the API loads the whole table just to display ten rows. The cost grows
+with the catalogue, not with the page.
 
-`QueryBuilder` construit **une** requête SQL. La base fait le tri, le filtre, la
-recherche, le comptage et la pagination. Le service ne reçoit que la page.
+`QueryBuilder` builds **one** SQL query. The database does the sorting,
+filtering, searching, counting and pagination. The service receives only the page.
 
 ```ts
 const requete = this.depot
@@ -30,11 +30,11 @@ const requete = this.depot
   .where('materiel.masqueLe IS NULL');
 ```
 
-Les alias (`materiel`, `proprietaire`, `categorie`) sont les noms utilisés dans
-le SQL généré. Les propriétés TypeORM (`masqueLe`, `creeLe`) sont traduites vers
-les colonnes (`masque_le`, `cree_le`).
+The aliases (`materiel`, `proprietaire`, `categorie`) are the names used in the
+generated SQL. The TypeORM properties (`masqueLe`, `creeLe`) are translated to the
+columns (`masque_le`, `cree_le`).
 
-## 2. Un objet de filtres, pas sept paramètres
+## 2. A filter object, not seven parameters
 
 ```ts
 export interface FiltresMateriels {
@@ -47,24 +47,24 @@ export interface FiltresMateriels {
 }
 ```
 
-L'ancienne méthode `listerVisibles(page, taille, categorie)` devient
-`listerVisibles(filtres)`. Ajouter `q`, `etat` ou `tri` ne casse pas l'ordre des
-arguments et ne force pas à modifier chaque appelant.
+The old method `listerVisibles(page, taille, categorie)` becomes
+`listerVisibles(filtres)`. Adding `q`, `etat` or `tri` does not break the order of
+the arguments and does not force you to modify every caller.
 
-Le DTO `ListerMaterielsDto` valide les paramètres d'URL avant le service :
+The `ListerMaterielsDto` DTO validates the URL parameters before the service:
 
-- `q` : 2 à 80 caractères, nettoyé puis minuscule ;
-- `etat` : `neuf`, `bon` ou `use` ;
-- `tri` : `recent` (défaut) ou `nom` ;
-- `categorie` : slug en minuscules, chiffres et tirets.
+- `q`: 2 to 80 characters, cleaned then lowercased;
+- `etat`: `neuf`, `bon` or `use`;
+- `tri`: `recent` (default) or `nom`;
+- `categorie`: slug in lowercase, digits and hyphens.
 
-Un paramètre inconnu ou une valeur hors liste donne `400`. C'est le
-`ValidationPipe` de B4 qui s'en charge.
+An unknown parameter or an out-of-list value gives `400`. That is the
+`ValidationPipe` of B4 doing its job.
 
-## 3. Recherche et échappement des jokers
+## 3. Search and wildcard escaping
 
-La recherche compare `lower(nom)` et `lower(description)` à un motif :
-`%mot%`. Le mot vient d'une valeur paramétrée, jamais d'une concaténation.
+The search compares `lower(nom)` and `lower(description)` to a pattern: `%mot%`.
+The word comes from a parameterized value, never from a concatenation.
 
 ```ts
 const motif = `%${echapperLike(filtres.q)}%`;
@@ -76,7 +76,7 @@ requete.andWhere(
 );
 ```
 
-`echapperLike` préfixe d'un antislash les caractères `\`, `%` et `_` :
+`echapperLike` prefixes the characters `\`, `%` and `_` with a backslash:
 
 ```ts
 function echapperLike(texte: string): string {
@@ -84,20 +84,19 @@ function echapperLike(texte: string): string {
 }
 ```
 
-Sans cet échappement, `q=100%` deviendrait `%100%%`, c'est-à-dire « tout ce qui
-contient 100, suivi de n'importe quoi ». Avec `ESCAPE`, le `%` saisi reste un
-caractère littéral. Le test d'intégration le prouve : `q=100%` ne renvoie que
-`Rabais 100%`, pas `Rabais 200%`.
+Without this escaping, `q=100%` would become `%100%%`, that is, "everything that
+contains 100, followed by anything". With `ESCAPE`, the entered `%` stays a
+literal character. The integration test proves it: `q=100%` returns only
+`Rabais 100%`, not `Rabais 200%`.
 
-**Limite assumée.** La recherche ne replie pas les accents : `echelle` ne
-trouve pas `Échelle`. `lower` change la casse, pas les diacritiques. Une
-évolution possible est l'extension `unaccent` avec une fonction `IMMUTABLE` et
-un index d'expression ; elle n'est pas dans B11.
+**Accepted limitation.** The search does not fold accents: `echelle` does not find
+`Échelle`. `lower` changes the case, not the diacritics. A possible evolution is
+the `unaccent` extension with an `IMMUTABLE` function and an expression index; it
+is not in B11.
 
-## 4. Filtres et tri
+## 4. Filters and sort
 
-Le filtre par catégorie utilise une jointure **de filtre** séparée de la
-jointure de chargement :
+The category filter uses a **filter** join separate from the loading join:
 
 ```ts
 requete.innerJoin(
@@ -108,18 +107,18 @@ requete.innerJoin(
 );
 ```
 
-Si on mettait la condition sur l'alias de chargement `categorie`, TypeORM ne
-chargerait que la catégorie filtrée. La réponse perdrait les autres catégories
-du matériel. Le test vérifie qu'un matériel filtré sur `jardin` renvoie aussi
-`outillage` dans `categories`.
+If the condition were placed on the loading alias `categorie`, TypeORM would load
+only the filtered category. The response would lose the item's other categories.
+The test checks that an item filtered on `jardin` also returns `outillage` in
+`categories`.
 
-Le filtre d'état est une égalité simple :
+The state filter is a simple equality:
 
 ```ts
 requete.andWhere('materiel.etat = :etat', { etat: filtres.etat });
 ```
 
-Le tri reste borné à deux choix :
+The sort stays limited to two choices:
 
 ```ts
 if (filtres.tri === 'nom') {
@@ -131,13 +130,13 @@ if (filtres.tri === 'nom') {
 }
 ```
 
-`id` sert de départage. Sans lui, deux lignes créées à la même milliseconde
-pourraient changer d'ordre entre deux pages.
+`id` serves as a tie-breaker. Without it, two rows created at the same millisecond
+could change order between two pages.
 
-**Piège TypeORM.** Écrire `orderBy('lower(materiel.nom)', 'ASC')` échoue :
-TypeORM lit `lower(materiel` comme un alias. Pour trier sur une expression, il
-faut passer par `addSelect` et un alias, ou trier sur la colonne et laisser la
-collation faire son travail. B11 choisit la colonne `nom`.
+**TypeORM trap.** Writing `orderBy('lower(materiel.nom)', 'ASC')` fails: TypeORM
+reads `lower(materiel` as an alias. To sort on an expression, you must go through
+`addSelect` and an alias, or sort on the column and let the collation do its work.
+B11 chooses the `nom` column.
 
 ## 5. Pagination
 
@@ -145,26 +144,25 @@ collation faire son travail. B11 choisit la colonne `nom`.
 requete.skip((filtres.page - 1) * filtres.taille).take(filtres.taille);
 ```
 
-`skip` et `take` sont préférés à `offset` et `limit` : avec des jointures,
-TypeORM construit une sous-requête qui pagine les identifiants, puis recharge
-les relations de la page. C'est le comportement attendu depuis B9.
+`skip` and `take` are preferred to `offset` and `limit`: with joins, TypeORM
+builds a subquery that paginates the identifiers, then reloads the relations of
+the page. This is the expected behavior since B9.
 
-Le total vient de `getManyAndCount()`. Il compte les lignes **après** les
-filtres, pas seulement la page. Le service calcule :
+The total comes from `getManyAndCount()`. It counts the rows **after** the filters,
+not only the page. The service computes:
 
 ```ts
 nombre_pages: Math.ceil(total / filtres.taille)
 ```
 
-## 6. Index et plans EXPLAIN
+## 6. Indexes and EXPLAIN plans
 
-Un index n'est pas une décoration. B11 ajoute quatre index et vérifie chacun
-par un plan. Les plans ci-dessous ont été obtenus sur PostgreSQL 18.7, avec
-20 000 matériels visibles, après `VACUUM (ANALYZE)`, et avec
-`SET LOCAL enable_seqscan = off` pour révéler l'index disponible. Sur une
-petite table, un parcours séquentiel peut être légitime.
+An index is not decoration. B11 adds four indexes and verifies each one with a
+plan. The plans below were obtained on PostgreSQL 18.7, with 20,000 visible items,
+after `VACUUM (ANALYZE)`, and with `SET LOCAL enable_seqscan = off` to reveal the
+available index. On a small table, a sequential scan can be legitimate.
 
-### 6.1 Catalogue trié par date
+### 6.1 Catalogue sorted by date
 
 ```sql
 CREATE INDEX materiel_visible_cree_id_idx
@@ -185,11 +183,11 @@ Limit
   ->  Index Only Scan using materiel_visible_cree_id_idx on materiel
 ```
 
-L'index partiel ne contient que les fiches visibles. Son ordre est exactement
-celui du `ORDER BY`, donc PostgreSQL n'a pas besoin de trier. `Index Only Scan`
-signifie que les colonnes demandées (`id`, `cree_le`) sont dans l'index.
+The partial index contains only the visible records. Its order is exactly that of
+the `ORDER BY`, so PostgreSQL does not need to sort. `Index Only Scan` means that
+the requested columns (`id`, `cree_le`) are in the index.
 
-### 6.2 Filtre par état
+### 6.2 Filter by state
 
 ```sql
 CREATE INDEX materiel_visible_etat_cree_idx
@@ -211,10 +209,10 @@ Limit
         Index Cond: (etat = 'bon'::text)
 ```
 
-La colonne d'égalité (`etat`) vient en premier. Les colonnes de tri suivent.
-L'index sert à la fois le filtre et l'ordre.
+The equality column (`etat`) comes first. The sort columns follow. The index serves
+both the filter and the order.
 
-### 6.3 Recherche trigramme
+### 6.3 Trigram search
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
@@ -246,17 +244,17 @@ Bitmap Heap Scan on materiel
               Index Cond: (lower(description) ~~ '%percussion%'::text)
 ```
 
-`pg_trgm` découpe le texte en groupes de trois caractères. Un index GIN sait
-retrouver les lignes qui contiennent les trigrammes du motif, même quand le
-motif commence par `%`. C'est ce qu'un index B-tree ne sait pas faire.
+`pg_trgm` splits the text into groups of three characters. A GIN index can find the
+rows that contain the trigrams of the pattern, even when the pattern starts with
+`%`. That is what a B-tree index cannot do.
 
-`ILIKE` fonctionnerait aussi, mais la colonne est déjà mise en minuscules par
-`lower`. Utiliser `LIKE` sur une expression `lower(...)` rend l'index
-d'expression explicite et reproductible.
+`ILIKE` would work too, but the column is already lowercased by `lower`. Using
+`LIKE` on a `lower(...)` expression makes the expression index explicit and
+reproducible.
 
-### 6.4 Filtre par catégorie
+### 6.4 Filter by category
 
-L'index existant depuis B9 sert la jointure :
+The index existing since B9 serves the join:
 
 ```sql
 CREATE INDEX materiel_categorie_categorie_id_idx
@@ -284,15 +282,15 @@ Nested Loop
               ->  Index Scan using materiel_categorie_categorie_id_idx on materiel_categorie mc
 ```
 
-Le plan dépend des statistiques et de la sélectivité. Ici, la catégorie
-contient beaucoup de matériels : PostgreSQL choisit de parcourir la table des
-liaisons par l'index de `categorie_id`, puis de rejoindre les matériels. Sur une
-catégorie plus rare, il pourrait commencer par la catégorie.
+The plan depends on the statistics and the selectivity. Here, the category
+contains many items: PostgreSQL chooses to scan the link table through the
+`categorie_id` index, then join the items. On a rarer category, it could start
+with the category.
 
-### 6.5 Statistiques
+### 6.5 Statistics
 
-Les statistiques n'ont pas besoin d'un index dédié. Le plan observé pour
-`GROUP BY etat` utilise l'index partiel du catalogue visible :
+The statistics do not need a dedicated index. The observed plan for `GROUP BY etat`
+uses the partial index of the visible catalogue:
 
 ```text
 HashAggregate
@@ -302,14 +300,14 @@ HashAggregate
         ->  Bitmap Index Scan on materiel_visible_cree_id_idx
 ```
 
-Le chiffre est calculé par la base. Le jour où le catalogue sera très grand,
-un index couvrant `(etat)` pourra permettre un `Index Only Scan` ; on ne
-l'ajoute pas sans mesure.
+The figure is computed by the database. The day the catalogue becomes very large,
+an index covering `(etat)` could allow an `Index Only Scan`; it is not added
+without measurement.
 
-## 7. Statistiques SQL
+## 7. SQL statistics
 
-Le module `statistiques` sépare le contrat (`DepotStatistiques`), le service et
-l'adaptateur TypeORM.
+The `statistiques` module separates the contract (`DepotStatistiques`), the service
+and the TypeORM adapter.
 
 ```ts
 export interface StatistiquesMateriels {
@@ -322,7 +320,7 @@ export interface StatistiquesMateriels {
 }
 ```
 
-### Total par état
+### Total per state
 
 ```ts
 const lignes = await this.materiels
@@ -335,10 +333,10 @@ const lignes = await this.materiels
   .getRawMany();
 ```
 
-`COUNT(*)` renvoie un `bigint` en PostgreSQL. Le cast `::int` évite de manipuler
-une chaîne dans la réponse.
+`COUNT(*)` returns a `bigint` in PostgreSQL. The `::int` cast avoids manipulating
+a string in the response.
 
-### Total par catégorie, zéros compris
+### Total per category, zeros included
 
 ```ts
 const lignes = await this.categories
@@ -359,11 +357,11 @@ const lignes = await this.categories
   .getRawMany();
 ```
 
-La condition `masqueLe IS NULL` est dans le `ON` de la jointure, pas dans un
-`WHERE`. Dans un `WHERE`, elle supprimerait les catégories sans matériel visible
-et la réponse perdrait les zéros.
+The condition `masqueLe IS NULL` is in the `ON` of the join, not in a `WHERE`. In a
+`WHERE`, it would remove the categories without visible items and the response
+would lose the zeros.
 
-### Matériels sans catégorie
+### Items without a category
 
 ```ts
 return this.materiels
@@ -374,10 +372,9 @@ return this.materiels
   .getCount();
 ```
 
-Une jointure externe suivie de `categorie.id IS NULL` compte les lignes sans
-liaison.
+An outer join followed by `categorie.id IS NULL` counts the rows with no link.
 
-### Dernière publication
+### Last publication
 
 ```ts
 const ligne = await this.materiels
@@ -387,41 +384,41 @@ const ligne = await this.materiels
   .getRawOne();
 ```
 
-`MAX` renvoie `NULL` quand le catalogue visible est vide. Le domaine expose
-`null`, pas une date inventée.
+`MAX` returns `NULL` when the visible catalogue is empty. The domain exposes
+`null`, not an invented date.
 
-## 8. Erreurs fréquentes
+## 8. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `"lower(materiel" alias was not found` | expression passée à `orderBy` | trier sur `materiel.nom` ou passer par `addSelect` |
-| La recherche `100%` renvoie tout | jokers non échappés | échapper `\`, `%`, `_` et ajouter `ESCAPE` |
-| L'index trigramme n'est pas utilisé | table trop petite ou `enable_seqscan` actif | garnir la table, `ANALYZE`, ou forcer pour le test |
-| La catégorie filtrée perd ses autres catégories | condition posée sur l'alias de chargement | garder une jointure de filtre séparée |
-| Une catégorie vide disparaît des statistiques | `WHERE` sur la table jointe | mettre la condition dans le `ON` |
-| `COUNT` arrive en chaîne | `bigint` PostgreSQL | caster en `::int` |
-| Le tri change entre deux pages | départage absent | ajouter `id` comme second critère |
-| `operator does not exist: text ~~ ...` | index ou expression de type différent | aligner l'expression de l'index et celle de la requête |
-| `extension "pg_trgm" is not available` | extension absente de l'installation | installer `postgresql-contrib` ou utiliser `embedded-postgres` |
+| `"lower(materiel" alias was not found` | expression passed to `orderBy` | sort on `materiel.nom` or go through `addSelect` |
+| The `100%` search returns everything | wildcards not escaped | escape `\`, `%`, `_` and add `ESCAPE` |
+| The trigram index is not used | table too small or `enable_seqscan` active | fill the table, `ANALYZE`, or force it for the test |
+| The filtered category loses its other categories | condition placed on the loading alias | keep a separate filter join |
+| An empty category disappears from the statistics | `WHERE` on the joined table | put the condition in the `ON` |
+| `COUNT` arrives as a string | PostgreSQL `bigint` | cast to `::int` |
+| The sort changes between two pages | no tie-breaker | add `id` as a second criterion |
+| `operator does not exist: text ~~ ...` | index or expression of a different type | align the index expression and the query expression |
+| `extension "pg_trgm" is not available` | extension missing from the installation | install `postgresql-contrib` or use `embedded-postgres` |
 
 ## 9. Sources
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- TypeORM — Select using Query Builder :
+- TypeORM — Select using Query Builder:
   <https://typeorm.io/docs/query-builder/select-query-builder>.
-- TypeORM — Indexes : <https://typeorm.io/docs/indexes>.
-- PostgreSQL 18 — 14.1. Using EXPLAIN :
+- TypeORM — Indexes: <https://typeorm.io/docs/indexes>.
+- PostgreSQL 18 — 14.1. Using EXPLAIN:
   <https://www.postgresql.org/docs/18/using-explain.html>.
-- PostgreSQL 18 — Chapter 11. Indexes :
+- PostgreSQL 18 — Chapter 11. Indexes:
   <https://www.postgresql.org/docs/18/indexes.html>.
-- PostgreSQL 18 — 11.3. Multicolumn Indexes :
+- PostgreSQL 18 — 11.3. Multicolumn Indexes:
   <https://www.postgresql.org/docs/18/indexes-multicolumn.html>.
-- PostgreSQL 18 — 11.8. Partial Indexes :
+- PostgreSQL 18 — 11.8. Partial Indexes:
   <https://www.postgresql.org/docs/18/indexes-partial.html>.
 - PostgreSQL 18 — F.35. pg_trgm — support for similarity of text using
-  trigram matching : <https://www.postgresql.org/docs/18/pgtrgm.html>.
-- PostgreSQL 18 — 9.7. Pattern Matching :
+  trigram matching: <https://www.postgresql.org/docs/18/pgtrgm.html>.
+- PostgreSQL 18 — 9.7. Pattern Matching:
   <https://www.postgresql.org/docs/18/functions-matching.html>.
-- PostgreSQL 18 — 9.21. Aggregate Functions :
+- PostgreSQL 18 — 9.21. Aggregate Functions:
   <https://www.postgresql.org/docs/18/functions-aggregate.html>.

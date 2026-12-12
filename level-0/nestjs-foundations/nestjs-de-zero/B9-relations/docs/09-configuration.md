@@ -1,48 +1,48 @@
-# Configuration par environnement — notes du chapitre B8
+# Configuration by environment — chapter B8 notes
 
-> Ce document complète `GUIDE.md`. Il explique pourquoi la configuration sort du
-> code, comment choisir un fichier `.env`, comment valider les variables au
-> démarrage et comment éviter qu'un secret arrive dans Git.
+> This document complements `GUIDE.md`. It explains why configuration leaves the
+> code, how to choose a `.env` file, how to validate the variables at startup
+> and how to avoid a secret ending up in Git.
 
-## 1. Pourquoi séparer la configuration du code
+## 1. Why separate configuration from code
 
-Une application a besoin de valeurs qui changent d'une machine à l'autre :
+An application needs values that change from one machine to another:
 
-- l'adresse de la base de données ;
-- le port HTTP ;
-- l'activation des logs SQL ;
-- les identifiants d'un service externe.
+- the database address;
+- the HTTP port;
+- the activation of SQL logs;
+- the credentials of an external service.
 
-Ces valeurs ne sont pas des règles métier. Si on les écrit dans le code, il faut
-modifier le code pour changer d'environnement, reconstruire l'image et risquer
-de livrer en production une adresse de développement.
+These values are not business rules. If we write them in the code, we must
+change the code to switch environments, rebuild the image and risk shipping a
+development address to production.
 
-The Twelve-Factor App résume la règle : **stocker la configuration dans
-l'environnement**. Le code devient identique partout ; seules les variables
-changent. Un bon test : le dépôt pourrait être public sans qu'aucun secret ne
-soit exposé.
+The Twelve-Factor App sums up the rule: **store the configuration in the
+environment**. The code becomes identical everywhere; only the variables
+change. A good test: the repository could be public without any secret being
+exposed.
 
-## 2. Trois environnements, pas trente
+## 2. Three environments, not thirty
 
-B8 accepte exactement trois valeurs pour `NODE_ENV` :
+B8 accepts exactly three values for `NODE_ENV`:
 
-| Valeur | Usage |
+| Value | Use |
 |---|---|
-| `development` | machine de développement, valeurs locales, logs confortables |
-| `test` | tests automatisés, base jetable, aucune donnée réelle |
-| `production` | serveur réel, secrets fournis par l'hébergeur |
+| `development` | development machine, local values, comfortable logs |
+| `test` | automated tests, disposable database, no real data |
+| `production` | real server, secrets provided by the host |
 
-Une valeur inconnue (`dev`, `staging`, `recette`) est refusée. Ce n'est pas une
-limite définitive : c'est un choix de formation pour que chaque environnement
-ait un comportement prévisible. Ajouter `staging` plus tard demandera une ligne
-dans `ENVIRONNEMENTS`, un test et une décision explicite.
+An unknown value (`dev`, `staging`, `recette`) is rejected. This is not a
+definitive limit: it is a training choice so that each environment has a
+predictable behavior. Adding `staging` later will require a line in
+`ENVIRONNEMENTS`, a test and an explicit decision.
 
-`NODE_ENV` absent vaut `development`. Ce défaut est volontaire : une machine
-neuve ne doit pas se comporter comme la production par accident.
+A missing `NODE_ENV` is worth `development`. This default is deliberate: a new
+machine must not behave like production by accident.
 
-## 3. Ordre des fichiers `.env`
+## 3. Order of the `.env` files
 
-Pour un environnement donné, les fichiers sont lus dans cet ordre :
+For a given environment, the files are read in this order:
 
 ```text
 .env.<environnement>.local
@@ -51,23 +51,22 @@ Pour un environnement donné, les fichiers sont lus dans cet ordre :
 .env
 ```
 
-Le premier fichier qui définit une variable gagne. On peut donc garder un
-`.env` commun et surcharger un seul réglage dans `.env.development.local`, sans
-copier tout le fichier.
+The first file that defines a variable wins. We can therefore keep a common
+`.env` and override a single setting in `.env.development.local`, without
+copying the whole file.
 
-Une variable déjà présente dans `process.env` garde sa valeur par défaut. C'est
-ce qui permet à un conteneur ou à une CI de fournir `DATABASE_URL` sans écrire
-de fichier. C'est aussi la raison pour laquelle un test peut poser son URL avant
-le chargement de l'application.
+A variable already present in `process.env` keeps its value by default. This is
+what lets a container or a CI provide `DATABASE_URL` without writing a file. It
+is also why a test can set its URL before the application loads.
 
-> Le fichier `.env` et tous les `.env.*` sont ignorés par Git. Seul
-> `.env.example` est versionné. Un secret commité reste dans l'historique même
-> après sa suppression : il faut le révoquer, pas seulement l'effacer.
+> The `.env` file and all `.env.*` files are ignored by Git. Only
+> `.env.example` is versioned. A committed secret remains in the history even
+> after it is removed: it must be revoked, not just erased.
 
-## 4. Un schéma de validation, pas des `if` dispersés
+## 4. A validation schema, not scattered `if`s
 
-Le schéma vit dans `src/config/environnement.ts`. Il décrit chaque variable avec
-`class-validator` :
+The schema lives in `src/config/environnement.ts`. It describes each variable
+with `class-validator`:
 
 ```ts
 @IsIn(ENVIRONNEMENTS)
@@ -84,20 +83,20 @@ PORT = 3000;
 DATABASE_URL!: string;
 ```
 
-`validerEnvironnement()` applique les valeurs par défaut, convertit les chaînes
-(`PORT=8080` devient le nombre `8080`) et rassemble les erreurs en un message
-lisible. `ConfigModule.forRoot({ validate })` l'appelle avant le démarrage : si
-la fonction lève une erreur, Nest ne démarre pas.
+`validerEnvironnement()` applies the default values, converts the strings
+(`PORT=8080` becomes the number `8080`) and gathers the errors into a readable
+message. `ConfigModule.forRoot({ validate })` calls it before startup: if the
+function throws an error, Nest does not start.
 
-Pourquoi ne pas utiliser Joi ? Joi est une excellente bibliothèque, mais elle
-ajouterait une dépendance de plus. `class-validator` est déjà utilisé pour les
-DTO depuis B3. Le chapitre montre donc un schéma avec un outil déjà connu, sans
-cacher la notion derrière un nouveau paquet. Un projet qui préfère Joi peut
-remplacer la fonction `validate` sans toucher au reste du code.
+Why not use Joi? Joi is an excellent library, but it would add one more
+dependency. `class-validator` is already used for the DTOs since B3. The
+chapter therefore shows a schema with an already known tool, without hiding the
+concept behind a new package. A project that prefers Joi can replace the
+`validate` function without touching the rest of the code.
 
-## 5. Configuration typée et `ConfigService`
+## 5. Typed configuration and `ConfigService`
 
-Après validation, la configuration est regroupée par domaine :
+After validation, the configuration is grouped by domain:
 
 ```ts
 export interface Configuration {
@@ -106,100 +105,100 @@ export interface Configuration {
 }
 ```
 
-Le code lit `baseDeDonnees.url` au lieu de `process.env.DATABASE_URL`. Avantages :
+The code reads `baseDeDonnees.url` instead of `process.env.DATABASE_URL`.
+Advantages:
 
-- une faute de frappe est détectée par TypeScript ;
-- le module qui a besoin de la base ne connaît pas le nom exact de la variable ;
-- la même valeur peut être convertie ou calculée une seule fois ;
-- les tests peuvent fournir une configuration en mémoire.
+- a typo is detected by TypeScript;
+- the module that needs the database does not know the exact variable name;
+- the same value can be converted or computed only once;
+- the tests can provide an in-memory configuration.
 
-`ConfigService.getOrThrow('baseDeDonnees.url')` lève une erreur claire si la clé
-n'existe pas. On préfère `getOrThrow` à `get` pour les valeurs obligatoires : un
-`undefined` silencieux produit souvent un bug plus loin.
+`ConfigService.getOrThrow('baseDeDonnees.url')` throws a clear error if the key
+does not exist. We prefer `getOrThrow` to `get` for mandatory values: a silent
+`undefined` often produces a bug further away.
 
-## 6. Valeurs par défaut sûres
+## 6. Safe default values
 
-Une valeur par défaut n'est pas neutre. Il faut choisir celle qui échoue le
-moins dangereusement :
+A default value is not neutral. We must choose the one that fails least
+dangerously:
 
-| Variable | Défaut | Pourquoi |
+| Variable | Default | Why |
 |---|---|---|
-| `NODE_ENV` | `development` | ne jamais activer la production par surprise |
-| `PORT` | `3000` | port de développement documenté |
-| `DATABASE_URL` | aucune | une URL contient des credentials : pas de défaut |
-| `DATABASE_LOGGING` | `false` | ne pas écrire de SQL sensible dans les logs par défaut |
+| `NODE_ENV` | `development` | never enable production by surprise |
+| `PORT` | `3000` | documented development port |
+| `DATABASE_URL` | none | a URL contains credentials: no default |
+| `DATABASE_LOGGING` | `false` | do not write sensitive SQL to the logs by default |
 
-Les seuils de sécurité de B5 (8 heures de session, 5 essais par 15 minutes) ne
-sont **pas** des variables d'environnement. Une variable mal réglée ne doit pas
-pouvoir affaiblir l'authentification. Un changement de seuil reste une décision
-de code, relue et testée.
+The B5 security thresholds (8-hour session, 5 attempts per 15 minutes) are
+**not** environment variables. A badly set variable must not be able to weaken
+authentication. A threshold change remains a code decision, reviewed and
+tested.
 
-## 7. Secrets : ce qui est permis et ce qui ne l'est pas
+## 7. Secrets: what is allowed and what is not
 
-Sont versionnés :
+Versioned:
 
-- `.env.example` avec des noms de variables et des valeurs de développement
-  manifestement fausses (`POSTGRES_PASSWORD`) ;
-- le code qui lit les variables ;
-- les tests qui utilisent des valeurs locales.
+- `.env.example` with variable names and obviously fake development values
+  (`POSTGRES_PASSWORD`);
+- the code that reads the variables;
+- the tests that use local values.
 
-Ne sont jamais versionnés :
+Never versioned:
 
-- un fichier `.env` réel ;
-- un mot de passe de production ;
-- une clé d'API ;
-- un jeton de session ;
-- un certificat privé.
+- a real `.env` file;
+- a production password;
+- an API key;
+- a session token;
+- a private certificate.
 
-En production, les valeurs viennent de l'environnement du serveur ou d'un
-gestionnaire de secrets. B8 ne met pas encore en place ce gestionnaire : ce sera
-le rôle du déploiement en B12. La règle de B8 est plus modeste mais déjà utile :
-**le dépôt peut être lu sans qu'un secret ne soit exposé**.
+In production, the values come from the server environment or from a secrets
+manager. B8 does not set up this manager yet: that will be the role of the
+deployment in B12. The B8 rule is more modest but already useful: **the
+repository can be read without a secret being exposed**.
 
-## 8. Tester la validation
+## 8. Testing the validation
 
-Les tests de `src/config/environnement.spec.ts` n'ont besoin ni de PostgreSQL ni
-de réseau. Ils appellent `validerEnvironnement()` avec un objet contrôlé et
-vérifient :
+The tests in `src/config/environnement.spec.ts` need neither PostgreSQL nor a
+network. They call `validerEnvironnement()` with a controlled object and verify:
 
-- le refus d'une variable obligatoire absente ;
-- le refus d'un `NODE_ENV` inconnu ;
-- le refus d'un port hors bornes ;
-- le refus d'une URL mal formée ou d'un mauvais protocole ;
-- l'application des valeurs par défaut ;
-- la conversion des chaînes en nombres et en booléens ;
-- le regroupement dans `Configuration`.
+- the rejection of a missing mandatory variable;
+- the rejection of an unknown `NODE_ENV`;
+- the rejection of a port outside the bounds;
+- the rejection of a malformed URL or a wrong protocol;
+- the application of the default values;
+- the conversion of strings to numbers and booleans;
+- the grouping into `Configuration`.
 
-Un test qui ne vérifierait que le cas heureux laisserait passer exactement ce
-que le chapitre veut empêcher : un démarrage avec une configuration incomplète.
+A test that only checked the happy path would let through exactly what the
+chapter wants to prevent: a startup with an incomplete configuration.
 
-## 9. Erreurs fréquentes
+## 9. Common errors
 
-| Symptôme | Cause | Correction |
+| Symptom | Cause | Fix |
 |---|---|---|
-| `DATABASE_URL est obligatoire` | aucun `.env` et aucune variable d'environnement | `cp .env.example .env` |
-| `NODE_ENV invalide : "dev"` | valeur non acceptée | écrire `development` |
-| `PORT doit être un entier` | valeur vide ou texte | écrire un nombre entre 1 et 65535 |
-| `DATABASE_LOGGING doit valoir true ou false` | valeur `oui` ou `1` | écrire `true` ou `false` |
-| `DATABASE_URL doit commencer par postgres://` | URL MySQL ou fichier SQLite | fournir une URL PostgreSQL |
-| L'application écoute sur un autre port | `PORT` défini dans le shell | une variable d'environnement gagne sur le fichier |
-| Les tests e2e échouent au chargement | `setupFiles` absent | ajouter `test/setup-environnement.ts` |
-| `Configuration key ... does not exist` | clé `getOrThrow` mal orthographiée | vérifier le nom dans `Configuration` |
-| Un `.env` apparaît dans `git status` | `.gitignore` incomplet | vérifier `.env` et `.env.*` |
+| `DATABASE_URL est obligatoire` | no `.env` and no environment variable | `cp .env.example .env` |
+| `NODE_ENV invalide : "dev"` | value not accepted | write `development` |
+| `PORT doit être un entier` | empty value or text | write a number between 1 and 65535 |
+| `DATABASE_LOGGING doit valoir true ou false` | value `oui` or `1` | write `true` or `false` |
+| `DATABASE_URL doit commencer par postgres://` | MySQL URL or SQLite file | provide a PostgreSQL URL |
+| The application listens on another port | `PORT` defined in the shell | an environment variable wins over the file |
+| The e2e tests fail at load | `setupFiles` missing | add `test/setup-environnement.ts` |
+| `Configuration key ... does not exist` | misspelled `getOrThrow` key | check the name in `Configuration` |
+| A `.env` appears in `git status` | incomplete `.gitignore` | check `.env` and `.env.*` |
 
 ## 10. Sources
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- NestJS — Configuration : <https://docs.nestjs.com/techniques/configuration>
-- nestjs/config — Configuration module for Nest framework (node.js) :
+- NestJS — Configuration: <https://docs.nestjs.com/techniques/configuration>
+- nestjs/config — Configuration module for Nest framework (node.js):
   <https://github.com/nestjs/config>
-- The Twelve-Factor App — III. Config : <https://12factor.net/config>
-- OWASP — Secrets Management Cheat Sheet :
+- The Twelve-Factor App — III. Config: <https://12factor.net/config>
+- OWASP — Secrets Management Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>
-- Node.js — Process, `process.env` : <https://nodejs.org/api/process.html#processenv>
-- dotenv — Loads environment variables from .env for nodejs projects :
+- Node.js — Process, `process.env`: <https://nodejs.org/api/process.html#processenv>
+- dotenv — Loads environment variables from .env for nodejs projects:
   <https://github.com/motdotla/dotenv>
 
-Ces pages sont libres et ont été consultées pour ce chapitre. Aucun texte d'un
-cours payant n'est repris.
+These pages are free and were consulted for this chapter. No text from a paid
+course is reproduced.

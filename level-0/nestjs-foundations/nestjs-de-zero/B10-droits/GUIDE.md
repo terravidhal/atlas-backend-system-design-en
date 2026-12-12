@@ -1,245 +1,245 @@
-# B10 — Droits : admin et utilisateur
+# B10 — Permissions: admin and user
 
-> **Durée** : 5 à 7 h · **Prérequis** : B9 terminé ·
-> **Livrable** : une API avec deux rôles, une garde de rôles, des matériels
-> modifiables par leur propriétaire ou un administrateur, et des refus `403`
-> au format RFC 9457.
+> **Duration**: 5 to 7 h · **Prerequisites**: B9 completed ·
+> **Deliverable**: an API with two roles, a role guard, materials
+> editable by their owner or an administrator, and `403` refusals
+> in RFC 9457 format.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre authentification et autorisation ;
-- [ ] distinguer un refus `401` d'un refus `403` ;
-- [ ] définir deux rôles, `utilisateur` et `admin`, et les protéger en base ;
-- [ ] écrire un décorateur `@Roles(...)` qui pose une métadonnée ;
-- [ ] écrire une garde qui lit cette métadonnée avec `Reflector` ;
-- [ ] ordonner `GardeSession` et `GardeRoles` dans `@UseGuards` ;
-- [ ] vérifier qu'une ressource appartient bien à l'utilisateur courant ;
-- [ ] laisser un administrateur agir sur la ressource d'un autre compte ;
-- [ ] renvoyer un `403` RFC 9457 avec `application/problem+json` ;
-- [ ] tester les refus en unitaire et en intégration, pas seulement les succès ;
-- [ ] conserver les décisions du 06/12 sans changement.
+- [ ] explain the difference between authentication and authorization;
+- [ ] distinguish a `401` refusal from a `403` refusal;
+- [ ] define two roles, `utilisateur` and `admin`, and protect them in the database;
+- [ ] write a `@Roles(...)` decorator that sets metadata;
+- [ ] write a guard that reads this metadata with `Reflector`;
+- [ ] order `GardeSession` and `GardeRoles` in `@UseGuards`;
+- [ ] verify that a resource actually belongs to the current user;
+- [ ] let an administrator act on another account's resource;
+- [ ] return a RFC 9457 `403` with `application/problem+json`;
+- [ ] test refusals in unit and integration tests, not only successes;
+- [ ] keep the 06/12 decisions unchanged.
 
-**Pourquoi ce chapitre existe.** B5 sait qui parle : une session valide, un
-cookie `HttpOnly`, un utilisateur courant. Mais toute session valide peut
-encore modifier n'importe quel matériel. Une API réelle ne peut pas se contenter
-de « connecté ». Elle doit répondre à deux questions :
+**Why this chapter exists.** B5 knows who is speaking: a valid session, an
+`HttpOnly` cookie, a current user. But any valid session can still modify any
+material. A real API cannot settle for "logged in". It must answer two
+questions:
 
-1. **quel niveau** ? Un compte ordinaire ou un administrateur ?
-2. **quelle ligne** ? Ce matériel appartient-il à la personne qui le demande ?
+1. **which level**? An ordinary account or an administrator?
+2. **which row**? Does this material belong to the person requesting it?
 
-B10 ajoute ces deux règles. Il montre aussi comment un refus de droit devient
-une réponse stable, lisible par un client, sans fuite d'information.
+B10 adds these two rules. It also shows how a permission refusal becomes a
+stable response, readable by a client, without leaking information.
 
 ```mermaid
 flowchart LR
-    B8["B8<br/>configuration"] --> B9["B9<br/>relations<br/>N+1 corrigé"]
-    B9 --> B10["B10<br/>droits<br/>rôles, propriété, 403"]
-    B10 --> B11["B11<br/>requêtes<br/>avancées"]
+    B8["B8<br/>configuration"] --> B9["B9<br/>relations<br/>N+1 fixed"]
+    B9 --> B10["B10<br/>permissions<br/>roles, ownership, 403"]
+    B10 --> B11["B11<br/>advanced<br/>queries"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne crée pas de rôle `moderateur` ni de
-permission fine par action. On n'implémente pas les routes d'emprunt. On ne
-révoque pas les sessions à la suspension d'un compte. On ne met pas de
-row-level security PostgreSQL : la règle de propriété est dans le service, et
-elle est testée. On ne change pas les décisions de sécurité de B5.
+**What we do not do yet.** We do not create a `moderateur` role or a
+fine-grained permission per action. We do not implement the loan routes. We do
+not revoke sessions when an account is suspended. We do not add PostgreSQL
+row-level security: the ownership rule lives in the service, and it is tested.
+We do not change B5's security decisions.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions approved on December 6, 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Subject | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Rate limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`src/auth/garde-roles.ts`, `src/catalogue/catalogue.service.ts` et
-`test/integration/droits.integration-spec.ts` méritent une lecture ligne par
-ligne. Le reste explique comment les routes branchent ces règles.
+**How to read this chapter.** The folder is already complete and runs on its
+own. First read the objective and the file tree, then replay the steps. The
+files `src/auth/garde-roles.ts`, `src/catalogue/catalogue.service.ts`, and
+`test/integration/droits.integration-spec.ts` deserve a line-by-line reading.
+The rest explains how the routes wire these rules.
 
-## 2. Arborescence
+## 2. File tree
 
 ```text
 B10-droits/
   src/
-    main.ts                             démarre Nest et lit la configuration
-    app.module.ts                       branche ConfigModule et les modules
+    main.ts                             starts Nest and reads the configuration
+    app.module.ts                       wires ConfigModule and the modules
     config/
-      environnement.ts                  environnements et validation
-      configuration.ts                  configuration typée par domaine
-      database.config.ts                entités, migrations, synchronize: false
-      data-source.ts                    DataSource pour la CLI et le seed
-      application.ts                    pipes, intercepteurs et filtre communs
-      validation.ts                     pipe de validation des DTO
+      environnement.ts                  environments and validation
+      configuration.ts                  configuration typed by domain
+      database.config.ts                entities, migrations, synchronize: false
+      data-source.ts                    DataSource for the CLI and the seed
+      application.ts                    shared pipes, interceptors and filter
+      validation.ts                     DTO validation pipe
     common/
-      erreurs/acces-refuse.ts           NOUVEAU : fabrique un 403 RFC 9457
-      serialisation/utilisateur-reponse.ts  jamais de hash dans une réponse
-      interception/                     enveloppe et temps de réponse
-      filtres/filtre-exceptions-http.ts format RFC 9457 unique
+      erreurs/acces-refuse.ts           NEW: builds an RFC 9457 403
+      serialisation/utilisateur-reponse.ts  never a hash in a response
+      interception/                     envelope and response time
+      filtres/filtre-exceptions-http.ts single RFC 9457 format
     base-de-donnees/
       base-de-donnees.module.ts         TypeORM + ConfigService
       entites/
-        utilisateur.entity.ts           rôle typé, défaut `utilisateur`
-        materiel.entity.ts              propriétaire, emprunts, catégories
-        emprunt.entity.ts               matériel et emprunteur
-        categorie.entity.ts             plusieurs-à-plusieurs inverse
-        session-utilisateur.entity.ts   sessions serveur
-        tentative-connexion.entity.ts   comptage des échecs
+        utilisateur.entity.ts           typed role, default `utilisateur`
+        materiel.entity.ts              owner, loans, categories
+        emprunt.entity.ts               material and borrower
+        categorie.entity.ts             inverse many-to-many
+        session-utilisateur.entity.ts   server-side sessions
+        tentative-connexion.entity.ts   failure counting
     utilisateurs/
       domain/
-        role.ts                         NOUVEAU : ROLES, Role, estRole
-        depot-utilisateur.ts            contrat, dont lister()
+        role.ts                         NEW: ROLES, Role, estRole
+        depot-utilisateur.ts            contract, including lister()
       infrastructure/
-        depot-utilisateur.typeorm.ts    adaptateur TypeORM, dont lister()
+        depot-utilisateur.typeorm.ts    TypeORM adapter, including lister()
       dto/
-        creer-utilisateur.dto.ts        création de compte
-        lister-utilisateurs.dto.ts      NOUVEAU : pagination admin
+        creer-utilisateur.dto.ts        account creation
+        lister-utilisateurs.dto.ts      NEW: admin pagination
       utilisateurs.controller.ts        POST, GET /:id, GET admin
-      utilisateurs.service.ts           création, unicité, lecture, liste
-      utilisateurs.module.ts            forwardRef vers AuthModule
+      utilisateurs.service.ts           creation, uniqueness, read, list
+      utilisateurs.module.ts            forwardRef to AuthModule
     auth/
-      decorators/roles.decorator.ts     NOUVEAU : @Roles(...)
-      garde-roles.ts                    NOUVEAU : compare le rôle
-      garde-session.ts                  vérifie cookie et session
+      decorators/roles.decorator.ts     NEW: @Roles(...)
+      garde-roles.ts                    NEW: compares the role
+      garde-session.ts                  checks cookie and session
       auth.controller.ts                POST/GET/DELETE /sessions
-      auth.service.ts                   connexion, déconnexion, validation
+      auth.service.ts                   login, logout, validation
       domain/session.ts                 SessionActive, RequeteAuthentifiee,
                                         sessionDe
-      dto/connexion.dto.ts              corps de connexion
-      infrastructure/                   dépôts, jeton, cookies
-      auth.module.ts                    fournit et exporte les gardes
+      dto/connexion.dto.ts              login body
+      infrastructure/                   repositories, token, cookies
+      auth.module.ts                    provides and exports the guards
     catalogue/
       catalogue.controller.ts           GET, POST, PATCH, DELETE
-      catalogue.service.ts              pagination, 404, droits de propriété
+      catalogue.service.ts              pagination, 404, ownership permissions
       dto/
-        pagination.dto.ts               page et taille validées
-        lister-materiels.dto.ts         filtre par slug
-        creer-materiel.dto.ts           NOUVEAU : corps de POST
-        modifier-materiel.dto.ts        NOUVEAU : corps de PATCH
-      domain/depot-materiel.ts          vues, contrat, gestion et écritures
+        pagination.dto.ts               validated page and size
+        lister-materiels.dto.ts         filter by slug
+        creer-materiel.dto.ts           NEW: POST body
+        modifier-materiel.dto.ts        NEW: PATCH body
+      domain/depot-materiel.ts          views, contract, management and writes
       infrastructure/
-        depot-materiel.typeorm.ts       chargement explicite, création, retrait
-      catalogue.module.ts               importe AuthModule pour la garde
+        depot-materiel.typeorm.ts       explicit loading, creation, removal
+      catalogue.module.ts               imports AuthModule for the guard
     sante/                              GET /sante
     seed/
-      donnees-demonstration.ts          seed idempotent, Morgan admin
-      seed.ts                           commande npm run seed
+      donnees-demonstration.ts          idempotent seed, Morgan admin
+      seed.ts                           npm run seed command
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
     1764850200000-AjouterEmailNormaliseUtilisateur.ts
     1764850300000-AjouterSessionsEtTentatives.ts
     1764850400000-AjouterCategoriesEtLiaisons.ts
-    1764850500000-AjouterRolesAdminEtUtilisateur.ts   NOUVEAU
+    1764850500000-AjouterRolesAdminEtUtilisateur.ts   NEW
   test/
-    setup-environnement.ts              NODE_ENV=test + URL jetable
-    support/base-de-test.ts             démarre PostgreSQL jetable
-    base-de-donnees.e2e-spec.ts         e2e du catalogue et des contraintes
-    utilisateurs.e2e-spec.ts            e2e des comptes
-    auth.e2e-spec.ts                    e2e de l'authentification
+    setup-environnement.ts              NODE_ENV=test + throwaway URL
+    support/base-de-test.ts             starts a throwaway PostgreSQL
+    base-de-donnees.e2e-spec.ts         e2e of the catalog and constraints
+    utilisateurs.e2e-spec.ts            e2e of accounts
+    auth.e2e-spec.ts                    e2e of authentication
     integration/
       catalogue-et-schema.integration-spec.ts
       connexion.integration-spec.ts
-      droits.integration-spec.ts        NOUVEAU : rôles, propriété, refus
+      droits.integration-spec.ts        NEW: roles, ownership, refusals
       erreurs-rfc9457.integration-spec.ts
       inscription.integration-spec.ts
       limite-essais.integration-spec.ts
       relations.integration-spec.ts
       support/
-        contexte.ts                     démarrage et nettoyage des tables
-        fabriques.ts                    utilisateurs, matériels, catégories
-        http.ts                        lecture du cookie de session
-        compteur-requetes.ts            journal TypeORM qui compte
+        contexte.ts                     starts up and cleans the tables
+        fabriques.ts                    users, materials, categories
+        http.ts                        reads the session cookie
+        compteur-requetes.ts            TypeORM logger that counts
   docs/
-    00-data-model.md             modèle B10 avec rôles
-    11-permissions.md                        NOUVEAU : rôles, propriété, 403
-    adr/0005-permissions.md                  NOUVEAU : décision de B10
-  scripts/postgres-embedded.mjs         option sans Docker
-  docker-compose.yml                    option avec Docker
-  .env.example                          noms et valeurs de développement
-  openapi.yaml                          contrat d'API, version 0.6.0
-  vitest.config.ts                      tests unitaires et couverture
-  vitest.config.integration.ts          tests d'intégration + setup
-  vitest.config.e2e.ts                  tests e2e + setup
-  package.json                          versions exactes
-  package-lock.json                     verrou des dépendances
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    00-data-model.md             B10 model with roles
+    11-permissions.md                        NEW: roles, ownership, 403
+    adr/0005-permissions.md                  NEW: B10 decision
+  scripts/postgres-embedded.mjs         option without Docker
+  docker-compose.yml                    option with Docker
+  .env.example                          development names and values
+  openapi.yaml                          API contract, version 0.6.0
+  vitest.config.ts                      unit tests and coverage
+  vitest.config.integration.ts          integration tests + setup
+  vitest.config.e2e.ts                  e2e tests + setup
+  package.json                          exact versions
+  package-lock.json                     dependency lock
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Les fichiers marqués `NOUVEAU` sont les seuls ajouts par rapport à B9. Les
-autres fichiers ont été modifiés pour brancher les rôles et la propriété.
+The files marked `NEW` are the only additions compared with B9. The other
+files were changed to wire the roles and ownership.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The base supports Node `^22.22.3`, `^24.15.0`, or `>=26.0.0`. Node **26.14.0**
+is recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B9**. Si tu ne l'as pas, copie le dossier
-`B9-relations` sous le nom `B10-droits`, sans `node_modules`, `dist`,
-`coverage`, `.pgdata` ni `.env`.
+We start from **B9's final code**. If you do not have it, copy the `B9-relations`
+folder under the name `B10-droits`, without `node_modules`, `dist`, `coverage`,
+`.pgdata`, or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape si tu le souhaites. Si tu suis le
-dossier tel quel, passe directement à la lecture des fichiers et à l'exercice.
+The delivered folder is already complete. The steps below show how to replay it
+cleanly, with one commit per step if you wish. If you follow the folder as it
+is, go straight to reading the files and the exercise.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B9 | tout le dossier | `npm ci` | `chore(b10): initialize chapter from b9` |
-| 2 | Ajouter les deux rôles et la migration | `role.ts`, entité, migration `0006`, dépôt, seed, tests de rôle | `npm run test:integration` | `feat(b10): add admin and user roles` |
-| 3 | Ajouter le décorateur et la garde de rôles | décorateur, `garde-roles.ts`, `session.ts`, `auth.module.ts` | `npm run test:unit` | `feat(b10): add role guard` |
-| 4 | Protéger les écritures du catalogue | DTO, domaine, dépôt, service, contrôleur | `npm run test:unit` | `feat(b10): enforce material ownership` |
-| 5 | Réserver la liste des comptes aux admins | DTO, dépôt, service, contrôleur, `forwardRef` | `npm run test:unit` | `feat(b10): list users for admins` |
-| 6 | Mettre à jour le seed et couvrir les refus | seed, fabriques, tests d'intégration | `npm test` | `test(b10): cover role and ownership refusals` |
-| 7 | Écrire la documentation | `docs/11-*`, `docs/adr/0005-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b10): add rights chapter guide` |
-| 8 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b10 chapter and versions` |
+| 1 | Start from B9 | the whole folder | `npm ci` | `chore(b10): initialize chapter from b9` |
+| 2 | Add the two roles and the migration | `role.ts`, entity, migration `0006`, repository, seed, role tests | `npm run test:integration` | `feat(b10): add admin and user roles` |
+| 3 | Add the decorator and the role guard | decorator, `garde-roles.ts`, `session.ts`, `auth.module.ts` | `npm run test:unit` | `feat(b10): add role guard` |
+| 4 | Protect the catalog writes | DTO, domain, repository, service, controller | `npm run test:unit` | `feat(b10): enforce material ownership` |
+| 5 | Reserve the account list for admins | DTO, repository, service, controller, `forwardRef` | `npm run test:unit` | `feat(b10): list users for admins` |
+| 6 | Update the seed and cover refusals | seed, factories, integration tests | `npm test` | `test(b10): cover role and ownership refusals` |
+| 7 | Write the documentation | `docs/11-*`, `docs/adr/0005-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b10): add rights chapter guide` |
+| 8 | Link the chapter into the curriculum | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b10 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split into two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B9
+#### Step 1 — Start from B9
 
-**But.** Obtenir un projet identique à la fin de B9, qui s'installe seul.
+**Goal.** Get a project identical to the end of B9 that installs on its own.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. B10 réutilise NestJS 12,
-TypeORM 1.1.4, `@nestjs/config`, `class-validator` et les outils de test de B9.
+**What changes.** No new dependency. B10 reuses NestJS 12, TypeORM 1.1.4,
+`@nestjs/config`, `class-validator`, and the testing tools from B9.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests de B9 passent encore. C'est le point de départ.
+B9's tests still pass. That is the starting point.
 
 **Commit.**
 
@@ -248,42 +248,41 @@ git add B10-droits
 git commit -m "chore(b10): initialize chapter from b9"
 ```
 
-#### Étape 2 — Ajouter les deux rôles et la migration
+#### Step 2 — Add the two roles and the migration
 
-**But.** Passer de trois valeurs anciennes à deux rôles clairs, sans casser
-les lignes existantes.
+**Goal.** Move from three old values to two clear roles, without breaking the
+existing rows.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/utilisateurs/domain/role.ts` définit `ROLES`, `Role` et `estRole` ;
-- `src/base-de-donnees/entites/utilisateur.entity.ts` type `role` avec `Role`
-  et met `utilisateur` par défaut ;
-- `migrations/1764850500000-AjouterRolesAdminEtUtilisateur.ts` convertit les
-  anciennes valeurs, remplace la contrainte et le défaut ;
-- `src/utilisateurs/domain/depot-utilisateur.ts` utilise `Role` et ajoute
-  `lister` ;
-- `src/utilisateurs/infrastructure/depot-utilisateur.typeorm.ts` implémente
-  `lister` et convertit le `bigint` à la frontière ;
-- `src/seed/donnees-demonstration.ts` passe à `utilisateur` et `admin` ;
-- les fabriques et les tests qui écrivaient `membre` attendent `utilisateur` ;
-- les doublures de `DepotUtilisateur` implémentent `lister` ;
-- le test de schéma attend six migrations.
+- `src/utilisateurs/domain/role.ts` defines `ROLES`, `Role`, and `estRole`;
+- `src/base-de-donnees/entites/utilisateur.entity.ts` types `role` with `Role`
+  and defaults to `utilisateur`;
+- `migrations/1764850500000-AjouterRolesAdminEtUtilisateur.ts` converts the old
+  values, replaces the constraint and the default;
+- `src/utilisateurs/domain/depot-utilisateur.ts` uses `Role` and adds `lister`;
+- `src/utilisateurs/infrastructure/depot-utilisateur.typeorm.ts` implements
+  `lister` and converts the `bigint` at the boundary;
+- `src/seed/donnees-demonstration.ts` switches to `utilisateur` and `admin`;
+- the factories and tests that wrote `membre` expect `utilisateur`;
+- the `DepotUtilisateur` doubles implement `lister`;
+- the schema test expects six migrations.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
 ```
 
-Les tests appliquent les six migrations dans une base jetable. Tu peux aussi
-lancer, avec une base locale :
+The tests apply the six migrations in a throwaway database. With a local
+database, you can also run:
 
 ```bash
 npm run migration:run
 npm run migration:show
 ```
 
-Les six migrations doivent être marquées `[X]`.
+The six migrations must be marked `[X]`.
 
 **Commit.**
 
@@ -292,29 +291,28 @@ git add B10-droits
 git commit -m "feat(b10): add admin and user roles"
 ```
 
-#### Étape 3 — Ajouter le décorateur et la garde de rôles
+#### Step 3 — Add the decorator and the role guard
 
-**But.** Refuser une route quand le rôle de la session ne correspond pas à la
-règle posée sur la route.
+**Goal.** Refuse a route when the session role does not match the rule set on
+the route.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/auth/decorators/roles.decorator.ts` pose la métadonnée `roles` ;
-- `src/auth/garde-roles.ts` lit la métadonnée avec `Reflector` et compare ;
-- `src/auth/domain/session.ts` exporte `sessionDe` pour les contrôleurs
-  protégés ;
-- `src/auth/auth.controller.ts` réutilise `sessionDe` ;
-- `src/auth/auth.module.ts` fournit et exporte `GardeRoles`.
+- `src/auth/decorators/roles.decorator.ts` sets the `roles` metadata;
+- `src/auth/garde-roles.ts` reads the metadata with `Reflector` and compares;
+- `src/auth/domain/session.ts` exports `sessionDe` for protected controllers;
+- `src/auth/auth.controller.ts` reuses `sessionDe`;
+- `src/auth/auth.module.ts` provides and exports `GardeRoles`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests de `GardeRoles` couvrent : route sans règle, règle vide, admin
-accepté, utilisateur refusé, session absente, priorité de la méthode sur la
-classe et chemin de secours `url`.
+The `GardeRoles` tests cover: a route with no rule, an empty rule, admin
+accepted, user refused, missing session, method taking precedence over class,
+and the `url` fallback path.
 
 **Commit.**
 
@@ -323,35 +321,34 @@ git add B10-droits
 git commit -m "feat(b10): add role guard"
 ```
 
-#### Étape 4 — Protéger les écritures du catalogue
+#### Step 4 — Protect the catalog writes
 
-**But.** Publier un matériel au nom de la session, puis réserver la
-modification et le retrait au propriétaire ou à un administrateur.
+**Goal.** Publish a material in the name of the session, then reserve
+modification and removal for the owner or an administrator.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/catalogue/dto/creer-materiel.dto.ts` et
-  `src/catalogue/dto/modifier-materiel.dto.ts` ;
-- `src/catalogue/domain/depot-materiel.ts` ajoute `MaterielGestion`,
-  `NouveauMateriel`, `ChangementsMateriel` et les méthodes d'écriture ;
-- `src/catalogue/infrastructure/depot-materiel.typeorm.ts` crée, modifie,
-  masque et recharge les relations ;
-- `src/catalogue/catalogue.service.ts` vérifie la propriété avant toute
-  écriture ;
-- `src/catalogue/catalogue.controller.ts` expose `POST`, `PATCH` et `DELETE`,
-  tous protégés par `GardeSession` ;
-- `src/common/erreurs/acces-refuse.ts` fabrique le `403` RFC 9457 ;
-- `src/catalogue/catalogue.module.ts` importe `AuthModule`.
+- `src/catalogue/dto/creer-materiel.dto.ts` and
+  `src/catalogue/dto/modifier-materiel.dto.ts`;
+- `src/catalogue/domain/depot-materiel.ts` adds `MaterielGestion`,
+  `NouveauMateriel`, `ChangementsMateriel`, and the write methods;
+- `src/catalogue/infrastructure/depot-materiel.typeorm.ts` creates, modifies,
+  masks, and reloads the relations;
+- `src/catalogue/catalogue.service.ts` checks ownership before any write;
+- `src/catalogue/catalogue.controller.ts` exposes `POST`, `PATCH`, and `DELETE`,
+  all protected by `GardeSession`;
+- `src/common/erreurs/acces-refuse.ts` builds the RFC 9457 `403`;
+- `src/catalogue/catalogue.module.ts` imports `AuthModule`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests prouvent la création au nom de la session, la modification par le
-propriétaire, le refus `403` d'un autre utilisateur, l'autorisation d'un admin
-et le `404` avant toute discussion de droit.
+The tests prove creation in the name of the session, modification by the owner,
+the `403` refusal for another user, an admin's authorization, and the `404`
+before any discussion of permission.
 
 **Commit.**
 
@@ -360,21 +357,22 @@ git add B10-droits
 git commit -m "feat(b10): enforce material ownership"
 ```
 
-#### Étape 5 — Réserver la liste des comptes aux admins
+#### Step 5 — Reserve the account list for admins
 
-**But.** Montrer une route qui n'a pas besoin de propriété : seule la garde de
-rôles décide.
+**Goal.** Show a route that does not need ownership: only the role guard
+decides.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/utilisateurs/dto/lister-utilisateurs.dto.ts` valide `page` et `taille` ;
-- `DepotUtilisateur.lister` et l'adaptateur TypeORM paginent les vues ;
-- `UtilisateursService.lister` transmet ;
-- `UtilisateursController` ajoute `GET /utilisateurs` avec
-  `@UseGuards(GardeSession, GardeRoles)` et `@Roles('admin')` ;
-- `UtilisateursModule` et `AuthModule` utilisent `forwardRef` pour leur cycle.
+- `src/utilisateurs/dto/lister-utilisateurs.dto.ts` validates `page` and
+  `taille`;
+- `DepotUtilisateur.lister` and the TypeORM adapter paginate the views;
+- `UtilisateursService.lister` forwards;
+- `UtilisateursController` adds `GET /utilisateurs` with
+  `@UseGuards(GardeSession, GardeRoles)` and `@Roles('admin')`;
+- `UtilisateursModule` and `AuthModule` use `forwardRef` for their cycle.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -387,22 +385,22 @@ git add B10-droits
 git commit -m "feat(b10): list users for admins"
 ```
 
-#### Étape 6 — Mettre à jour le seed et couvrir les refus
+#### Step 6 — Update the seed and cover refusals
 
-**But.** Donner un administrateur de démonstration et prouver les refus contre
-un vrai PostgreSQL.
+**Goal.** Provide a demo administrator and prove the refusals against a real
+PostgreSQL.
 
-**Ce qui change.**
+**What changes.**
 
-- `test/integration/droits.integration-spec.ts` couvre les refus.
+- `test/integration/droits.integration-spec.ts` covers the refusals.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Résultats réels du dossier :
+Actual results for the folder:
 
 ```text
 26 fichiers / 196 tests unitaires
@@ -417,17 +415,17 @@ git add B10-droits
 git commit -m "test(b10): cover role and ownership refusals"
 ```
 
-#### Étape 7 — Écrire la documentation
+#### Step 7 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais écrit
-de règle de droits NestJS.
+**Goal.** Make the chapter usable by someone who has never written a NestJS
+permission rule.
 
-**Ce qui change.** Création de `docs/11-permissions.md` et
-`docs/adr/0005-permissions.md` ; mise à jour de `docs/00-data-model.md`,
-`docs/02-migrations.md`, `docs/03-seed.md`, `README.md`, `GUIDE.md` et
+**What changes.** Creation of `docs/11-permissions.md` and
+`docs/adr/0005-permissions.md`; updates to `docs/00-data-model.md`,
+`docs/02-migrations.md`, `docs/03-seed.md`, `README.md`, `GUIDE.md`, and
 `openapi.yaml`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -443,12 +441,12 @@ git add B10-droits
 git commit -m "docs(b10): add rights chapter guide"
 ```
 
-#### Étape 8 — Relier le chapitre au parcours
+#### Step 8 — Link the chapter into the curriculum
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the curriculum index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B10 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B10.
+**What changes.** The root `README.md` marks B10 as available;
+`docs/VERSIONS.md` records the verification of B10.
 
 **Commit.**
 
@@ -457,9 +455,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b10 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'une requête protégée
+### 4.1 The path of a protected request
 
 ```mermaid
 sequenceDiagram
@@ -472,370 +470,361 @@ sequenceDiagram
     participant D as DepotMaterielTypeOrm
     participant P as PostgreSQL
 
-    C->>GS: PATCH /materiels/42 + cookie session
-    GS->>P: lire la session et l'utilisateur
-    alt session absente ou expirée
+    C->>GS: PATCH /materiels/42 + session cookie
+    GS->>P: read the session and the user
+    alt session missing or expired
         GS-->>C: 401 application/problem+json
-    else session valide
-        GS->>GR: requete.sessionActive remplie
-        alt rôle absent ou insuffisant
+    else valid session
+        GS->>GR: requete.sessionActive filled
+        alt role missing or insufficient
             GR-->>C: 403 application/problem+json
-        else rôle autorisé
+        else authorized role
             GR->>CT: canActivate true
             CT->>S: modifierMateriel(42, utilisateur, dto)
             S->>D: trouverPourGestion(42)
             D->>P: SELECT id, proprietaire_id
-            alt pas propriétaire et pas admin
+            alt not owner and not admin
                 S-->>CT: ForbiddenException 403
-            else propriétaire ou admin
+            else owner or admin
                 S->>D: modifier(42, changements)
-                D->>P: UPDATE puis SELECT avec relations
+                D->>P: UPDATE then SELECT with relations
                 D-->>S: MaterielVue
             end
             S-->>CT: MaterielVue
-            CT-->>C: enveloppe { donnees, meta }
+            CT-->>C: envelope { donnees, meta }
         end
     end
 ```
 
-Deux gardes, deux questions : « as-tu une session ? » puis « ton rôle
-suffit-il ? ». La propriété, elle, dépend de la ligne : elle est vérifiée dans
-le service.
+Two guards, two questions: "do you have a session?" then "is your role enough?".
+Ownership, for its part, depends on the row: it is checked in the service.
 
 ### `src/utilisateurs/domain/role.ts`
 
-**Rôle.** Définir les deux rôles une seule fois.
+**Purpose.** Define the two roles once.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `ROLES` est un tableau `as const` : les valeurs sont connues à la
-   compilation ;
-2. `Role` est l'union des valeurs du tableau ;
-3. `estRole` vérifie une valeur venue de l'extérieur.
+1. `ROLES` is an `as const` array: the values are known at compile time;
+2. `Role` is the union of the array values;
+3. `estRole` checks a value coming from outside.
 
-**À retenir.** Un rôle est une valeur fermée. La base et TypeScript doivent
-dire la même chose.
+**Takeaway.** A role is a closed value. The database and TypeScript must say the
+same thing.
 
-**Piège.** Écrire `role: string` partout laisse passer `administrateur` ou
-`Admin` jusqu'à la base, qui refuse alors avec une erreur SQL peu lisible.
+**Pitfall.** Writing `role: string` everywhere lets `administrateur` or `Admin`
+reach the database, which then refuses with a poorly readable SQL error.
 
 ### `src/base-de-donnees/entites/utilisateur.entity.ts`
 
-**Rôle.** Décrire la colonne `role` avec le bon type et le bon défaut.
+**Purpose.** Describe the `role` column with the right type and the right
+default.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `role!: Role` reprend le type du domaine ;
-2. `default: 'utilisateur'` correspond au défaut de la migration `0006` ;
-3. la contrainte `CHECK` reste dans la migration, pas dans l'entité.
+1. `role!: Role` uses the domain type;
+2. `default: 'utilisateur'` matches the default of migration `0006`;
+3. the `CHECK` constraint stays in the migration, not in the entity.
 
-**À retenir.** `synchronize: false` : TypeORM ne change pas la base. L'entité
-décrit le code, la migration décrit le schéma.
+**Takeaway.** `synchronize: false`: TypeORM does not change the database. The
+entity describes the code, the migration describes the schema.
 
-**Piège.** Changer le défaut dans l'entité sans migration laisse deux vérités
-différentes. Ici, les deux sont alignées.
+**Pitfall.** Changing the default in the entity without a migration leaves two
+different truths. Here, both are aligned.
 
 ### `migrations/1764850500000-AjouterRolesAdminEtUtilisateur.ts`
 
-**Rôle.** Convertir les anciennes valeurs avant de poser la nouvelle
-contrainte.
+**Purpose.** Convert the old values before applying the new constraint.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `DROP CONSTRAINT IF EXISTS utilisateur_role_check` retire l'ancienne règle ;
+1. `DROP CONSTRAINT IF EXISTS utilisateur_role_check` removes the old rule;
 2. `UPDATE ... SET role = 'utilisateur' WHERE role IN ('membre', 'moderateur')`
-   prépare les lignes ;
-3. `SET DEFAULT 'utilisateur'` change le défaut ;
+   prepares the rows;
+3. `SET DEFAULT 'utilisateur'` changes the default;
 4. `ADD CONSTRAINT utilisateur_role_cle CHECK (role IN ('utilisateur', 'admin'))`
-   protège la base ;
-5. `down` remet `membre` comme défaut et rétablit l'ancienne liste.
+   protects the database;
+5. `down` restores `membre` as the default and restores the old list.
 
-**À retenir.** Une migration de données doit précéder la contrainte qui la
-rend valide.
+**Takeaway.** A data migration must come before the constraint that makes it
+valid.
 
-**Piège.** Ajouter la nouvelle contrainte avant de convertir les lignes
-échoue sur les comptes existants.
+**Pitfall.** Adding the new constraint before converting the rows fails on
+existing accounts.
 
 ### `src/auth/decorators/roles.decorator.ts`
 
-**Rôle.** Attacher la liste des rôles autorisés à une route.
+**Purpose.** Attach the list of allowed roles to a route.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `ROLES_KEY` est la clé de métadonnée ;
-2. `SetMetadata` ne fait aucun contrôle ;
-3. `Roles` reçoit un nombre variable de rôles typés.
+1. `ROLES_KEY` is the metadata key;
+2. `SetMetadata` performs no check;
+3. `Roles` receives a variable number of typed roles.
 
-**À retenir.** Un décorateur décrit une intention ; la garde l'applique.
+**Takeaway.** A decorator describes an intention; the guard applies it.
 
-**Piège.** Croire qu'un décorateur bloque la requête tout seul : sans garde, il
-ne se passe rien.
+**Pitfall.** Believing a decorator blocks the request on its own: without a
+guard, nothing happens.
 
 ### `src/auth/garde-roles.ts`
 
-**Rôle.** Comparer le rôle de la session avec la règle de la route.
+**Purpose.** Compare the session role with the route rule.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `getAllAndOverride` lit la méthode puis la classe ;
-2. une route sans règle, ou avec une règle vide, passe ;
-3. `requete.sessionActive?.utilisateur` vient de `GardeSession` ;
-4. sans session, la garde refuse quand même par un `403` ;
-5. `roles.includes(utilisateur.role)` décide ;
-6. `accesRefuse` fabrique l'erreur RFC 9457 avec le chemin.
+1. `getAllAndOverride` reads the method then the class;
+2. a route with no rule, or with an empty rule, passes;
+3. `requete.sessionActive?.utilisateur` comes from `GardeSession`;
+4. without a session, the guard still refuses with a `403`;
+5. `roles.includes(utilisateur.role)` decides;
+6. `accesRefuse` builds the RFC 9457 error with the path.
 
-**À retenir.** `GardeRoles` ne vérifie pas le cookie : elle suppose que
-`GardeSession` s'est déjà exécutée. L'ordre dans `@UseGuards` est une règle de
-câblage.
+**Takeaway.** `GardeRoles` does not check the cookie: it assumes `GardeSession`
+has already run. The order in `@UseGuards` is a wiring rule.
 
-**Piège.** Mettre `@UseGuards(GardeRoles, GardeSession)` : la garde de rôles
-voit une requête sans session et refuse tout le monde avec `403`.
+**Pitfall.** Writing `@UseGuards(GardeRoles, GardeSession)`: the role guard sees
+a request with no session and refuses everyone with `403`.
 
 ### `src/auth/domain/session.ts`
 
-**Rôle.** Décrire la session posée sur la requête et fournir `sessionDe`.
+**Purpose.** Describe the session placed on the request and provide `sessionDe`.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `SessionActive` contient le jeton, l'expiration et l'utilisateur ;
-2. `RequeteAuthentifiee` étend `Request` avec un champ facultatif ;
-3. `sessionDe` transforme l'absence en erreur claire, une seule fois.
+1. `SessionActive` contains the token, the expiration, and the user;
+2. `RequeteAuthentifiee` extends `Request` with an optional field;
+3. `sessionDe` turns the absence into a clear error, only once.
 
-**À retenir.** Un contrôleur protégé ne doit pas écrire `requete.sessionActive!`
-partout.
+**Takeaway.** A protected controller must not write `requete.sessionActive!`
+everywhere.
 
-**Piège.** Utiliser `sessionDe` sur une route sans `GardeSession` : l'erreur
-est volontairement bruyante, car le câblage est faux.
+**Pitfall.** Using `sessionDe` on a route without `GardeSession`: the error is
+intentionally loud, because the wiring is wrong.
 
-### `src/auth/auth.module.ts` et `src/utilisateurs/utilisateurs.module.ts`
+### `src/auth/auth.module.ts` and `src/utilisateurs/utilisateurs.module.ts`
 
-**Rôle.** Rendre les gardes disponibles dans les modules qui protègent des
-routes.
+**Purpose.** Make the guards available in the modules that protect routes.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `AuthModule` fournit et exporte `GardeSession` et `GardeRoles` ;
-2. `UtilisateursModule` importe `AuthModule` avec `forwardRef` ;
-3. `AuthModule` importe `UtilisateursModule` avec `forwardRef` ;
-4. `CatalogueModule` importe simplement `AuthModule`.
+1. `AuthModule` provides and exports `GardeSession` and `GardeRoles`;
+2. `UtilisateursModule` imports `AuthModule` with `forwardRef`;
+3. `AuthModule` imports `UtilisateursModule` with `forwardRef`;
+4. `CatalogueModule` simply imports `AuthModule`.
 
-**À retenir.** Un cycle de modules se déclare des deux côtés avec `forwardRef`.
+**Takeaway.** A module cycle is declared on both sides with `forwardRef`.
 
-**Piège.** N'importer `AuthModule` que d'un côté laisse Nest incapable de
-résoudre `GardeSession`.
+**Pitfall.** Importing `AuthModule` on only one side leaves Nest unable to
+resolve `GardeSession`.
 
 ### `src/common/erreurs/acces-refuse.ts`
 
-**Rôle.** Fabriquer un `403` avec la même forme que les autres erreurs.
+**Purpose.** Build a `403` with the same shape as the other errors.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. le type est dédié : `https://exemple.test/problem/acces-refuse` ;
-2. `title` vaut toujours `Accès refusé` ;
-3. `detail` explique l'action refusée ;
-4. `instance` est ajouté si l'appelant le connaît ;
-5. le filtre global complète le reste.
+1. the type is dedicated: `https://exemple.test/problem/acces-refuse`;
+2. `title` is always `Accès refusé`;
+3. `detail` explains the refused action;
+4. `instance` is added if the caller knows it;
+5. the global filter completes the rest.
 
-**À retenir.** Un refus de droit n'est pas une erreur technique : c'est une
-réponse métier stable.
+**Takeaway.** A permission refusal is not a technical error: it is a stable
+business response.
 
-**Piège.** Renvoyer un `500` ou un texte libre casse le contrat du client.
+**Pitfall.** Returning a `500` or free text breaks the client contract.
 
 ### `src/catalogue/catalogue.service.ts`
 
-**Rôle.** Décider si l'utilisateur peut créer, modifier ou retirer un matériel.
+**Purpose.** Decide whether the user can create, modify, or remove a material.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `creerMateriel` prend le propriétaire dans la session, jamais dans le DTO ;
-2. `verifierProprietaire` charge d'abord `{ id, proprietaireId }` ;
-3. une ressource absente donne `404` ;
-4. un rôle `admin` passe outre ;
-5. un autre utilisateur reçoit `accesRefuse` ;
-6. un corps de modification vide donne `400` après le contrôle des droits.
+1. `creerMateriel` takes the owner from the session, never from the DTO;
+2. `verifierProprietaire` first loads `{ id, proprietaireId }`;
+3. a missing resource gives `404`;
+4. an `admin` role bypasses;
+5. another user receives `accesRefuse`;
+6. an empty modification body gives `400` after the permission check.
 
-**À retenir.** L'ordre compte : on ne dit pas à un intrus si la ressource
-existe avant de vérifier son droit.
+**Takeaway.** Order matters: we do not tell an intruder whether the resource
+exists before checking their permission.
 
-**Piège.** Mettre le contrôle dans le contrôleur : un futur travailleur de
-file ou un script contournerait la règle.
+**Pitfall.** Putting the check in the controller: a future queue worker or a
+script would bypass the rule.
 
 ### `src/catalogue/infrastructure/depot-materiel.typeorm.ts`
 
-**Rôle.** Traduire les écritures en requêtes, sans exposer les entités.
+**Purpose.** Translate writes into queries without exposing entities.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `trouverPourGestion` ne filtre pas `masque_le` : le propriétaire gère aussi
-   un objet masqué ;
-2. `creer` convertit le propriétaire en chaîne pour le `bigint` ;
-3. `modifier` ne transmet que les champs fournis ;
-4. `supprimer` remplit `masque_le` au lieu de supprimer la ligne ;
-5. `chargerVue` recharge les relations pour garder la même forme qu'une
-   lecture.
+1. `trouverPourGestion` does not filter `masque_le`: the owner also manages a
+   masked item;
+2. `creer` converts the owner to a string for the `bigint`;
+3. `modifier` only passes the provided fields;
+4. `supprimer` fills `masque_le` instead of deleting the row;
+5. `chargerVue` reloads the relations to keep the same shape as a read.
 
-**À retenir.** Une écriture renvoie la même vue qu'une lecture. Le client n'a
-pas à connaître deux formes.
+**Takeaway.** A write returns the same view as a read. The client does not need
+to know two shapes.
 
-**Piège.** Supprimer physiquement une ligne casse les emprunts passés qui la
-référencent.
+**Pitfall.** Physically deleting a row breaks past loans that reference it.
 
-### `src/catalogue/dto/creer-materiel.dto.ts` et `modifier-materiel.dto.ts`
+### `src/catalogue/dto/creer-materiel.dto.ts` and `modifier-materiel.dto.ts`
 
-**Rôle.** Valider le corps des écritures.
+**Purpose.** Validate the body of writes.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `nom` est nettoyé puis borné à 120 caractères ;
-2. `etat` appartient à `neuf`, `bon`, `use` ;
-3. une description vide devient `null` ;
-4. une description est bornée à 2000 caractères ;
-5. tous les champs de `PATCH` sont facultatifs ;
-6. le propriétaire n'est jamais dans le DTO.
+1. `nom` is trimmed then bounded to 120 characters;
+2. `etat` belongs to `neuf`, `bon`, `use`;
+3. an empty description becomes `null`;
+4. a description is bounded to 2000 characters;
+5. all `PATCH` fields are optional;
+6. the owner is never in the DTO.
 
-**À retenir.** Le corps d'une requête ne choisit pas le propriétaire d'une
-ressource.
+**Takeaway.** A request body does not choose the owner of a resource.
 
-**Piège.** Accepter `proprietaire_id` dans le corps permettrait de publier un
-objet au nom de quelqu'un d'autre.
+**Pitfall.** Accepting `proprietaire_id` in the body would allow publishing an
+item in someone else's name.
 
 ### `src/catalogue/catalogue.controller.ts`
 
-**Rôle.** Exposer les quatre routes d'écriture et de lecture.
+**Purpose.** Expose the four write and read routes.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `@Post()` crée avec `GardeSession` ;
-2. `@Patch(':id')` modifie avec `GardeSession` ;
-3. `@Delete(':id')` retire et répond `204` ;
-4. chaque route appelle `sessionDe` et transmet `session.utilisateur` ;
-5. les réponses passent par `versReponse`, jamais par l'entité.
+1. `@Post()` creates with `GardeSession`;
+2. `@Patch(':id')` modifies with `GardeSession`;
+3. `@Delete(':id')` removes and responds `204`;
+4. each route calls `sessionDe` and passes `session.utilisateur`;
+5. responses go through `versReponse`, never through the entity.
 
-**À retenir.** Une route protégée ne lit pas le cookie elle-même : elle reçoit
-la session déjà validée.
+**Takeaway.** A protected route does not read the cookie itself: it receives the
+already-validated session.
 
-**Piège.** Déclarer une route statique comme `GET /materiels/mes` après
-`@Get(':id')` fait interpréter `mes` comme un identifiant.
+**Pitfall.** Declaring a static route like `GET /materiels/mes` after
+`@Get(':id')` makes `mes` interpreted as an identifier.
 
 ### `src/utilisateurs/utilisateurs.controller.ts`
 
-**Rôle.** Ajouter la liste d'administration.
+**Purpose.** Add the administration list.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `@UseGuards(GardeSession, GardeRoles)` dans cet ordre ;
-2. `@Roles('admin')` pose la règle ;
-3. le service renvoie `UtilisateurVue`, jamais `UtilisateurDetail` ;
-4. la pagination est calculée comme celle du catalogue ;
-5. aucun hash ne peut sortir, même par accident.
+1. `@UseGuards(GardeSession, GardeRoles)` in that order;
+2. `@Roles('admin')` sets the rule;
+3. the service returns `UtilisateurVue`, never `UtilisateurDetail`;
+4. pagination is computed like the catalog's;
+5. no hash can leak out, even by accident.
 
-**À retenir.** Certaines routes n'ont pas de propriétaire : le rôle suffit.
+**Takeaway.** Some routes have no owner: the role is enough.
 
-**Piège.** Réutiliser `trouverProfil` pour la liste chargerait le hash de
-chaque compte pour rien.
+**Pitfall.** Reusing `trouverProfil` for the list would load each account's hash
+for nothing.
 
 ### `src/utilisateurs/infrastructure/depot-utilisateur.typeorm.ts`
 
-**Rôle.** Paginer les comptes sans le hash.
+**Purpose.** Paginate accounts without the hash.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `findAndCount` renvoie la page et le total ;
-2. le tri est stable : `creeLe` puis `id` ;
-3. `versVue` convertit le `bigint` et omet le hash ;
-4. `skip` et `take` évitent de charger toute la table.
+1. `findAndCount` returns the page and the total;
+2. the sort is stable: `creeLe` then `id`;
+3. `versVue` converts the `bigint` and omits the hash;
+4. `skip` and `take` avoid loading the whole table.
 
-**À retenir.** Une route d'administration reste une route publique pour le
-code : elle doit limiter ce qu'elle charge.
+**Takeaway.** An administration route remains a public route for the code: it
+must limit what it loads.
 
-**Piège.** Trier seulement par date peut faire changer l'ordre de deux comptes
-créés à la même milliseconde.
+**Pitfall.** Sorting only by date can change the order of two accounts created
+in the same millisecond.
 
 ### `test/integration/droits.integration-spec.ts`
 
-**Rôle.** Prouver les rôles, la propriété et les refus contre un vrai
+**Purpose.** Prove the roles, ownership, and refusals against a real
 PostgreSQL.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. `demarrerIntegration()` démarre la base et applique les six migrations ;
-2. `connecter(email)` ouvre une vraie session et garde le cookie ;
-3. les tests créent les comptes avec `creerUtilisateur` et les matériels avec
-   `creerMateriel` ;
-4. un utilisateur ordinaire reçoit `403` sur la ressource d'un autre ;
-5. le propriétaire et l'admin réussissent ;
-6. la liste des comptes est refusée en `403` à un utilisateur et acceptée à un
-   admin ;
-7. après un refus, la donnée n'a pas changé en base.
+1. `demarrerIntegration()` starts the database and applies the six migrations;
+2. `connecter(email)` opens a real session and keeps the cookie;
+3. the tests create accounts with `creerUtilisateur` and materials with
+   `creerMateriel`;
+4. an ordinary user receives `403` on another's resource;
+5. the owner and the admin succeed;
+6. the account list is refused with `403` to a user and accepted to an admin;
+7. after a refusal, the data has not changed in the database.
 
-**À retenir.** Un test de droits doit vérifier le refus et l'absence d'effet
-de bord, pas seulement le code HTTP.
+**Takeaway.** A permissions test must check the refusal and the absence of side
+effects, not only the HTTP code.
 
-**Piège.** Tester seulement le succès ne prouve pas que la règle existe.
+**Pitfall.** Testing only success does not prove the rule exists.
 
-### `docs/11-permissions.md` et `docs/adr/0005-permissions.md`
+### `docs/11-permissions.md` and `docs/adr/0005-permissions.md`
 
-**Rôle.** Approfondir les notions et garder la décision.
+**Purpose.** Deepen the concepts and keep the decision.
 
-**Les lignes importantes.**
+**Key lines.**
 
-1. la note distingue `401` et `403` ;
-2. elle explique le rôle, la propriété et l'ordre des gardes ;
-3. elle décrit la suppression logique ;
-4. l'ADR compare la règle dans le service, dans la garde et dans le
-   contrôleur ;
-5. l'ADR rappelle que les décisions du 06/12 ne changent pas.
+1. the note distinguishes `401` and `403`;
+2. it explains the role, ownership, and guard order;
+3. it describes the logical deletion;
+4. the ADR compares the rule in the service, in the guard, and in the
+   controller;
+5. the ADR recalls that the 06/12 decisions do not change.
 
-**À retenir.** Une règle de droit doit être écrite une fois, puis respectée par
-les chapitres suivants.
+**Takeaway.** A permission rule must be written once, then respected by the
+following chapters.
 
-**Piège.** Ajouter une permission dans le contrôleur « pour aller vite » crée
-une deuxième vérité.
+**Pitfall.** Adding a permission in the controller "to go fast" creates a second
+truth.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `403` sur une route admin pour un admin | `GardeRoles` s'exécute avant `GardeSession` | mettre `GardeSession` en premier dans `@UseGuards` |
-| `401` au lieu de `403` | session absente, pas rôle insuffisant | vérifier d'abord la connexion, puis le rôle |
-| `Nest can't resolve dependencies of GardeSession` | module sans `AuthModule` | importer `AuthModule` ou `forwardRef` |
-| `A circular dependency has been detected` | deux modules s'importent sans `forwardRef` | utiliser `forwardRef` des deux côtés |
-| `GET /materiels/mes` renvoie `400` | route statique après `:id` | déclarer la route statique avant |
-| Un intrus modifie un matériel | propriété non vérifiée dans le service | ajouter `verifierProprietaire` |
-| `violates check constraint "utilisateur_role_cle"` | rôle `membre` encore présent | appliquer la migration `0006` |
-| `invalid input syntax for type bigint` | identifiant non converti en chaîne | `String(id)` à la frontière du dépôt |
-| Le hash apparaît dans la liste admin | dépôt renvoie l'entité brute | renvoyer `UtilisateurVue` |
-| La modification vide passe | contrôle absent dans le service | refuser avant l'`UPDATE` |
-| Un matériel supprimé reste visible | `masque_le` non rempli | utiliser `supprimer`, pas `delete` |
-| Le cookie n'est pas envoyé par `curl` | option `-b` oubliée | `curl -b cookies.txt` |
-| Le test d'intégration reste bloqué | port `55432` déjà utilisé | arrêter l'autre exécution |
+| `403` on an admin route for an admin | `GardeRoles` runs before `GardeSession` | put `GardeSession` first in `@UseGuards` |
+| `401` instead of `403` | missing session, not insufficient role | check the login first, then the role |
+| `Nest can't resolve dependencies of GardeSession` | module without `AuthModule` | import `AuthModule` or `forwardRef` |
+| `A circular dependency has been detected` | two modules import each other without `forwardRef` | use `forwardRef` on both sides |
+| `GET /materiels/mes` returns `400` | static route after `:id` | declare the static route first |
+| An intruder modifies a material | ownership not checked in the service | add `verifierProprietaire` |
+| `violates check constraint "utilisateur_role_cle"` | `membre` role still present | apply migration `0006` |
+| `invalid input syntax for type bigint` | identifier not converted to a string | `String(id)` at the repository boundary |
+| The hash appears in the admin list | repository returns the raw entity | return `UtilisateurVue` |
+| The empty modification passes | missing check in the service | refuse before the `UPDATE` |
+| A deleted material stays visible | `masque_le` not filled | use `supprimer`, not `delete` |
+| The cookie is not sent by `curl` | `-b` option forgotten | `curl -b cookies.txt` |
+| The integration test stays blocked | port `55432` already in use | stop the other run |
 
-### Pourquoi l'ordre des gardes change tout
+### Why the guard order changes everything
 
-Si tu écris :
+If you write:
 
 ```ts
 @UseGuards(GardeRoles, GardeSession)
 ```
 
-`GardeRoles` s'exécute en premier. Elle lit `requete.sessionActive`, qui est
-encore vide, et refuse avec `403` même un administrateur connecté. La
-correction est :
+`GardeRoles` runs first. It reads `requete.sessionActive`, which is still empty,
+and refuses with `403` even a logged-in administrator. The fix is:
 
 ```ts
 @UseGuards(GardeSession, GardeRoles)
 ```
 
-`GardeSession` valide le cookie et pose la session ; `GardeRoles` peut alors
-comparer le rôle. C'est une vraie erreur rencontrée pendant l'écriture.
+`GardeSession` validates the cookie and sets the session; `GardeRoles` can then
+compare the role. This is a real mistake encountered while writing.
 
-### Voir la vraie forme d'un refus
+### Seeing the real shape of a refusal
 
 ```bash
 curl -s -b cookies.txt -X DELETE http://localhost:3000/materiels/2
 ```
 
-Avec le cookie d'un utilisateur qui n'est pas propriétaire :
+With the cookie of a user who is not the owner:
 
 ```json
 {
@@ -847,16 +836,15 @@ Avec le cookie d'un utilisateur qui n'est pas propriétaire :
 }
 ```
 
-Le même chemin sans cookie renvoie `401` avec le titre
+The same path without a cookie returns `401` with the title
 `Authentification requise`.
 
-### Pourquoi `forwardRef` entre deux modules
+### Why `forwardRef` between two modules
 
-`AuthModule` a besoin de `UtilisateursModule` pour lire les comptes et
-vérifier un mot de passe. `UtilisateursModule` a besoin de `AuthModule` pour
-utiliser `GardeSession` et `GardeRoles` sur `GET /utilisateurs`. Les deux
-imports forment un cycle. Nest accepte ce cycle si les deux côtés utilisent
-`forwardRef` :
+`AuthModule` needs `UtilisateursModule` to read accounts and verify a password.
+`UtilisateursModule` needs `AuthModule` to use `GardeSession` and `GardeRoles` on
+`GET /utilisateurs`. The two imports form a cycle. Nest accepts this cycle if
+both sides use `forwardRef`:
 
 ```ts
 imports: [forwardRef(() => UtilisateursModule)]
@@ -866,63 +854,61 @@ imports: [forwardRef(() => UtilisateursModule)]
 imports: [forwardRef(() => AuthModule)]
 ```
 
-Sans cela, le démarrage échoue avec un message de dépendance circulaire.
+Without that, startup fails with a circular dependency message.
 
-## 6. Exercice corrigé
+## 6. Worked exercise
 
-### Énoncé
+### Statement
 
-Ajoute une route protégée `GET /materiels/mes` qui liste **tous** les
-matériels de l'utilisateur connecté, y compris ceux qui sont masqués du
-catalogue public.
+Add a protected route `GET /materiels/mes` that lists **all** of the logged-in
+user's materials, including those masked from the public catalog.
 
 ```text
 GET /materiels/mes
 ```
 
-- la route exige une session valide ;
-- elle ne renvoie que les matériels dont `proprietaire_id` est celui de la
-  session ;
-- un objet masqué (`masque_le` non nul) est inclus ;
-- les relations `proprietaire` et `categories` sont chargées explicitement ;
-- un test unitaire et un test d'intégration couvrent le résultat.
+- the route requires a valid session;
+- it returns only the materials whose `proprietaire_id` is that of the session;
+- a masked item (`masque_le` non-null) is included;
+- the `proprietaire` and `categories` relations are loaded explicitly;
+- a unit test and an integration test cover the result.
 
-### Contraintes
+### Constraints
 
-- [ ] `DepotMateriel` reçoit `listerPourUtilisateur(utilisateurId)` ;
-- [ ] l'adaptateur TypeORM filtre sur `proprietaire_id` et charge les relations ;
-- [ ] `CatalogueService` expose `listerMesMateriels(utilisateur)` ;
-- [ ] le contrôleur utilise `GardeSession` et `sessionDe` ;
-- [ ] la route statique `mes` est déclarée **avant** `@Get(':id')` ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `DepotMateriel` receives `listerPourUtilisateur(utilisateurId)`;
+- [ ] the TypeORM adapter filters on `proprietaire_id` and loads the relations;
+- [ ] `CatalogueService` exposes `listerMesMateriels(utilisateur)`;
+- [ ] the controller uses `GardeSession` and `sessionDe`;
+- [ ] the static route `mes` is declared **before** `@Get(':id')`;
+- [ ] no new dependency;
+- [ ] `npm run lint`, `npm test`, and `npm run build` pass.
 
-### Indice
+### Hint
 
-`versVue` attend les relations `proprietaire` et `categories`. Utilise
+`versVue` expects the `proprietaire` and `categories` relations. Use
 `this.depot.find({ where: { proprietaireId: String(utilisateurId) }, relations:
 { proprietaire: true, categories: true }, order: { creeLe: 'DESC', id: 'DESC'
-} })`, puis `map(versVue)`.
+} })`, then `map(versVue)`.
 
-### Correction
+### Solution
 
-**1. Le contrat du dépôt.**
+**1. The repository contract.**
 
 ```ts
 // src/catalogue/domain/depot-materiel.ts
 export interface DepotMateriel {
-  // ... méthodes existantes
+  // ... existing methods
   listerPourUtilisateur(utilisateurId: number): Promise<MaterielVue[]>;
 }
 ```
 
-**2. L'adaptateur TypeORM.**
+**2. The TypeORM adapter.**
 
 ```ts
 // src/catalogue/infrastructure/depot-materiel.typeorm.ts
 async listerPourUtilisateur(utilisateurId: number): Promise<MaterielVue[]> {
-  // Aucun filtre sur `masqueLe` : le propriétaire voit aussi ses objets
-  // retirés du catalogue public.
+  // No filter on `masqueLe`: the owner also sees their items
+  // removed from the public catalog.
   const lignes = await this.depot.find({
     where: { proprietaireId: String(utilisateurId) },
     relations: { proprietaire: true, categories: true },
@@ -933,7 +919,7 @@ async listerPourUtilisateur(utilisateurId: number): Promise<MaterielVue[]> {
 }
 ```
 
-**3. Le service.**
+**3. The service.**
 
 ```ts
 // src/catalogue/catalogue.service.ts
@@ -944,7 +930,7 @@ async listerMesMateriels(
 }
 ```
 
-**4. Le contrôleur.**
+**4. The controller.**
 
 ```ts
 // src/catalogue/catalogue.controller.ts
@@ -961,17 +947,17 @@ async listerMes(
 }
 ```
 
-La route `@Get('mes')` doit être déclarée avant `@Get(':id')`. Sinon, Nest
-essaie de convertir `mes` en nombre avec `ParseIntPipe` et répond `400`.
+The `@Get('mes')` route must be declared before `@Get(':id')`. Otherwise Nest
+tries to convert `mes` to a number with `ParseIntPipe` and responds `400`.
 
-**5. Le test unitaire du service.**
+**5. The service unit test.**
 
 ```ts
 // src/catalogue/catalogue.service.spec.ts
 it('liste les matériels de l’utilisateur connecté', async () => {
   const depot = new DepotMaterielFake([
     perceuse,
-    raclette, // appartient à un autre propriétaire
+    raclette, // belongs to another owner
   ]);
   const service = new CatalogueService(depot);
   depot.listerPourUtilisateur = async (utilisateurId) =>
@@ -988,7 +974,7 @@ it('liste les matériels de l’utilisateur connecté', async () => {
 });
 ```
 
-**6. Le test d'intégration.**
+**6. The integration test.**
 
 ```ts
 // test/integration/droits.integration-spec.ts
@@ -1028,7 +1014,7 @@ it('liste tous ses matériels, y compris masqués', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -1036,58 +1022,56 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe, et `GET /materiels/mes` ne renvoie que les
-objets de la personne connectée.
+Expected result: everything passes, and `GET /materiels/mes` returns only the
+logged-in person's items.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une route protégée n'a pas toujours besoin d'une garde de rôle. Quand la
-ressource est une collection personnelle, le filtre `proprietaire_id` vient de
-la session, jamais de l'URL. La route statique doit être déclarée avant la
-route paramétrée pour éviter un `400` trompeur.
+A protected route does not always need a role guard. When the resource is a
+personal collection, the `proprietaire_id` filter comes from the session, never
+from the URL. The static route must be declared before the parameterized route
+to avoid a misleading `400`.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
-- **NestJS — Guards** — <https://docs.nestjs.com/guards> — le cycle d'une
-  garde, les métadonnées, `Reflector` et l'exemple de rôles.
+- **NestJS — Guards** — <https://docs.nestjs.com/guards> — a guard's lifecycle,
+  metadata, `Reflector`, and the roles example.
 - **NestJS — Authorization** — <https://docs.nestjs.com/security/authorization>
-  — politiques, vérification ligne par ligne et différence entre `401` et
-  `403`.
+  — policies, row-by-row checks, and the difference between `401` and `403`.
 - **OWASP — Authorization Cheat Sheet** —
   <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html>
-  — moindre privilège, refus par défaut et tests des règles.
+  — least privilege, deny by default, and rule tests.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `cp .env.example .env` suffit à préparer une machine de développement.
-- [ ] Les six migrations sont appliquées et `synchronize: false` reste vrai.
-- [ ] Les rôles en base sont seulement `utilisateur` et `admin`.
-- [ ] `GET /utilisateurs` renvoie `401` sans session et `403` pour un
-      utilisateur ordinaire.
-- [ ] `GET /utilisateurs` renvoie la liste paginée pour un admin, sans hash.
-- [ ] `POST /materiels` exige une session et utilise l'utilisateur courant
-      comme propriétaire.
-- [ ] `PATCH /materiels/:id` et `DELETE /materiels/:id` refusent un autre
-      utilisateur avec `403`.
-- [ ] Le propriétaire et un administrateur réussissent.
-- [ ] Les refus sortent en `application/problem+json`.
-- [ ] `DELETE /materiels/:id` masque la fiche et la lecture suivante donne
-      `404`.
-- [ ] `npm run lint` passe.
-- [ ] `npm run test:unit` passe (26 fichiers, 196 tests).
-- [ ] `npm run test:cov` respecte les seuils `95 / 90 / 95 / 95` :
-      statements 100 %, branches 93,65 %, functions 100 %, lines 100 %.
-- [ ] `npm run test:integration` passe (7 fichiers, 38 tests).
-- [ ] `npm test` passe (196 unitaires, 38 intégration, 30 e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5, B8 et B9 sont conservées sans changement.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `cp .env.example .env` is enough to prepare a development machine.
+- [ ] The six migrations are applied and `synchronize: false` stays true.
+- [ ] The roles in the database are only `utilisateur` and `admin`.
+- [ ] `GET /utilisateurs` returns `401` without a session and `403` for an
+      ordinary user.
+- [ ] `GET /utilisateurs` returns the paginated list for an admin, without a
+      hash.
+- [ ] `POST /materiels` requires a session and uses the current user as owner.
+- [ ] `PATCH /materiels/:id` and `DELETE /materiels/:id` refuse another user
+      with `403`.
+- [ ] The owner and an administrator succeed.
+- [ ] Refusals come out as `application/problem+json`.
+- [ ] `DELETE /materiels/:id` masks the record and the next read gives `404`.
+- [ ] `npm run lint` passes.
+- [ ] `npm run test:unit` passes (26 files, 196 tests).
+- [ ] `npm run test:cov` meets the `95 / 90 / 95 / 95` thresholds: statements
+      100%, branches 93.65%, functions 100%, lines 100%.
+- [ ] `npm run test:integration` passes (7 files, 38 tests).
+- [ ] `npm test` passes (196 unit, 38 integration, 30 e2e).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its English commit if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause, and a fix.
+- [ ] The exercise has a statement, a hint, a solution, and a verification.
+- [ ] The versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The approved decisions of B5, B8, and B9 are kept unchanged.

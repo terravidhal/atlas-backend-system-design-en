@@ -1,163 +1,159 @@
-# ADR-0004 — Relations TypeORM explicites et catégories plusieurs-à-plusieurs
+# ADR-0004 — Explicit TypeORM relations and many-to-many categories
 
-- **Statut** : proposé, à valider par toi
-- **Date** : 2026-12-06
-- **Décideurs** : toi
-- **Remplacé par** : aucun
-- **Reprise de** : aucun
+- **Status**: proposed, to be validated by you
+- **Date**: 2026-12-06
+- **Decision-makers**: you
+- **Replaced by**: none
+- **Based on**: none
 
-## Contexte
+## Context
 
-Depuis B2, les trois entités métier (`utilisateur`, `materiel`, `emprunt`)
-existent avec leurs clés étrangères. Depuis B8, la configuration est validée au
-démarrage. Le catalogue sait paginer les matériels visibles, mais il ne peut
-pas afficher le nom du propriétaire ni les catégories sans requêtes
-supplémentaires.
+Since B2, the three business entities (`utilisateur`, `materiel`, `emprunt`)
+exist with their foreign keys. Since B8, the configuration is validated at
+startup. The catalog can paginate the visible items, but it cannot display the
+owner's name or the categories without extra queries.
 
-B9 doit :
+B9 must:
 
-- rendre les liens navigables dans le code ;
-- ajouter un plusieurs-à-plusieurs utile au catalogue ;
-- éviter de charger les relations par surprise ;
-- montrer et corriger le problème N+1 ;
-- ne pas changer les décisions validées le 06/12 (Argon2id, session de
-  8 heures, cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes,
-  RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3, `synchronize: false`).
+- make the links navigable in the code;
+- add a many-to-many useful to the catalog;
+- avoid loading the relations by surprise;
+- show and fix the N+1 problem;
+- not change the decisions validated on 06/12 (Argon2id, 8-hour session,
+  `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457,
+  TypeORM 1.1.4, TypeScript 6.0.3, `synchronize: false`).
 
-## Décision
+## Decision
 
-Utiliser les décorateurs de relation TypeORM :
+Use the TypeORM relation decorators:
 
-- `@ManyToOne` sur `Materiel.proprietaire`, `Emprunt.materiel` et
-  `Emprunt.emprunteur` ;
-- `@OneToMany` sur `Utilisateur.materiels`, `Utilisateur.emprunts` et
-  `Materiel.emprunts` ;
-- `@ManyToMany` entre `Materiel` et `Categorie`, avec `@JoinTable` sur
-  `Materiel.categories` ;
-- le côté inverse `Categorie.materiels` ne porte pas `@JoinTable`.
+- `@ManyToOne` on `Materiel.proprietaire`, `Emprunt.materiel` and
+  `Emprunt.emprunteur`;
+- `@OneToMany` on `Utilisateur.materiels`, `Utilisateur.emprunts` and
+  `Materiel.emprunts`;
+- `@ManyToMany` between `Materiel` and `Categorie`, with `@JoinTable` on
+  `Materiel.categories`;
+- the inverse side `Categorie.materiels` does not carry `@JoinTable`.
 
-Le chargement reste **explicite** :
+Loading stays **explicit**:
 
-- aucun `eager: true` ;
-- `relations: { ... }` dans les `FindOptions` ;
-- `leftJoinAndSelect` dans le QueryBuilder ;
-- une jointure de filtre séparée pour ne pas perdre les catégories non filtrées.
+- no `eager: true`;
+- `relations: { ... }` in the `FindOptions`;
+- `leftJoinAndSelect` in the QueryBuilder;
+- a separate filter join so as not to lose the unfiltered categories.
 
-La table `materiel_categorie` et la table `categorie` sont créées par la
-migration `1764850400000-AjouterCategoriesEtLiaisons.ts`. Les clés étrangères
-un-à-plusieurs existantes ne changent pas.
+The `materiel_categorie` table and the `categorie` table are created by the
+migration `1764850400000-AjouterCategoriesEtLiaisons.ts`. The existing
+one-to-many foreign keys do not change.
 
-Le type `Relation<T>` de TypeORM est utilisé pour les propriétés de relation
-afin d'éviter les problèmes d'import circulaire avec la métadonnée
-`design:type`.
+The `Relation<T>` type from TypeORM is used for the relation properties to avoid
+the circular import problems with the `design:type` metadata.
 
-Le problème N+1 est mesuré par un journal TypeORM qui compte les requêtes. Le
-test compare un chargement naïf et le chargement corrigé :
+The N+1 problem is measured by a TypeORM log that counts the queries. The test
+compares a naive loading and the fixed loading:
 
-| Matériels | Naïf | Corrigé |
+| Items | Naive | Fixed |
 |---|---|---|
-| 3 | 10 requêtes | 2 requêtes |
-| 6 | 19 requêtes | 2 requêtes |
+| 3 | 10 queries | 2 queries |
+| 6 | 19 queries | 2 queries |
 
-Ce choix est **proposé, à valider par toi**. Il pourra être remplacé par un
-nouvel ADR si le projet change de contraintes.
+This choice is **proposed, to be validated by you**. It may be replaced by a new
+ADR if the project changes constraints.
 
-## Alternatives considérées
+## Alternatives considered
 
-### 1. Garder les colonnes de clé étrangère et écrire les jointures à la main — non retenu
+### 1. Keep the foreign-key columns and write the joins by hand — not chosen
 
-**Points forts**
+**Strengths**
 
-- aucune découverte de l'API relations ;
-- contrôle total du SQL.
+- no discovery of the relations API;
+- total control of the SQL.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not chosen**
 
-- le code répète les mêmes jointures dans chaque service ;
-- les types ne décrivent pas le lien entre objets ;
-- le N+1 revient dès qu'un développeur oublie une jointure ;
-- les tests doivent connaître les noms de colonnes SQL.
+- the code repeats the same joins in each service;
+- the types do not describe the link between objects;
+- the N+1 comes back as soon as a developer forgets a join;
+- the tests must know the SQL column names.
 
-### 2. Activer `eager: true` sur les relations — non retenu
+### 2. Enable `eager: true` on the relations — not chosen
 
-**Points forts**
+**Strengths**
 
-- une relation est toujours disponible ;
-- moins de paramètres à écrire dans les lectures simples.
+- a relation is always available;
+- fewer parameters to write in the simple reads.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not chosen**
 
-- une relation est chargée même quand on n'en a pas besoin ;
-- le coût des jointures devient invisible dans le code appelant ;
-- le comportement change entre `find` et QueryBuilder ;
-- cela masque le N+1 au lieu de l'apprendre.
+- a relation is loaded even when we do not need it;
+- the cost of the joins becomes invisible in the calling code;
+- the behavior changes between `find` and QueryBuilder;
+- it hides the N+1 instead of learning it.
 
-### 3. Charger les relations en plusieurs requêtes (`relationLoadStrategy: 'query'`) — non retenu comme défaut
+### 3. Load the relations in several queries (`relationLoadStrategy: 'query'`) — not chosen as default
 
-**Points forts**
+**Strengths**
 
-- évite les jointures très larges ;
-- peut être utile pour de gros graphes d'objets.
+- avoids very wide joins;
+- can be useful for large object graphs.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not chosen**
 
-- ce chapitre veut montrer une jointure explicite et mesurable ;
-- le mode `query` ajoute des requêtes par relation et brouille la mesure du
-  N+1 ;
-- il reste disponible par requête si un cas réel le justifie.
+- this chapter wants to show an explicit and measurable join;
+- the `query` mode adds queries per relation and blurs the N+1 measurement;
+- it remains available per query if a real case justifies it.
 
-### 4. Créer une entité de liaison avec deux `@ManyToOne` — reporté
+### 4. Create a link entity with two `@ManyToOne` — deferred
 
-Un plusieurs-à-plusieurs avec des colonnes supplémentaires (ordre, date
-d'ajout, auteur) doit devenir une entité de liaison. Le projet n'a pas encore
-ce besoin. La table `materiel_categorie` ne contient que les deux clés et une
-clé primaire composite.
+A many-to-many with additional columns (order, date added, author) must become a
+link entity. The project does not yet have this need. The `materiel_categorie`
+table contains only the two keys and a composite primary key.
 
-## Conséquences
+## Consequences
 
-### Positives
+### Positive
 
-- le catalogue peut afficher le propriétaire et les catégories sans requête par
-  matériel ;
-- le filtre par catégorie utilise la table de liaison et reste paginé ;
-- le coût des relations est visible dans le code ;
-- le N+1 est mesuré et corrigé, avec un test qui échoue si le nombre de
-  requêtes grandit ;
-- les colonnes de B2 restent inchangées, donc les migrations précédentes et les
-  données existantes restent valides.
+- the catalog can display the owner and the categories without a query per
+  item;
+- the filter by category uses the link table and stays paginated;
+- the cost of the relations is visible in the code;
+- the N+1 is measured and fixed, with a test that fails if the number of queries
+  grows;
+- the B2 columns stay unchanged, so the previous migrations and the existing data
+  stay valid.
 
-### Négatives
+### Negative
 
-- les entités ont des imports circulaires, gérés par `Relation<T>` ;
-- les lectures doivent demander explicitement leurs relations ;
-- une jointure de filtre et une jointure de chargement sont nécessaires pour
-  garder toutes les catégories dans la réponse ;
-- la pagination avec jointures demande `distinct` et `skip`/`take` ;
-- la table de liaison ajoute un index et deux clés étrangères à maintenir.
+- the entities have circular imports, handled by `Relation<T>`;
+- the reads must explicitly request their relations;
+- a filter join and a loading join are needed to keep all the categories in the
+  response;
+- pagination with joins requires `distinct` and `skip`/`take`;
+- the link table adds an index and two foreign keys to maintain.
 
 ### Actions
 
-1. B9 ajoute les décorateurs de relation aux trois entités métier.
-2. B9 ajoute `Categorie` et la migration `0005`.
-3. B9 met à jour le dépôt du catalogue pour charger explicitement les relations
-   et filtrer par catégorie.
-4. B9 ajoute le test de relations et le compteur de requêtes.
-5. B9 met à jour le seed avec trois catégories et leurs liaisons.
-6. B10 utilisera ces relations pour les droits et les routes d'emprunt.
+1. B9 adds the relation decorators to the three business entities.
+2. B9 adds `Categorie` and migration `0005`.
+3. B9 updates the catalog repository to explicitly load the relations and filter
+   by category.
+4. B9 adds the relations test and the query counter.
+5. B9 updates the seed with three categories and their links.
+6. B10 will use these relations for the permissions and the loan routes.
 
-## Références
+## References
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- TypeORM — Relations : <https://typeorm.io/docs/relations/relations>
-- TypeORM — Many-to-one / one-to-many relations :
+- TypeORM — Relations: <https://typeorm.io/docs/relations/relations>
+- TypeORM — Many-to-one / one-to-many relations:
   <https://typeorm.io/docs/relations/many-to-one-one-to-many-relations>
-- TypeORM — Many-to-many relations :
+- TypeORM — Many-to-many relations:
   <https://typeorm.io/docs/relations/many-to-many-relations>
-- TypeORM — Eager and Lazy Relations :
+- TypeORM — Eager and Lazy Relations:
   <https://typeorm.io/docs/relations/eager-and-lazy-relations>
-- TypeORM — Select using Query Builder :
+- TypeORM — Select using Query Builder:
   <https://typeorm.io/docs/query-builder/select-query-builder>
-- TypeORM — Logging : <https://typeorm.io/docs/logging>
-- PostgreSQL 18 — Constraints :
+- TypeORM — Logging: <https://typeorm.io/docs/logging>
+- PostgreSQL 18 — Constraints:
   <https://www.postgresql.org/docs/18/ddl-constraints.html>

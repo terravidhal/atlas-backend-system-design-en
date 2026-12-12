@@ -1,111 +1,107 @@
-# ADR-0002 — Authentification : session serveur ou jeton JWT
+# ADR-0002 — Authentication: server-side session or JWT token
 
-- **Statut** : proposé, à valider par toi
-- **Date** : 2026-12-05
-- **Décideurs** : toi
-- **Remplacé par** : aucun
-- **Reprise de** : aucun
+- **Status**: proposed, to be validated by you
+- **Date**: 2026-12-05
+- **Deciders**: you
+- **Superseded by**: none
+- **Based on**: none
 
-## Contexte
+## Context
 
-Le projet B doit authentifier des personnes avec un email et un mot de passe.
-Après la connexion, chaque requête protégée doit pouvoir identifier l'auteur.
+Project B must authenticate people with an email and a password. After login,
+each protected request must be able to identify the author.
 
-Deux approches sont réalistes :
+Two approaches are realistic:
 
-1. **session serveur** : un identifiant opaque, stocké en base, envoyé dans un
-   cookie ;
-2. **jeton JWT** : un jeton signé, autoporteur, vérifié sans lecture en base.
+1. **server-side session**: an opaque identifier, stored in the database, sent in
+   a cookie;
+2. **JWT token**: a signed, self-contained token, verified without reading the
+   database.
 
-Le choix doit être écrit une fois, puis respecté par les chapitres suivants. Il
-ne doit pas dépendre de la mode.
+The choice must be written once, then respected by the following chapters. It
+must not depend on fashion.
 
-## Décision
+## Decision
 
-Utiliser une **session serveur** avec un **jeton opaque de 256 bits**.
+Use a **server-side session** with a **256-bit opaque token**.
 
-- Le jeton est remis dans un cookie `HttpOnly`, `SameSite=Lax`, `Secure` en
-  production, avec une expiration de huit heures.
-- La base stocke seulement l'empreinte SHA-256 du jeton.
-- Une garde NestJS recharge la session et l'utilisateur à chaque requête
-  protégée.
-- La déconnexion supprime la ligne de session.
-- La limitation des essais est elle aussi stockée en base.
+- The token is given back in an `HttpOnly`, `SameSite=Lax`, `Secure` (in
+  production) cookie, with an eight-hour expiration.
+- The database stores only the SHA-256 fingerprint of the token.
+- A NestJS guard reloads the session and the user on each protected request.
+- Logout deletes the session row.
+- The rate limiting of attempts is also stored in the database.
 
-Ce choix est **proposé, à valider par toi**. Il pourra être remplacé par un
-nouvel ADR si le projet change de contraintes.
+This choice is **proposed, to be validated by you**. It can be replaced by a new
+ADR if the project's constraints change.
 
-## Alternatives considérées
+## Alternatives considered
 
-### 1. JWT autoporteur — non retenu pour B5
+### 1. Self-contained JWT — not retained for B5
 
-**Points forts**
+**Strengths**
 
-- aucun état serveur : plusieurs instances peuvent vérifier la signature ;
-- adapté à des services indépendants et à un fort volume ;
-- peut transporter des droits dans des champs signés.
+- no server state: several instances can verify the signature;
+- suited to independent services and high volume;
+- can carry permissions in signed fields.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not retained**
 
-- la révocation immédiate demande une liste de révocation ou des jetons très
-  courts avec refresh token ;
-- une déconnexion ne supprime pas le jeton côté serveur ;
-- la vérification de signature et la gestion des clés sont des notions
-  supplémentaires pour un débutant ;
-- un jeton mal stocké côté navigateur peut être volé plus facilement qu'un
-  cookie `HttpOnly`.
+- immediate revocation requires a revocation list or very short tokens with a
+  refresh token;
+- a logout does not delete the token on the server side;
+- signature verification and key management are additional concepts for a
+  beginner;
+- a token poorly stored on the browser side can be stolen more easily than an
+  `HttpOnly` cookie.
 
-### 2. Passport et `@nestjs/passport` — non retenu pour B5
+### 2. Passport and `@nestjs/passport` — not retained for B5
 
-**Points forts**
+**Strengths**
 
-- stratégies standardisées, documentation riche ;
-- intégration simple de fournisseurs externes.
+- standardized strategies, rich documentation;
+- simple integration of external providers.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not retained**
 
-- le chapitre veut montrer le mécanisme de zéro : lire un cookie, vérifier un
-  mot de passe, ouvrir une session ;
-- Passport ajoute une couche d'abstraction avant que l'élève ait vu le
-  mécanisme ;
-- un chapitre ultérieur pourra l'introduire comme outil, une fois le
-  fonctionnement compris.
+- the chapter wants to show the mechanism from scratch: read a cookie, verify a
+  password, open a session;
+- Passport adds a layer of abstraction before the student has seen the mechanism;
+- a later chapter can introduce it as a tool, once the operation is understood.
 
-## Conséquences
+## Consequences
 
-### Positives
+### Positive
 
-- révocation immédiate et déconnexion réelle ;
-- un seul concept de stockage : une table PostgreSQL ;
-- le jeton en base n'est pas réutilisable s'il est copié ;
-- le code reste lisible sans dépendance d'authentification.
+- immediate revocation and real logout;
+- a single storage concept: a PostgreSQL table;
+- the token in the database is not reusable if it is copied;
+- the code stays readable without an authentication dependency.
 
-### Négatives
+### Negative
 
-- la session dépend d'un stockage partagé pour fonctionner sur plusieurs
-  instances ;
-- chaque requête protégée fait une lecture supplémentaire ;
-- il faut nettoyer les sessions expirées ;
-- le cookie impose de comprendre `HttpOnly`, `Secure` et `SameSite`.
+- the session depends on shared storage to work on several instances;
+- each protected request makes an extra read;
+- expired sessions must be cleaned up;
+- the cookie requires understanding `HttpOnly`, `Secure`, and `SameSite`.
 
 ### Actions
 
-1. B5 ajoute une migration pour `session_utilisateur` et
-   `tentative_connexion`.
-2. B5 ajoute une garde exportée par `AuthModule`.
-3. Les chapitres suivants réutilisent la garde pour protéger leurs routes.
-4. Un changement de mécanisme passera par un nouvel ADR.
+1. B5 adds a migration for `session_utilisateur` and `tentative_connexion`.
+2. B5 adds a guard exported by `AuthModule`.
+3. The following chapters reuse the guard to protect their routes.
+4. A change of mechanism will go through a new ADR.
 
-## Références
+## References
 
-Consultées le 5 décembre 2026.
+Consulted on December 5, 2026.
 
-- OWASP — Session Management Cheat Sheet :
+- OWASP — Session Management Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html>
-- OWASP — Authentication Cheat Sheet :
+- OWASP — Authentication Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html>
-- OWASP ASVS 5.0.0 : <https://asvs.owasp.org/>
-- NestJS — Guards : <https://docs.nestjs.com/guards>
-- NestJS — Authentication : <https://docs.nestjs.com/security/authentication>
-- RFC 9457 — Problem Details for HTTP APIs :
+- OWASP ASVS 5.0.0: <https://asvs.owasp.org/>
+- NestJS — Guards: <https://docs.nestjs.com/guards>
+- NestJS — Authentication: <https://docs.nestjs.com/security/authentication>
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>

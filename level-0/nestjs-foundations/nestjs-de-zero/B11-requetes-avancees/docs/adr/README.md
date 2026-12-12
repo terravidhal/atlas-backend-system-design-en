@@ -1,32 +1,30 @@
-# Index des décisions — chapitres B5 à B11
+# Decision index — chapters B5 to B11
 
-> Une décision acceptée est datée et attribuée à son décideur. Une décision
-> remplacée n'est jamais supprimée : on écrit un nouvel ADR qui la référence.
-> Les décisions de B5, B8, B9, B10 et B11 restent proposées, à valider par
-> toi.
+> An accepted decision is dated and attributed to its decider. A superseded
+> decision is never deleted: a new ADR referencing it is written. The decisions
+> of B5, B8, B9, B10 and B11 remain proposed, to be validated by you.
 
-| ADR | Décision | Statut |
+| ADR | Decision | Status |
 |---|---|---|
-| [ADR-0001](0001-orm.md) | TypeORM pour le projet B | accepté (validé pour ce parcours) |
-| [ADR-0002](0002-server-sessions.md) | Session serveur plutôt que JWT pour B5 | proposé, à valider par toi |
-| [ADR-0003](0003-configuration.md) | Configuration par environnement et validation au démarrage pour B8 | proposé, à valider par toi |
-| [ADR-0004](0004-relations.md) | Relations explicites, sans `eager`, pour B9 | proposé, à valider par toi |
-| [ADR-0005](0005-permissions.md) | Deux rôles et propriété vérifiée dans le service pour B10 | proposé, à valider par toi |
-| [ADR-0006](0006-queries-and-indexes.md) | QueryBuilder, index mesurés et statistiques SQL pour B11 | proposé, à valider par toi |
+| [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this curriculum) |
+| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B5 | proposed, to be validated by you |
+| [ADR-0003](0003-configuration.md) | Configuration per environment and startup validation for B8 | proposed, to be validated by you |
+| [ADR-0004](0004-relations.md) | Explicit relations, without `eager`, for B9 | proposed, to be validated by you |
+| [ADR-0005](0005-permissions.md) | Two roles and ownership checked in the service for B10 | proposed, to be validated by you |
+| [ADR-0006](0006-queries-and-indexes.md) | QueryBuilder, measured indexes and SQL statistics for B11 | proposed, to be validated by you |
 
-B5 réutilise ADR-0001 : il ajoute deux tables, deux dépôts et une garde sans
-changer l'ORM ni la façon de migrer. ADR-0002 explique le choix de la session
-serveur, ses risques et ce qui serait différent avec un jeton JWT. ADR-0003
-ajoute `@nestjs/config`, un schéma de validation au démarrage et une règle
-unique pour les fichiers `.env` ; il ne change ni l'ORM, ni les migrations, ni
-les décisions de sécurité de B5. ADR-0004 fixe le chargement explicite des
-relations. ADR-0005 fixe deux rôles (`utilisateur`, `admin`) et vérifie la
-propriété dans le service, avec des refus `403` au format RFC 9457. ADR-0006
-fixe la recherche par `LIKE` paramétré, les index `pg_trgm` et partiels, et les
-statistiques calculées en SQL.
+B5 reuses ADR-0001: it adds two tables, two repositories and a guard without
+changing the ORM or the way migrations are run. ADR-0002 explains the choice of
+the server-side session, its risks and what would be different with a JWT token.
+ADR-0003 adds `@nestjs/config`, a startup validation schema and a single rule for
+`.env` files; it changes neither the ORM, nor the migrations, nor the security
+decisions of B5. ADR-0004 fixes explicit relation loading. ADR-0005 fixes two
+roles (`utilisateur`, `admin`) and checks ownership in the service, with `403`
+refusals in RFC 9457 format. ADR-0006 fixes the parameterized `LIKE` search, the
+`pg_trgm` and partial indexes, and the statistics computed in SQL.
 
-## Références
+## References
 
-- Michael Nygard — *Documenting Architecture Decisions* :
+- Michael Nygard — *Documenting Architecture Decisions*:
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
-- ADR officiel du socle : [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).
+- Official ADR of the foundation: [`../../../docs/adr/0001-orm.md`](../../../docs/adr/0001-orm.md).

@@ -1,72 +1,68 @@
-# ADR-0005 — Deux rôles et propriété vérifiée dans le service
+# ADR-0005 — Two roles and ownership checked in the service
 
-> **Date** : 6 décembre 2026.
-> **Statut** : proposé, à valider par toi.
-> **Contexte** : chapitre B10, après B9 (relations) et B5 (session serveur).
+> **Date**: December 6, 2026.
+> **Status**: proposed, to be validated by you.
+> **Context**: chapter B10, after B9 (relations) and B5 (server-side session).
 
-## 1. Contexte
+## 1. Context
 
-B5 authentifie un compte et protège des routes avec `GardeSession`. Mais toute
-session valide peut encore modifier n'importe quel matériel. Le projet a besoin
-de deux niveaux :
+B5 authenticates an account and protects routes with `GardeSession`. But any
+valid session can still modify any equipment. The project needs two levels:
 
-- un compte ordinaire gère ses propres objets ;
-- un administrateur peut intervenir sur tous les objets et consulter les
-  comptes.
+- an ordinary account manages its own objects;
+- an administrator can act on all objects and view the accounts.
 
-Le modèle initial de B2 autorisait trois rôles (`membre`, `moderateur`,
-`admin`). Aucune règle métier n'utilise `moderateur`. Garder trois valeurs
-complique la lecture sans apporter de droit réel.
+The initial model of B2 allowed three roles (`membre`, `moderateur`, `admin`). No
+business rule uses `moderateur`. Keeping three values complicates reading without
+providing any real permission.
 
-## 2. Décision
+## 2. Decision
 
-1. **Deux rôles seulement** : `utilisateur` et `admin`. La migration `0006`
-   convertit `membre` et `moderateur` en `utilisateur`, remplace la contrainte
-   `CHECK` et change la valeur par défaut.
-2. **Un décorateur `@Roles(...)` et une garde `GardeRoles`** lisent une
-   métadonnée avec `Reflector`. `GardeRoles` s'exécute après `GardeSession`.
-3. **La propriété est vérifiée dans le service**, avec une vue minimale
-   `MaterielGestion { id, proprietaireId }`. Un administrateur passe outre ;
-   un utilisateur ordinaire ne peut agir que sur ses lignes.
-4. **Les refus sont des `403` RFC 9457** avec un type dédié
+1. **Only two roles**: `utilisateur` and `admin`. Migration `0006` converts
+   `membre` and `moderateur` to `utilisateur`, replaces the `CHECK` constraint
+   and changes the default value.
+2. **A `@Roles(...)` decorator and a `GardeRoles` guard** read a metadata value
+   with `Reflector`. `GardeRoles` runs after `GardeSession`.
+3. **Ownership is checked in the service**, with a minimal view
+   `MaterielGestion { id, proprietaireId }`. An administrator bypasses it; an
+   ordinary user can only act on their own rows.
+4. **Refusals are RFC 9457 `403`s** with a dedicated type
    `https://exemple.test/problem/acces-refuse`.
-5. **La liste des comptes** `GET /utilisateurs` est réservée aux admins et ne
-   renvoie jamais le hash du mot de passe.
-6. **La suppression d'un matériel est logique** : `masque_le` reçoit la date,
-   la ligne reste pour les emprunts passés.
+5. **The account list** `GET /utilisateurs` is reserved for admins and never
+   returns the password hash.
+6. **Equipment deletion is logical**: `masque_le` receives the date, the row
+   stays for past loans.
 
-## 3. Alternatives écartées
+## 3. Rejected alternatives
 
-| Alternative | Pourquoi elle n'est pas retenue ici |
+| Alternative | Why it is not retained here |
 |---|---|
-| Une bibliothèque de politiques externe | une dépendance de plus pour deux règles simples ; le cours montre d'abord le mécanisme NestJS |
-| Vérifier la propriété dans le contrôleur | la règle serait dupliquée dès qu'un autre appelant arrive |
-| Vérifier la propriété dans une garde | la garde devrait charger la ressource, puis le service la rechargerait ; le `404` arriverait avant le `403` |
-| Garder `membre` et `moderateur` | aucun droit ne les distingue ; trois valeurs sans usage réel |
-| Supprimer physiquement un matériel | casserait les références des emprunts passés |
+| An external policy library | one more dependency for two simple rules; the course first shows the NestJS mechanism |
+| Check ownership in the controller | the rule would be duplicated as soon as another caller appears |
+| Check ownership in a guard | the guard would have to load the resource, then the service would reload it; the `404` would arrive before the `403` |
+| Keep `membre` and `moderateur` | no permission distinguishes them; three values with no real use |
+| Physically delete equipment | would break the references of past loans |
 
-## 4. Conséquences
+## 4. Consequences
 
-- Le type `Role` et la contrainte SQL disent la même chose.
-- Un oubli de `@Roles` sur une route d'administration la rendrait accessible à
-  tout utilisateur connecté : la revue de code doit vérifier chaque route.
-- Un `403` confirme l'existence de la ressource. C'est accepté pour ce projet ;
-  un futur besoin de confidentialité pourra transformer certains `403` en
-  `404`.
-- `UtilisateursModule` et `AuthModule` se référencent mutuellement : les deux
-  utilisent `forwardRef`. Une restructuration pourra supprimer ce cycle plus
-  tard.
-- Les décisions du 06/12 restent inchangées : Argon2id, session de 8 heures,
-  cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457,
-  TypeORM 1.1.4, TypeScript 6.0.3 et `synchronize: false`.
+- The `Role` type and the SQL constraint say the same thing.
+- Forgetting `@Roles` on an administration route would make it accessible to any
+  logged-in user: the code review must check every route.
+- A `403` confirms the existence of the resource. This is accepted for this
+  project; a future confidentiality need could turn some `403`s into `404`s.
+- `UtilisateursModule` and `AuthModule` reference each other: both use
+  `forwardRef`. A restructuring could remove this cycle later.
+- The decisions of 06/12 remain unchanged: Argon2id, 8-hour session,
+  `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457,
+  TypeORM 1.1.4, TypeScript 6.0.3 and `synchronize: false`.
 
-## 5. Références
+## 5. References
 
-- NestJS — Guards : <https://docs.nestjs.com/guards>.
-- NestJS — Authorization : <https://docs.nestjs.com/security/authorization>.
-- NestJS — Circular dependency :
+- NestJS — Guards: <https://docs.nestjs.com/guards>.
+- NestJS — Authorization: <https://docs.nestjs.com/security/authorization>.
+- NestJS — Circular dependency:
   <https://docs.nestjs.com/fundamentals/circular-dependency>.
-- OWASP — Authorization Cheat Sheet :
+- OWASP — Authorization Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html>.
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>.

@@ -1,103 +1,99 @@
-# B11 — Requêtes avancées
+# B11 — Advanced queries
 
-> **Durée** : 6 à 8 h · **Prérequis** : B10 terminé ·
-> **Livrable** : un catalogue qui cherche, filtre, trie, pagine et calcule des
-> statistiques dans une seule requête SQL, avec des index prouvés par
-> `EXPLAIN`.
+> **Duration**: 6 to 8 h · **Prerequisites**: B10 completed ·
+> **Deliverable**: a catalogue that searches, filters, sorts, paginates and
+> computes statistics in a single SQL query, with indexes proven by `EXPLAIN`.
 
-## 1. Objectif
+## 1. Goal
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] écrire une requête `SELECT` avec `QueryBuilder` ;
-- [ ] passer un objet de filtres au lieu de paramètres positionnels ;
-- [ ] chercher un mot dans le nom et la description sans tenir compte de la
-      casse ;
-- [ ] échapper les jokers `%`, `_` et `\` d'une recherche utilisateur ;
-- [ ] combiner recherche, état, catégorie, tri et pagination ;
-- [ ] calculer des statistiques avec `GROUP BY` et `COUNT` ;
-- [ ] conserver une catégorie vide dans les statistiques avec un total zéro ;
-- [ ] lire un plan `EXPLAIN` et reconnaître un `Index Scan`, un
-      `Bitmap Index Scan` et un `Index Only Scan` ;
-- [ ] relier chaque index à une requête précise ;
-- [ ] ajouter des index par migration, sans `synchronize: true` ;
-- [ ] tester la recherche, les filtres, les statistiques et les plans ;
-- [ ] conserver les décisions du 06/12 sans changement.
+- [ ] write a `SELECT` query with `QueryBuilder`;
+- [ ] pass a filter object instead of positional parameters;
+- [ ] search for a word in the name and the description regardless of case;
+- [ ] escape the `%`, `_` and `\` wildcards of a user search;
+- [ ] combine search, state, category, sort and pagination;
+- [ ] compute statistics with `GROUP BY` and `COUNT`;
+- [ ] keep an empty category in the statistics with a total of zero;
+- [ ] read an `EXPLAIN` plan and recognize an `Index Scan`, a
+      `Bitmap Index Scan` and an `Index Only Scan`;
+- [ ] tie each index to a precise query;
+- [ ] add indexes by migration, without `synchronize: true`;
+- [ ] test the search, the filters, the statistics and the plans;
+- [ ] keep the decisions of 06/12 unchanged.
 
-**Pourquoi ce chapitre existe.** B10 sait protéger une ressource, mais le
-catalogue ne sait toujours que lire une page triée par date. Un vrai catalogue
-doit répondre à « cherche une perceuse », « montre les objets neufs »,
-« classe par nom » et « combien d'objets par catégorie ? ». Ces questions
-arrivent ensemble et doivent rester dans la base, pas dans la mémoire de
-l'API. B11 montre aussi comment ajouter un index sans deviner : on mesure avec
-`EXPLAIN`.
+**Why this chapter exists.** B10 can protect a resource, but the catalogue still
+only knows how to read a page sorted by date. A real catalogue must answer "find a
+drill", "show the new objects", "sort by name" and "how many objects per
+category?". These questions arrive together and must stay in the database, not in
+the API's memory. B11 also shows how to add an index without guessing: we measure
+with `EXPLAIN`.
 
 ```mermaid
 flowchart LR
-    B9["B9<br/>relations<br/>N+1 corrigé"] --> B10["B10<br/>droits<br/>rôles, propriété"]
-    B10 --> B11["B11<br/>requêtes avancées<br/>recherche, stats, index"]
-    B11 --> B12["B12<br/>mise en production"]
+    B9["B9<br/>relations<br/>N+1 fixed"] --> B10["B10<br/>permissions<br/>roles, ownership"]
+    B10 --> B11["B11<br/>advanced queries<br/>search, stats, indexes"]
+    B11 --> B12["B12<br/>going to production"]
 ```
 
-**Ce que l'on ne fait pas encore.** On ne fait pas de recherche plein texte
-avec dictionnaire français. On ne replie pas les accents. On ne met pas de
-cache sur les statistiques. On ne fait pas de pagination par curseur. On ne
-touche pas aux routes d'emprunt. On ne change aucune décision de B5, B8, B9 ou
-B10.
+**What we do not do yet.** We do not do full-text search with a French dictionary.
+We do not fold accents. We do not cache the statistics. We do not do cursor-based
+pagination. We do not touch the loan routes. We do not change any decision of B5,
+B8, B9 or B10.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions approved on December 6, 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP déjà écrits dans B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters already written in B3 |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM 1.1.4 |
-| Compilateur | TypeScript 6.0.3 |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript 6.0.3 |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
+**How to read this chapter.** The folder is already complete and runs on its own.
+First read the goal and the tree, then replay the steps. The files
 `src/catalogue/infrastructure/depot-materiel.typeorm.ts`,
 `src/statistiques/infrastructure/depot-statistiques.typeorm.ts`,
-`migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts` et
-`test/integration/recherche-statistiques.integration-spec.ts` méritent une
-lecture ligne par ligne.
+`migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts` and
+`test/integration/recherche-statistiques.integration-spec.ts` deserve a
+line-by-line read.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 B11-requetes-avancees/
   src/
-    main.ts                             démarre Nest et lit la configuration
-    app.module.ts                       importe aussi StatistiquesModule
-    config/                             environnements, base, validation
-    common/                             erreurs, filtres, interception, sérialisation
+    main.ts                             starts Nest and reads the configuration
+    app.module.ts                       also imports StatistiquesModule
+    config/                             environments, database, validation
+    common/                             errors, filters, interception, serialization
     base-de-donnees/
-      entites/                          utilisateur, matériel, emprunt, catégorie
-    utilisateurs/                       comptes et rôles
-    auth/                               connexion, session, gardes
+      entites/                          utilisateur, materiel, emprunt, categorie
+    utilisateurs/                       accounts and roles
+    auth/                               login, session, guards
     catalogue/
-      catalogue.controller.ts           GET avec filtres, POST, PATCH, DELETE
-      catalogue.service.ts              pagination et droits
+      catalogue.controller.ts           GET with filters, POST, PATCH, DELETE
+      catalogue.service.ts              pagination and permissions
       dto/
-        pagination.dto.ts               page et taille
-        lister-materiels.dto.ts         NOUVEAU : q, état, catégorie, tri
+        pagination.dto.ts               page and size
+        lister-materiels.dto.ts         NEW: q, state, category, sort
       domain/
-        depot-materiel.ts               NOUVEAU : FiltresMateriels, tri typé
+        depot-materiel.ts               NEW: FiltresMateriels, typed sort
       infrastructure/
-        depot-materiel.typeorm.ts       NOUVEAU : QueryBuilder complet
-      catalogue.module.ts               assemble le catalogue
-    statistiques/                       NOUVEAU module
+        depot-materiel.typeorm.ts       NEW: complete QueryBuilder
+      catalogue.module.ts               assembles the catalogue
+    statistiques/                       NEW module
       statistiques.controller.ts        GET /statistiques/materiels
-      statistiques.service.ts           expose le contrat du dépôt
-      domain/depot-statistiques.ts      types des agrégats
+      statistiques.service.ts           exposes the repository contract
+      domain/depot-statistiques.ts      types of the aggregates
       infrastructure/
-        depot-statistiques.typeorm.ts   GROUP BY et COUNT
-      statistiques.module.ts            branche TypeORM et le dépôt
-    seed/                               données de démonstration
+        depot-statistiques.typeorm.ts   GROUP BY and COUNT
+      statistiques.module.ts            wires TypeORM and the repository
+    seed/                               demo data
   migrations/
     1764850000000-CreerSchemaInitial.ts
     1764850100000-AjouterContraintesEtIndex.ts
@@ -105,100 +101,100 @@ B11-requetes-avancees/
     1764850300000-AjouterSessionsEtTentatives.ts
     1764850400000-AjouterCategoriesEtLiaisons.ts
     1764850500000-AjouterRolesAdminEtUtilisateur.ts
-    1764850600000-AjouterIndexRechercheEtStatistiques.ts   NOUVEAU
+    1764850600000-AjouterIndexRechercheEtStatistiques.ts   NEW
   test/
-    setup-environnement.ts              NODE_ENV=test + URL jetable
-    support/base-de-test.ts             démarre PostgreSQL jetable
-    base-de-donnees.e2e-spec.ts         catalogue et contraintes
-    utilisateurs.e2e-spec.ts            comptes et sérialisation
-    auth.e2e-spec.ts                    authentification
+    setup-environnement.ts              NODE_ENV=test + throwaway URL
+    support/base-de-test.ts             starts a throwaway PostgreSQL
+    base-de-donnees.e2e-spec.ts         catalogue and constraints
+    utilisateurs.e2e-spec.ts            accounts and serialization
+    auth.e2e-spec.ts                    authentication
     integration/
-      recherche-statistiques.integration-spec.ts   NOUVEAU : q, stats, EXPLAIN
-      ...                               autres fichiers de B7 à B10
+      recherche-statistiques.integration-spec.ts   NEW: q, stats, EXPLAIN
+      ...                               other files from B7 to B10
   docs/
-    12-advanced-queries.md             NOUVEAU : query builder, index, EXPLAIN
-    adr/0006-queries-and-indexes.md       NOUVEAU : décision de B11
-    ...                                 docs de B1 à B10
-  scripts/postgres-embedded.mjs         option sans Docker
-  docker-compose.yml                    option avec Docker
-  .env.example                          noms et valeurs de développement
-  openapi.yaml                          contrat d'API, version 0.7.0
-  vitest.config.ts                      tests unitaires et couverture
-  vitest.config.integration.ts          tests d'intégration + setup
-  vitest.config.e2e.ts                  tests e2e + setup
-  package.json                          versions exactes
-  package-lock.json                     verrou des dépendances
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    12-advanced-queries.md             NEW: query builder, index, EXPLAIN
+    adr/0006-queries-and-indexes.md       NEW: decision of B11
+    ...                                 docs from B1 to B10
+  scripts/postgres-embedded.mjs         option without Docker
+  docker-compose.yml                    option with Docker
+  .env.example                          development names and values
+  openapi.yaml                          API contract, version 0.7.0
+  vitest.config.ts                      unit tests and coverage
+  vitest.config.integration.ts          integration tests + setup
+  vitest.config.e2e.ts                  e2e tests + setup
+  package.json                          exact versions
+  package-lock.json                     dependency lock
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Les fichiers marqués `NOUVEAU` sont les seuls ajouts par rapport à B10. Les
-autres sont modifiés pour brancher les filtres et les statistiques.
+The files marked `NEW` are the only additions compared to B10. The others are
+modified to wire the filters and the statistics.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0** est
-recommandé.
+The foundation accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0**
+is recommended.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B10**. Si tu ne l'as pas, copie le dossier
-`B10-droits` sous le nom `B11-requetes-avancees`, sans `node_modules`, `dist`,
-`coverage`, `.pgdata` ni `.env`.
+We start from the **final code of B10**. If you do not have it, copy the folder
+`B10-droits` under the name `B11-requetes-avancees`, without `node_modules`, `dist`,
+`coverage`, `.pgdata` or `.env`.
 
-Le dossier livré est déjà complet. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape si tu le souhaites. Si tu suis le
-dossier tel quel, passe directement à la lecture des fichiers et à l'exercice.
+The delivered folder is already complete. The steps below show how to replay it
+cleanly, with one commit per step if you wish. If you follow the folder as is, go
+directly to reading the files and to the exercise.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B10 | tout le dossier | `npm ci` | `chore(b11): initialize chapter from b10` |
-| 2 | Typer les filtres et le DTO | `depot-materiel.ts`, `lister-materiels.dto.ts`, tests | `npm run test:unit` | `feat(b11): add catalogue filters` |
-| 3 | Étendre la requête du catalogue | adaptateur, service, tests | `npm run test:unit` | `feat(b11): add search and sort query builder` |
-| 4 | Ajouter les statistiques | module `statistiques`, `app.module.ts`, tests | `npm run test:unit` | `feat(b11): add catalogue statistics` |
-| 5 | Ajouter la migration et les index | migration `0007`, test de schéma | `npm run test:integration` | `feat(b11): add search indexes` |
-| 6 | Tester recherche, filtres et EXPLAIN | test d'intégration | `npm test` | `test(b11): cover search, statistics and indexes` |
-| 7 | Écrire la documentation | `docs/12-*`, `docs/adr/0006-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b11): add advanced queries chapter guide` |
-| 8 | Relier le chapitre au parcours | `../README.md`, `../docs/VERSIONS.md` | relecture | `docs: list b11 chapter and versions` |
+| 1 | Start from B10 | the whole folder | `npm ci` | `chore(b11): initialize chapter from b10` |
+| 2 | Type the filters and the DTO | `depot-materiel.ts`, `lister-materiels.dto.ts`, tests | `npm run test:unit` | `feat(b11): add catalogue filters` |
+| 3 | Extend the catalogue query | adapter, service, tests | `npm run test:unit` | `feat(b11): add search and sort query builder` |
+| 4 | Add the statistics | `statistiques` module, `app.module.ts`, tests | `npm run test:unit` | `feat(b11): add catalogue statistics` |
+| 5 | Add the migration and the indexes | migration `0007`, schema test | `npm run test:integration` | `feat(b11): add search indexes` |
+| 6 | Test search, filters and EXPLAIN | integration test | `npm test` | `test(b11): cover search, statistics and indexes` |
+| 7 | Write the documentation | `docs/12-*`, `docs/adr/0006-*`, `README.md`, `GUIDE.md`, `openapi.yaml` | `npm run lint && npm test && npm run build` | `docs(b11): add advanced queries chapter guide` |
+| 8 | Link the chapter to the curriculum | `../README.md`, `../docs/VERSIONS.md` | review | `docs: list b11 chapter and versions` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split into two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B10
+#### Step 1 — Start from B10
 
-**But.** Obtenir un projet identique à la fin de B10, qui s'installe seul.
+**Goal.** Get a project identical to the end of B10, which installs on its own.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** Aucune dépendance nouvelle. B11 réutilise NestJS 12,
-TypeORM 1.1.4, `@nestjs/config`, `class-validator` et les outils de test de B10.
-`pg_trgm` est une extension PostgreSQL, pas un paquet npm.
+**What changes.** No new dependency. B11 reuses NestJS 12, TypeORM 1.1.4,
+`@nestjs/config`, `class-validator` and the test tools of B10. `pg_trgm` is a
+PostgreSQL extension, not an npm package.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Les tests de B10 passent encore. C'est le point de départ.
+The B10 tests still pass. This is the starting point.
 
 **Commit.**
 
@@ -207,27 +203,26 @@ git add B11-requetes-avancees
 git commit -m "chore(b11): initialize chapter from b10"
 ```
 
-#### Étape 2 — Typer les filtres et le DTO
+#### Step 2 — Type the filters and the DTO
 
-**But.** Décrire une page de catalogue avec un objet clair, puis valider les
-paramètres d'URL.
+**Goal.** Describe a catalogue page with a clear object, then validate the URL
+parameters.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/catalogue/domain/depot-materiel.ts` ajoute `ETATS_MATERIEL`,
-  `TRIS_MATERIEL`, `EtatMateriel`, `TriMateriel` et `FiltresMateriels` ;
-- `DepotMateriel.listerVisibles` reçoit un seul objet `FiltresMateriels` ;
-- `src/catalogue/dto/lister-materiels.dto.ts` ajoute `q`, `etat` et `tri` ;
-- `src/catalogue/dto/pagination.dto.spec.ts` couvre les nouvelles valeurs.
+- `src/catalogue/domain/depot-materiel.ts` adds `ETATS_MATERIEL`,
+  `TRIS_MATERIEL`, `EtatMateriel`, `TriMateriel` and `FiltresMateriels`;
+- `DepotMateriel.listerVisibles` receives a single `FiltresMateriels` object;
+- `src/catalogue/dto/lister-materiels.dto.ts` adds `q`, `etat` and `tri`;
+- `src/catalogue/dto/pagination.dto.spec.ts` covers the new values.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
 ```
 
-Les tests refusent un état inconnu, un tri inconnu et une recherche de un
-caractère.
+The tests reject an unknown state, an unknown sort and a one-character search.
 
 **Commit.**
 
@@ -236,22 +231,22 @@ git add B11-requetes-avancees
 git commit -m "feat(b11): add catalogue filters"
 ```
 
-#### Étape 3 — Étendre la requête du catalogue
+#### Step 3 — Extend the catalogue query
 
-**But.** Appliquer la recherche, les filtres et le tri dans la même requête que
-la pagination.
+**Goal.** Apply the search, the filters and the sort in the same query as the
+pagination.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/catalogue/infrastructure/depot-materiel.typeorm.ts` construit la requête
-  avec `QueryBuilder` ;
-- la recherche utilise `LIKE` sur `lower(nom)` et `lower(description)` ;
-- `echapperLike` protège les jokers ;
-- le filtre par état et le tri `nom` sont ajoutés ;
-- `src/catalogue/catalogue.service.ts` transmet l'objet de filtres ;
-- les doublures de `catalogue.service.spec.ts` suivent le nouveau contrat.
+- `src/catalogue/infrastructure/depot-materiel.typeorm.ts` builds the query with
+  `QueryBuilder`;
+- the search uses `LIKE` on `lower(nom)` and `lower(description)`;
+- `echapperLike` protects the wildcards;
+- the filter by state and the `nom` sort are added;
+- `src/catalogue/catalogue.service.ts` passes the filter object;
+- the doubles of `catalogue.service.spec.ts` follow the new contract.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -264,23 +259,23 @@ git add B11-requetes-avancees
 git commit -m "feat(b11): add search and sort query builder"
 ```
 
-#### Étape 4 — Ajouter les statistiques
+#### Step 4 — Add the statistics
 
-**But.** Calculer des agrégats en SQL sans charger les lignes.
+**Goal.** Compute aggregates in SQL without loading the rows.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/statistiques/domain/depot-statistiques.ts` décrit les nombres exposés ;
-- `src/statistiques/infrastructure/depot-statistiques.typeorm.ts` calcule les
-  totaux avec `GROUP BY`, `COUNT` et une jointure externe ;
-- `src/statistiques/statistiques.service.ts` et
-  `src/statistiques/statistiques.controller.ts` exposent
-  `GET /statistiques/materiels` ;
-- `src/statistiques/statistiques.module.ts` branche TypeORM ;
-- `src/app.module.ts` importe le module ;
-- des tests unitaires couvrent le service et le contrôleur.
+- `src/statistiques/domain/depot-statistiques.ts` describes the exposed numbers;
+- `src/statistiques/infrastructure/depot-statistiques.typeorm.ts` computes the
+  totals with `GROUP BY`, `COUNT` and an outer join;
+- `src/statistiques/statistiques.service.ts` and
+  `src/statistiques/statistiques.controller.ts` expose
+  `GET /statistiques/materiels`;
+- `src/statistiques/statistiques.module.ts` wires TypeORM;
+- `src/app.module.ts` imports the module;
+- unit tests cover the service and the controller.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -293,36 +288,34 @@ git add B11-requetes-avancees
 git commit -m "feat(b11): add catalogue statistics"
 ```
 
-#### Étape 5 — Ajouter la migration et les index
+#### Step 5 — Add the migration and the indexes
 
-**But.** Créer les index qui servent les requêtes mesurées, sans
+**Goal.** Create the indexes that serve the measured queries, without
 `synchronize: true`.
 
-**Ce qui change.**
+**What changes.**
 
-- `migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts` active
-  `pg_trgm` ;
-- elle remplace `materiel_visible_idx` par
-  `materiel_visible_cree_id_idx` ;
-- elle ajoute `materiel_visible_etat_cree_idx` et les deux index GIN de
-  recherche ;
-- `test/integration/catalogue-et-schema.integration-spec.ts` attend sept
+- `migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts` enables
+  `pg_trgm`;
+- it replaces `materiel_visible_idx` with `materiel_visible_cree_id_idx`;
+- it adds `materiel_visible_etat_cree_idx` and the two GIN search indexes;
+- `test/integration/catalogue-et-schema.integration-spec.ts` expects seven
   migrations.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
 ```
 
-Avec une base locale :
+With a local database:
 
 ```bash
 npm run migration:run
 npm run migration:show
 ```
 
-Les sept migrations doivent être marquées `[X]`.
+The seven migrations must be marked `[X]`.
 
 **Commit.**
 
@@ -331,39 +324,39 @@ git add B11-requetes-avancees
 git commit -m "feat(b11): add search indexes"
 ```
 
-#### Étape 6 — Tester recherche, filtres et EXPLAIN
+#### Step 6 — Test search, filters and EXPLAIN
 
-**But.** Prouver le comportement contre un vrai PostgreSQL et vérifier chaque
-index par un plan.
+**Goal.** Prove the behavior against a real PostgreSQL and verify each index with
+a plan.
 
-**Ce qui change.** Ajout de
-`test/integration/recherche-statistiques.integration-spec.ts`. Il couvre :
+**What changes.** Addition of
+`test/integration/recherche-statistiques.integration-spec.ts`. It covers:
 
-1. recherche dans le nom, insensible à la casse ;
-2. recherche dans la description ;
-3. `%` traité comme un caractère littéral ;
-4. filtre par état et exclusion des fiches masquées ;
-5. filtre par catégorie sans perdre les autres catégories ;
-6. combinaison recherche + état + catégorie ;
-7. tri par nom ;
-8. pagination après filtres ;
-9. refus `400` des paramètres invalides ;
-10. statistiques exactes ;
-11. catégorie vide avec total zéro ;
-12. plans `EXPLAIN` des quatre index.
+1. search in the name, case-insensitive;
+2. search in the description;
+3. `%` treated as a literal character;
+4. filter by state and exclusion of hidden records;
+5. filter by category without losing the other categories;
+6. combination of search + state + category;
+7. sort by name;
+8. pagination after filters;
+9. `400` rejection of invalid parameters;
+10. exact statistics;
+11. empty category with a total of zero;
+12. `EXPLAIN` plans of the four indexes.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Résultats réels du dossier :
+Real results of the folder:
 
 ```text
-28 fichiers / 209 tests unitaires
-8 fichiers / 50 tests d'intégration
-3 fichiers / 30 tests e2e
+28 files / 209 unit tests
+8 files / 50 integration tests
+3 files / 30 e2e tests
 ```
 
 **Commit.**
@@ -373,17 +366,16 @@ git add B11-requetes-avancees
 git commit -m "test(b11): cover search, statistics and indexes"
 ```
 
-#### Étape 7 — Écrire la documentation
+#### Step 7 — Write the documentation
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a jamais lu un
-plan `EXPLAIN`.
+**Goal.** Make the chapter usable by someone who has never read an `EXPLAIN` plan.
 
-**Ce qui change.** Création de `docs/12-advanced-queries.md` et de
-`docs/adr/0006-queries-and-indexes.md` ; mise à jour de
+**What changes.** Creation of `docs/12-advanced-queries.md` and
+`docs/adr/0006-queries-and-indexes.md`; update of
 `docs/00-data-model.md`, `docs/02-migrations.md`, `README.md`,
-`GUIDE.md` et `openapi.yaml`.
+`GUIDE.md` and `openapi.yaml`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -399,12 +391,12 @@ git add B11-requetes-avancees
 git commit -m "docs(b11): add advanced queries chapter guide"
 ```
 
-#### Étape 8 — Relier le chapitre au parcours
+#### Step 8 — Link the chapter to the curriculum
 
-**But.** Mettre à jour l'index de la formation et le tableau des versions.
+**Goal.** Update the training index and the versions table.
 
-**Ce qui change.** `README.md` racine marque B11 comme disponible ;
-`docs/VERSIONS.md` note la vérification de B11.
+**What changes.** The root `README.md` marks B11 as available;
+`docs/VERSIONS.md` notes the verification of B11.
 
 **Commit.**
 
@@ -413,9 +405,9 @@ git add README.md docs/VERSIONS.md
 git commit -m "docs: list b11 chapter and versions"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-### 4.1 Le chemin d'une page filtrée
+### 4.1 The path of a filtered page
 
 ```mermaid
 sequenceDiagram
@@ -427,259 +419,254 @@ sequenceDiagram
     participant P as PostgreSQL
 
     C->>CT: GET /materiels?q=perceuse&etat=bon&tri=nom
-    CT->>CT: ListerMaterielsDto valide et nettoie
+    CT->>CT: ListerMaterielsDto validates and cleans
     CT->>S: listerMateriels(filtres)
     S->>D: listerVisibles(filtres)
     D->>P: SELECT ... WHERE ... LIKE ... ORDER BY ... LIMIT
     P-->>D: page + total
     D-->>S: MaterielVue[]
     S-->>CT: { elements, pagination }
-    CT-->>C: enveloppe { donnees, meta }
+    CT-->>C: { donnees, meta } envelope
 ```
 
-Une seule requête porte les filtres, la recherche, le tri et la pagination. Le
-service calcule seulement `nombre_pages`.
+A single query carries the filters, the search, the sort and the pagination. The
+service only computes `nombre_pages`.
 
 ### `src/catalogue/domain/depot-materiel.ts`
 
-**Rôle.** Décrire les filtres et les valeurs acceptées, sans dépendre de
+**Role.** Describe the filters and the accepted values, without depending on
 TypeORM.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ETATS_MATERIEL` et `TRIS_MATERIEL` sont des tableaux `as const` ;
-2. `EtatMateriel` et `TriMateriel` sont les unions correspondantes ;
-3. `FiltresMateriels` regroupe `page`, `taille`, `categorie`, `q`, `etat` et
-   `tri` ;
-4. `DepotMateriel.listerVisibles` reçoit cet objet.
+1. `ETATS_MATERIEL` and `TRIS_MATERIEL` are `as const` arrays;
+2. `EtatMateriel` and `TriMateriel` are the corresponding unions;
+3. `FiltresMateriels` groups `page`, `taille`, `categorie`, `q`, `etat` and
+   `tri`;
+4. `DepotMateriel.listerVisibles` receives this object.
 
-**À retenir.** Un objet de filtres évite les paramètres positionnels :
-`listerVisibles(1, 10, undefined, 'perceuse')` est illisible et fragile.
+**Keep in mind.** A filter object avoids positional parameters:
+`listerVisibles(1, 10, undefined, 'perceuse')` is unreadable and fragile.
 
-**Piège.** Laisser `etat: string` partout fait passer `casse` jusqu'à SQL, où
-la contrainte `CHECK` refuse la requête avec une erreur peu lisible.
+**Trap.** Leaving `etat: string` everywhere lets `casse` through to SQL, where the
+`CHECK` constraint rejects the query with a barely readable error.
 
 ### `src/catalogue/dto/lister-materiels.dto.ts`
 
-**Rôle.** Valider les paramètres d'URL avant le service.
+**Role.** Validate the URL parameters before the service.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@Transform` retire les espaces et met en minuscules ;
-2. `@MinLength(2)` et `@MaxLength(80)` bornent `q` ;
-3. `@IsIn([...ETATS_MATERIEL])` refuse un état inconnu ;
-4. `@IsIn([...TRIS_MATERIEL])` refuse un tri inconnu ;
-5. `tri` vaut `recent` par défaut ;
-6. `categorie` garde sa validation de slug.
+1. `@Transform` removes spaces and lowercases;
+2. `@MinLength(2)` and `@MaxLength(80)` bound `q`;
+3. `@IsIn([...ETATS_MATERIEL])` rejects an unknown state;
+4. `@IsIn([...TRIS_MATERIEL])` rejects an unknown sort;
+5. `tri` is `recent` by default;
+6. `categorie` keeps its slug validation.
 
-**À retenir.** Un DTO protège la base et le service : le dépôt peut supposer
-que `etat` vaut déjà `neuf`, `bon` ou `use`.
+**Keep in mind.** A DTO protects the database and the service: the repository can
+assume that `etat` is already `neuf`, `bon` or `use`.
 
-**Piège.** Ne pas normaliser `q` : `LIKE` sur `lower(nom)` compare une valeur
-minuscule à une recherche majuscule et ne trouve rien.
+**Trap.** Not normalizing `q`: `LIKE` on `lower(nom)` compares a lowercase value
+to an uppercase search and finds nothing.
 
 ### `src/catalogue/infrastructure/depot-materiel.typeorm.ts`
 
-**Rôle.** Traduire les filtres en une requête SQL complète.
+**Role.** Translate the filters into a complete SQL query.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `createQueryBuilder('materiel')` pose l'alias principal ;
-2. `leftJoinAndSelect` charge le propriétaire et les catégories ;
-3. `where('materiel.masqueLe IS NULL')` exclut les fiches retirées ;
-4. `distinct(true)` évite de compter deux fois un matériel qui a deux
-   catégories ;
-5. la jointure `categorie_filtre` filtre sans remplacer la jointure de
-   chargement ;
-6. `etat` est ajouté avec un paramètre nommé ;
-7. `q` devient un motif `%mot%` après `echapperLike` ;
-8. `ESCAPE '\'` rend les jokers littéraux ;
-9. `tri` choisit l'ordre et `id` départage ;
-10. `skip` et `take` paginent, `getManyAndCount` renvoie la page et le total.
+1. `createQueryBuilder('materiel')` sets the main alias;
+2. `leftJoinAndSelect` loads the owner and the categories;
+3. `where('materiel.masqueLe IS NULL')` excludes withdrawn records;
+4. `distinct(true)` avoids counting twice an item that has two categories;
+5. the `categorie_filtre` join filters without replacing the loading join;
+6. `etat` is added with a named parameter;
+7. `q` becomes a `%mot%` pattern after `echapperLike`;
+8. `ESCAPE '\'` makes the wildcards literal;
+9. `tri` chooses the order and `id` breaks ties;
+10. `skip` and `take` paginate, `getManyAndCount` returns the page and the total.
 
-**À retenir.** Le SQL est construit avec des paramètres (`:etat`, `:motif`),
-jamais par concaténation de valeurs.
+**Keep in mind.** The SQL is built with parameters (`:etat`, `:motif`), never by
+concatenating values.
 
-**Piège.** `orderBy('lower(materiel.nom)', 'ASC')` échoue avec
-`"lower(materiel" alias was not found`. TypeORM attend un alias et une
-propriété. On trie sur `materiel.nom`.
+**Trap.** `orderBy('lower(materiel.nom)', 'ASC')` fails with
+`"lower(materiel" alias was not found`. TypeORM expects an alias and a property.
+We sort on `materiel.nom`.
 
 ### `src/catalogue/catalogue.service.ts`
 
-**Rôle.** Transmettre les filtres et calculer la pagination.
+**Role.** Pass the filters and compute the pagination.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `listerMateriels(pagination)` appelle `depot.listerVisibles(pagination)` ;
-2. `total` vient du dépôt après filtres ;
-3. `nombre_pages` utilise `Math.ceil(total / taille)` ;
-4. les règles de propriété de B10 restent inchangées.
+1. `listerMateriels(pagination)` calls `depot.listerVisibles(pagination)`;
+2. `total` comes from the repository after the filters;
+3. `nombre_pages` uses `Math.ceil(total / taille)`;
+4. the ownership rules of B10 stay unchanged.
 
-**À retenir.** Le service ne refait pas le filtrage : il ne charge jamais la
-table. Il décide seulement de la forme de la page.
+**Keep in mind.** The service does not redo the filtering: it never loads the
+table. It only decides the shape of the page.
 
-**Piège.** Calculer `total` avant les filtres donnerait un nombre de pages
-faux.
+**Trap.** Computing `total` before the filters would give a wrong page count.
 
 ### `src/statistiques/domain/depot-statistiques.ts`
 
-**Rôle.** Décrire les agrégats exposés.
+**Role.** Describe the exposed aggregates.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `TotalParEtat` contient `etat` et `total` ;
-2. `TotalParCategorie` contient `id`, `nom`, `slug` et `total` ;
-3. `StatistiquesMateriels` regroupe les six nombres de la réponse ;
-4. `DEPOT_STATISTIQUES` est le jeton d'injection.
+1. `TotalParEtat` contains `etat` and `total`;
+2. `TotalParCategorie` contains `id`, `nom`, `slug` and `total`;
+3. `StatistiquesMateriels` groups the six numbers of the response;
+4. `DEPOT_STATISTIQUES` is the injection token.
 
-**À retenir.** Le domaine ne dit pas comment compter ; il dit seulement ce que
-l'API promet.
+**Keep in mind.** The domain does not say how to count; it only says what the API
+promises.
 
-**Piège.** Exposer directement une entité TypeORM ferait sortir des colonnes
-internes et couplerait le contrat à la base.
+**Trap.** Exposing a TypeORM entity directly would leak internal columns and tie
+the contract to the database.
 
 ### `src/statistiques/infrastructure/depot-statistiques.typeorm.ts`
 
-**Rôle.** Calculer les agrégats en SQL.
+**Role.** Compute the aggregates in SQL.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Promise.all` lance les six calculs en parallèle ;
-2. `count({ where: { masqueLe: IsNull() } })` compte les fiches visibles ;
-3. `compterParEtat` fait `GROUP BY etat` et `COUNT(*)::int` ;
-4. `compterParCategorie` utilise `leftJoin` avec la condition
-   `masqueLe IS NULL` dans le `ON` ;
-5. `COUNT(materiel.id)` compte zéro pour une catégorie sans matériel ;
-6. `compterSansCategorie` fait `leftJoin` puis `categorie.id IS NULL` ;
-7. `trouverDernierePublication` utilise `MAX(creeLe)` et renvoie `null` si le
-   catalogue est vide ;
-8. les `bigint` sont convertis en nombres à la frontière.
+1. `Promise.all` runs the six computations in parallel;
+2. `count({ where: { masqueLe: IsNull() } })` counts the visible records;
+3. `compterParEtat` does `GROUP BY etat` and `COUNT(*)::int`;
+4. `compterParCategorie` uses `leftJoin` with the condition
+   `masqueLe IS NULL` in the `ON`;
+5. `COUNT(materiel.id)` counts zero for a category without items;
+6. `compterSansCategorie` does `leftJoin` then `categorie.id IS NULL`;
+7. `trouverDernierePublication` uses `MAX(creeLe)` and returns `null` if the
+   catalogue is empty;
+8. the `bigint`s are converted to numbers at the boundary.
 
-**À retenir.** Pour garder les zéros, la condition d'exclusion va dans le `ON`
-de la jointure externe, pas dans le `WHERE`.
+**Keep in mind.** To keep the zeros, the exclusion condition goes in the `ON` of
+the outer join, not in the `WHERE`.
 
-**Piège.** Mettre `WHERE materiel.masque_le IS NULL` après un `leftJoin`
-transforme la jointure externe en jointure interne et fait disparaître les
-catégories vides.
+**Trap.** Putting `WHERE materiel.masque_le IS NULL` after a `leftJoin` turns the
+outer join into an inner join and makes the empty categories disappear.
 
-### `src/statistiques/statistiques.service.ts` et `statistiques.controller.ts`
+### `src/statistiques/statistiques.service.ts` and `statistiques.controller.ts`
 
-**Rôle.** Exposer `GET /statistiques/materiels`.
+**Role.** Expose `GET /statistiques/materiels`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. le service injecte `DEPOT_STATISTIQUES` et délègue ;
-2. le contrôleur ne contient aucune règle de calcul ;
-3. la route est publique : les agrégats ne contiennent aucune donnée
-   personnelle ;
-4. l'enveloppe `donnees`/`meta` s'applique automatiquement.
+1. the service injects `DEPOT_STATISTIQUES` and delegates;
+2. the controller contains no computation rule;
+3. the route is public: the aggregates contain no personal data;
+4. the `donnees`/`meta` envelope applies automatically.
 
-**À retenir.** Un contrôleur mince reste facile à tester et à lire.
+**Keep in mind.** A thin controller stays easy to test and to read.
 
-**Piège.** Compter dans le contrôleur rendrait le calcul impossible à réutiliser
-depuis un script ou un futur cache.
+**Trap.** Counting in the controller would make the computation impossible to
+reuse from a script or a future cache.
 
 ### `migrations/1764850600000-AjouterIndexRechercheEtStatistiques.ts`
 
-**Rôle.** Créer les index de B11 et activer `pg_trgm`.
+**Role.** Create the indexes of B11 and enable `pg_trgm`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `CREATE EXTENSION IF NOT EXISTS pg_trgm` active les trigrammes ;
-2. `DROP INDEX IF EXISTS materiel_visible_idx` remplace l'ancien index ;
-3. `materiel_visible_cree_id_idx` couvre le tri récent ;
-4. `materiel_visible_etat_cree_idx` couvre le filtre d'état puis le tri ;
-5. les deux index GIN couvrent `lower(nom)` et `lower(description)` ;
-6. tous les index sont partiels (`WHERE masque_le IS NULL`) ;
-7. `down` recrée l'ancien index et supprime l'extension.
+1. `CREATE EXTENSION IF NOT EXISTS pg_trgm` enables trigrams;
+2. `DROP INDEX IF EXISTS materiel_visible_idx` replaces the old index;
+3. `materiel_visible_cree_id_idx` covers the recent sort;
+4. `materiel_visible_etat_cree_idx` covers the state filter then the sort;
+5. the two GIN indexes cover `lower(nom)` and `lower(description)`;
+6. all the indexes are partial (`WHERE masque_le IS NULL`);
+7. `down` recreates the old index and removes the extension.
 
-**À retenir.** Un index doit répondre à une requête. Le guide montre le plan
-qui l'utilise.
+**Keep in mind.** An index must answer a query. The guide shows the plan that uses
+it.
 
-**Piège.** Créer un index sur `nom` sans `lower` ne sert pas la requête qui
-compare `lower(nom)`.
+**Trap.** Creating an index on `nom` without `lower` does not serve the query that
+compares `lower(nom)`.
 
 ### `test/integration/recherche-statistiques.integration-spec.ts`
 
-**Rôle.** Prouver la recherche, les filtres, les statistiques et les index
-contre un vrai PostgreSQL.
+**Role.** Prove the search, the filters, the statistics and the indexes against a
+real PostgreSQL.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `preparerCatalogue` crée deux propriétaires, trois catégories et huit
-   matériels dont un masqué ;
-2. les tests appellent les routes HTTP comme un client ;
-3. `q=100%25` vérifie l'échappement du joker ;
-4. les statistiques attendues sont exactes : 7 visibles, 5 `bon`, 1 `neuf`,
-   1 `use`, 3 sans catégorie ;
-5. le test de catégorie vide crée une catégorie sans matériel et attend un
-   total de zéro ;
-6. le test `EXPLAIN` insère 20 000 lignes, lance `VACUUM (ANALYZE)`, ouvre une
-   transaction, force `enable_seqscan = off` et lit les plans JSON ;
-7. chaque plan doit contenir le nom de l'index attendu.
+1. `preparerCatalogue` creates two owners, three categories and eight items, one
+   of which is hidden;
+2. the tests call the HTTP routes like a client;
+3. `q=100%25` verifies the wildcard escaping;
+4. the expected statistics are exact: 7 visible, 5 `bon`, 1 `neuf`,
+   1 `use`, 3 without a category;
+5. the empty category test creates a category without items and expects a total
+   of zero;
+6. the `EXPLAIN` test inserts 20,000 rows, runs `VACUUM (ANALYZE)`, opens a
+   transaction, forces `enable_seqscan = off` and reads the JSON plans;
+7. each plan must contain the name of the expected index.
 
-**À retenir.** Un test d'index ne vérifie pas seulement que la requête marche :
-il vérifie que le planificateur peut utiliser l'index.
+**Keep in mind.** An index test does not only check that the query works: it
+checks that the planner can use the index.
 
-**Piège.** Tester `EXPLAIN` sur trois lignes ne prouve rien : PostgreSQL
-préfère un parcours séquentiel sur une petite table.
+**Trap.** Testing `EXPLAIN` on three rows proves nothing: PostgreSQL prefers a
+sequential scan on a small table.
 
-### `docs/12-advanced-queries.md` et `docs/adr/0006-queries-and-indexes.md`
+### `docs/12-advanced-queries.md` and `docs/adr/0006-queries-and-indexes.md`
 
-**Rôle.** Approfondir les notions et garder la décision.
+**Role.** Go deeper into the concepts and keep the decision.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. la note explique `QueryBuilder`, l'échappement, les index et `EXPLAIN` ;
-2. elle montre les plans réels des quatre index ;
-3. l'ADR compare `LIKE`, la recherche plein texte et les index ;
-4. l'ADR rappelle que les décisions du 06/12 ne changent pas.
+1. the note explains `QueryBuilder`, escaping, indexes and `EXPLAIN`;
+2. it shows the real plans of the four indexes;
+3. the ADR compares `LIKE`, full-text search and indexes;
+4. the ADR recalls that the decisions of 06/12 do not change.
 
-**À retenir.** Une décision d'index doit être relue avec la requête et le plan,
-pas seulement avec le nom de l'index.
+**Keep in mind.** An index decision must be reread with the query and the plan,
+not only with the index name.
 
-**Piège.** Ajouter un index « pour aller plus vite » sans plan ni mesure crée
-une dette cachée.
+**Trap.** Adding an index "to go faster" without a plan or a measurement creates a
+hidden debt.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `"lower(materiel" alias was not found` | expression passée à `orderBy` | trier sur `materiel.nom` ou passer par `addSelect` |
-| `q=100%` renvoie tout le catalogue | jokers non échappés | échapper `\`, `%`, `_` et ajouter `ESCAPE` |
-| La recherche ne trouve rien en majuscules | `q` non normalisé | mettre `q` en minuscules dans le DTO |
-| L'index trigramme n'apparaît pas dans le plan | table trop petite | garnir la table et `VACUUM (ANALYZE)` |
-| `extension "pg_trgm" is not available` | extension absente | installer `postgresql-contrib` ou utiliser `embedded-postgres` |
-| Le filtre par catégorie perd les autres catégories | condition sur l'alias de chargement | garder une jointure de filtre séparée |
-| Une catégorie vide disparaît des stats | `WHERE` sur la table jointe | mettre la condition dans le `ON` |
-| `COUNT` revient en chaîne | `bigint` PostgreSQL | caster en `::int` |
-| Le total de pagination est faux | comptage avant filtres | compter après les `WHERE` |
-| Les pages changent d'ordre | départage absent | ajouter `id` au tri |
-| `operator does not exist: text ~~ ...` | expression d'index différente de la requête | aligner `lower(...)` des deux côtés |
-| Le test `EXPLAIN` échoue sur un petit jeu | planificateur séquentiel légitime | insérer beaucoup de lignes et forcer `enable_seqscan = off` |
-| `migrations` attend toujours 6 lignes | test de B10 non mis à jour | attendre 7 migrations |
-| Le test d'intégration reste bloqué | port `55432` déjà utilisé | arrêter l'autre exécution |
+| `"lower(materiel" alias was not found` | expression passed to `orderBy` | sort on `materiel.nom` or go through `addSelect` |
+| `q=100%` returns the whole catalogue | wildcards not escaped | escape `\`, `%`, `_` and add `ESCAPE` |
+| The search finds nothing in uppercase | `q` not normalized | lowercase `q` in the DTO |
+| The trigram index does not appear in the plan | table too small | fill the table and `VACUUM (ANALYZE)` |
+| `extension "pg_trgm" is not available` | extension missing | install `postgresql-contrib` or use `embedded-postgres` |
+| The category filter loses the other categories | condition on the loading alias | keep a separate filter join |
+| An empty category disappears from the stats | `WHERE` on the joined table | put the condition in the `ON` |
+| `COUNT` comes back as a string | PostgreSQL `bigint` | cast to `::int` |
+| The pagination total is wrong | counting before the filters | count after the `WHERE`s |
+| The pages change order | no tie-breaker | add `id` to the sort |
+| `operator does not exist: text ~~ ...` | index expression different from the query | align `lower(...)` on both sides |
+| The `EXPLAIN` test fails on a small set | legitimate sequential plan | insert many rows and force `enable_seqscan = off` |
+| `migrations` still expects 6 rows | B10 test not updated | expect 7 migrations |
+| The integration test stays blocked | port `55432` already in use | stop the other run |
 
-### Pourquoi `orderBy('lower(...)')` échoue
+### Why `orderBy('lower(...)')` fails
 
-TypeORM lit la chaîne `lower(materiel.nom)` comme un alias suivi d'une
-propriété. Il cherche un alias nommé `lower(materiel`, ne le trouve pas et lève :
+TypeORM reads the string `lower(materiel.nom)` as an alias followed by a property.
+It looks for an alias named `lower(materiel`, does not find it and raises:
 
 ```text
 TypeORMError: "lower(materiel" alias was not found. Maybe you forgot to join it?
 ```
 
-La correction est de trier sur la colonne :
+The fix is to sort on the column:
 
 ```ts
 requete.orderBy('materiel.nom', 'ASC').addOrderBy('materiel.id', 'ASC');
 ```
 
-C'est une vraie erreur rencontrée pendant l'écriture de ce chapitre.
+This is a real error encountered while writing this chapter.
 
-### Voir un vrai plan
+### Seeing a real plan
 
-Avec une base locale qui contient les données de démonstration :
+With a local database that contains the demo data:
 
 ```bash
 psql "$DATABASE_URL" -c "EXPLAIN (COSTS OFF)
@@ -689,53 +676,53 @@ SELECT id FROM materiel
  LIMIT 10;"
 ```
 
-Sur une petite table, la réponse peut être un `Seq Scan`. C'est normal. Le test
-d'intégration garnit la table avec 20 000 lignes et force
-`enable_seqscan = off` pour prouver que l'index existe.
+On a small table, the answer can be a `Seq Scan`. This is normal. The integration
+test fills the table with 20,000 rows and forces `enable_seqscan = off` to prove
+that the index exists.
 
-### Pourquoi `pg_trgm` et pas un index B-tree
+### Why `pg_trgm` and not a B-tree index
 
-Un index B-tree sur `nom` sait chercher `LIKE 'perce%'` (préfixe). Il ne sait
-pas chercher `LIKE '%percussion%'` (n'importe où). `pg_trgm` découpe le texte en
-groupes de trois caractères et un index GIN retrouve les lignes qui contiennent
-ces groupes. C'est ce qui rend la recherche non ancrée utilisable.
+A B-tree index on `nom` can search for `LIKE 'perce%'` (prefix). It cannot search
+for `LIKE '%percussion%'` (anywhere). `pg_trgm` splits the text into groups of
+three characters and a GIN index finds the rows that contain these groups. That is
+what makes the non-anchored search usable.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
-### Énoncé
+### Statement
 
-Ajoute une route publique `GET /statistiques/proprietaires` qui renvoie les
-**cinq propriétaires** ayant le plus de matériels visibles.
+Add a public route `GET /statistiques/proprietaires` that returns the **five
+owners** with the most visible items.
 
 ```text
 GET /statistiques/proprietaires
 ```
 
-- la route ne compte que les matériels dont `masque_le` est nul ;
-- elle renvoie `proprietaire_id`, `nom` et `total` ;
-- elle trie par total décroissant, puis par nom croissant ;
-- elle limite à cinq lignes ;
-- un test unitaire et un test d'intégration couvrent le résultat.
+- the route only counts the items whose `masque_le` is null;
+- it returns `proprietaire_id`, `nom` and `total`;
+- it sorts by descending total, then by ascending name;
+- it limits to five rows;
+- a unit test and an integration test cover the result.
 
-### Contraintes
+### Constraints
 
-- [ ] `TotalParProprietaire` est ajouté au domaine des statistiques ;
-- [ ] `DepotStatistiques` reçoit `listerProprietaires(limite)` ;
-- [ ] l'adaptateur TypeORM utilise `innerJoin`, `groupBy` et `orderBy` ;
-- [ ] `StatistiquesService` et `StatistiquesController` exposent la route ;
-- [ ] aucune nouvelle dépendance ;
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `TotalParProprietaire` is added to the statistics domain;
+- [ ] `DepotStatistiques` receives `listerProprietaires(limite)`;
+- [ ] the TypeORM adapter uses `innerJoin`, `groupBy` and `orderBy`;
+- [ ] `StatistiquesService` and `StatistiquesController` expose the route;
+- [ ] no new dependency;
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-### Indice
+### Hint
 
-La jointure `materiel.proprietaire` existe depuis B9. Utilise
+The `materiel.proprietaire` join has existed since B9. Use
 `COUNT(materiel.id)::int`, `groupBy('proprietaire.id')`,
-`addGroupBy('proprietaire.nom')` et `limit(limite)`. L'index
-`materiel_proprietaire_id_idx` existe déjà depuis B2.
+`addGroupBy('proprietaire.nom')` and `limit(limite)`. The index
+`materiel_proprietaire_id_idx` has already existed since B2.
 
 ### Correction
 
-**1. Le domaine.**
+**1. The domain.**
 
 ```ts
 // src/statistiques/domain/depot-statistiques.ts
@@ -751,7 +738,7 @@ export interface DepotStatistiques {
 }
 ```
 
-**2. L'adaptateur TypeORM.**
+**2. The TypeORM adapter.**
 
 ```ts
 // src/statistiques/infrastructure/depot-statistiques.typeorm.ts
@@ -784,7 +771,7 @@ async listerProprietaires(
 }
 ```
 
-**3. Le service.**
+**3. The service.**
 
 ```ts
 // src/statistiques/statistiques.service.ts
@@ -793,7 +780,7 @@ listerProprietaires(): Promise<TotalParProprietaire[]> {
 }
 ```
 
-**4. Le contrôleur.**
+**4. The controller.**
 
 ```ts
 // src/statistiques/statistiques.controller.ts
@@ -803,7 +790,7 @@ async proprietaires(): Promise<TotalParProprietaire[]> {
 }
 ```
 
-**5. Le test unitaire.**
+**5. The unit test.**
 
 ```ts
 // src/statistiques/statistiques.service.spec.ts
@@ -823,7 +810,7 @@ it('demande les cinq premiers propriétaires', async () => {
 });
 ```
 
-**6. Le test d'intégration.**
+**6. The integration test.**
 
 ```ts
 // test/integration/recherche-statistiques.integration-spec.ts
@@ -867,7 +854,7 @@ it('classe les propriétaires par nombre de matériels visibles', async () => {
 });
 ```
 
-### Vérification
+### Verification
 
 ```bash
 npm run lint
@@ -875,58 +862,56 @@ npm test
 npm run build
 ```
 
-Résultat attendu : tout passe, et le propriétaire dont tous les matériels sont
-masqués n'apparaît pas.
+Expected result: everything passes, and the owner whose items are all hidden does
+not appear.
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-Une statistique est une requête d'agrégation, pas une boucle JavaScript. La
-jointure vers `proprietaire` existe déjà : on peut grouper dessus sans ajouter
-de table. L'index `materiel_proprietaire_id_idx` de B2 sert déjà ce type de
-requête.
+A statistic is an aggregation query, not a JavaScript loop. The join to
+`proprietaire` already exists: we can group on it without adding a table. The
+`materiel_proprietaire_id_idx` index from B2 already serves this kind of query.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **TypeORM — Select using Query Builder** —
-  <https://typeorm.io/docs/query-builder/select-query-builder> — les alias, les
-  paramètres, `skip`/`take`, `groupBy` et les résultats bruts.
+  <https://typeorm.io/docs/query-builder/select-query-builder> — aliases,
+  parameters, `skip`/`take`, `groupBy` and raw results.
 - **PostgreSQL 18 — 14.1. Using EXPLAIN** —
-  <https://www.postgresql.org/docs/18/using-explain.html> — lire un plan, les
-  nœuds de scan et les options `ANALYZE`/`BUFFERS`.
+  <https://www.postgresql.org/docs/18/using-explain.html> — reading a plan, the
+  scan nodes and the `ANALYZE`/`BUFFERS` options.
 - **PostgreSQL 18 — F.35. pg_trgm** —
-  <https://www.postgresql.org/docs/18/pgtrgm.html> — les trigrammes, les
-  opérateurs et les index GiST/GIN pour `LIKE` et `ILIKE`.
+  <https://www.postgresql.org/docs/18/pgtrgm.html> — trigrams, operators and the
+  GiST/GIN indexes for `LIKE` and `ILIKE`.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `cp .env.example .env` suffit à préparer une machine de développement.
-- [ ] Les sept migrations sont appliquées et `synchronize: false` reste vrai.
-- [ ] `GET /materiels?q=perceuse` cherche dans le nom et la description.
-- [ ] `q=100%` traite le pourcentage comme un caractère littéral.
-- [ ] `GET /materiels?etat=bon` filtre sans afficher les fiches masquées.
-- [ ] `GET /materiels?categorie=jardin` garde les autres catégories de la fiche.
-- [ ] `GET /materiels?tri=nom` trie par nom avec `id` comme départage.
-- [ ] La pagination compte le total après les filtres.
-- [ ] `GET /statistiques/materiels` renvoie les six agrégats.
-- [ ] Une catégorie vide apparaît avec un total de zéro.
-- [ ] Les quatre index sont utilisés dans les plans `EXPLAIN` du test.
-- [ ] `npm run lint` passe.
-- [ ] `npm run test:unit` passe (28 fichiers, 209 tests).
-- [ ] `npm run test:cov` respecte les seuils `95 / 90 / 95 / 95` :
-      statements 100 %, branches 91,87 %, functions 100 %, lines 100 %.
-- [ ] `npm run test:integration` passe (8 fichiers, 50 tests).
-- [ ] `npm run test:e2e` passe (3 fichiers, 30 tests).
-- [ ] `npm test` passe (209 unitaires, 50 intégration, 30 e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun nom de ville ni de pays dans les exemples.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5, B8, B9 et B10 sont conservées sans
-      changement.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `cp .env.example .env` is enough to prepare a development machine.
+- [ ] The seven migrations are applied and `synchronize: false` stays true.
+- [ ] `GET /materiels?q=perceuse` searches in the name and the description.
+- [ ] `q=100%` treats the percent sign as a literal character.
+- [ ] `GET /materiels?etat=bon` filters without showing the hidden records.
+- [ ] `GET /materiels?categorie=jardin` keeps the record's other categories.
+- [ ] `GET /materiels?tri=nom` sorts by name with `id` as a tie-breaker.
+- [ ] The pagination counts the total after the filters.
+- [ ] `GET /statistiques/materiels` returns the six aggregates.
+- [ ] An empty category appears with a total of zero.
+- [ ] The four indexes are used in the `EXPLAIN` plans of the test.
+- [ ] `npm run lint` passes.
+- [ ] `npm run test:unit` passes (28 files, 209 tests).
+- [ ] `npm run test:cov` respects the thresholds `95 / 90 / 95 / 95`:
+      statements 100%, branches 91.87%, functions 100%, lines 100%.
+- [ ] `npm run test:integration` passes (8 files, 50 tests).
+- [ ] `npm run test:e2e` passes (3 files, 30 tests).
+- [ ] `npm test` passes (209 unit, 50 integration, 30 e2e).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its commit in English if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a correction and a verification.
+- [ ] The versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No city or country name in the examples.
+- [ ] The sources are cited and free.
+- [ ] The approved decisions of B5, B8, B9 and B10 are kept unchanged.

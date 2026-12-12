@@ -1,126 +1,124 @@
-# ADR-0003 — Configuration par environnement et validation au démarrage
+# ADR-0003 — Configuration by environment and validation at startup
 
-- **Statut** : proposé, à valider par toi
-- **Date** : 2026-12-06
-- **Décideurs** : toi
-- **Remplacé par** : aucun
-- **Reprise de** : aucun
+- **Status**: proposed, to be validated by you
+- **Date**: 2026-12-06
+- **Decision-makers**: you
+- **Replaced by**: none
+- **Based on**: none
 
-## Contexte
+## Context
 
-Depuis B2, le code lit `process.env.DATABASE_URL` directement. Depuis B5, le
-cookie lit `process.env.NODE_ENV`. Ces accès fonctionnent, mais ils posent trois
-problèmes :
+Since B2, the code reads `process.env.DATABASE_URL` directly. Since B5, the
+cookie reads `process.env.NODE_ENV`. These accesses work, but they pose three
+problems:
 
-1. une variable absente produit une erreur tardive, parfois au premier appel
-   SQL, avec un message qui ne dit pas quoi corriger ;
-2. les valeurs par défaut sont dispersées et non testées ;
-3. il n'existe pas de règle unique pour choisir un fichier `.env` selon
-   l'environnement.
+1. a missing variable produces a late error, sometimes at the first SQL call,
+   with a message that does not say what to fix;
+2. the default values are scattered and untested;
+3. there is no single rule for choosing an `.env` file depending on the
+   environment.
 
-B8 doit rendre la configuration lisible, validée et sûre, sans changer le
-comportement de l'API ni les décisions de sécurité de B5.
+B8 must make the configuration readable, validated and safe, without changing the
+API behavior or the B5 security decisions.
 
-## Décision
+## Decision
 
-Utiliser **`@nestjs/config@12.1.1`** avec :
+Use **`@nestjs/config@12.1.1`** with:
 
-- `ConfigModule.forRoot({ isGlobal: true })` ;
-- un ordre de fichiers `.env.<environnement>.local`, `.env.<environnement>`,
-  `.env.local`, `.env` ;
-- une fonction `validate` qui applique un schéma `class-validator` et lève une
-  erreur si une variable obligatoire manque ou si une valeur est invalide ;
-- une configuration typée par domaine (`application`, `baseDeDonnees`) chargée
-  par une fabrique `configuration()` ;
-- des valeurs par défaut sûres : `NODE_ENV=development`, `PORT=3000`,
-  `DATABASE_LOGGING=false`, et **aucune** valeur par défaut pour
-  `DATABASE_URL` ;
-- un fichier `.env.example` comme seul fichier d'environnement versionné.
+- `ConfigModule.forRoot({ isGlobal: true })`;
+- an order of files `.env.<environnement>.local`, `.env.<environnement>`,
+  `.env.local`, `.env`;
+- a `validate` function that applies a `class-validator` schema and throws an
+  error if a mandatory variable is missing or a value is invalid;
+- a configuration typed by domain (`application`, `baseDeDonnees`) loaded by a
+  `configuration()` factory;
+- safe default values: `NODE_ENV=development`, `PORT=3000`,
+  `DATABASE_LOGGING=false`, and **no** default value for `DATABASE_URL`;
+- an `.env.example` file as the only versioned environment file.
 
-Ce choix est **proposé, à valider par toi**. Il pourra être remplacé par un
-nouvel ADR si le projet change de contraintes.
+This choice is **proposed, to be validated by you**. It may be replaced by a new
+ADR if the project changes constraints.
 
-## Alternatives considérées
+## Alternatives considered
 
-### 1. Garder `process.env` directement — non retenu
+### 1. Keep `process.env` directly — not chosen
 
-**Points forts**
+**Strengths**
 
-- aucune dépendance nouvelle ;
-- lecture immédiate, sans abstraction.
+- no new dependency;
+- immediate reading, without abstraction.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not chosen**
 
-- pas de validation centralisée ;
-- pas de valeurs par défaut testables ;
-- les noms de variables se dispersent dans tous les modules ;
-- il est facile d'oublier une variable obligatoire.
+- no centralized validation;
+- no testable default values;
+- the variable names spread through all the modules;
+- it is easy to forget a mandatory variable.
 
-### 2. Utiliser Joi pour le schéma — non retenu pour B8
+### 2. Use Joi for the schema — not chosen for B8
 
-**Points forts**
+**Strengths**
 
-- schéma déclaratif très lisible ;
-- messages personnalisables ;
-- intégration documentée avec `@nestjs/config`.
+- very readable declarative schema;
+- customizable messages;
+- documented integration with `@nestjs/config`.
 
-**Pourquoi il n'est pas retenu**
+**Why it is not chosen**
 
-- Joi ajoute une dépendance de plus ;
-- `class-validator` est déjà présent depuis B3 pour les DTO ;
-- le chapitre veut montrer qu'un schéma peut se construire avec un outil déjà
-  connu, sans masquer la notion derrière un nouveau paquet.
+- Joi adds one more dependency;
+- `class-validator` is already present since B3 for the DTOs;
+- the chapter wants to show that a schema can be built with an already-known
+  tool, without hiding the concept behind a new package.
 
-Un projet qui préfère Joi peut remplacer la fonction `validate` sans toucher au
-reste du code : c'est l'intérêt d'avoir isolé le schéma dans
+A project that prefers Joi can replace the `validate` function without touching
+the rest of the code: that is the benefit of having isolated the schema in
 `src/config/environnement.ts`.
 
-### 3. Un gestionnaire de secrets externe — reporté à B12
+### 3. An external secrets manager — deferred to B12
 
-Vault, AWS Secrets Manager ou Parameter Store sont de bonnes solutions en
-production. Ils demandent une infrastructure, une authentification et une
-procédure de rotation qui n'ont pas leur place dans un chapitre de
-configuration locale. B8 prépare le terrain : le code lit déjà des variables
-d'environnement, donc un gestionnaire pourra les injecter sans changer les
-modules.
+Vault, AWS Secrets Manager or Parameter Store are good solutions in production.
+They require an infrastructure, an authentication and a rotation procedure that
+have no place in a chapter on local configuration. B8 prepares the ground: the
+code already reads environment variables, so a manager will be able to inject
+them without changing the modules.
 
-## Conséquences
+## Consequences
 
-### Positives
+### Positive
 
-- une variable absente arrête le démarrage avec un message précis ;
-- les valeurs par défaut sont centralisées et testées ;
-- le code lit des clés typées, pas des chaînes dispersées ;
-- les fichiers `.env` réels restent hors de Git ;
-- la CI et l'hébergeur peuvent fournir les valeurs par `process.env`.
+- a missing variable stops startup with a precise message;
+- the default values are centralized and tested;
+- the code reads typed keys, not scattered strings;
+- the real `.env` files stay out of Git;
+- CI and the host can provide the values through `process.env`.
 
-### Négatives
+### Negative
 
-- `@nestjs/config` est une dépendance supplémentaire ;
-- la validation s'exécute au chargement de `AppModule`, ce qui demande un
-  fichier de préparation dans les tests d'intégration et e2e ;
-- une variable d'environnement déjà définie gagne sur le fichier `.env`, ce qui
-  peut surprendre au début ;
-- les seuils de sécurité ne sont pas configurables : c'est volontaire.
+- `@nestjs/config` is an additional dependency;
+- validation runs when `AppModule` loads, which requires a preparation file in
+  the integration and e2e tests;
+- an already-defined environment variable wins over the `.env` file, which can
+  surprise at first;
+- the security thresholds are not configurable: this is deliberate.
 
 ### Actions
 
-1. B8 ajoute `@nestjs/config@12.1.1`.
-2. B8 ajoute `src/config/environnement.ts`, `configuration.ts` et leurs tests.
-3. B8 branche `ConfigModule` dans `AppModule`, `ConfigService` dans
-   `main.ts` et `BaseDeDonneesModule`.
-4. B8 ajoute `test/setup-environnement.ts` pour les suites qui importent
+1. B8 adds `@nestjs/config@12.1.1`.
+2. B8 adds `src/config/environnement.ts`, `configuration.ts` and their tests.
+3. B8 wires `ConfigModule` in `AppModule`, `ConfigService` in `main.ts` and
+   `BaseDeDonneesModule`.
+4. B8 adds `test/setup-environnement.ts` for the suites that import
    `AppModule`.
-5. B12 choisira le moyen de fournir les secrets en production et documentera la
-   rotation.
+5. B12 will choose the way to provide the secrets in production and will
+   document the rotation.
 
-## Références
+## References
 
-Consultées le 6 décembre 2026.
+Consulted on December 6, 2026.
 
-- NestJS — Configuration : <https://docs.nestjs.com/techniques/configuration>
-- nestjs/config — Configuration module for Nest framework (node.js) :
+- NestJS — Configuration: <https://docs.nestjs.com/techniques/configuration>
+- nestjs/config — Configuration module for Nest framework (node.js):
   <https://github.com/nestjs/config>
-- The Twelve-Factor App — III. Config : <https://12factor.net/config>
-- OWASP — Secrets Management Cheat Sheet :
+- The Twelve-Factor App — III. Config: <https://12factor.net/config>
+- OWASP — Secrets Management Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>

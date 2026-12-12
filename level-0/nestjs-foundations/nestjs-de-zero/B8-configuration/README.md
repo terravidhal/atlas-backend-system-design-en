@@ -1,96 +1,95 @@
-# Chapitre B8 — Configuration par environnement
+# Chapter B8 — Configuration by environment
 
-Ce dossier est un projet NestJS complet et autonome. Il part du code final du
-chapitre B7 : authentification, session serveur, garde, déconnexion, limitation
-des essais, tests unitaires, tests d'intégration et tests e2e. B8 ne change pas
-le comportement de l'API. Il sort la configuration du code : variables
-d'environnement, fichiers `.env`, validation au démarrage, valeurs par défaut
-sûres et secrets absents de Git.
+This folder is a complete, standalone NestJS project. It starts from the final
+code of chapter B7: authentication, server-side session, guard, logout, attempt
+limiting, unit tests, integration tests and e2e tests. B8 does not change the API
+behavior. It moves configuration out of the code: environment variables, `.env`
+files, startup validation, safe default values and secrets absent from Git.
 
-Le guide pas à pas, les explications de fichiers, les erreurs fréquentes et
-l'exercice corrigé sont dans [`GUIDE.md`](GUIDE.md). Les notions de
-priorité des fichiers, de schéma de validation et de gestion des secrets sont
-détaillées dans [`docs/09-configuration.md`](docs/09-configuration.md).
+The step-by-step guide, the file explanations, the common errors and the worked
+exercise are in [`GUIDE.md`](GUIDE.md). The concepts of file priority, validation
+schema and secret management are detailed in
+[`docs/09-configuration.md`](docs/09-configuration.md).
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+By the end of this chapter:
 
-- on explique pourquoi la configuration ne doit pas être écrite en dur ;
-- on distingue les environnements `development`, `test` et `production` ;
-- on charge les fichiers `.env` avec `@nestjs/config` ;
-- on valide les variables au démarrage et l'application refuse de démarrer si
-  une valeur obligatoire manque ;
-- on applique des valeurs par défaut sûres ;
-- on lit la configuration par domaine avec `ConfigService` ;
-- on garde les secrets hors du code et hors de Git ;
-- on teste la validation sans démarrer de base de données ;
-- les tests unitaires, d'intégration et e2e de B7 restent verts.
+- we explain why configuration must not be hard-coded;
+- we distinguish the `development`, `test` and `production` environments;
+- we load the `.env` files with `@nestjs/config`;
+- we validate the variables at startup and the application refuses to start if a
+  required value is missing;
+- we apply safe default values;
+- we read the configuration by domain with `ConfigService`;
+- we keep secrets out of the code and out of Git;
+- we test the validation without starting a database;
+- the unit, integration and e2e tests of B7 stay green.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi les chapitres **B7** et, pour le contexte, **B5**.
-- Aucune base n'est nécessaire pour `npm run test:unit`. Les commandes
-  `npm run test:integration` et `npm test` démarrent un PostgreSQL jetable avec
-  `embedded-postgres` ; Docker reste optionnel.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, provided with Node.js.
+- Having followed chapters **B7** and, for context, **B5**.
+- No database is needed for `npm run test:unit`. The
+  `npm run test:integration` and `npm test` commands start a disposable
+  PostgreSQL with `embedded-postgres`; Docker remains optional.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer
+### 1. Install
 
 ```bash
 npm ci
 ```
 
-B8 ajoute une seule dépendance : `@nestjs/config@12.1.1`. Les autres paquets
-sont ceux de B7.
+B8 adds a single dependency: `@nestjs/config@12.1.1`. The other packages are those
+of B7.
 
-### 2. Préparer la configuration locale
+### 2. Prepare the local configuration
 
 ```bash
 cp .env.example .env
 ```
 
-Le fichier `.env` est ignoré par Git. Seul `.env.example` est versionné, et il
-ne contient que des valeurs de développement.
+The `.env` file is ignored by Git. Only `.env.example` is versioned, and it
+contains only development values.
 
-### 3. Démarrer PostgreSQL
+### 3. Start PostgreSQL
 
-Option A, si Docker est accessible :
+Option A, if Docker is accessible:
 
 ```bash
 docker compose up -d
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-### 4. Appliquer les migrations et le seed
+### 4. Apply the migrations and the seed
 
 ```bash
 npm run migration:run
 npm run seed
 ```
 
-### 5. Lancer l'API
+### 5. Start the API
 
 ```bash
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -i http://localhost:3000/sante
@@ -103,7 +102,7 @@ Content-Type: application/json
 {"donnees":{"statut":"ok"},"meta":{...}}
 ```
 
-### 6. Lancer les tests
+### 6. Run the tests
 
 ```bash
 npm run test:unit
@@ -112,81 +111,80 @@ npm run test:e2e
 npm test
 ```
 
-`npm test` exécute dans l'ordre les tests unitaires, les tests d'intégration et
-les tests e2e.
+`npm test` runs the unit tests, the integration tests and the e2e tests in order.
 
-## Variables d'environnement
+## Environment variables
 
-| Variable | Obligatoire | Valeur par défaut | Rôle |
+| Variable | Required | Default value | Role |
 |---|---|---|---|
-| `NODE_ENV` | non | `development` | Choisit les fichiers `.env` et active `Secure` sur le cookie en production |
-| `PORT` | non | `3000` | Port HTTP de l'API |
-| `DATABASE_URL` | **oui** | aucune | URL PostgreSQL complète |
-| `DATABASE_LOGGING` | non | `false` | Affiche les requêtes SQL de TypeORM |
-| `POSTGRES_DB` | non | `prets` | Base créée par `docker compose` |
-| `POSTGRES_USER` | non | `prets` | Utilisateur créé par `docker compose` |
-| `POSTGRES_PASSWORD` | non | `POSTGRES_PASSWORD` | Mot de passe local de `docker compose`, jamais un secret de production |
+| `NODE_ENV` | no | `development` | Chooses the `.env` files and enables `Secure` on the cookie in production |
+| `PORT` | no | `3000` | HTTP port of the API |
+| `DATABASE_URL` | **yes** | none | Full PostgreSQL URL |
+| `DATABASE_LOGGING` | no | `false` | Shows the TypeORM SQL queries |
+| `POSTGRES_DB` | no | `prets` | Database created by `docker compose` |
+| `POSTGRES_USER` | no | `prets` | User created by `docker compose` |
+| `POSTGRES_PASSWORD` | no | `POSTGRES_PASSWORD` | Local `docker compose` password, never a production secret |
 
-### Priorité des fichiers
+### File priority
 
-Pour `NODE_ENV=development`, l'ordre est :
+For `NODE_ENV=development`, the order is:
 
 1. `.env.development.local`
 2. `.env.development`
 3. `.env.local`
 4. `.env`
 
-Le premier fichier qui définit une variable gagne. Une variable déjà présente
-dans `process.env` garde aussi sa valeur : c'est ce qui permet à la CI et à
-l'hébergeur de fournir les secrets sans écrire de fichier.
+The first file that defines a variable wins. A variable already present in
+`process.env` also keeps its value: that is what lets CI and the host provide
+secrets without writing a file.
 
-## B7 et B8 : la différence
+## B7 and B8: the difference
 
-| Sujet | B7 | B8 |
+| Topic | B7 | B8 |
 |---|---|---|
-| Lecture des variables | `process.env` dispersé | `ConfigService` typé |
-| Validation | aucune au démarrage | schéma `class-validator`, démarrage bloqué si erreur |
-| Fichiers `.env` | un seul `.env` | un fichier par environnement, avec priorité |
-| Valeurs par défaut | dans le code, au cas par cas | centralisées et testées |
-| Secrets | `.env` ignoré | même règle, documentée et vérifiée |
-| Base de données | lit `DATABASE_URL` directement | reçoit la configuration validée |
-| Cookie `Secure` | lit `NODE_ENV` directement | lit l'environnement validé |
-| Tests | routes et base | validation de la configuration sans base |
+| Reading the variables | scattered `process.env` | typed `ConfigService` |
+| Validation | none at startup | `class-validator` schema, startup blocked on error |
+| `.env` files | a single `.env` | one file per environment, with priority |
+| Default values | in the code, case by case | centralized and tested |
+| Secrets | `.env` ignored | same rule, documented and checked |
+| Database | reads `DATABASE_URL` directly | receives the validated configuration |
+| `Secure` cookie | reads `NODE_ENV` directly | reads the validated environment |
+| Tests | routes and database | configuration validation without a database |
 
-## Validation au démarrage
+## Startup validation
 
-Si `DATABASE_URL` manque, le démarrage s'arrête. Message réel observé :
+If `DATABASE_URL` is missing, startup stops. Real message observed:
 
 ```text
 Configuration invalide : DATABASE_URL est obligatoire. Copie .env.example vers .env, puis adapte la valeur. DATABASE_URL doit être une chaîne.
 ```
 
-Une valeur inconnue est refusée de la même façon :
+An unknown value is rejected the same way:
 
 ```text
 NODE_ENV invalide : "dev". Valeurs acceptées : development, test, production.
 ```
 
-## Vérification
+## Verification
 
-Depuis un dossier propre, avec Node **24.22.1** sur la machine de rédaction :
+From a clean folder, with Node **24.22.1** on the writing machine:
 
 ```text
-npm ci            : 339 paquets, 2 vulnérabilités de sévérité basse
+npm ci            : 339 packages, 2 low-severity vulnerabilities
 npm run lint      : OK
-npm run test:unit : 21 fichiers, 152 tests passés
-npm run test:cov  : 100 % statements, 93,66 % branches,
+npm run test:unit : 21 files, 152 tests passed
+npm run test:cov  : 100 % statements, 93.66 % branches,
                     100 % functions, 100 % lines
-npm run test:integration : 5 fichiers, 23 tests passés
-npm run test:e2e  : 3 fichiers, 28 tests passés
-npm test          : 21 fichiers / 152 tests unitaires,
-                    5 fichiers / 23 tests d'intégration,
-                    3 fichiers / 28 tests e2e
+npm run test:integration : 5 files, 23 tests passed
+npm run test:e2e  : 3 files, 28 tests passed
+npm test          : 21 files / 152 unit tests,
+                    5 files / 23 integration tests,
+                    3 files / 28 e2e tests
 npm run build     : OK
 npm run typecheck : OK
 ```
 
-Commandes rejouées :
+Commands replayed:
 
 ```bash
 npm ci
@@ -200,49 +198,47 @@ npm run build
 npm run typecheck
 ```
 
-## Décisions
+## Decisions
 
-- `@nestjs/config@12.1.1` est la seule dépendance ajoutée ; la validation
-  utilise `class-validator`, déjà présent depuis B3.
-- Les environnements acceptés sont `development`, `test` et `production`.
-  `NODE_ENV` absent vaut `development`.
-- `DATABASE_URL` est obligatoire : aucune valeur par défaut ne peut contenir de
-  credentials.
-- `PORT` vaut `3000` et `DATABASE_LOGGING` vaut `false` par défaut.
-- Les fichiers `.env` réels sont ignorés ; seul `.env.example` est versionné.
-- La validation intervient avant le démarrage : une configuration invalide
-  arrête l'application.
-- Les décisions de B5 restent inchangées : Argon2id, session de 8 heures,
-  cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457,
-  TypeORM 1.1.4, TypeScript 6.0.3 et `synchronize: false`.
+- `@nestjs/config@12.1.1` is the only added dependency; the validation uses
+  `class-validator`, already present since B3.
+- The accepted environments are `development`, `test` and `production`. A missing
+  `NODE_ENV` is `development`.
+- `DATABASE_URL` is required: no default value can contain credentials.
+- `PORT` is `3000` and `DATABASE_LOGGING` is `false` by default.
+- The real `.env` files are ignored; only `.env.example` is versioned.
+- Validation happens before startup: an invalid configuration stops the
+  application.
+- The B5 decisions stay unchanged: Argon2id, 8-hour session,
+  `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457,
+  TypeORM 1.1.4, TypeScript 6.0.3 and `synchronize: false`.
 
-## Ce que B8 ne fait pas
+## What B8 does not do
 
-- Aucune nouvelle route : le contrat OpenAPI de B5 reste valable.
-- Aucun gestionnaire de secrets externe (Vault, Parameter Store, Secret
-  Manager) : cette étape viendra avec le déploiement de B12.
-- Aucune rotation de secrets.
-- Aucune configuration des seuils de sécurité (8 heures, 5 essais) : ils
-  restent des constantes du code pour qu'une variable mal réglée ne puisse pas
-  affaiblir l'authentification.
-- Aucun changement aux rôles, aux relations ou aux droits, prévus en B9 et B10.
+- No new route: the B5 OpenAPI contract remains valid.
+- No external secret manager (Vault, Parameter Store, Secret Manager): this step
+  will come with the B12 deployment.
+- No secret rotation.
+- No configuration of the security thresholds (8 hours, 5 attempts): they remain
+  code constants so that a badly set variable cannot weaken authentication.
+- No change to roles, relations or permissions, planned in B9 and B10.
 
 ## Sources
 
-Consultées le 6 décembre 2026.
+Consulted on 6 December 2026.
 
-- NestJS — Configuration : <https://docs.nestjs.com/techniques/configuration>
-- nestjs/config — Configuration module for Nest framework (node.js) :
+- NestJS — Configuration: <https://docs.nestjs.com/techniques/configuration>
+- nestjs/config — Configuration module for Nest framework (node.js):
   <https://github.com/nestjs/config>
-- The Twelve-Factor App — III. Config : <https://12factor.net/config>
-- OWASP — Secrets Management Cheat Sheet :
+- The Twelve-Factor App — III. Config: <https://12factor.net/config>
+- OWASP — Secrets Management Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>
-- Node.js — Process, `process.env` : <https://nodejs.org/api/process.html#processenv>
-- dotenv — Loads environment variables from .env for nodejs projects :
+- Node.js — Process, `process.env`: <https://nodejs.org/api/process.html#processenv>
+- dotenv — Loads environment variables from .env for nodejs projects:
   <https://github.com/motdotla/dotenv>
 
-Les explications et le code sont originaux. Aucun cours payant n'est utilisé.
+The explanations and the code are original. No paid course is used.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).
