@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/atlas-logo-blanc.svg">
+    <img src="docs/assets/atlas-logo.svg" alt="Atlas" width="320">
+  </picture>
+</p>
+
 # Atlas — backend system design
 
 This is the English edition. The original course is written in French.
