@@ -67,21 +67,21 @@ A design dossier is arranged in the same place for all projects. We take up the
 tree of `../../curriculum/METHOD.md`, enriched with modules C-1 to C-9.
 
 ```text
-projet/
+project/
   README.md
   docs/
-    00-project.md              project sheet (C-1)
-    01-etude-prealable.md     need, current situation, alternatives, risks (C-1)
-    02-cahier-des-charges.md  requirements, rules, stories, criteria (C-2)
+    00-project.md             project sheet (C-1)
+    01-preliminary-study.md   need, current situation, alternatives, risks (C-1)
+    02-specifications.md      requirements, rules, stories, criteria (C-2)
     03-merise.md              dictionary, CDM, LDM, PDM (C-3)
     04-uml-c4.md              use cases, classes, sequences, states, C4 (C-4)
     05-ddd.md                 subdomains, aggregates, events (C-5)
-    06-base-de-donnees.md     choice and access profiles (C-6)
+    06-database.md            choice and access profiles (C-6)
     07-security.md            threats, OWASP, ASVS, personal data (C-7)
     08-architecture.md        style, hosting, costs (C-8)
-    09-organisation-tests.md  backlog, estimation, tests, DoD (C-9)
-    10-observabilite.md       logs, metrics, traces, alerts
-    11-montee-en-charge.md    measurements, bottlenecks, levers
+    09-test-organization.md   backlog, estimation, tests, DoD (C-9)
+    10-observability.md       logs, metrics, traces, alerts
+    11-scaling.md             measurements, bottlenecks, levers
     adr/
       README.md               index of decisions
       0001-....md
