@@ -1,186 +1,186 @@
-# Étude préalable — [Nom du projet]
+# Preliminary study — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, to be validated by you.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis chaque section. Supprime les crochets `[...]` et les lignes d'aide.
-- Si une information manque, écris « à vérifier » ou « hypothèse ». N'invente rien.
-- Ne mets aucun nom de ville ni de pays dans les exemples.
-- Ne présente jamais une décision comme déjà prise : écris « proposé, à valider par toi ».
+- Fill in each section. Remove the brackets `[...]` and the help lines.
+- If information is missing, write "to verify" or "assumption". Do not invent anything.
+- Do not put any city or country name in the examples.
+- Never present a decision as already made: write "proposed, to be validated by you".
 
 ---
 
-## 1. Fiche de cadrage
+## 1. Framing sheet
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Commanditaire | [qui demande le projet, qui décide] |
-| Problème | [ce qui pose difficulté aujourd'hui, en trois phrases maximum] |
-| Résultat attendu | [ce qui sera différent si le projet réussit] |
-| Critère de succès | [comportement observable, sans chiffre inventé] |
-| Contraintes connues | [temps, budget, compétences, matériel, droit] |
-| Périmètre inclus | [ce que le projet fait] |
-| Hors périmètre | [ce que le projet ne fait pas] |
+| Sponsor | [who asks for the project, who decides] |
+| Problem | [what causes difficulty today, in three sentences maximum] |
+| Expected result | [what will be different if the project succeeds] |
+| Success criterion | [observable behavior, without invented number] |
+| Known constraints | [time, budget, skills, hardware, law] |
+| In scope | [what the project does] |
+| Out of scope | [what the project does not do] |
 
-**Le problème est-il écrit sans nommer une technologie ?** [oui / non, à corriger]
+**Is the problem written without naming a technology?** [yes / no, to fix]
 
 ---
 
-## 2. Besoin et acteurs
+## 2. Need and actors
 
-### 2.1 Acteurs
+### 2.1 Actors
 
-| Acteur | Ce qu'il veut faire | Droits | Interdits | Fréquence |
+| Actor | What they want to do | Permissions | Forbidden | Frequency |
 |---|---|---|---|---|
-| [acteur 1] | [cas d'usage] | [droits] | [interdits] | [fréquence] |
-| [acteur 2] | [cas d'usage] | [droits] | [interdits] | [fréquence] |
-| [acteur 3] | [cas d'usage] | [droits] | [interdits] | [fréquence] |
+| [actor 1] | [use case] | [permissions] | [forbidden] | [frequency] |
+| [actor 2] | [use case] | [permissions] | [forbidden] | [frequency] |
+| [actor 3] | [use case] | [permissions] | [forbidden] | [frequency] |
 
-### 2.2 Cas d'usage principaux
+### 2.2 Main use cases
 
-| ID | Cas d'usage | Acteur | Résultat attendu |
+| ID | Use case | Actor | Expected result |
 |---|---|---|---|
-| UC-01 | [action] | [acteur] | [résultat observable] |
-| UC-02 | [action] | [acteur] | [résultat observable] |
-| UC-03 | [action] | [acteur] | [résultat observable] |
+| UC-01 | [action] | [actor] | [observable result] |
+| UC-02 | [action] | [actor] | [observable result] |
+| UC-03 | [action] | [actor] | [observable result] |
 
-### 2.3 Règles métier connues
+### 2.3 Known business rules
 
-| ID | Règle | Pourquoi elle existe |
+| ID | Rule | Why it exists |
 |---|---|---|
-| RB-01 | [règle en français simple] | [justification] |
-| RB-02 | [règle en français simple] | [justification] |
-| RB-03 | [règle en français simple] | [justification] |
+| BR-01 | [rule in plain English] | [justification] |
+| BR-02 | [rule in plain English] | [justification] |
+| BR-03 | [rule in plain English] | [justification] |
 
 ---
 
-## 3. Existant
+## 3. Current situation
 
-| Élément | Constat | Preuve |
+| Element | Observation | Evidence |
 |---|---|---|
-| Processus actuel | [comment on fait aujourd'hui] | [document, entretien, capture anonymisée] |
-| Outils | [messagerie, tableur, papier, mémoire] | [preuve] |
-| Données déjà présentes | [noms, contacts, dates, photos] | [preuve] |
-| Irritant 1 | [problème concret] | [preuve] |
-| Irritant 2 | [problème concret] | [preuve] |
-| Coût actuel | [temps perdu, erreurs, doublons] | [à mesurer / source] |
-| Contournements | [ce que les gens font déjà pour compenser] | [preuve] |
+| Current process | [how we do it today] | [document, interview, anonymized screenshot] |
+| Tools | [messaging, spreadsheet, paper, memory] | [evidence] |
+| Data already present | [names, contacts, dates, photos] | [evidence] |
+| Pain point 1 | [concrete problem] | [evidence] |
+| Pain point 2 | [concrete problem] | [evidence] |
+| Current cost | [time lost, errors, duplicates] | [to measure / source] |
+| Workarounds | [what people already do to compensate] | [evidence] |
 
-**Chaque irritant a-t-il une preuve ?** [oui / non, à compléter]
+**Does each pain point have evidence?** [yes / no, to complete]
 
 ---
 
-## 4. Concurrents et alternatives
+## 4. Competitors and alternatives
 
-### 4.1 Options étudiées
+### 4.1 Options studied
 
-| Option | Type | Forces | Faiblesses | Coût | Verdict provisoire |
+| Option | Type | Strengths | Weaknesses | Cost | Provisional verdict |
 |---|---|---|---|---|---|
-| Ne rien faire | statu quo | [forces] | [faiblesses] | [coût] | [verdict] |
-| [service existant] | utiliser | [forces] | [faiblesses] | [coût] | [verdict] |
-| [outil à adapter] | adapter | [forces] | [faiblesses] | [coût] | [verdict] |
-| Construire | construire | [forces] | [faiblesses] | [coût] | [verdict] |
+| Do nothing | status quo | [strengths] | [weaknesses] | [cost] | [verdict] |
+| [existing service] | use | [strengths] | [weaknesses] | [cost] | [verdict] |
+| [tool to adapt] | adapt | [strengths] | [weaknesses] | [cost] | [verdict] |
+| Build | build | [strengths] | [weaknesses] | [cost] | [verdict] |
 
-### 4.2 Critères de comparaison
+### 4.2 Comparison criteria
 
-| Critère | Question | Option 1 | Option 2 | Option 3 |
+| Criterion | Question | Option 1 | Option 2 | Option 3 |
 |---|---|---|---|---|
-| Couverture du besoin | quels cas d'usage sont couverts ? | [ ] | [ ] | [ ] |
-| Coût | abonnement, hébergement, maintenance | [ ] | [ ] | [ ] |
-| Données | où vont les données, peut-on les exporter ? | [ ] | [ ] | [ ] |
-| Contrôle | peut-on adapter les règles ? | [ ] | [ ] | [ ] |
-| Dépendance | que se passe-t-il si le fournisseur ferme ? | [ ] | [ ] | [ ] |
-| Complexité | temps d'apprentissage et de maintenance | [ ] | [ ] | [ ] |
-| Conformité | règles de données personnelles respectées ? | [ ] | [ ] | [ ] |
+| Need coverage | which use cases are covered? | [ ] | [ ] | [ ] |
+| Cost | subscription, hosting, maintenance | [ ] | [ ] | [ ] |
+| Data | where does the data go, can it be exported? | [ ] | [ ] | [ ] |
+| Control | can we adapt the rules? | [ ] | [ ] | [ ] |
+| Dependency | what happens if the provider closes? | [ ] | [ ] | [ ] |
+| Complexity | learning and maintenance time | [ ] | [ ] | [ ] |
+| Compliance | personal-data rules respected? | [ ] | [ ] | [ ] |
 
-**Aucun texte, écran ou code d'un concurrent n'est recopié.** [à vérifier]
+**No text, screen or code of a competitor is copied.** [to verify]
 
 ---
 
-## 5. Faisabilité
+## 5. Feasibility
 
-| Famille | Question | Réponse | Preuve ou hypothèse | Statut |
+| Family | Question | Answer | Evidence or assumption | Status |
 |---|---|---|---|---|
-| Technique | a-t-on les compétences, les outils, le matériel ? | [réponse] | [preuve / hypothèse] | [vérifié / hypothèse] |
-| Économique | peut-on payer l'hébergement, les outils, le temps ? | [réponse] | [devis / budget / à chiffrer] | [vérifié / hypothèse] |
-| Légale et réglementaire | quelles données, quelles obligations, quels contrats ? | [réponse] | [texte / avis / à vérifier] | [vérifié / hypothèse] |
-| Opérationnelle | qui modère, qui maintient, qui répond ? | [réponse] | [rôle / procédure] | [vérifié / hypothèse] |
-| Planning | peut-on livrer une première version utile à temps ? | [réponse] | [découpage] | [vérifié / hypothèse] |
+| Technical | do we have the skills, the tools, the hardware? | [answer] | [evidence / assumption] | [verified / assumption] |
+| Economic | can we pay for hosting, tools, time? | [answer] | [quote / budget / to estimate] | [verified / assumption] |
+| Legal and regulatory | which data, which obligations, which contracts? | [answer] | [text / opinion / to verify] | [verified / assumption] |
+| Operational | who moderates, who maintains, who answers? | [answer] | [role / procedure] | [verified / assumption] |
+| Schedule | can we deliver a first useful version in time? | [answer] | [breakdown] | [verified / assumption] |
 
-**Aucun budget ni aucune durée inventés.** [à vérifier]
+**No budget or duration invented.** [to verify]
 
 ---
 
-## 6. Risques
+## 6. Risks
 
-### 6.1 Échelles
+### 6.1 Scales
 
-| Échelle | Valeurs |
+| Scale | Values |
 |---|---|
-| Probabilité | faible / moyenne / forte |
-| Impact | faible / moyen / fort / très fort |
-| Priorité | [règle de calcul choisie] |
+| Probability | low / medium / high |
+| Impact | low / medium / high / very high |
+| Priority | [chosen computation rule] |
 
-### 6.2 Registre
+### 6.2 Register
 
-| ID | Risque | Cause | Effet | Probabilité | Impact | Traitement | Responsable | Date de suivi |
+| ID | Risk | Cause | Effect | Probability | Impact | Treatment | Owner | Follow-up date |
 |---|---|---|---|---|---|---|---|---|
-| R-01 | [risque] | [cause] | [effet] | [ ] | [ ] | [éviter / réduire / transférer / accepter] | [ ] | [ ] |
-| R-02 | [risque] | [cause] | [effet] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| R-03 | [risque] | [cause] | [effet] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| R-01 | [risk] | [cause] | [effect] | [ ] | [ ] | [avoid / reduce / transfer / accept] | [ ] | [ ] |
+| R-02 | [risk] | [cause] | [effect] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| R-03 | [risk] | [cause] | [effect] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
-**Chaque risque a-t-il un responsable et une date de suivi ?** [oui / non, à compléter]
+**Does each risk have an owner and a follow-up date?** [yes / no, to complete]
 
 ---
 
-## 7. Recommandation
+## 7. Recommendation
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Date | [AAAA-MM-JJ] |
-| Auteur | [nom] |
-| Recommandation | [GO / NO GO / POC] |
-| Justification | [trois à cinq phrases, liées aux sections précédentes] |
-| Conditions | [ce qui doit être vrai pour continuer] |
-| Prochaine étape | [cahier des charges / arrêt / POC] |
-| Statut | proposé, à valider par toi |
+| Date | [YYYY-MM-DD] |
+| Author | [name] |
+| Recommendation | [GO / NO GO / POC] |
+| Justification | [three to five sentences, linked to the previous sections] |
+| Conditions | [what must be true to continue] |
+| Next step | [specifications / stop / POC] |
+| Status | proposed, to be validated by you |
 
-### Ce qui pourrait faire changer la recommandation
+### What could make the recommendation change
 
-- [condition 1] ;
-- [condition 2] ;
+- [condition 1];
+- [condition 2];
 - [condition 3].
 
 ---
 
 ## 8. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [titre] | [URL] | [section] |
-| [titre] | [URL] | [section] |
+| [title] | [URL] | [section] |
+| [title] | [URL] | [section] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien vérifié. Voir
+Reminder: the sources must be official or recognized, with a verified link. See
 `SOURCES.md`.
 
 ---
 
-## 9. Checklist de sortie
+## 9. Exit checklist
 
-- [ ] Le problème est écrit sans nommer une technologie.
-- [ ] Les acteurs et leurs droits sont listés.
-- [ ] L'existant a au moins une preuve par irritant.
-- [ ] Trois alternatives sont comparées, dont « ne rien faire ».
-- [ ] Les cinq familles de faisabilité sont abordées.
-- [ ] Chaque « oui » a une preuve ou est marqué « hypothèse ».
-- [ ] Le registre contient au moins trois risques avec un traitement.
-- [ ] La recommandation est GO, NO GO ou POC, avec des conditions.
-- [ ] La mention « proposé, à valider par toi » est présente.
-- [ ] Aucun chiffre n'est présenté comme un fait sans source ou mesure.
-- [ ] Aucun nom de ville ni de pays n'apparaît dans les exemples.
+- [ ] The problem is written without naming a technology.
+- [ ] The actors and their permissions are listed.
+- [ ] The current situation has at least one piece of evidence per pain point.
+- [ ] Three alternatives are compared, including "do nothing".
+- [ ] The five families of feasibility are covered.
+- [ ] Each "yes" has evidence or is marked "assumption".
+- [ ] The register contains at least three risks with a treatment.
+- [ ] The recommendation is GO, NO GO or POC, with conditions.
+- [ ] The mention "proposed, to be validated by you" is present.
+- [ ] No number is presented as a fact without source or measurement.
+- [ ] No city or country name appears in the examples.

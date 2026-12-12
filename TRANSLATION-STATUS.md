@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **14**
-- Pending (`todo`): **270**
+- Translated (`done`): **17**
+- Pending (`todo`): **267**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -38,7 +38,7 @@ French source counterpart.
 | 21 | `niveau-0/05-contrat-ci-deploiement.md` | `level-0/05-contract-ci-deployment.md` | done |
 | 22 | `niveau-0/06-mesure-conteneurisee.md` | `level-0/06-containerized-measurement.md` | done |
 | 23 | `niveau-0/README.md` | `level-0/README.md` | done |
-| 24 | `niveau-0/conception/C-1-etude-prealable.md` | `level-0/design/C-1-preliminary-study.md` | todo |
+| 24 | `niveau-0/conception/C-1-etude-prealable.md` | `level-0/design/C-1-preliminary-study.md` | done |
 | 25 | `niveau-0/conception/C-10-dossier-de-conception-complet.md` | `level-0/design/C-10-complete-design-dossier.md` | todo |
 | 26 | `niveau-0/conception/C-2-cahier-des-charges.md` | `level-0/design/C-2-specifications.md` | todo |
 | 27 | `niveau-0/conception/C-3-merise.md` | `level-0/design/C-3-merise.md` | todo |
@@ -48,9 +48,9 @@ French source counterpart.
 | 31 | `niveau-0/conception/C-7-securite-des-la-conception.md` | `level-0/design/C-7-security-by-design.md` | todo |
 | 32 | `niveau-0/conception/C-8-architecture-hebergement.md` | `level-0/design/C-8-hosting-architecture.md` | todo |
 | 33 | `niveau-0/conception/C-9-organisation-tests.md` | `level-0/design/C-9-test-organization.md` | todo |
-| 34 | `niveau-0/conception/README.md` | `level-0/design/README.md` | todo |
+| 34 | `niveau-0/conception/README.md` | `level-0/design/README.md` | done |
 | 35 | `niveau-0/conception/SOURCES.md` | `level-0/design/SOURCES.md` | todo |
-| 36 | `niveau-0/conception/modeles/C-1-etude-prealable.md` | `level-0/design/modeles/C-1-preliminary-study.md` | todo |
+| 36 | `niveau-0/conception/modeles/C-1-etude-prealable.md` | `level-0/design/modeles/C-1-preliminary-study.md` | done |
 | 37 | `niveau-0/conception/modeles/C-10-dossier-de-conception-complet.md` | `level-0/design/modeles/C-10-complete-design-dossier.md` | todo |
 | 38 | `niveau-0/conception/modeles/C-2-cahier-des-charges.md` | `level-0/design/modeles/C-2-specifications.md` | todo |
 | 39 | `niveau-0/conception/modeles/C-3-merise.md` | `level-0/design/modeles/C-3-merise.md` | todo |
