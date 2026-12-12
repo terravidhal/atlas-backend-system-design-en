@@ -1,26 +1,26 @@
-# Programme
+# Curriculum
 
-Le programme décrit **tout** le parcours, du niveau 0 au niveau 4. Il ne dépend
-pas du niveau publié : il sert de carte et de contrat de couverture.
+The curriculum describes **the whole** path, from level 0 to level 4. It does not
+depend on the published level: it serves as a map and a coverage contract.
 
-| Document | Contenu |
+| Document | Content |
 |---|---|
-| [CURRICULUM.md](CURRICULUM.md) | Les niveaux N0 à N4, les étapes du fil rouge, les capstones, la matrice des patterns, les portes de sortie |
-| [CATALOG.md](CATALOG.md) | Le catalogue des patterns d'architecture backend, avec le problème, la solution, les compromis et la mesure |
-| [REAL-WORLD-CASES.md](REAL-WORLD-CASES.md) | Les cas d'entreprises réelles (e-commerce, streaming, chat, paiements, recherche…) et ce qu'on peut en reproduire |
-| [LAB.md](LAB.md) | Les outils pour simuler et mesurer : charge, latence, pannes, files, bases, stockage objet, Kubernetes local, observabilité |
-| [SOURCES.md](SOURCES.md) | Les sources vérifiées, datées, avec leurs limites |
-| [METHOD.md](METHOD.md) | La méthode d'apprentissage : mesure, brique minimale, document de décision |
+| [CURRICULUM.md](CURRICULUM.md) | Levels N0 to N4, the steps of the golden thread, the capstones, the pattern matrix, the exit gates |
+| [CATALOG.md](CATALOG.md) | The catalog of backend architecture patterns, with the problem, the solution, the trade-offs and the measurement |
+| [REAL-WORLD-CASES.md](REAL-WORLD-CASES.md) | Real company cases (e-commerce, streaming, chat, payments, search…) and what can be reproduced from them |
+| [LAB.md](LAB.md) | The tools to simulate and measure: load, latency, failures, queues, databases, object storage, local Kubernetes, observability |
+| [SOURCES.md](SOURCES.md) | The verified, dated sources, with their limits |
+| [METHOD.md](METHOD.md) | The learning method: measurement, smallest building block, decision document |
 
-## Comment s'en servir
+## How to use it
 
-- Tu lis un chapitre de `level-0/` et tu veux la théorie d'un pattern :
-  ouvre `CATALOG.md` à la famille correspondante.
-- Tu veux savoir ce qui vient après : lis `CURRICULUM.md`, section par section.
-- Tu veux reproduire un cas réel : pars de `REAL-WORLD-CASES.md`, puis choisis un
-  outil dans `LAB.md`.
-- Tu veux vérifier une affirmation : cherche le code de source dans
+- You are reading a chapter of `level-0/` and you want the theory of a pattern:
+  open `CATALOG.md` at the matching family.
+- You want to know what comes next: read `CURRICULUM.md`, section by section.
+- You want to reproduce a real case: start from `REAL-WORLD-CASES.md`, then pick a
+  tool in `LAB.md`.
+- You want to check a claim: look up the source code in
   `SOURCES.md`.
 
-Le programme distingue toujours **mesuré**, **documenté** et **hypothèse**. Une
-décision d'architecture cite au moins une mesure ou une source documentée.
+The curriculum always distinguishes **measured**, **documented** and **assumption**. A
+design decision cites at least one measurement or one documented source.

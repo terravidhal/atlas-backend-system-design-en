@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **11**
-- Pending (`todo`): **273**
+- Translated (`done`): **14**
+- Pending (`todo`): **270**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -295,7 +295,7 @@ French source counterpart.
 | 278 | `programme/CAS-REELS.md` | `curriculum/REAL-WORLD-CASES.md` | todo |
 | 279 | `programme/CATALOGUE.md` | `curriculum/CATALOG.md` | todo |
 | 280 | `programme/LABO.md` | `curriculum/LAB.md` | todo |
-| 281 | `programme/METHODE.md` | `curriculum/METHOD.md` | todo |
-| 282 | `programme/PROGRAMME.md` | `curriculum/CURRICULUM.md` | todo |
-| 283 | `programme/README.md` | `curriculum/README.md` | todo |
+| 281 | `programme/METHODE.md` | `curriculum/METHOD.md` | done |
+| 282 | `programme/PROGRAMME.md` | `curriculum/CURRICULUM.md` | done |
+| 283 | `programme/README.md` | `curriculum/README.md` | done |
 | 284 | `programme/SOURCES.md` | `curriculum/SOURCES.md` | todo |

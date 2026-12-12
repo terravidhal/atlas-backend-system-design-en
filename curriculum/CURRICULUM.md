@@ -1,653 +1,653 @@
-# Atlas — PROGRAMME : de la première API NestJS aux très grandes architectures
+# Atlas — CURRICULUM: from the first NestJS API to very large architectures
 
-> **But** : devenir **senior software engineer** en construisant, mesurant et documentant des systèmes backend de plus en plus grands. On ne collectionne pas des exercices isolés. On fait grandir **une même application**, puis on construit des **projets capstone** inspirés de systèmes réels : e-commerce, VTC géolocalisé, streaming vidéo, visioconférence, chat, ML temps réel, paiements, recherche, billetterie, réseau social.
+> **Goal**: become a **senior software engineer** by building, measuring and documenting increasingly large backend systems. We do not collect isolated exercises. We grow **one same application**, then we build **capstone projects** inspired by real systems: e-commerce, geolocated ride-hailing, video streaming, video conferencing, chat, real-time ML, payments, search, ticketing, social network.
 >
-> **Méthode imposée** : partir simple, **mesurer**, trouver le goulot, ajouter **la plus petite brique** qui le règle, mesurer de nouveau. Chaque brique doit répondre à un problème observé. Une brique sans mesure est une dette, pas une architecture.
+> **Mandated method**: start simple, **measure**, find the bottleneck, add **the smallest building block** that fixes it, measure again. Every building block must answer an observed problem. A building block without a measurement is debt, not architecture.
 >
-> **Place dans le dossier** : ce programme utilise `CATALOG.md` pour les patterns, `REAL-WORLD-CASES.md` pour les cas d'entreprise, `LAB.md` pour les outils de simulation, `SOURCES.md` pour les sources vérifiées.
+> **Place in the repository**: this curriculum uses `CATALOG.md` for the patterns, `REAL-WORLD-CASES.md` for the company cases, `LAB.md` for the simulation tools, `SOURCES.md` for the verified sources.
 >
-> **Règle de preuve** : on distingue toujours **mesuré** (un chiffre observé sur la machine de labo, daté, avec machine et charge), **documenté** (un fait lu dans une source vérifiée) et **hypothèse** (une attente non encore mesurée). Les « chiffres cibles » de ce programme sont des **hypothèses de travail**. Ils seront remplacés par les mesures réelles. Aucun chiffre n'est présenté comme un résultat déjà obtenu.
+> **Evidence rule**: we always distinguish **measured** (a number observed on the lab machine, dated, with machine and load), **documented** (a fact read in a verified source) and **assumption** (an expectation not yet measured). The "target numbers" of this curriculum are **working assumptions**. They will be replaced by real measurements. No number is presented as an already obtained result.
 >
-> **Sources** : ce document ne crée **aucun lien externe nouveau**. Il renvoie aux codes de `SOURCES.md`, dont les liens, dates, éditions, étoiles et derniers commits ont été vérifiés le **1er décembre 2026**. Les noms de dépôts `atlas-*` sont des **dépôts à créer** : aucun chiffre d'étoiles ni de dernier commit ne s'y applique.
+> **Sources**: this document creates **no new external link**. It refers to the codes of `SOURCES.md`, whose links, dates, editions, stars and last commits were verified on **December 1, 2026**. The `atlas-*` repository names are **repositories to be created**: no star count or last commit applies to them.
 >
-> **Machine de labo** : 8 cœurs, 23 Go de RAM, environ 120 Go de disque libres, **partagée avec d'autres usages**. Ce document ne fait qu'écrire : rien n'est installé, aucun conteneur n'est lancé, aucune charge n'est générée. Toute exécution future passe par le contrat de sécurité de `LAB.md`.
+> **Lab machine**: 8 cores, 23 GB of RAM, about 120 GB of free disk, **shared with other uses**. This document only writes: nothing is installed, no container is started, no load is generated. Any future execution goes through the security contract of `LAB.md`.
 
 ---
 
-## Table des matières
+## Table of contents
 
-- 0. Mode d'emploi
-- 1. Vue d'ensemble
-- 2. Niveau 0 — Fondations NestJS et mesure
-- 3. Niveau 1 — Le fil rouge `atlas-core`
-- 4. Niveau 2 — Les capstones
-- 5. Niveau 3 — Synthèse à très grande échelle
-- 6. Matrice pattern × projet
-- 7. Niveau 4 — Le futur site d'apprentissage
-- 8. Sources, vérification et limites
-- 9. Annexes : modèles et checklists
+- 0. How to use
+- 1. Overview
+- 2. Level 0 — NestJS foundations and measurement
+- 3. Level 1 — The `atlas-core` golden thread
+- 4. Level 2 — The capstones
+- 5. Level 3 — Very large-scale synthesis
+- 6. Pattern × project matrix
+- 7. Level 4 — The future learning site
+- 8. Sources, verification and limits
+- 9. Appendices: templates and checklists
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-### 0.1 À qui s'adresse ce programme
+### 0.1 Who this curriculum is for
 
-À toi, jeune développeur qui sait déjà programmer et qui veut devenir senior en architecture backend. Le programme suppose :
+For you, a junior developer who already knows how to program and wants to become senior in backend architecture. The curriculum assumes:
 
-- une base en TypeScript et en JavaScript ;
-- une connaissance minimale de Git, du terminal et de HTTP ;
-- la volonté de **mesurer** au lieu de deviner ;
-- l'acceptation de travailler sur une machine de labo partagée, avec des limites strictes.
+- a foundation in TypeScript and JavaScript;
+- minimal knowledge of Git, the terminal and HTTP;
+- the will to **measure** instead of guessing;
+- acceptance of working on a shared lab machine, with strict limits.
 
-Le programme est conçu pour un apprentissage **par projet**, pas par cours théorique. Chaque notion est suivie d'une implémentation, d'une mesure, d'une panne simulée et d'un document de décision.
+The curriculum is designed for **project-based** learning, not theoretical courses. Every concept is followed by an implementation, a measurement, a simulated failure and a decision document.
 
-### 0.2 Ce que ce programme n'est pas
+### 0.2 What this curriculum is not
 
-Ce programme **ne reprend pas** l'ancienne approche :
+This curriculum **does not bring back** the old approach:
 
-- dix exercices isolés style entretien ;
-- des briques qui tombent du ciel (« on met Kafka », « on shard », « on passe en microservices ») ;
-- des architectures dessinées avant d'avoir mesuré ;
-- des chiffres inventés ou copiés sans contexte.
+- ten isolated interview-style exercises;
+- building blocks that fall from the sky ("we put Kafka", "we shard", "we move to microservices");
+- architectures drawn before having measured;
+- invented numbers or numbers copied without context.
 
-Il reprend l'approche « System design 101 » :
+It brings back the "System design 101" approach:
 
-1. partir du plus simple ;
-2. mesurer une ligne de base ;
-3. nommer le goulot avec des chiffres ;
-4. ajouter la plus petite brique ;
-5. mesurer de nouveau ;
-6. documenter le compromis et la condition de retrait.
+1. start from the simplest;
+2. measure a baseline;
+3. name the bottleneck with numbers;
+4. add the smallest building block;
+5. measure again;
+6. document the trade-off and the removal condition.
 
-### 0.3 Les trois niveaux de preuve
+### 0.3 The three levels of evidence
 
-| Niveau | Ce qu'on peut affirmer | Exemple |
+| Level | What we can claim | Example |
 |---|---|---|
-| **Mesuré** | Un chiffre observé sur la machine de labo, à une date, avec machine, charge et version du code | « p95 = 180 ms à 50 req/s avec PostgreSQL limité à 2 Go » |
-| **Documenté** | Un fait lu dans une source vérifiée de `SOURCES.md` | « Discord est passé de 177 nœuds Cassandra à 72 nœuds ScyllaDB » |
-| **Hypothèse** | Une attente non encore mesurée | « Le cache devrait réduire la charge base de 60 % » |
+| **Measured** | A number observed on the lab machine, on a date, with machine, load and code version | "p95 = 180 ms at 50 req/s with PostgreSQL limited to 2 GB" |
+| **Documented** | A fact read in a verified source of `SOURCES.md` | "Discord went from 177 Cassandra nodes to 72 ScyllaDB nodes" |
+| **Assumption** | An expectation not yet measured | "The cache should reduce database load by 60 %" |
 
-Une décision d'architecture doit citer au moins une mesure ou une source documentée. Une hypothèse devient une mesure avant de devenir une règle.
+An architecture decision must cite at least one measurement or one documented source. An assumption becomes a measurement before becoming a rule.
 
 ### 0.4 Conventions
 
-**Codes projets**
+**Project codes**
 
-| Code | Dépôt | Rôle |
+| Code | Repository | Role |
 |---|---|---|
-| **F** | `atlas-core` | Fil rouge : la même application qui grandit |
+| **F** | `atlas-core` | Golden thread: the same application that grows |
 | **C** | `atlas-commerce` | Mini e-commerce |
-| **R** | `atlas-ride` | VTC et géolocalisation temps réel |
-| **S** | `atlas-stream` | Streaming vidéo |
-| **V** | `atlas-visio` | Visioconférence |
+| **R** | `atlas-ride` | Ride-hailing and real-time geolocation |
+| **S** | `atlas-stream` | Video streaming |
+| **V** | `atlas-visio` | Video conferencing |
 | **H** | `atlas-chat` | Chat |
-| **A** | `atlas-assistant` | Assistant conversationnel temps réel |
-| **P** | `atlas-pay` | Paiements et grand livre |
-| **Q** | `atlas-search` | Recherche |
-| **T** | `atlas-tickets` | Billetterie à forte demande |
-| **D** | `atlas-feed` | Réseau social et fil d'actualité |
-| **O** | `atlas-platform` | Socle d'exploitation, d'observabilité et de chaos |
-| **M** | `atlas-mega` | Synthèse finale à très grande échelle |
+| **A** | `atlas-assistant` | Real-time conversational assistant |
+| **P** | `atlas-pay` | Payments and ledger |
+| **Q** | `atlas-search` | Search |
+| **T** | `atlas-tickets` | High-demand ticketing |
+| **D** | `atlas-feed` | Social network and activity feed |
+| **O** | `atlas-platform` | Operations, observability and chaos foundation |
+| **M** | `atlas-mega` | Final very large-scale synthesis |
 
-**Identifiants de patterns** : `§x.y` renvoie à `CATALOG.md`. Exemple : `§2.14` = géospatial.
+**Pattern identifiers**: `§x.y` refers to `CATALOG.md`. Example: `§2.14` = geospatial.
 
-**Durées** : les durées sont des **estimations de planification**, pas des mesures. Elles sont données pour une personne à **plein temps** (35–40 h/semaine). À **12–15 h/semaine**, multiplier par environ 2,5 à 3.
+**Durations**: durations are **planning estimates**, not measurements. They are given for one person at **full time** (35–40 h/week). At **12–15 h/week**, multiply by about 2.5 to 3.
 
-**Fiche de mesure** : chaque campagne utilise le modèle de `CATALOG.md` §20.3 et le contrat de sécurité de `LAB.md` §0.
+**Measurement sheet**: each campaign uses the template of `CATALOG.md` §20.3 and the security contract of `LAB.md` §0.
 
-### 0.5 Portes de sortie
+### 0.5 Exit gates
 
-| Niveau | Tu peux passer au niveau suivant quand… |
+| Level | You can move to the next level when… |
 |---|---|
-| **N0** | Tu construis, testes, conteneurises et déploies une API NestJS avec PostgreSQL, auth, migrations, observabilité et un premier test de charge reproductible. |
-| **N1** | Ton fil rouge a passé les dix étapes, chaque brique est justifiée par une mesure avant/après, et une game day a vérifié les pannes principales. |
-| **N2** | Tu as terminé au moins trois capstones, dont un avec temps réel et un avec cohérence forte ; les autres sont documentés ou planifiés. |
-| **N3** | Tu as assemblé `atlas-mega`, tenu un SLO, répondu à un incident simulé et produit une analyse de coût et de sécurité. |
-| **N4** | Tes dépôts sont assez clairs pour servir de modèles à un jeune développeur sans explication orale. |
+| **N0** | You build, test, containerize and deploy a NestJS API with PostgreSQL, auth, migrations, observability and a first reproducible load test. |
+| **N1** | Your golden thread has passed the ten steps, every building block is justified by a before/after measurement, and a game day has verified the main failures. |
+| **N2** | You have finished at least three capstones, including one with real-time and one with strong consistency; the others are documented or planned. |
+| **N3** | You have assembled `atlas-mega`, held an SLO, responded to a simulated incident and produced a cost and security analysis. |
+| **N4** | Your repositories are clear enough to serve as models for a junior developer without oral explanation. |
 
 ---
 
-## 1. Vue d'ensemble
+## 1. Overview
 
-### 1.1 Carte des niveaux
+### 1.1 Map of the levels
 
 ```mermaid
 flowchart TD
-    N0["N0 — Fondations<br/>NestJS, validation, ORM, auth,<br/>tests, config, déploiement, mesure"] --> N1["N1 — Fil rouge<br/>une seule appli qui grandit<br/>monolithe → multi-région simulée"]
-    N1 --> N2["N2 — Capstones<br/>e-commerce, VTC, streaming,<br/>visio, chat, ML, paiements,<br/>recherche, billetterie, feed"]
-    N2 --> N3["N3 — Synthèse<br/>atlas-mega, SLO, coût,<br/>sécurité, chaos game day"]
-    N3 --> N4["N4 — Transmission<br/>site d'apprentissage<br/>construit sur les dépôts"]
+    N0["N0 — Foundations<br/>NestJS, validation, ORM, auth,<br/>tests, config, deployment, measurement"] --> N1["N1 — Golden thread<br/>a single app that grows<br/>monolith → simulated multi-region"]
+    N1 --> N2["N2 — Capstones<br/>e-commerce, ride-hailing, streaming,<br/>visio, chat, ML, payments,<br/>search, ticketing, feed"]
+    N2 --> N3["N3 — Synthesis<br/>atlas-mega, SLO, cost,<br/>security, chaos game day"]
+    N3 --> N4["N4 — Teaching<br/>learning site<br/>built on the repositories"]
 
-    M["Boucle permanente :<br/>mesurer → goulot →<br/>plus petite brique → mesurer"] -.-> N0
+    M["Permanent loop:<br/>measure → bottleneck →<br/>smallest building block → measure"] -.-> N0
     M -.-> N1
     M -.-> N2
     M -.-> N3
     M -.-> N4
 ```
 
-### 1.2 Tableau des niveaux
+### 1.2 Table of the levels
 
-| Niveau | Objectif | Durée plein temps | Projets | Preuve de sortie |
+| Level | Objective | Full-time duration | Projects | Exit evidence |
 |---|---|---:|---|---|
-| **N0** | Savoir construire et mesurer une API propre | 6 semaines | `atlas-core` v0 | Baseline k6 + tests + déploiement |
-| **N1** | Faire grandir la même appli jusqu’au multi-région simulé | 12 semaines | `atlas-core` | 10 étapes mesurées + game day |
-| **N2** | Pratiquer les domaines réels | 36–48 semaines | 10 capstones + `atlas-platform` | 3 capstones minimum, 10 pour la couverture complète |
-| **N3** | Assembler, exploiter, prouver | 6–8 semaines | `atlas-mega` | SLO, incident, coût, sécurité |
-| **N4** | Transmettre | 4 semaines | `atlas-academy` (à créer) | Site ou documentation navigable |
+| **N0** | Know how to build and measure a clean API | 6 weeks | `atlas-core` v0 | k6 baseline + tests + deployment |
+| **N1** | Grow the same app up to the simulated multi-region | 12 weeks | `atlas-core` | 10 measured steps + game day |
+| **N2** | Practice the real domains | 36–48 weeks | 10 capstones + `atlas-platform` | 3 capstones minimum, 10 for full coverage |
+| **N3** | Assemble, operate, prove | 6–8 weeks | `atlas-mega` | SLO, incident, cost, security |
+| **N4** | Teach | 4 weeks | `atlas-academy` (to be created) | Navigable site or documentation |
 
-### 1.3 Parcours minimum et parcours complet
+### 1.3 Minimum path and complete path
 
-Le programme complet couvre **tous** les patterns de `CATALOG.md`. Tout le monde n'a pas besoin de tout construire la même année.
+The complete curriculum covers **all** the patterns of `CATALOG.md`. Not everyone needs to build everything in the same year.
 
-| Parcours | Contenu | Durée indicative |
+| Path | Content | Indicative duration |
 |---|---|---|
-| **Découverte** | N0 + fil rouge jusqu’à l’étape 5 (cache, réplicas, stockage objet) | 3–4 mois à 12–15 h/semaine |
-| **Confirmé** | N0 + fil rouge complet + 3 capstones choisis | 8–12 mois à 12–15 h/semaine |
-| **Senior complet** | Tout le programme + `atlas-mega` + site | 18–24 mois à 12–15 h/semaine |
+| **Discovery** | N0 + golden thread up to step 5 (cache, replicas, object storage) | 3–4 months at 12–15 h/week |
+| **Confirmed** | N0 + complete golden thread + 3 chosen capstones | 8–12 months at 12–15 h/week |
+| **Complete senior** | The whole curriculum + `atlas-mega` + site | 18–24 months at 12–15 h/week |
 
-La matrice de la section 6 décrit le **parcours complet**. Elle sert de contrat de couverture : chaque pattern doit être pratiqué au moins une fois dans au moins un dépôt.
+The matrix in section 6 describes the **complete path**. It serves as a coverage contract: every pattern must be practiced at least once in at least one repository.
 
-### 1.4 Calendrier type
+### 1.4 Typical schedule
 
-| Période | Contenu | Livrable |
+| Period | Content | Deliverable |
 |---|---|---|
-| Semaines 1–6 | N0 | `atlas-core` v0, tests, Docker, première baseline |
-| Semaines 7–18 | Fil rouge, étapes 0 à 10 | `atlas-core` final, ADR, mesures, game day |
-| Semaines 19–66 | Capstones choisis | Dépôts `atlas-*`, README, C4, OpenAPI, mesures |
-| Semaines 67–74 | `atlas-mega` | Synthèse, SLO, incident, coût, sécurité |
-| Semaines 75–78 | Site d'apprentissage | Parcours navigable et index des patterns |
+| Weeks 1–6 | N0 | `atlas-core` v0, tests, Docker, first baseline |
+| Weeks 7–18 | Golden thread, steps 0 to 10 | Final `atlas-core`, ADR, measurements, game day |
+| Weeks 19–66 | Chosen capstones | `atlas-*` repositories, README, C4, OpenAPI, measurements |
+| Weeks 67–74 | `atlas-mega` | Synthesis, SLO, incident, cost, security |
+| Weeks 75–78 | Learning site | Navigable path and pattern index |
 
-Ce calendrier est un **ordre de grandeur**. Une panne, un capstone plus long ou une session de mesure annulée décalent la suite. C'est normal : on ne sacrifie pas la mesure pour tenir un planning.
+This schedule is an **order of magnitude**. A failure, a longer capstone or a cancelled measurement session shifts the rest. That is normal: we do not sacrifice the measurement to keep a schedule.
 
 ---
 
-## 2. Niveau 0 — Fondations NestJS et mesure
+## 2. Level 0 — NestJS foundations and measurement
 
-### 2.1 Objectif du niveau 0
+### 2.1 Objective of level 0
 
-À la fin du niveau 0, tu sais :
+At the end of level 0, you know how to:
 
-- structurer une application NestJS en modules clairs ;
-- valider les entrées et exposer un contrat OpenAPI ;
-- modéliser et migrer une base PostgreSQL ;
-- authentifier, autoriser et isoler les données ;
-- tester le domaine, l’intégration et le chemin HTTP ;
-- configurer sans secret dans le dépôt ;
-- observer logs, métriques et traces ;
-- conteneuriser et déployer ;
-- mesurer une ligne de base avec `k6`.
+- structure a NestJS application into clear modules;
+- validate inputs and expose an OpenAPI contract;
+- model and migrate a PostgreSQL database;
+- authenticate, authorize and isolate data;
+- test the domain, the integration and the HTTP path;
+- configure without secrets in the repository;
+- observe logs, metrics and traces;
+- containerize and deploy;
+- measure a baseline with `k6`.
 
-Le niveau 0 n’est **pas** un cours exhaustif de NestJS. C’est le socle minimum pour que les niveaux suivants ne soient pas des exercices de framework.
+Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so that the following levels are not framework exercises.
 
-### 2.2 Modules du niveau 0
+### 2.2 Modules of level 0
 
-#### M0.1 — Runtime, TypeScript et réseau
+#### M0.1 — Runtime, TypeScript and network
 
-**Contenu** : boucle d’événements Node.js, promesses et annulation, streams et backpressure, HTTP/1.1 et HTTP/2, TLS, DNS, timeouts, erreurs typées, TypeScript strict.
+**Content**: Node.js event loop, promises and cancellation, streams and backpressure, HTTP/1.1 and HTTP/2, TLS, DNS, timeouts, typed errors, strict TypeScript.
 
-**Pourquoi** : un backend senior doit comprendre ce qui se passe sous NestJS. Un `await` mal placé, un stream non consommé ou un timeout absent produisent des pannes que le framework ne corrige pas.
+**Why**: a senior backend developer must understand what happens under NestJS. A misplaced `await`, an unconsumed stream or a missing timeout produce failures that the framework does not fix.
 
-**Pratique intégrée au fil rouge** : endpoint `/health`, endpoint `/tasks` avec latence mesurée, journal structuré, arrêt propre.
+**Practice integrated into the golden thread**: `/health` endpoint, `/tasks` endpoint with measured latency, structured log, clean shutdown.
 
-**Sources** : `S-NODE`, `S-TS`, `S-HPBN`, `S-SP2`.
+**Sources**: `S-NODE`, `S-TS`, `S-HPBN`, `S-SP2`.
 
-**Livrable** : un court `docs/runtime.md` qui explique la boucle d’événements, les limites et les choix de timeout.
+**Deliverable**: a short `docs/runtime.md` that explains the event loop, the limits and the timeout choices.
 
-#### M0.2 — Architecture NestJS
+#### M0.2 — NestJS architecture
 
-**Contenu** : modules, providers, injection de dépendances, contrôleurs, pipes, guards, interceptors, filtres d’exception, hooks de cycle de vie, modules dynamiques, configuration.
+**Content**: modules, providers, dependency injection, controllers, pipes, guards, interceptors, exception filters, lifecycle hooks, dynamic modules, configuration.
 
-**Pourquoi** : sans frontières internes, un projet NestJS devient un ensemble de contrôleurs qui appellent la base. On apprend dès le début le **monolithe modulaire** (`§8.1`) et l’architecture hexagonale (`§8.2`).
+**Why**: without internal boundaries, a NestJS project becomes a set of controllers that call the database. We learn from the start the **modular monolith** (`§8.1`) and the hexagonal architecture (`§8.2`).
 
-**Pratique** : découper `atlas-core` en `tasks`, `projects`, `workspaces`, `auth`, `notifications`, `files`, `common`, `infra`. Un module ne lit pas les tables d’un autre : il passe par un service ou un port.
+**Practice**: split `atlas-core` into `tasks`, `projects`, `workspaces`, `auth`, `notifications`, `files`, `common`, `infra`. A module does not read another module's tables: it goes through a service or a port.
 
-**Sources** : `S-NEST`, `S-CA`, `S-FSA`, `S-LDDD`.
+**Sources**: `S-NEST`, `S-CA`, `S-FSA`, `S-LDDD`.
 
-**Livrable** : diagramme de modules et première ADR « monolithe modulaire plutôt que microservices ».
+**Deliverable**: module diagram and first ADR "modular monolith rather than microservices".
 
-#### M0.3 — Validation, contrat et erreurs
+#### M0.3 — Validation, contract and errors
 
-**Contenu** : DTO, `class-validator` ou équivalent, `whitelist`, `forbidNonWhitelisted`, transformation, OpenAPI 3.1, RFC 9457 (Problem Details), pagination par curseur, versionnement, en-tête d’idempotence.
+**Content**: DTO, `class-validator` or equivalent, `whitelist`, `forbidNonWhitelisted`, transformation, OpenAPI 3.1, RFC 9457 (Problem Details), cursor pagination, versioning, idempotency header.
 
-**Pourquoi** : une API sans contrat explicite casse ses clients. Une erreur non structurée rend le débogage et le support impossibles.
+**Why**: an API without an explicit contract breaks its clients. An unstructured error makes debugging and support impossible.
 
-**Pratique** : tous les endpoints ont un DTO, un schéma OpenAPI, une erreur RFC 9457 et un test de contrat.
+**Practice**: all endpoints have a DTO, an OpenAPI schema, an RFC 9457 error and a contract test.
 
-**Sources** : `S-AIP`, `S-ZALANDO-API`, `S-RFC9457`, `S-NEST`.
+**Sources**: `S-AIP`, `S-ZALANDO-API`, `S-RFC9457`, `S-NEST`.
 
-**Livrable** : `openapi.yaml` versionné, tests de contrat, page `/docs` non exposée publiquement en production.
+**Deliverable**: versioned `openapi.yaml`, contract tests, `/docs` page not exposed publicly in production.
 
-#### M0.4 — Persistance PostgreSQL et ORM
+#### M0.4 — PostgreSQL persistence and ORM
 
-**Contenu** : PostgreSQL, ORM (TypeORM en référence, Prisma en variante à trancher par ADR), entités, migrations, transactions, contraintes, index, `EXPLAIN (ANALYZE, BUFFERS)`, N+1, pool de connexions, pagination, verrouillage optimiste.
+**Content**: PostgreSQL, ORM (TypeORM as reference, Prisma as a variant to be settled by ADR), entities, migrations, transactions, constraints, indexes, `EXPLAIN (ANALYZE, BUFFERS)`, N+1, connection pool, pagination, optimistic locking.
 
-**Pourquoi** : la majorité des goulots réels sont dans les données. On apprend à lire un plan de requête avant d’ajouter un cache.
+**Why**: most real bottlenecks are in the data. We learn to read a query plan before adding a cache.
 
-**Pratique** : table `tasks` avec 100 000 lignes, requête lente, index, mesure avant/après, coût sur les écritures.
+**Practice**: `tasks` table with 100,000 rows, slow query, index, before/after measurement, write cost.
 
-**Sources** : `S-POSTGRES`, `S-DDIA`, `S-DBI`, `S-SP2`.
+**Sources**: `S-POSTGRES`, `S-DDIA`, `S-DBI`, `S-SP2`.
 
-**Livrable** : schéma, migrations, `docs/donnees.md`, première fiche de mesure index.
+**Deliverable**: schema, migrations, `docs/data.md`, first index measurement sheet.
 
-#### M0.5 — Authentification et autorisation
+#### M0.5 — Authentication and authorization
 
-**Contenu** : hachage de mot de passe (argon2 ou bcrypt), JWT d’accès court, refresh token avec rotation, guards, rôles et permissions, contrôle par ressource, isolation par tenant, rate limiting sur le login, OWASP ASVS.
+**Content**: password hashing (argon2 or bcrypt), short access JWT, refresh token with rotation, guards, roles and permissions, resource-level control, tenant isolation, login rate limiting, OWASP ASVS.
 
-**Pourquoi** : l’authentification n’est pas un module qu’on ajoute après. L’autorisation doit être vérifiée côté serveur, à chaque ressource, pas seulement dans l’interface.
+**Why**: authentication is not a module added afterwards. Authorization must be checked server-side, on every resource, not only in the interface.
 
-**Pratique** : deux utilisateurs, deux workspaces ; tests qui tentent de lire et modifier les données de l’autre ; refus attendu.
+**Practice**: two users, two workspaces; tests that try to read and modify the other's data; expected refusal.
 
-**Sources** : `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-CS`, `S-TM`, `S-BSRS`.
+**Sources**: `S-SE3`, `S-OWASP-ASVS`, `S-OWASP-CS`, `S-TM`, `S-BSRS`.
 
-**Livrable** : module auth, tests d’isolation, `docs/security.md`, modèle de menace initial.
+**Deliverable**: auth module, isolation tests, `docs/security.md`, initial threat model.
 
 #### M0.6 — Tests
 
-**Contenu** : tests unitaires du domaine sans base, tests d’intégration avec PostgreSQL réel (Testcontainers ou instance dédiée), tests e2e HTTP, tests de contrat OpenAPI, tests de charge `k6`, tests de panne simples avec `Toxiproxy` ou `WireMock`.
+**Content**: domain unit tests without a database, integration tests with real PostgreSQL (Testcontainers or dedicated instance), HTTP e2e tests, OpenAPI contract tests, `k6` load tests, simple failure tests with `Toxiproxy` or `WireMock`.
 
-**Pourquoi** : un test qui mocke tout ne prouve rien sur la base, les migrations ou les transactions. Un test de charge qui n’est pas versionné ne se reproduit pas.
+**Why**: a test that mocks everything proves nothing about the database, the migrations or the transactions. A load test that is not versioned does not reproduce.
 
-**Pratique** : pyramide de tests sur `atlas-core` ; un test qui échoue doit être ajouté avant chaque correction.
+**Practice**: test pyramid on `atlas-core`; a failing test must be added before each fix.
 
-**Sources** : `S-BM2`, `S-TESTCONTAINERS`, `S-K6-DOC`, `S-TOXIPROXY`, `S-WIREMOCK`.
+**Sources**: `S-BM2`, `S-TESTCONTAINERS`, `S-K6-DOC`, `S-TOXIPROXY`, `S-WIREMOCK`.
 
-**Livrable** : `npm test`, `npm run test:e2e`, `load/baseline.js`, rapport de couverture raisonnable (pas un concours de pourcentage).
+**Deliverable**: `npm test`, `npm run test:e2e`, `load/baseline.js`, a reasonable coverage report (not a percentage contest).
 
-#### M0.7 — Configuration, secrets et douze facteurs
+#### M0.7 — Configuration, secrets and twelve factors
 
-**Contenu** : `@nestjs/config` ou équivalent, validation du schéma d’environnement, fichiers `.env.example`, secrets hors dépôt, rotation, configuration par environnement, principes des douze facteurs.
+**Content**: `@nestjs/config` or equivalent, environment schema validation, `.env.example` files, secrets outside the repository, rotation, per-environment configuration, twelve-factor principles.
 
-**Pourquoi** : un secret dans Git est un incident. Une configuration non validée échoue au démarrage ou, pire, en production.
+**Why**: a secret in Git is an incident. An unvalidated configuration fails at startup or, worse, in production.
 
-**Pratique** : démarrage refusé si une variable critique manque ; aucun secret dans les logs ; `.env` ignoré.
+**Practice**: startup refused if a critical variable is missing; no secret in the logs; `.env` ignored.
 
-**Sources** : `S-12FACTOR`, `S-BSRS`, `S-SE3`, `S-OWASP-ASVS`.
+**Sources**: `S-12FACTOR`, `S-BSRS`, `S-SE3`, `S-OWASP-ASVS`.
 
-**Livrable** : `docs/config.md`, schéma d’environnement, procédure de rotation d’un secret.
+**Deliverable**: `docs/config.md`, environment schema, secret rotation procedure.
 
-#### M0.8 — Observabilité de base
+#### M0.8 — Basic observability
 
-**Contenu** : logs JSON avec identifiant de corrélation, métriques Prometheus (latence, débit, erreurs, saturation), traces OpenTelemetry, SLI/SLO simple, alertes actionnables.
+**Content**: JSON logs with a correlation identifier, Prometheus metrics (latency, throughput, errors, saturation), OpenTelemetry traces, simple SLI/SLO, actionable alerts.
 
-**Pourquoi** : sans observabilité, on ne sait pas si une brique a amélioré ou dégradé le système. Les logs ne remplacent pas les métriques, et les métriques ne remplacent pas les traces.
+**Why**: without observability, we do not know whether a building block improved or degraded the system. Logs do not replace metrics, and metrics do not replace traces.
 
-**Pratique** : instrumenter `atlas-core` dès la première version ; un dashboard local ; une alerte sur le taux d’erreur et la latence p95.
+**Practice**: instrument `atlas-core` from the first version; a local dashboard; an alert on the error rate and the p95 latency.
 
-**Sources** : `S-SRE`, `S-SREW`, `S-PROM`, `S-PROM-DOC`, `S-OTEL`, `S-OTEL-DOC`, `S-JAEGER`.
+**Sources**: `S-SRE`, `S-SREW`, `S-PROM`, `S-PROM-DOC`, `S-OTEL`, `S-OTEL-DOC`, `S-JAEGER`.
 
-**Livrable** : `docs/observabilite.md`, dashboard JSON, première définition de SLI/SLO.
+**Deliverable**: `docs/observability.md`, JSON dashboard, first SLI/SLO definition.
 
-#### M0.9 — Conteneurs, CI/CD et déploiement
+#### M0.9 — Containers, CI/CD and deployment
 
-**Contenu** : Docker multi-étapes, image non privilégié, healthcheck, arrêt propre, `docker compose`, job de migration, CI (lint, tests, build, scan d’image), versionnement d’image, déploiement local bleu/vert.
+**Content**: multi-stage Docker, non-privileged image, healthcheck, clean shutdown, `docker compose`, migration job, CI (lint, tests, build, image scan), image versioning, local blue/green deployment.
 
-**Pourquoi** : une application qui ne se déploie pas de façon reproductible n’est pas un système. Le déploiement fait partie du produit.
+**Why**: an application that does not deploy reproducibly is not a system. Deployment is part of the product.
 
-**Pratique** : `docker compose` sur la machine de laboratoire, limites CPU/mémoire, migration avant démarrage, healthcheck, retour arrière.
+**Practice**: `docker compose` on the lab machine, CPU/memory limits, migration before startup, healthcheck, rollback.
 
-**Sources** : `S-12FACTOR`, `S-K8S`, `S-K3S`, `S-BM2`, `S-ARGOCD`.
+**Sources**: `S-12FACTOR`, `S-K8S`, `S-K3S`, `S-BM2`, `S-ARGOCD`.
 
-**Livrable** : `Dockerfile`, `compose.yaml`, pipeline CI, `docs/deploiement.md`, procédure de retour arrière.
+**Deliverable**: `Dockerfile`, `compose.yaml`, CI pipeline, `docs/deployment.md`, rollback procedure.
 
-#### M0.10 — Mesure et performance
+#### M0.10 — Measurement and performance
 
-**Contenu** : scénarios `k6`, montée en charge, paliers, p50/p95/p99, débit, taux d’erreur, saturation CPU/RAM/disque/réseau, lecture de `docker stats`, fiche de mesure.
+**Content**: `k6` scenarios, scaling, load steps, p50/p95/p99, throughput, error rate, CPU/RAM/disk/network saturation, reading `docker stats`, measurement sheet.
 
-**Pourquoi** : c’est la compétence qui distingue un senior : savoir dire **où** est le goulot et **comment** le prouver. Une optimisation sans mesure est une croyance.
+**Why**: this is the skill that distinguishes a senior: knowing how to say **where** the bottleneck is and **how** to prove it. An optimization without measurement is a belief.
 
-**Pratique** : baseline `atlas-core` à 1, 10, 50, 100 utilisateurs virtuels ; identifier le point où la latence décolle.
+**Practice**: `atlas-core` baseline at 1, 10, 50, 100 virtual users; identify the point where latency takes off.
 
-**Sources** : `S-K6`, `S-K6-DOC`, `S-SP2`, `S-SRE`, `S-SREW`, `S-BPF`.
+**Sources**: `S-K6`, `S-K6-DOC`, `S-SP2`, `S-SRE`, `S-SREW`, `S-BPF`.
 
-**Livrable** : `load/` versionné, `mesures/baseline.md`, graphique ou tableau avant/après.
+**Deliverable**: versioned `load/`, `mesures/baseline.md`, before/after graph or table.
 
-### 2.3 Projet de sortie du niveau 0 : `atlas-core` v0
+### 2.3 Level 0 exit project: `atlas-core` v0
 
-**Produit** : un SaaS de gestion de tâches multi-tenant. Workspaces, projets, tâches, commentaires, pièces jointes, notifications, activité, recherche simple.
+**Product**: a multi-tenant task management SaaS. Workspaces, projects, tasks, comments, attachments, notifications, activity, simple search.
 
-**Périmètre v0** :
+**v0 scope**:
 
-- authentification email/mot de passe et JWT ;
-- CRUD workspaces, projets, tâches ;
-- commentaires et activité ;
-- upload d’une pièce jointe sur disque local ;
-- recherche simple par titre ;
-- notifications dans l’application (pas encore de file) ;
-- tests, OpenAPI, Docker, CI, métriques, traces.
+- email/password authentication and JWT;
+- CRUD workspaces, projects, tasks;
+- comments and activity;
+- upload of one attachment to local disk;
+- simple search by title;
+- in-app notifications (no queue yet);
+- tests, OpenAPI, Docker, CI, metrics, traces.
 
-**Architecture v0** :
+**v0 architecture**:
 
 ```mermaid
 flowchart LR
-    U["Navigateur"] --> N["NestJS<br/>monolithe modulaire"]
+    U["Browser"] --> N["NestJS<br/>modular monolith"]
     N --> PG[("PostgreSQL")]
-    N --> FS["Disque local<br/>(pièces jointes)"]
-    N --> LOG["Logs JSON"]
-    N --> MET["Métriques Prometheus"]
-    N --> TR["Traces OpenTelemetry"]
+    N --> FS["Local disk<br/>(attachments)"]
+    N --> LOG["JSON logs"]
+    N --> MET["Prometheus metrics"]
+    N --> TR["OpenTelemetry traces"]
     K6["k6"] --> N
 ```
 
-**Expériences de baseline** :
+**Baseline experiments**:
 
-| Expérience | Charge | Métrique | Cible de décision |
+| Experiment | Load | Metric | Decision target |
 |---|---|---|---|
-| Lecture de tâches | 100 000 tâches, 10→100 VU | p50/p95/p99, débit, erreurs | Identifier le genou de latence |
-| Écriture de tâches | 10→50 VU | p95, CPU base, connexions | Savoir si la base ou l’application sature |
-| Recherche `LIKE` | 100 000 tâches | p95, lignes lues | Prouver le besoin d’index ou de recherche |
-| Upload | 10 Mo × 20 en parallèle | p95, disque, mémoire | Vérifier la limite du disque local |
+| Task read | 100,000 tasks, 10→100 VU | p50/p95/p99, throughput, errors | Identify the latency knee |
+| Task write | 10→50 VU | p95, DB CPU, connections | Know whether the database or the application saturates |
+| `LIKE` search | 100,000 tasks | p95, rows read | Prove the need for an index or search |
+| Upload | 10 MB × 20 in parallel | p95, disk, memory | Check the local disk limit |
 
-**Critères de sortie** :
+**Exit criteria**:
 
-- l’application démarre avec une configuration validée ;
-- les migrations passent sur une base vide ;
-- les tests unitaires, d’intégration et e2e passent ;
-- un utilisateur ne peut pas lire les données d’un autre tenant ;
-- un test `k6` reproductible produit un fichier de résultats ;
-- le goulot de la v0 est nommé avec des chiffres.
+- the application starts with a validated configuration;
+- the migrations pass on an empty database;
+- the unit, integration and e2e tests pass;
+- a user cannot read another tenant's data;
+- a reproducible `k6` test produces a results file;
+- the v0 bottleneck is named with numbers.
 
 ---
 
-## 3. Niveau 1 — Le fil rouge `atlas-core`
+## 3. Level 1 — The `atlas-core` golden thread
 
-### 3.1 Le produit qui grandit
+### 3.1 The product that grows
 
-`atlas-core` est la **même application** du début à la fin. On ne change pas de projet à chaque pattern. On ajoute une brique, on mesure, puis on continue.
+`atlas-core` is the **same application** from start to finish. We do not change project at every pattern. We add a building block, we measure, then we continue.
 
-Fonctions : workspaces, projets, tâches, commentaires, pièces jointes, notifications, activité, recherche, tableaux de bord, exports.
+Features: workspaces, projects, tasks, comments, attachments, notifications, activity, search, dashboards, exports.
 
-Le fil rouge traverse exactement la séquence demandée :
+The golden thread goes through exactly the requested sequence:
 
 ```mermaid
 flowchart LR
-    A["0. Une machine"] --> B["1. Load balancer"]
+    A["0. One machine"] --> B["1. Load balancer"]
     B --> C["2. Cache"]
-    C --> D["3. Réplicas"]
-    D --> E["4. Stockage objet<br/>+ CDN"]
-    E --> F["5. Files"]
+    C --> D["3. Replicas"]
+    D --> E["4. Object storage<br/>+ CDN"]
+    E --> F["5. Queues"]
     F --> G["6. Sharding"]
     G --> H["7. Microservices"]
     H --> I["8. Kubernetes"]
-    I --> J["9. Multi-région<br/>simulée"]
-    J --> K["10. Stabilisation<br/>SLO, coût, chaos"]
+    I --> J["9. Multi-region<br/>simulated"]
+    J --> K["10. Stabilization<br/>SLO, cost, chaos"]
 ```
 
-> **Important** : les colonnes « avant » et « après » des tableaux ci-dessous sont des **cibles de travail**, pas des mesures. Elles servent à formuler une hypothèse et un critère d’abandon. Chaque campagne réelle remplace ces valeurs par les chiffres observés.
+> **Important**: the "before" and "after" columns of the tables below are **working targets**, not measurements. They serve to formulate an assumption and an abandonment criterion. Each real campaign replaces these values with the observed numbers.
 
-### 3.2 Étape 0 — Une seule machine
+### 3.2 Step 0 — A single machine
 
-**Problème à mesurer** : on ne connaît pas la capacité de la version simple. Sans baseline, toute brique est une croyance.
+**Problem to measure**: we do not know the capacity of the simple version. Without a baseline, every building block is a belief.
 
-**Plus petite brique** : aucune. On mesure d’abord.
+**Smallest building block**: none. We measure first.
 
-**Expérience** : PostgreSQL et NestJS sur la même machine, limites Docker, 100 000 tâches, 10 000 utilisateurs, montée `k6` de 10 à 150 utilisateurs virtuels.
+**Experiment**: PostgreSQL and NestJS on the same machine, Docker limits, 100,000 tasks, 10,000 users, `k6` ramp from 10 to 150 virtual users.
 
-| Métrique | Avant | Après | Critère de décision |
+| Metric | Before | After | Decision criterion |
 |---|---|---|---|
-| p95 | inconnu | à mesurer | Noter le palier où p95 double |
-| Débit | inconnu | à mesurer | Noter le débit maximal stable |
-| CPU application | inconnu | à mesurer | Distinguer CPU app et CPU base |
-| Connexions base | inconnu | à mesurer | Vérifier la saturation du pool |
+| p95 | unknown | to measure | Note the load step where p95 doubles |
+| Throughput | unknown | to measure | Note the maximum stable throughput |
+| Application CPU | unknown | to measure | Distinguish app CPU and DB CPU |
+| DB connections | unknown | to measure | Check pool saturation |
 
-**Pannes à simuler** : aucune au début. On observe seulement.
+**Failures to simulate**: none at the start. We only observe.
 
-**Livrables** : `mesures/000-baseline.md`, scénario `k6`, capture des métriques, nom du premier goulot.
+**Deliverables**: `mesures/000-baseline.md`, `k6` scenario, metrics capture, name of the first bottleneck.
 
-**Sortie** : on peut dire « à X req/s, le goulot est Y, avec p95 = Z ». Sinon, on ne passe pas à l’étape suivante.
+**Exit**: we can say "at X req/s, the bottleneck is Y, with p95 = Z". Otherwise, we do not move to the next step.
 
-### 3.3 Étape 1 — Load balancer et service sans état
+### 3.3 Step 1 — Load balancer and stateless service
 
-**Problème mesuré** : une instance sature son CPU, un redémarrage coupe le service, et les sessions locales empêchent de répartir les requêtes.
+**Measured problem**: an instance saturates its CPU, a restart cuts the service, and local sessions prevent distributing the requests.
 
-**Plus petite brique** : deux instances NestJS sans état derrière Traefik, avec health checks, drainage et sessions externalisées (`§1.2`, `§1.3`, `§1.4`).
+**Smallest building block**: two stateless NestJS instances behind Traefik, with health checks, draining and externalized sessions (`§1.2`, `§1.3`, `§1.4`).
 
-**Expérience** : même charge qu’à l’étape 0, une instance puis deux ; tuer une instance pendant la charge ; vérifier qu’aucune requête en cours n’est perdue au drainage.
+**Experiment**: same load as step 0, one instance then two; kill an instance during the load; check that no in-flight request is lost during draining.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Débit | 1 instance | +70 % à 2 instances | Le gain est réel, pas seulement du CPU |
-| p95 | référence | −30 % | La queue baisse, pas seulement la moyenne |
-| Erreurs à la panne | 100 % des requêtes de l’instance | 0 pendant le drainage | Les health checks et le drain fonctionnent |
-| Reprise | manuelle | < 10 s | Une instance retirée puis remise sert à nouveau |
+| Throughput | 1 instance | +70 % with 2 instances | The gain is real, not only CPU |
+| p95 | reference | −30 % | The tail drops, not only the average |
+| Errors during failure | 100 % of the instance's requests | 0 during draining | Health checks and drain work |
+| Recovery | manual | < 10 s | An instance removed then put back serves again |
 
-**Pannes à simuler** : arrêt brutal d’une instance, health check trop strict, health check trop laxiste, session locale oubliée, proxy saturé.
+**Failures to simulate**: abrupt shutdown of an instance, health check too strict, health check too lax, forgotten local session, saturated proxy.
 
-**Livrables** : `compose.lb.yaml` avec deux instances, configuration HAProxy, ADR « sessions sans état » et « drainage », tests croisés et de readiness.
+**Deliverables**: `compose.lb.yaml` with two instances, HAProxy configuration, ADR "stateless sessions" and "draining", cross and readiness tests.
 
-**Sortie** : le service survit à la perte d’une instance sans erreur visible pour l’utilisateur.
+**Exit**: the service survives the loss of an instance without visible error for the user.
 
-### 3.4 Étape 2 — Cache
+### 3.4 Step 2 — Cache
 
-**Problème mesuré** : la base reçoit les mêmes lectures de tâches et de projets ; son CPU monte alors que les données changent peu.
+**Measured problem**: the database receives the same task and project reads; its CPU rises while the data changes little.
 
-**Plus petite brique** : cache-aside Redis avec TTL, invalidation explicite sur écriture, verrou de type singleflight contre la ruée (`§3.1`, `§3.3`, `§3.4`, `§3.5`).
+**Smallest building block**: Redis cache-aside with TTL, explicit invalidation on write, singleflight-type lock against the stampede (`§3.1`, `§3.3`, `§3.4`, `§3.5`).
 
-**Expérience** : charge 80 % lecture / 20 % écriture ; mesurer taux de succès, QPS base, p95 ; faire expirer une clé chaude ; couper Redis ; provoquer une écriture puis relire.
+**Experiment**: load 80 % read / 20 % write; measure hit rate, DB QPS, p95; expire a hot key; cut Redis; cause a write then read again.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Taux de succès cache | 0 % | > 80 % | Le cache sert vraiment |
-| QPS lecture base | référence | −60 % | La base respire |
-| p95 lecture | référence | −40 % | Le gain est perceptible |
-| Lectures périmées | 0 | < 1 s après invalidation | Le métier accepte ce retard |
-| Pic base à l’expiration | 1× | < 1,1× avec verrou/jitter | Pas de stampede |
+| Cache hit rate | 0 % | > 80 % | The cache really serves |
+| DB read QPS | reference | −60 % | The database breathes |
+| Read p95 | reference | −40 % | The gain is noticeable |
+| Stale reads | 0 | < 1 s after invalidation | The business accepts this delay |
+| DB peak on expiry | 1× | < 1.1× with lock/jitter | No stampede |
 
-**Variante à mesurer** : comparer cache-aside et write-through sur une lecture de tâche ; mesurer la latence d’écriture, les lectures périmées et le comportement après arrêt du cache (`§3.2`).
+**Variant to measure**: compare cache-aside and write-through on a task read; measure the write latency, the stale reads and the behavior after the cache stops (`§3.2`).
 
-**Pannes à simuler** : Redis indisponible, invalidation perdue, clé chaude expirée, latence réseau vers Redis, redémarrage Redis.
+**Failures to simulate**: Redis unavailable, lost invalidation, expired hot key, network latency to Redis, Redis restart.
 
-**Livrables** : module cache, métriques de succès, ADR cache et TTL, test de stampede.
+**Deliverables**: cache module, hit metrics, cache and TTL ADR, stampede test.
 
-**Sortie** : on peut retirer le cache et voir la différence ; on sait aussi dans quelles conditions il sert des données fausses.
+**Exit**: we can remove the cache and see the difference; we also know under which conditions it serves wrong data.
 
-### 3.5 Étape 3 — Réplicas de lecture
+### 3.5 Step 3 — Read replicas
 
-**Problème mesuré** : même avec le cache, les lectures analytiques et les tableaux de bord saturent la primaire ; les écritures commencent à attendre.
+**Measured problem**: even with the cache, the analytical reads and the dashboards saturate the primary; the writes start to wait.
 
-**Plus petite brique** : un réplica PostgreSQL en streaming, routage lecture/écriture, surveillance du retard, repli sur la primaire (`§2.5`).
+**Smallest building block**: a streaming PostgreSQL replica, read/write routing, lag monitoring, fallback to the primary (`§2.5`).
 
-**Expérience** : charge de lecture forte ; mesurer le retard de réplication ; lire immédiatement après écriture ; tuer le réplica ; mesurer le basculement.
+**Experiment**: heavy read load; measure the replication lag; read immediately after a write; kill the replica; measure the failover.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Débit lecture | primaire seule | +100 % | Le réplica absorbe les lectures |
-| CPU primaire | référence | −40 % | La primaire reste pour les écritures |
-| Retard réplication | 0 | < 100 ms en régime stable | Le métier accepte ce retard |
-| Lectures périmées | 0 | < 1 % | Mesuré, pas supposé |
-| Reprise après perte réplica | manuelle | < 30 s | Le trafic continue sur la primaire |
+| Read throughput | primary alone | +100 % | The replica absorbs the reads |
+| Primary CPU | reference | −40 % | The primary remains for the writes |
+| Replication lag | 0 | < 100 ms in steady state | The business accepts this delay |
+| Stale reads | 0 | < 1 % | Measured, not assumed |
+| Recovery after replica loss | manual | < 30 s | Traffic continues on the primary |
 
-**Variante à mesurer** : envoyer la même lecture à deux réplicas après un délai (hedged request, `§A.10`) et comparer p99 et charge totale.
+**Variant to measure**: send the same read to two replicas after a delay (hedged request, `§A.10`) and compare p99 and total load.
 
-**Pannes à simuler** : retard de réplication, réplica arrêté, réseau lent, lecture après écriture, basculement de primaire (plus tard).
+**Failures to simulate**: replication lag, stopped replica, slow network, read after write, primary failover (later).
 
-**Livrables** : configuration de réplication, routeur de lecture, dashboard de retard, ADR « cohérence de lecture ».
+**Deliverables**: replication configuration, read router, lag dashboard, ADR "read consistency".
 
-**Sortie** : le système tient plus de lectures sans dégrader les écritures, et le taux de lectures périmées est connu.
+**Exit**: the system handles more reads without degrading the writes, and the stale-read rate is known.
 
-### 3.6 Étape 4 — Stockage objet et CDN
+### 3.6 Step 4 — Object storage and CDN
 
-**Problème mesuré** : les pièces jointes sur disque local ne sont pas partagées entre instances, le disque se remplit, et les téléchargements consomment la bande passante de l’application.
+**Measured problem**: attachments on local disk are not shared between instances, the disk fills up, and downloads consume the application's bandwidth.
 
-**Plus petite brique** : stockage objet compatible S3 (SeaweedFS ou MinIO), URL présignées, métadonnées en base, cache local ou CDN devant les fichiers publics (`§3.6`, `§A.8`).
+**Smallest building block**: S3-compatible object storage (SeaweedFS or MinIO), presigned URLs, metadata in the database, local cache or CDN in front of public files (`§3.6`, `§A.8`).
 
-**Expérience** : upload/download de fichiers de 10 Mo, 100 téléchargements simultanés ; mesurer p95, bande passante origine, taux de succès du cache ; purger un objet.
+**Experiment**: upload/download of 10 MB files, 100 simultaneous downloads; measure p95, origin bandwidth, cache hit rate; purge an object.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| p95 download LAN | référence disque local | < 200 ms | Le stockage objet n’ajoute pas de latence excessive |
-| Bande passante origine | 100 % | −80 % avec cache | Le cache/CDN absorbe les répétitions |
-| Taux de succès cache | 0 % | > 90 % | Les fichiers publics sont bien cacheables |
-| Fichiers perdus | 0 | 0 | Aucune perte au redémarrage |
-| URL expirée | — | refus propre | La sécurité des accès fonctionne |
+| LAN download p95 | local disk reference | < 200 ms | Object storage does not add excessive latency |
+| Origin bandwidth | 100 % | −80 % with cache | The cache/CDN absorbs the repetitions |
+| Cache hit rate | 0 % | > 90 % | Public files are properly cacheable |
+| Lost files | 0 | 0 | No loss on restart |
+| Expired URL | — | clean refusal | Access security works |
 
-**Pannes à simuler** : stockage objet indisponible, URL présignée expirée, cache purgé, disque local plein, objet supprimé alors qu’une référence existe.
+**Failures to simulate**: object storage unavailable, expired presigned URL, purged cache, full local disk, deleted object while a reference exists.
 
-**Livrables** : adaptateur de stockage, politique de cycle de vie, ADR stockage objet, modèle de menace des URL présignées.
+**Deliverables**: storage adapter, lifecycle policy, object storage ADR, threat model of presigned URLs.
 
-**Sortie** : aucune instance ne dépend plus de son disque local pour servir un fichier.
+**Exit**: no instance depends on its local disk anymore to serve a file.
 
-### 3.7 Étape 5 — Files, outbox et DLQ
+### 3.7 Step 5 — Queues, outbox and DLQ
 
-**Problème mesuré** : l’envoi d’emails, les exports et les notifications bloquent la requête HTTP ; un pic remplit la mémoire ou fait échouer l’utilisateur.
+**Measured problem**: sending emails, the exports and the notifications block the HTTP request; a peak fills the memory or makes the user fail.
 
-**Plus petite brique** : file SQS émulée par LocalStack ou NATS, outbox transactionnelle, consommateur idempotent, DLQ, backpressure (`§4.1`, `§4.4`, `§4.6`, `§4.8`, `§4.9`).
+**Smallest building block**: SQS queue emulated by LocalStack or NATS, transactional outbox, idempotent consumer, DLQ, backpressure (`§4.1`, `§4.4`, `§4.6`, `§4.8`, `§4.9`).
 
-**Expérience** : rafale de 10 000 jobs ; mesurer la latence HTTP, la profondeur de file, l’âge du plus vieux message, le débit de consommation ; tuer le worker ; envoyer un message invalide.
+**Experiment**: burst of 10,000 jobs; measure the HTTP latency, the queue depth, the age of the oldest message, the consumption throughput; kill the worker; send an invalid message.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| p95 requête HTTP | augmente avec la tâche lente | < 200 ms stable | La requête n’attend plus le travail long |
-| Vidage de file | — | < 60 s pour 10 000 jobs | Le consommateur suit |
-| Messages perdus | — | 0 | L’outbox couvre la coupure |
-| Effets en double | — | 0 | Le consommateur est idempotent |
-| DLQ | absente | alerte + rejeu | Un message empoisonné ne bloque pas la file |
+| HTTP request p95 | increases with the slow task | < 200 ms stable | The request no longer waits for the long work |
+| Queue drain | — | < 60 s for 10,000 jobs | The consumer keeps up |
+| Lost messages | — | 0 | The outbox covers the cut |
+| Duplicate effects | — | 0 | The consumer is idempotent |
+| DLQ | absent | alert + replay | A poison message does not block the queue |
 
-**Variante à mesurer** : isoler les workers email et export dans des pools séparés (bulkhead, `§6.4`) et vérifier qu’un export lent ne bloque pas les emails.
+**Variant to measure**: isolate the email and export workers in separate pools (bulkhead, `§6.4`) and check that a slow export does not block the emails.
 
-**Pannes à simuler** : broker indisponible, worker tué avant publication, message dupliqué, message empoisonné, consommateur lent, file qui grossit sans limite.
+**Failures to simulate**: broker unavailable, worker killed before publication, duplicated message, poison message, slow consumer, queue that grows without limit.
 
-**Livrables** : outbox, worker, DLQ, alerte, runbook de rejeu, ADR « asynchrone plutôt que synchrone ».
+**Deliverables**: outbox, worker, DLQ, alert, replay runbook, ADR "asynchronous rather than synchronous".
 
-**Sortie** : on peut perdre le worker sans perdre un événement, et un message invalide ne bloque pas les autres.
+**Exit**: we can lose the worker without losing an event, and an invalid message does not block the others.
 
-### 3.8 Étape 6 — Partitionnement puis sharding
+### 3.8 Step 6 — Partitioning then sharding
 
-**Problème mesuré** : la table d’activité et les tâches deviennent trop grosses ; la primaire sature en écriture ; un gros tenant concentre la charge.
+**Measured problem**: the activity table and the tasks become too big; the primary saturates on writes; a large tenant concentrates the load.
 
-**Plus petite brique** : d’abord le partitionnement (par date ou par tenant) dans une seule base (`§2.6`) ; seulement si la mesure l’exige, deux shards PostgreSQL avec routeur et hachage cohérent (`§2.7`, `§2.8`).
+**Smallest building block**: first partitioning (by date or by tenant) in a single database (`§2.6`); only if the measurement requires it, two PostgreSQL shards with a router and consistent hashing (`§2.7`, `§2.8`).
 
-**Expérience** : deux tenants, dont un qui génère 80 % de la charge ; mesurer CPU par shard, requêtes inter-shards, temps de rééquilibrage ; déplacer un tenant ; tuer le routeur.
+**Experiment**: two tenants, one of which generates 80 % of the load; measure CPU per shard, cross-shard queries, rebalancing time; move a tenant; kill the router.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| CPU du shard le plus chaud | > 90 % | < 70 % | Le shard chaud n’est plus le plafond |
-| Déséquilibre | > 2× | < 1,5× | Le placement est réellement équilibré |
-| Requêtes inter-shards | — | < 5 % | La clé de shard est bonne |
-| Rééquilibrage | — | < 10 min, 0 perte | Le déplacement est sûr |
-| Routeur indisponible | — | dégradation contrôlée | Le routeur n’est pas un point unique silencieux |
+| CPU of the hottest shard | > 90 % | < 70 % | The hot shard is no longer the ceiling |
+| Imbalance | > 2× | < 1.5× | The placement is really balanced |
+| Cross-shard queries | — | < 5 % | The shard key is good |
+| Rebalancing | — | < 10 min, 0 loss | The move is safe |
+| Router unavailable | — | controlled degradation | The router is not a silent single point |
 
-**Pannes à simuler** : shard chaud, routeur arrêté, transaction inter-shards, rééquilibrage interrompu, clé de shard mal choisie.
+**Failures to simulate**: hot shard, stopped router, cross-shard transaction, interrupted rebalancing, poorly chosen shard key.
 
-**Livrables** : carte de shards, routeur, procédure de migration, ADR « clé de shard », runbook de rééquilibrage.
+**Deliverables**: shard map, router, migration procedure, ADR "shard key", rebalancing runbook.
 
-**Sortie** : le sharding est justifié par une mesure, pas par la mode ; on sait quel tenant irait où et comment le déplacer.
+**Exit**: sharding is justified by a measurement, not by fashion; we know which tenant would go where and how to move it.
 
-### 3.9 Étape 7 — Microservices
+### 3.9 Step 7 — Microservices
 
-**Problème mesuré** : la recherche et les notifications ont des profils de charge et de déploiement différents ; un changement de recherche ralentit tout le build et le déploiement du monolithe.
+**Measured problem**: search and notifications have different load and deployment profiles; a search change slows down the whole build and deployment of the monolith.
 
-**Plus petite brique** : extraire **search** et **notifications** par le pattern strangler (`§A.3`), avec contrats gRPC ou HTTP, événements, API composition, saga pour les opérations multi-services (`§8.4`, `§8.7`, `§4.5`, `§7.3`, `§A.2`).
+**Smallest building block**: extract **search** and **notifications** with the strangler pattern (`§A.3`), with gRPC or HTTP contracts, events, API composition, saga for multi-service operations (`§8.4`, `§8.7`, `§4.5`, `§7.3`, `§A.2`).
 
-**Expérience** : mesurer le temps de build et de déploiement avant/après ; le p95 de bout en bout ; le taux d’échec partiel quand un service tombe ; le nombre d’appels réseau par parcours.
+**Experiment**: measure the build and deployment time before/after; the end-to-end p95; the partial-failure rate when a service goes down; the number of network calls per flow.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Temps de déploiement | référence monolithe | −50 % | L’extraction a un bénéfice mesuré |
-| p95 recherche | référence | < 100 ms | Le service extrait tient sa promesse |
-| Échec partiel | panne totale | dégradation | Une panne de recherche ne bloque pas les tâches |
-| Saga bloquée | — | 0 | Toute saga a une compensation ou une alerte |
-| Traces | monolithiques | bout en bout | On sait où le temps est passé |
+| Deployment time | monolith reference | −50 % | The extraction has a measured benefit |
+| Search p95 | reference | < 100 ms | The extracted service keeps its promise |
+| Partial failure | total failure | degradation | A search failure does not block the tasks |
+| Stuck saga | — | 0 | Every saga has a compensation or an alert |
+| Traces | monolithic | end-to-end | We know where the time went |
 
-**Pannes à simuler** : service de recherche indisponible, latence réseau, version de contrat incompatible, événement dupliqué, compensation de saga, service qui répond lentement.
+**Failures to simulate**: search service unavailable, network latency, incompatible contract version, duplicated event, saga compensation, service that responds slowly.
 
-**Livrables** : contrats, services extraits, saga, traces distribuées, ADR « pourquoi extraire maintenant », plan de retour au monolithe si nécessaire.
+**Deliverables**: contracts, extracted services, saga, distributed traces, ADR "why extract now", plan to return to the monolith if necessary.
 
-**Sortie** : chaque service extrait a une raison mesurée et un propriétaire clair. Un microservice sans frontière de domaine est refusé.
+**Exit**: every extracted service has a measured reason and a clear owner. A microservice without a domain boundary is refused.
 
-### 3.10 Étape 8 — Kubernetes
+### 3.10 Step 8 — Kubernetes
 
-**Problème mesuré** : plusieurs services, plusieurs instances, des déploiements fréquents et des pannes de pod ne sont plus gérables à la main.
+**Measured problem**: several services, several instances, frequent deployments and pod failures are no longer manageable by hand.
 
-**Plus petite brique** : `k3d` ou `k3s`, Deployments, Services, Ingress, HPA, probes, PodDisruptionBudget, limites de ressources, GitOps avec Argo CD, déploiement bleu/vert et canari, feature flag pour basculer la recherche sans redéployer, sidecar Envoy pour le maillage (`§13.1` à `§13.6`, `§8.5`, `§A.4`, `§A.11`).
+**Smallest building block**: `k3d` or `k3s`, Deployments, Services, Ingress, HPA, probes, PodDisruptionBudget, resource limits, GitOps with Argo CD, blue/green and canary deployment, feature flag to switch search without redeploying, Envoy sidecar for the mesh (`§13.1` to `§13.6`, `§8.5`, `§A.4`, `§A.11`).
 
-**Expérience** : montée en charge ; mesurer le temps de démarrage d’un pod, la réaction du HPA, le temps de déploiement, les erreurs pendant un drainage de nœud ; tuer un pod ; provoquer un OOM.
+**Experiment**: scaling; measure the pod startup time, the HPA reaction, the deployment time, the errors during a node drain; kill a pod; cause an OOM.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Démarrage pod | — | < 30 s | Le déploiement reste rapide |
-| Réaction HPA | manuelle | < 60 s | L’autoscaling absorbe le pic |
-| Erreurs au déploiement | selon procédure | 0 | Le drainage et les probes fonctionnent |
-| Retour arrière | manuel | < 2 min | Le retour est testé |
-| Nœud drainé | indisponible | 0 requête perdue | Le PDB et le drain protègent |
+| Pod startup | — | < 30 s | The deployment stays fast |
+| HPA reaction | manual | < 60 s | Autoscaling absorbs the peak |
+| Errors during deployment | depends on the procedure | 0 | Draining and probes work |
+| Rollback | manual | < 2 min | The rollback is tested |
+| Drained node | unavailable | 0 lost requests | The PDB and the drain protect |
 
-**Pannes à simuler** : pod tué, nœud drainé, sonde mal réglée, OOM kill, image non disponible, dérive de configuration, certificat expiré.
+**Failures to simulate**: killed pod, drained node, misconfigured probe, OOM kill, unavailable image, configuration drift, expired certificate.
 
-**Livrables** : manifestes ou chart, GitOps, HPA, PDB, dashboards, runbook, ADR « Kubernetes est-il justifié ? ».
+**Deliverables**: manifests or chart, GitOps, HPA, PDB, dashboards, runbook, ADR "is Kubernetes justified?".
 
-**Sortie** : on peut déployer, faire un canari, revenir arrière et perdre un nœud sans incident majeur.
+**Exit**: we can deploy, do a canary, roll back and lose a node without a major incident.
 
-### 3.11 Étape 9 — Multi-région simulée
+### 3.11 Step 9 — Simulated multi-region
 
-**Problème mesuré** : les utilisateurs éloignés subissent la latence d’une seule région ; une panne de région rend le service indisponible.
+**Measured problem**: distant users suffer the latency of a single region; a region failure makes the service unavailable.
 
-**Plus petite brique** : deux « régions » simulées sur la machine de labo (deux clusters ou deux namespaces isolés), réplication asynchrone, routeur global, latence injectée par Toxiproxy, politique de conflit et basculement (`§6.8`, `§6.7`, `§5.1`, `§5.4`).
+**Smallest building block**: two "regions" simulated on the lab machine (two clusters or two isolated namespaces), asynchronous replication, global router, latency injected by Toxiproxy, conflict policy and failover (`§6.8`, `§6.7`, `§5.1`, `§5.4`).
 
-**Expérience** : 80 ms de RTT entre régions ; mesurer lecture locale, écriture inter-région, retard de réplication, perte de région, partition réseau, conflit d’écriture.
+**Experiment**: 80 ms of RTT between regions; measure local read, cross-region write, replication lag, region loss, network partition, write conflict.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| p95 lecture locale | référence | < 100 ms | La région rapproche la lecture |
-| p95 écriture inter-région | référence | < 300 ms | Le compromis est acceptable |
-| Retard de réplication | — | < 5 s | Le RPO est connu |
-| Reprise de région | — | < 5 min | Le RTO est testé |
-| Conflit d’écriture | — | politique claire | Aucun conflit silencieux |
+| Local read p95 | reference | < 100 ms | The region brings the read closer |
+| Cross-region write p95 | reference | < 300 ms | The trade-off is acceptable |
+| Replication lag | — | < 5 s | The RPO is known |
+| Region recovery | — | < 5 min | The RTO is tested |
+| Write conflict | — | clear policy | No silent conflict |
 
-**Pannes à simuler** : perte d’une région, partition réseau, retard de réplication, DNS qui ne bascule pas, conflit de dernière écriture, retour de la région après partition.
+**Failures to simulate**: loss of a region, network partition, replication lag, DNS that does not fail over, last-write conflict, return of the region after a partition.
 
-**Livrables** : topologie, politique de cohérence, runbook de basculement, rapport de game day, ADR « multi-région : pourquoi maintenant ? ».
+**Deliverables**: topology, consistency policy, failover runbook, game day report, ADR "multi-region: why now?".
 
-**Sortie** : on connaît le RTO, le RPO et le comportement en cas de partition. On sait aussi dire pourquoi on ne ferait **pas** de multi-région actif-actif.
+**Exit**: we know the RTO, the RPO and the behavior on partition. We can also say why we would **not** do active-active multi-region.
 
-### 3.12 Étape 10 — Stabilisation
+### 3.12 Step 10 — Stabilization
 
-**Problème mesuré** : la complexité a augmenté ; il faut prouver que le système reste exploitable, pas seulement rapide.
+**Measured problem**: complexity has increased; we must prove that the system remains operable, not only fast.
 
-**Plus petite brique** : SLO et budget d’erreur, tableaux de bord, alertes actionnables, game day de chaos, modèle de coût, documentation de reprise (`§12.4`, `§12.5`, `§6.9`, `§13.3`).
+**Smallest building block**: SLO and error budget, dashboards, actionable alerts, chaos game day, cost model, recovery documentation (`§12.4`, `§12.5`, `§6.9`, `§13.3`).
 
-**Expérience** : injecter une panne de dépendance, une perte de nœud et un pic de charge ; mesurer la détection, le MTTR, le budget d’erreur consommé et le coût par 1 000 requêtes.
+**Experiment**: inject a dependency failure, a node loss and a load peak; measure the detection, the MTTR, the error budget consumed and the cost per 1,000 requests.
 
-| Métrique | Avant (cible) | Après (cible) | Critère |
+| Metric | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Détection | à la plainte utilisateur | < 1 min | L’alerte précède l’utilisateur |
-| MTTR | inconnu | < 10 min | L’équipe sait quoi faire |
-| SLO | absent | 99,9 % sur 30 jours | Le SLO est mesuré, pas espéré |
-| Coût par 1 000 requêtes | inconnu | connu et suivi | La complexité est justifiée |
-| Alertes | bruyantes | actionnables | Chaque alerte a un propriétaire |
+| Detection | at the user complaint | < 1 min | The alert precedes the user |
+| MTTR | unknown | < 10 min | The team knows what to do |
+| SLO | absent | 99.9 % over 30 days | The SLO is measured, not hoped |
+| Cost per 1,000 requests | unknown | known and tracked | The complexity is justified |
+| Alerts | noisy | actionable | Every alert has an owner |
 
-**Pannes à simuler** : game day complet avec plusieurs pannes simultanées, mais un blast radius limité.
+**Failures to simulate**: a complete game day with several simultaneous failures, but a limited blast radius.
 
-**Livrables** : SLO, dashboards, runbooks, rapport d’incident, modèle de coût, README final.
+**Deliverables**: SLO, dashboards, runbooks, incident report, cost model, final README.
 
-**Sortie** : le fil rouge est terminé. Il peut servir de modèle, pas seulement de code.
+**Exit**: the golden thread is finished. It can serve as a model, not only as code.
 
-### 3.13 Architecture finale du fil rouge
+### 3.13 Final architecture of the golden thread
 
 ```mermaid
 flowchart TB
-    subgraph RegionA["Région A (simulée)"]
-        CDN["CDN / cache périphérique"]
+    subgraph RegionA["Region A (simulated)"]
+        CDN["CDN / edge cache"]
         GW["Traefik / API gateway"]
-        APP["Instances NestJS<br/>sans état"]
+        APP["Stateless<br/>NestJS instances"]
         REDIS[("Redis")]
-        PG[("PostgreSQL primaire")]
-        REP[("Réplica lecture")]
-        OBJ[("Stockage objet S3")]
-        Q["File / broker"]
+        PG[("PostgreSQL primary")]
+        REP[("Read replica")]
+        OBJ[("S3 object storage")]
+        Q["Queue / broker"]
         W["Workers"]
-        SRCH["Service recherche"]
-        NOTIF["Service notifications"]
+        SRCH["Search service"]
+        NOTIF["Notification service"]
         OBS["Prometheus / OTel / Jaeger"]
     end
 
-    subgraph RegionB["Région B (simulée)"]
+    subgraph RegionB["Region B (simulated)"]
         GW2["Traefik / API gateway"]
-        APP2["Instances NestJS"]
-        PG2[("PostgreSQL réplica")]
-        OBJ2[("Stockage objet répliqué")]
+        APP2["NestJS instances"]
+        PG2[("PostgreSQL replica")]
+        OBJ2[("Replicated object storage")]
     end
 
-    U["Utilisateurs"] --> CDN
+    U["Users"] --> CDN
     CDN --> GW
     GW --> APP
     APP --> REDIS
@@ -659,679 +659,679 @@ flowchart TB
     APP --> SRCH
     Q --> NOTIF
     APP --> OBS
-    PG -.->|réplication| PG2
-    OBJ -.->|réplication| OBJ2
-    GW -.->|bascule| GW2
+    PG -.->|replication| PG2
+    OBJ -.->|replication| OBJ2
+    GW -.->|failover| GW2
     GW2 --> APP2
 ```
 
-### 3.14 ADR attendues pour le fil rouge
+### 3.14 Expected ADRs for the golden thread
 
-Chaque ADR suit le même format : contexte, problème mesuré, options, décision, conséquences, condition de retrait.
+Each ADR follows the same format: context, measured problem, options, decision, consequences, removal condition.
 
-1. `0001-monolithe-modulaire.md`
-2. `0002-postgresql-plutot-que-nosql.md`
-3. `0003-orm-et-sql.md`
-4. `0004-sessions-externalisees.md`
-5. `0005-cache-aside-et-ttl.md`
-6. `0006-replicas-et-coherence-de-lecture.md`
-7. `0007-stockage-objet-et-url-presignees.md`
-8. `0008-outbox-plutot-que-double-ecriture.md`
-9. `0009-cle-de-shard.md`
-10. `0010-extraction-search-notifications.md`
-11. `0011-kubernetes-et-gitops.md`
-12. `0012-multi-region-simulee.md`
-13. `0013-slo-et-budget-derreur.md`
+1. `0001-modular-monolith.md`
+2. `0002-postgresql-rather-than-nosql.md`
+3. `0003-orm-and-sql.md`
+4. `0004-externalized-sessions.md`
+5. `0005-cache-aside-and-ttl.md`
+6. `0006-replicas-and-read-consistency.md`
+7. `0007-object-storage-and-presigned-urls.md`
+8. `0008-outbox-rather-than-dual-write.md`
+9. `0009-shard-key.md`
+10. `0010-search-notifications-extraction.md`
+11. `0011-kubernetes-and-gitops.md`
+12. `0012-simulated-multi-region.md`
+13. `0013-slo-and-error-budget.md`
 
-### 3.15 Definition of Done du fil rouge
+### 3.15 Definition of Done of the golden thread
 
-- [ ] Chaque étape a une fiche de mesure datée avec machine, charge, version du code.
-- [ ] Chaque brique a une ADR avec problème mesuré, coût, condition de retrait.
-- [ ] Les pannes principales sont simulées et documentées.
-- [ ] Un test de charge reproductible existe pour l’état final.
-- [ ] Les dashboards et alertes sont versionnés.
-- [ ] Le README permet à un autre développeur de lancer le projet.
-- [ ] La procédure de retour arrière est testée.
-- [ ] Le coût et la complexité sont assumés, pas cachés.
+- [ ] Every step has a dated measurement sheet with machine, load, code version.
+- [ ] Every building block has an ADR with measured problem, cost, removal condition.
+- [ ] The main failures are simulated and documented.
+- [ ] A reproducible load test exists for the final state.
+- [ ] The dashboards and alerts are versioned.
+- [ ] The README allows another developer to run the project.
+- [ ] The rollback procedure is tested.
+- [ ] The cost and the complexity are owned, not hidden.
 
 ---
 
-## 4. Niveau 2 — Les capstones
+## 4. Level 2 — The capstones
 
-### 4.1 Contrat commun à tous les capstones
+### 4.1 Common contract of all capstones
 
-Chaque dépôt `atlas-*` doit contenir :
+Every `atlas-*` repository must contain:
 
-| Livrable | Contenu attendu |
+| Deliverable | Expected content |
 |---|---|
-| **README** | Problème, utilisateurs, architecture, démarrage rapide, résultats de mesure, limites |
-| **C4** | Contexte, conteneurs, composants ; Mermaid `C4Context`/`C4Container` ou flowchart si le rendu C4 n’est pas disponible |
-| **ADR** | Au moins 5 décisions structurantes, avec problème mesuré et alternative rejetée |
-| **OpenAPI** | Contrat 3.1, erreurs RFC 9457, pagination, idempotence |
-| **Tests** | Domaine, intégration, e2e, contrat ; tests de panne |
-| **Scripts de charge** | `k6` versionné, profils et paliers |
-| **Tableau de résultats** | Avant/après, p50/p95/p99, débit, erreurs, saturation |
-| **Pannes** | Scénarios Toxiproxy, WireMock, LocalStack ou Chaos Mesh |
-| **Runbook** | Démarrage, arrêt, incident, retour arrière |
-| **Sécurité** | Modèle de menace, secrets, isolation, dépendances |
-| **`docs/patterns.md`** | Correspondance entre le code et les fiches de `CATALOG.md` |
-| **`mesures/`** | Une fiche par campagne, jamais un chiffre sans contexte |
+| **README** | Problem, users, architecture, quick start, measurement results, limits |
+| **C4** | Context, containers, components; Mermaid `C4Context`/`C4Container` or flowchart if the C4 rendering is not available |
+| **ADR** | At least 5 structuring decisions, with measured problem and rejected alternative |
+| **OpenAPI** | 3.1 contract, RFC 9457 errors, pagination, idempotency |
+| **Tests** | Domain, integration, e2e, contract; failure tests |
+| **Load scripts** | Versioned `k6`, profiles and load steps |
+| **Results table** | Before/after, p50/p95/p99, throughput, errors, saturation |
+| **Failures** | Toxiproxy, WireMock, LocalStack or Chaos Mesh scenarios |
+| **Runbook** | Start, stop, incident, rollback |
+| **Security** | Threat model, secrets, isolation, dependencies |
+| **`docs/patterns.md`** | Mapping between the code and the sheets of `CATALOG.md` |
+| **`mesures/`** | One sheet per campaign, never a number without context |
 
-**Licence** : MIT par défaut, sauf dépendance ou composant qui impose une autre licence. La licence est indiquée dans chaque dépôt, pas seulement dans le programme.
+**License**: MIT by default, unless a dependency or component imposes another license. The license is indicated in each repository, not only in the curriculum.
 
-**Règle** : un capstone n’est pas terminé quand « ça marche ». Il est terminé quand on peut **prouver** ce qui a été mesuré, ce qui a échoué et ce qui reste fragile.
+**Rule**: a capstone is not finished when "it works". It is finished when we can **prove** what was measured, what failed and what remains fragile.
 
-### 4.2 Tableau des capstones
+### 4.2 Table of the capstones
 
-| Code | Dépôt | Cas de référence | Durée plein temps | Patterns dominants |
-|---|---|---|---:|---|
-| C | `atlas-commerce` | E-commerce type Amazon / Shopify | 6 semaines | Index, cache, stock, outbox, saga, recherche |
-| R | `atlas-ride` | VTC type Uber / Yango | 6 semaines | Géospatial, matching, sharding, WebSocket |
-| S | `atlas-stream` | Streaming type Netflix / YouTube | 5 semaines | Encodage, HLS/DASH, CDN, stockage objet |
-| V | `atlas-visio` | Visioconférence type Zoom | 5 semaines | WebRTC, SFU, TURN, signalisation |
-| H | `atlas-chat` | Chat type Discord / WhatsApp | 6 semaines | WebSocket à grande échelle, partitions, coalescing |
-| A | `atlas-assistant` | Assistant conversationnel temps réel | 5 semaines | Files GPU, batching, streaming, RAG |
-| P | `atlas-pay` | Paiements | 5 semaines | Idempotence, grand livre, outbox, saga, webhooks |
-| Q | `atlas-search` | Recherche | 4 semaines | Index inversé, CDC, pertinence, cache |
-| T | `atlas-tickets` | Billetterie à forte demande | 4 semaines | Verrou, hold, file d’attente, fair queuing |
-| D | `atlas-feed` | Réseau social et fil | 5 semaines | Fan-out, cache de fil, CQRS, CRDT |
-| O | `atlas-platform` | Socle d’exploitation | 3 semaines | Kubernetes, GitOps, observabilité, chaos |
-| M | `atlas-mega` | Synthèse à très grande échelle | 6–8 semaines | Composition, SLO, multi-région, coût |
+| Code | Repository | Reference case | Full-time duration | Dominant patterns |
+|---|---|---:|---|
+| C | `atlas-commerce` | Amazon / Shopify type e-commerce | 6 weeks | Index, cache, stock, outbox, saga, search |
+| R | `atlas-ride` | Uber / Yango type ride-hailing | 6 weeks | Geospatial, matching, sharding, WebSocket |
+| S | `atlas-stream` | Netflix / YouTube type streaming | 5 weeks | Encoding, HLS/DASH, CDN, object storage |
+| V | `atlas-visio` | Zoom type video conferencing | 5 weeks | WebRTC, SFU, TURN, signaling |
+| H | `atlas-chat` | Discord / WhatsApp type chat | 6 weeks | Large-scale WebSocket, partitions, coalescing |
+| A | `atlas-assistant` | Real-time conversational assistant | 5 weeks | GPU queues, batching, streaming, RAG |
+| P | `atlas-pay` | Payments | 5 weeks | Idempotency, ledger, outbox, saga, webhooks |
+| Q | `atlas-search` | Search | 4 weeks | Inverted index, CDC, relevance, cache |
+| T | `atlas-tickets` | High-demand ticketing | 4 weeks | Lock, hold, queue, fair queuing |
+| D | `atlas-feed` | Social network and feed | 5 weeks | Fan-out, feed cache, CQRS, CRDT |
+| O | `atlas-platform` | Operations foundation | 3 weeks | Kubernetes, GitOps, observability, chaos |
+| M | `atlas-mega` | Very large-scale synthesis | 6–8 weeks | Composition, SLO, multi-region, cost |
 
-**Parcours minimum** : C + R + H (ou C + P + T selon l’objectif). **Parcours complet** : tous les dépôts, dans l’ordre qui convient.
+**Minimum path**: C + R + H (or C + P + T depending on the objective). **Complete path**: all the repositories, in the order that suits you.
 
 ---
 
 ### 4.3 `atlas-commerce` — mini e-commerce
 
-**Cas réel de référence** : e-commerce type Amazon / Shopify (`REAL-WORLD-CASES.md` §1). Sources : `S-AMZ`, `S-SHOP`, `S-EBAY`, `S-ZALANDO`, `S-BOOKING`, `S-SDI1`, `S-MP`, `S-STRIPE-IDEM`.
+**Real reference case**: Amazon / Shopify type e-commerce (`REAL-WORLD-CASES.md` §1). Sources: `S-AMZ`, `S-SHOP`, `S-EBAY`, `S-ZALANDO`, `S-BOOKING`, `S-SDI1`, `S-MP`, `S-STRIPE-IDEM`.
 
-**Objectifs** :
+**Objectives**:
 
-- catalogue, variantes, prix, disponibilité ;
-- recherche et facettes ;
-- panier et checkout ;
-- stock avec réservation et expiration ;
-- paiement simulé avec idempotence et webhooks ;
-- commandes, emails et fulfillment asynchrones ;
-- BFF web/mobile, avec une variante GraphQL comparée à REST ;
-- connexion OAuth/OIDC au back-office via un fournisseur simulé ;
-- langage ubiquitaire et frontières de domaine (catalogue, panier, commande, stock) ;
-- back-office minimal.
+- catalog, variants, prices, availability;
+- search and facets;
+- cart and checkout;
+- stock with reservation and expiration;
+- simulated payment with idempotency and webhooks;
+- asynchronous orders, emails and fulfillment;
+- web/mobile BFF, with a GraphQL variant compared to REST;
+- OAuth/OIDC connection to the back-office through a simulated provider;
+- ubiquitous language and domain boundaries (catalog, cart, order, stock);
+- minimal back-office.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
     W["Web / mobile"] --> CDN["CDN"]
     CDN --> GW["API gateway / BFF"]
-    GW --> CAT["Catalogue"]
-    GW --> SEARCH["Recherche"]
-    GW --> CART["Panier"]
+    GW --> CAT["Catalog"]
+    GW --> SEARCH["Search"]
+    GW --> CART["Cart"]
     GW --> CHECK["Checkout"]
     CHECK --> STOCK[("Stock")]
-    CHECK --> PAY["Paiement / PSP simulé"]
-    CHECK --> ORD[("Commandes")]
+    CHECK --> PAY["Payment / simulated PSP"]
+    CHECK --> ORD[("Orders")]
     CAT --> CACHE[("Cache")]
     CAT --> PG[("PostgreSQL")]
     ORD --> OUT["Outbox"]
-    OUT --> Q["File"]
+    OUT --> Q["Queue"]
     Q --> EMAIL["Email / fulfillment"]
-    SEARCH --> IDX[("Index de recherche")]
+    SEARCH --> IDX[("Search index")]
     PG -.->|CDC / outbox| IDX
 ```
 
-**Patterns couverts** : `§1.1`–`§1.5`, `§2.1`–`§2.5`, `§2.6`, `§2.9`, `§2.12`, `§2.15`, `§2.16`, `§3.1`, `§3.3`–`§3.6`, `§4.1`, `§4.4`–`§4.8`, `§6.1`–`§6.5`, `§7.1`, `§7.2`, `§7.6`, `§7.7`, `§7.9`, `§7.10`, `§8.1`, `§8.3`, `§8.7`, `§11.1`, `§11.2`, `§11.3`, `§11.4`, `§12.1`–`§12.5`, `§13.3`–`§13.5`, `§A.2`, `§A.5`, `§A.6`, `§A.7`, `§A.10`.
+**Patterns covered**: `§1.1`–`§1.5`, `§2.1`–`§2.5`, `§2.6`, `§2.9`, `§2.12`, `§2.15`, `§2.16`, `§3.1`, `§3.3`–`§3.6`, `§4.1`, `§4.4`–`§4.8`, `§6.1`–`§6.5`, `§7.1`, `§7.2`, `§7.6`, `§7.7`, `§7.9`, `§7.10`, `§8.1`, `§8.3`, `§8.7`, `§11.1`, `§11.2`, `§11.3`, `§11.4`, `§12.1`–`§12.5`, `§13.3`–`§13.5`, `§A.2`, `§A.5`, `§A.6`, `§A.7`, `§A.10`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Catalogue 100 000 produits, lecture | p95 > 500 ms sans index | p95 < 80 ms avec index | L’index sert la requête réelle |
-| Fiches produit répétées | base à 100 % | cache hit > 85 %, QPS base −70 % | Le cache réduit la charge |
-| Checkout deux acheteurs, dernier article | risque de survente | 0 survente | La contrainte atomique gagne |
-| Paiement rejoué 10 fois | risque de double débit | 0 double effet | L’idempotence est prouvée |
-| PSP lent / timeout | requête bloquée | p95 < 2 s, erreur contrôlée, retry idempotent | Le checkout dégrade proprement |
-| Email / fulfillment | dans la requête | p95 checkout stable, file vidée < 60 s | L’asynchrone protège le checkout |
-| Recherche après écriture | index immédiat | retard < 5 s avec CDC/outbox | Le métier accepte ce retard |
-| BFF GraphQL vs REST | 3 appels REST par écran | 1 requête GraphQL | Appels et taille mesurés, N+1 maîtrisé |
-| OAuth/OIDC simulé | login maison | jeton validé, mauvaises audiences refusées | Chaque cas de refus est testé |
-| Projection CQRS de suivi | lecture dans les tables d’écriture | projection dédiée | Retard < 1 s, lecture plus simple |
-| Migration de schéma en ligne | downtime | 0 downtime | Double écriture + backfill mesurés |
-| Pic Black Friday simulé | 100 req/s | p95 < 300 ms, erreurs < 0,1 % | La protection tient |
+| Catalog 100,000 products, read | p95 > 500 ms without index | p95 < 80 ms with index | The index serves the real query |
+| Repeated product pages | DB at 100 % | cache hit > 85 %, DB QPS −70 % | The cache reduces the load |
+| Checkout two buyers, last item | oversell risk | 0 oversell | The atomic constraint wins |
+| Payment replayed 10 times | double-charge risk | 0 double effect | Idempotency is proven |
+| Slow PSP / timeout | blocked request | p95 < 2 s, controlled error, idempotent retry | Checkout degrades cleanly |
+| Email / fulfillment | in the request | stable checkout p95, queue drained < 60 s | Asynchrony protects checkout |
+| Search after write | immediate index | lag < 5 s with CDC/outbox | The business accepts this delay |
+| BFF GraphQL vs REST | 3 REST calls per screen | 1 GraphQL request | Calls and size measured, N+1 controlled |
+| Simulated OAuth/OIDC | home-made login | validated token, bad audiences refused | Every refusal case is tested |
+| CQRS tracking projection | read in the write tables | dedicated projection | Lag < 1 s, simpler read |
+| Online schema migration | downtime | 0 downtime | Dual write + backfill measured |
+| Simulated Black Friday peak | 100 req/s | p95 < 300 ms, errors < 0.1 % | The protection holds |
 
-**Pannes à simuler** : base lente, index absent, cache froid, stampede, Redis down, PSP timeout, webhook dupliqué, file saturée, consommateur mort, stock négatif, migration de schéma en cours.
+**Failures to simulate**: slow database, missing index, cold cache, stampede, Redis down, PSP timeout, duplicated webhook, saturated queue, dead consumer, negative stock, schema migration in progress.
 
-**Livrables spécifiques** : schéma de stock avec contrainte, table d’idempotence, faux PSP WireMock, scénario de checkout concurrent, rapport de survente, tableau de fret.
+**Specific deliverables**: stock schema with constraint, idempotency table, fake WireMock PSP, concurrent checkout scenario, oversell report, freight table.
 
-**Durée** : 6 semaines plein temps. **Sortie** : aucune survente, aucun double paiement, une recherche mesurée et un checkout qui dégrade proprement.
+**Duration**: 6 weeks full time. **Exit**: no oversell, no double payment, a measured search and a checkout that degrades cleanly.
 
 ---
 
-### 4.4 `atlas-ride` — VTC et géolocalisation temps réel
+### 4.4 `atlas-ride` — ride-hailing and real-time geolocation
 
-**Cas réel de référence** : VTC type Uber / Yango (`REAL-WORLD-CASES.md` §2). Sources : `S-H3`, `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-UBER`, `S-GRAB`, `S-SDI2`.
+**Real reference case**: Uber / Yango type ride-hailing (`REAL-WORLD-CASES.md` §2). Sources: `S-H3`, `S-H3-REPO`, `S-S2`, `S-POSTGIS`, `S-UBER`, `S-GRAB`, `S-SDI2`.
 
-**Objectifs** :
+**Objectives**:
 
-- ingestion des positions GPS ;
-- index géospatial et requêtes de proximité ;
-- matching et attribution d’un trajet ;
-- suivi temps réel du chauffeur et du passager ;
-- ETA et prix dynamique simple ;
-- historique et facturation ;
-- gestion des villes et des shards ;
-- un registre d’ownership des shards (etcd) avec élection de leader.
+- ingestion of GPS positions;
+- geospatial index and proximity queries;
+- matching and assignment of a trip;
+- real-time tracking of the driver and the passenger;
+- ETA and simple dynamic pricing;
+- history and billing;
+- management of cities and shards;
+- an ownership registry of the shards (etcd) with leader election.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    DRV["App chauffeur"] -->|positions| ING["Ingestion"]
-    RID["App passager"] -->|demande| DISP["Dispatch"]
-    ING --> K["Flux / file"]
-    K --> GEO["Index géospatial H3 / PostGIS"]
-    K --> AGG["Agrégats offre / demande"]
+    DRV["Driver app"] -->|positions| ING["Ingestion"]
+    RID["Passenger app"] -->|request| DISP["Dispatch"]
+    ING --> K["Stream / queue"]
+    K --> GEO["H3 / PostGIS geospatial index"]
+    K --> AGG["Supply / demand aggregates"]
     DISP --> GEO
-    DISP --> MATCH["Matching et scoring"]
-    MATCH --> LOCK["Lease / verrou"]
-    LOCK --> TRIP[("Trajets")]
-    TRIP --> WS["WebSocket suivi"]
-    TRIP --> PAY["Paiement"]
-    GEO --> CACHE[("Cache chaud")]
-    AGG --> PRICE["Prix dynamique"]
+    DISP --> MATCH["Matching and scoring"]
+    MATCH --> LOCK["Lease / lock"]
+    LOCK --> TRIP[("Trips")]
+    TRIP --> WS["WebSocket tracking"]
+    TRIP --> PAY["Payment"]
+    GEO --> CACHE[("Hot cache")]
+    AGG --> PRICE["Dynamic pricing"]
 ```
 
-**Patterns couverts** : `§1.2`–`§1.4`, `§2.7`, `§2.8`, `§2.13`, `§2.14`, `§3.1`, `§3.3`, `§4.1`–`§4.3`, `§5.2`, `§5.3`, `§6.1`, `§6.2`, `§6.5`, `§6.7`, `§6.8`, `§7.3`, `§7.4`, `§8.1`, `§8.7`, `§9.1`–`§9.3`, `§12.1`–`§12.3`, `§A.1`, `§A.9`.
+**Patterns covered**: `§1.2`–`§1.4`, `§2.7`, `§2.8`, `§2.13`, `§2.14`, `§3.1`, `§3.3`, `§4.1`–`§4.3`, `§5.2`, `§5.3`, `§6.1`, `§6.2`, `§6.5`, `§6.7`, `§6.8`, `§7.3`, `§7.4`, `§8.1`, `§8.7`, `§9.1`–`§9.3`, `§12.1`–`§12.3`, `§A.1`, `§A.9`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Recherche « tous les points » | scan complet | PostGIS/GiST ou H3 | p95 < 50 ms sur 100 000 points |
-| Candidats lus | tous | < 500 par requête | Le rayon est correct |
-| Résultats manqués à la frontière | inconnu | < 1 % | Les cellules voisines suffisent |
-| Ingestion 1 000 chauffeurs / 1 s | 1 écriture SQL par point | batch + flux | 5 000 positions/s, p95 < 100 ms |
-| Deux passagers, même chauffeur | double attribution possible | 0 double attribution | Le lease/écriture conditionnelle gagne |
-| Ville avec 80 % des chauffeurs | shard chaud | déséquilibre < 1,5× après déplacement | Le placement est mesuré |
-| Suivi WebSocket | polling | latence < 200 ms | Le temps réel est perceptible |
-| Panne d’un shard | perte de dispatch | bascule < 60 s | Le service continue |
-| Élection de leader | — | etcd 3 nœuds | Reprise < 10 s, zéro double owner |
+| "All points" search | full scan | PostGIS/GiST or H3 | p95 < 50 ms over 100,000 points |
+| Candidates read | all | < 500 per request | The radius is correct |
+| Missed boundary results | unknown | < 1 % | Neighboring cells are enough |
+| Ingestion 1,000 drivers / 1 s | 1 SQL write per point | batch + stream | 5,000 positions/s, p95 < 100 ms |
+| Two passengers, same driver | double assignment possible | 0 double assignment | The lease/conditional write wins |
+| City with 80 % of the drivers | hot shard | imbalance < 1.5× after moving | The placement is measured |
+| WebSocket tracking | polling | latency < 200 ms | The real-time is noticeable |
+| Failure of a shard | dispatch loss | failover < 60 s | The service continues |
+| Leader election | — | etcd 3 nodes | Recovery < 10 s, zero double owner |
 
-**Pannes à simuler** : latence GPS, positions en double, perte de paquets, shard chaud, verrou expiré, deux acceptations simultanées, index géospatial indisponible, WebSocket qui se reconnecte en masse.
+**Failures to simulate**: GPS latency, duplicate positions, packet loss, hot shard, expired lock, two simultaneous acceptances, geospatial index unavailable, WebSocket reconnecting en masse.
 
-**Livrables spécifiques** : jeu de 100 000 points, requêtes PostGIS et H3 comparées, simulateur de chauffeurs, test de double attribution, dashboard par ville.
+**Specific deliverables**: set of 100,000 points, PostGIS and H3 queries compared, driver simulator, double-assignment test, per-city dashboard.
 
-**Durée** : 6 semaines. **Sortie** : aucun trajet attribué deux fois, une recherche de proximité mesurée et un shard chaud déplacé sans perte.
+**Duration**: 6 weeks. **Exit**: no trip assigned twice, a measured proximity search and a hot shard moved without loss.
 
 ---
 
-### 4.5 `atlas-stream` — streaming vidéo
+### 4.5 `atlas-stream` — video streaming
 
-**Cas réel de référence** : streaming type Netflix / YouTube (`REAL-WORLD-CASES.md` §3). Sources : `S-NETFLIX-OC`, `S-NETFLIX`, `S-DASHIF`, `S-RFC8216`, `S-SPOTIFY`, `S-HPBN`.
+**Real reference case**: Netflix / YouTube type streaming (`REAL-WORLD-CASES.md` §3). Sources: `S-NETFLIX-OC`, `S-NETFLIX`, `S-DASHIF`, `S-RFC8216`, `S-SPOTIFY`, `S-HPBN`.
 
-**Objectifs** :
+**Objectives**:
 
-- ingérer une petite vidéo de test ;
-- produire plusieurs qualités avec `ffmpeg` ;
-- packager HLS (et variante DASH documentée) ;
-- servir les segments via stockage objet et cache ;
-- mesurer démarrage, rebuffering et changement de qualité ;
-- catalogue et métadonnées ;
-- télémétrie de lecture.
+- ingest a small test video;
+- produce several qualities with `ffmpeg`;
+- package HLS (and documented DASH variant);
+- serve the segments through object storage and cache;
+- measure startup, rebuffering and quality switching;
+- catalog and metadata;
+- playback telemetry.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    SRC["Vidéo source"] --> ENC["Encodage ffmpeg"]
-    ENC --> LAD["Échelle de débits"]
-    LAD --> PACK["Packaging HLS / DASH"]
-    PACK --> OBJ[("Stockage objet")]
-    OBJ --> ORIGIN["Origine"]
-    ORIGIN --> CACHE["Cache / CDN local"]
-    CACHE --> PLAYER["Lecteur"]
-    META[("Catalogue")] --> PLAYER
-    PLAYER --> TEL["Télémétrie"]
-    TEL --> OBS["Métriques"]
+    SRC["Source video"] --> ENC["ffmpeg encoding"]
+    ENC --> LAD["Bitrate ladder"]
+    LAD --> PACK["HLS / DASH packaging"]
+    PACK --> OBJ[("Object storage")]
+    OBJ --> ORIGIN["Origin"]
+    ORIGIN --> CACHE["Cache / local CDN"]
+    CACHE --> PLAYER["Player"]
+    META[("Catalog")] --> PLAYER
+    PLAYER --> TEL["Telemetry"]
+    TEL --> OBS["Metrics"]
 ```
 
-**Patterns couverts** : `§2.11`, `§2.13`, `§3.1`, `§3.6`, `§4.1`, `§4.3`, `§6.6`, `§6.8`, `§8.6`, `§9.5`, `§12.1`–`§12.3`, `§13.1`.
+**Patterns covered**: `§2.11`, `§2.13`, `§3.1`, `§3.6`, `§4.1`, `§4.3`, `§6.6`, `§6.8`, `§8.6`, `§9.5`, `§12.1`–`§12.3`, `§13.1`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Encodage 3 qualités | une seule qualité | 360p / 720p / 1080p | Le temps et la taille sont connus |
-| Démarrage | origine directe | cache local | < 2 s en LAN |
-| Rebuffering sous 2 Mbps | débit fixe | variante adaptée | < 1 % du temps de lecture |
-| Bande passante origine | 100 % | cache hit > 90 % | −80 % de bande passante origine |
-| Purge d’un segment | — | propagation mesurée | Le retard est acceptable |
-| Perte réseau | lecture continue | changement de qualité | Le lecteur ne bloque pas |
+| 3-quality encoding | a single quality | 360p / 720p / 1080p | Time and size are known |
+| Startup | direct origin | local cache | < 2 s on LAN |
+| Rebuffering under 2 Mbps | fixed bitrate | adapted variant | < 1 % of playback time |
+| Origin bandwidth | 100 % | cache hit > 90 % | −80 % of origin bandwidth |
+| Segment purge | — | measured propagation | The delay is acceptable |
+| Network loss | continuous playback | quality switching | The player does not block |
 
-**Pannes à simuler** : segment manquant, cache froid, origine lente, bande passante limitée, playlist invalide, stockage objet indisponible, purge non propagée.
+**Failures to simulate**: missing segment, cold cache, slow origin, limited bandwidth, invalid playlist, object storage unavailable, purge not propagated.
 
-**Livrables spécifiques** : scripts `ffmpeg`, playlists, petit lecteur de test, rapport de bande passante, calcul du coût pour N lecteurs simultanés.
+**Specific deliverables**: `ffmpeg` scripts, playlists, small test player, bandwidth report, cost calculation for N simultaneous viewers.
 
-**Durée** : 5 semaines. **Sortie** : on sait calculer la bande passante nécessaire et prouver qu’un cache réduit la charge origine.
+**Duration**: 5 weeks. **Exit**: we know how to calculate the required bandwidth and prove that a cache reduces the origin load.
 
 ---
 
-### 4.6 `atlas-visio` — visioconférence
+### 4.6 `atlas-visio` — video conferencing
 
-**Cas réel de référence** : visioconférence type Zoom (`REAL-WORLD-CASES.md` §4). Sources : `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-RFC6455`, `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP`.
+**Real reference case**: Zoom type video conferencing (`REAL-WORLD-CASES.md` §4). Sources: `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-RFC6455`, `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP`.
 
-**Objectifs** :
+**Objectives**:
 
-- signalisation (créer, rejoindre, quitter) ;
-- salle à 2, puis 4 participants ;
-- média via SFU open source ;
-- TURN quand le NAT l’exige ;
-- chat et présence pendant la réunion ;
-- mesure de latence, perte, gigue et bande passante ;
-- enregistrement simple ou trace de qualité.
+- signaling (create, join, leave);
+- room with 2, then 4 participants;
+- media through an open-source SFU;
+- TURN when NAT requires it;
+- chat and presence during the meeting;
+- measurement of latency, loss, jitter and bandwidth;
+- simple recording or quality trace.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    A["Client A"] <-->|média SRTP| SFU["SFU"]
-    B["Client B"] <-->|média SRTP| SFU
-    C["Client C"] <-->|média SRTP| SFU
-    A -->|signalisation| SIG["Signalisation"]
-    B -->|signalisation| SIG
-    C -->|signalisation| SIG
-    A -.->|NAT difficile| TURN["TURN"]
-    B -.->|NAT difficile| TURN
-    SFU --> OBS["Qualité et métriques"]
+    A["Client A"] <-->|SRTP media| SFU["SFU"]
+    B["Client B"] <-->|SRTP media| SFU
+    C["Client C"] <-->|SRTP media| SFU
+    A -->|signaling| SIG["Signaling"]
+    B -->|signaling| SIG
+    C -->|signaling| SIG
+    A -.->|difficult NAT| TURN["TURN"]
+    B -.->|difficult NAT| TURN
+    SFU --> OBS["Quality and metrics"]
     SIG --> OBS
 ```
 
-**Patterns couverts** : `§1.4`, `§1.5`, `§4.2`, `§6.1`, `§6.8`, `§7.4`, `§9.1`, `§9.2`, `§9.4`, `§11.1`, `§11.3`, `§12.2`, `§12.3`.
+**Patterns covered**: `§1.4`, `§1.5`, `§4.2`, `§6.1`, `§6.8`, `§7.4`, `§9.1`, `§9.2`, `§9.4`, `§11.1`, `§11.3`, `§12.2`, `§12.3`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| 2 participants P2P | — | latence < 100 ms LAN | Le P2P suffit pour deux |
-| 4 participants SFU | P2P ne tient pas | latence < 150 ms | Le SFU est justifié |
-| Perte de paquets 5 % | audio coupé | audio utilisable | La priorité audio fonctionne |
-| Perte 20 % | vidéo inutilisable | vidéo dégradée, session maintenue | La dégradation est contrôlée |
-| Bande passante par client | inconnue | mesurée | Le coût réseau est connu |
-| TURN forcé | NAT bloqué | session établie | Le repli fonctionne |
-| Coupure de zone | session perdue | nouvelles sessions routées | Le routage de zone fonctionne |
+| 2 participants P2P | — | latency < 100 ms LAN | P2P is enough for two |
+| 4 participants SFU | P2P does not hold | latency < 150 ms | The SFU is justified |
+| 5 % packet loss | cut audio | usable audio | Audio priority works |
+| 20 % loss | unusable video | degraded video, session maintained | The degradation is controlled |
+| Bandwidth per client | unknown | measured | The network cost is known |
+| Forced TURN | blocked NAT | session established | The fallback works |
+| Zone outage | lost session | new sessions routed | Zone routing works |
 
-**Pannes à simuler** : perte de paquets, gigue, NAT restrictif, TURN indisponible, SFU surchargé, coupure de zone, reconnexion client.
+**Failures to simulate**: packet loss, jitter, restrictive NAT, TURN unavailable, overloaded SFU, zone outage, client reconnection.
 
-**Livrables spécifiques** : configuration SFU, page de test, scénarios réseau, rapport de qualité, runbook TURN.
+**Specific deliverables**: SFU configuration, test page, network scenarios, quality report, TURN runbook.
 
-**Durée** : 5 semaines. **Sortie** : on sait choisir P2P, SFU ou MCU avec des mesures, pas par intuition.
+**Duration**: 5 weeks. **Exit**: we know how to choose P2P, SFU or MCU with measurements, not by intuition.
 
 ---
 
-### 4.7 `atlas-chat` — chat temps réel
+### 4.7 `atlas-chat` — real-time chat
 
-**Cas réel de référence** : chat type Discord / WhatsApp (`REAL-WORLD-CASES.md` §5). Sources : `S-DISCORD-B`, `S-DISCORD-T`, `S-SLACK`, `S-SIGNAL`, `S-MATRIX`, `S-RFC6455`.
+**Real reference case**: Discord / WhatsApp type chat (`REAL-WORLD-CASES.md` §5). Sources: `S-DISCORD-B`, `S-DISCORD-T`, `S-SLACK`, `S-SIGNAL`, `S-MATRIX`, `S-RFC6455`.
 
-**Objectifs** :
+**Objectives**:
 
-- messages directs et de groupe ;
-- historique et recherche ;
-- présence et « en train d’écrire » ;
-- pièces jointes ;
-- synchronisation après déconnexion ;
-- fan-out vers les clients ;
-- clé de partition et hot partitions ;
-- stockage de messages dans une base NoSQL émulée (DynamoDB LocalStack, ou ScyllaDB si disponible).
+- direct and group messages;
+- history and search;
+- presence and "typing";
+- attachments;
+- synchronization after disconnection;
+- fan-out to the clients;
+- partition key and hot partitions;
+- message storage in an emulated NoSQL database (DynamoDB LocalStack, or ScyllaDB if available).
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    C1["Client 1"] <-->|WebSocket| GW["Gateway temps réel"]
+    C1["Client 1"] <-->|WebSocket| GW["Real-time gateway"]
     C2["Client 2"] <-->|WebSocket| GW
     C3["Client 3"] <-->|WebSocket| GW
-    GW --> MSG["Service messages"]
+    GW --> MSG["Message service"]
     MSG --> DS["Data service / coalescing"]
-    DS --> DB[("Messages partitionnés")]
-    DS --> CACHE[("Cache chaud")]
+    DS --> DB[("Partitioned messages")]
+    DS --> CACHE[("Hot cache")]
     MSG --> FAN["Fan-out / pub-sub"]
     FAN --> GW
-    MSG --> IDX[("Index de recherche")]
-    MSG --> OBJ[("Pièces jointes")]
-    PRES["Présence"] --> GW
+    MSG --> IDX[("Search index")]
+    MSG --> OBJ[("Attachments")]
+    PRES["Presence"] --> GW
 ```
 
-**Patterns couverts** : `§1.2`–`§1.4`, `§2.6`–`§2.8`, `§2.11`, `§3.1`, `§3.3`, `§3.5`, `§4.1`–`§4.3`, `§4.9`, `§5.1`, `§5.5`, `§6.5`, `§7.4`, `§7.7`, `§8.7`, `§9.1`, `§9.2`, `§11.4`, `§12.1`–`§12.3`, `§A.8`, `§A.9`, `§A.13`.
+**Patterns covered**: `§1.2`–`§1.4`, `§2.6`–`§2.8`, `§2.11`, `§3.1`, `§3.3`, `§3.5`, `§4.1`–`§4.3`, `§4.9`, `§5.1`, `§5.5`, `§6.5`, `§7.4`, `§7.7`, `§8.7`, `§9.1`, `§9.2`, `§11.4`, `§12.1`–`§12.3`, `§A.8`, `§A.9`, `§A.13`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| 1 million de messages, lecture récente | scan / mauvaise clé | p95 < 50 ms | La clé de partition est bonne |
-| Lecture historique | p95 > 300 ms | p95 < 100 ms | Le bucket temporel est correct |
-| 10 000 WebSocket | une instance | plusieurs gateways | Mémoire par connexion mesurée |
-| Canal très actif | une partition chaude | coalescing | QPS base −80 % pour les mêmes clients |
-| Canal de 10 000 membres | fan-out écriture | fan-out lecture ou hybride | Latence < 1 s, coût mesuré |
-| Reconnexion de masse | tempête | backoff/jitter | Le registre ne sature pas |
-| Présence | polling | bail TTL | Détection < 30 s |
-| Stockage messages NoSQL | PostgreSQL | DynamoDB/Scylla émulé | p95 récent < 50 ms, coût mesuré |
+| 1 million messages, recent read | scan / bad key | p95 < 50 ms | The partition key is good |
+| History read | p95 > 300 ms | p95 < 100 ms | The time bucket is correct |
+| 10,000 WebSockets | one instance | several gateways | Memory per connection measured |
+| Very active channel | a hot partition | coalescing | DB QPS −80 % for the same clients |
+| Channel of 10,000 members | write fan-out | read fan-out or hybrid | Latency < 1 s, measured cost |
+| Mass reconnection | storm | backoff/jitter | The registry does not saturate |
+| Presence | polling | TTL lease | Detection < 30 s |
+| NoSQL message storage | PostgreSQL | emulated DynamoDB/Scylla | Recent p95 < 50 ms, measured cost |
 
-**Pannes à simuler** : hot partition, gateway tuée, reconnexion en masse, message dupliqué, message dans le désordre, cache de présence faux, pièce jointe orpheline.
+**Failures to simulate**: hot partition, killed gateway, mass reconnection, duplicated message, out-of-order message, wrong presence cache, orphaned attachment.
 
-**Livrables spécifiques** : schéma de partition, test de charge WebSocket, simulateur de canal chaud, rapport de fan-out, politique de présence.
+**Specific deliverables**: partition schema, WebSocket load test, hot channel simulator, fan-out report, presence policy.
 
-**Durée** : 6 semaines. **Sortie** : une hot partition ne bloque plus le cluster, et le coût du fan-out est chiffré.
+**Duration**: 6 weeks. **Exit**: a hot partition no longer blocks the cluster, and the fan-out cost is quantified.
 
 ---
 
-### 4.8 `atlas-assistant` — assistant conversationnel temps réel
+### 4.8 `atlas-assistant` — real-time conversational assistant
 
-**Cas réel de référence** : assistant conversationnel temps réel (`REAL-WORLD-CASES.md` §6). Sources : `S-VLLM`, `S-PAGED`, `S-ANYSCALE`, `S-HF`, `S-MLS`, `S-RAY`.
+**Real reference case**: real-time conversational assistant (`REAL-WORLD-CASES.md` §6). Sources: `S-VLLM`, `S-PAGED`, `S-ANYSCALE`, `S-HF`, `S-MLS`, `S-RAY`.
 
-**Objectifs** :
+**Objectives**:
 
-- passerelle ML avec auth et quotas ;
-- faux modèle pour mesurer sans GPU lourd ;
-- file et ordonnanceur de requêtes ;
-- streaming de tokens en SSE ;
-- RAG sur un petit corpus ;
-- cache sémantique avec seuil mesuré ;
-- annulation et backpressure.
+- ML gateway with auth and quotas;
+- fake model to measure without a heavy GPU;
+- request queue and scheduler;
+- token streaming in SSE;
+- RAG on a small corpus;
+- semantic cache with a measured threshold;
+- cancellation and backpressure.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    U["Utilisateur"] --> GW["Passerelle du modèle"]
+    U["User"] --> GW["Model gateway"]
     GW --> AUTH["Auth / quotas"]
-    AUTH --> Q["File / ordonnanceur"]
-    Q --> W1["Worker inférence 1"]
-    Q --> W2["Worker inférence 2"]
-    W1 --> TOK["Streaming tokens"]
+    AUTH --> Q["Queue / scheduler"]
+    Q --> W1["Inference worker 1"]
+    Q --> W2["Inference worker 2"]
+    W1 --> TOK["Token streaming"]
     W2 --> TOK
     TOK --> GW
     GW --> RAG["RAG"]
-    RAG --> VDB[("Index vectoriel")]
+    RAG --> VDB[("Vector index")]
     RAG --> DOC[("Documents")]
-    GW --> CACHE[("Cache sémantique")]
-    GW --> OBS["TTFT, tokens/s, coût"]
+    GW --> CACHE[("Semantic cache")]
+    GW --> OBS["TTFT, tokens/s, cost"]
 ```
 
-**Patterns couverts** : `§4.1`, `§4.8`, `§4.9`, `§6.1`, `§6.2`, `§6.3`, `§6.4`, `§6.5`, `§6.6`, `§7.5`, `§7.9`, `§8.6`, `§10.1`–`§10.5`, `§12.1`–`§12.4`, `§A.12`.
+**Patterns covered**: `§4.1`, `§4.8`, `§4.9`, `§6.1`, `§6.2`, `§6.3`, `§6.4`, `§6.5`, `§6.6`, `§7.5`, `§7.9`, `§8.6`, `§10.1`–`§10.5`, `§12.1`–`§12.4`, `§A.12`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Faux modèle, 1 worker | FIFO simple | ordonnanceur | TTFT < 300 ms en faible charge |
-| Longue requête + requêtes courtes | p99 court explose | priorité / limite | p99 court < 1 s |
-| File saturée | mémoire illimitée | backpressure | 429 clair, file bornée |
-| Streaming SSE | attente complète | tokens progressifs | Premier token < 300 ms |
-| RAG | réponse sans contexte | rappel@k > 80 % sur jeu étiqueté | Le contexte est utile |
-| Cache sémantique | 0 % hit | hit > 30 %, 0 réponse fausse critique | Le seuil est mesuré |
-| Annulation | calcul continue | arrêt effectif | Les ressources sont libérées |
+| Fake model, 1 worker | simple FIFO | scheduler | TTFT < 300 ms under low load |
+| Long request + short requests | short p99 explodes | priority / limit | Short p99 < 1 s |
+| Saturated queue | unlimited memory | backpressure | Clear 429, bounded queue |
+| SSE streaming | full wait | progressive tokens | First token < 300 ms |
+| RAG | answer without context | recall@k > 80 % on a labeled set | The context is useful |
+| Semantic cache | 0 % hit | hit > 30 %, 0 critical wrong answer | The threshold is measured |
+| Cancellation | computation continues | effective stop | Resources are released |
 
-**Pannes à simuler** : worker lent, worker mort, file saturée, client qui se déconnecte, modèle qui renvoie une erreur au milieu du flux, cache sémantique faux, quota dépassé.
+**Failures to simulate**: slow worker, dead worker, saturated queue, client disconnecting, model returning an error mid-stream, wrong semantic cache, exceeded quota.
 
-**Livrables spécifiques** : faux modèle à latence contrôlée, ordonnanceur, SSE, jeu de questions RAG, rapport TTFT/tokens/s, analyse de coût.
+**Specific deliverables**: fake model with controlled latency, scheduler, SSE, RAG question set, TTFT/tokens/s report, cost analysis.
 
-**Durée** : 5 semaines. **Sortie** : la file reste bornée, le premier token est mesuré et le cache sémantique est désactivé si son taux d’erreur est inacceptable.
+**Duration**: 5 weeks. **Exit**: the queue stays bounded, the first token is measured and the semantic cache is disabled if its error rate is unacceptable.
 
 ---
 
-### 4.9 `atlas-pay` — paiements et grand livre
+### 4.9 `atlas-pay` — payments and ledger
 
-**Cas réel de référence** : paiements (`REAL-WORLD-CASES.md` §7). Sources : `S-STRIPE-IDEM`, `S-STRIPE-MIG`, `S-STRIPE-RL`, `S-PCI`, `S-MP`, `S-DDIA`.
+**Real reference case**: payments (`REAL-WORLD-CASES.md` §7). Sources: `S-STRIPE-IDEM`, `S-STRIPE-MIG`, `S-STRIPE-RL`, `S-PCI`, `S-MP`, `S-DDIA`.
 
-**Objectifs** :
+**Objectives**:
 
-- autoriser, capturer, rembourser, annuler ;
-- grand livre en double écriture ;
-- clés d’idempotence et rejeu ;
-- webhooks de PSP signés et dédupliqués ;
-- outbox et réconciliation ;
-- migration de schéma en ligne ;
-- audit et quotas marchands ;
-- grand livre event-sourced (journal immuable + snapshots) ;
-- saga de paiement multi-étapes avec compensation ;
-- adaptateur/ambassador PSP (timeouts, retries, signature).
+- authorize, capture, refund, void;
+- double-entry ledger;
+- idempotency keys and replay;
+- signed and deduplicated PSP webhooks;
+- outbox and reconciliation;
+- online schema migration;
+- audit and merchant quotas;
+- event-sourced ledger (immutable journal + snapshots);
+- multi-step payment saga with compensation;
+- PSP adapter/ambassador (timeouts, retries, signature).
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    M["Marchand"] --> API["API paiement"]
-    API --> IDEM[("Clés d'idempotence")]
-    API --> PAY["Service paiement"]
-    PAY --> LEDGER[("Grand livre")]
-    PAY --> PSP["PSP simulé"]
-    PAY --> FRAUD["Anti-fraude simple"]
-    PAY --> VAULT["Tokenisation"]
-    PSP -->|webhook signé| WH["Webhooks"]
+    M["Merchant"] --> API["Payment API"]
+    API --> IDEM[("Idempotency keys")]
+    API --> PAY["Payment service"]
+    PAY --> LEDGER[("Ledger")]
+    PAY --> PSP["Simulated PSP"]
+    PAY --> FRAUD["Simple anti-fraud"]
+    PAY --> VAULT["Tokenization"]
+    PSP -->|signed webhook| WH["Webhooks"]
     WH --> LEDGER
     PAY --> OUT["Outbox"]
     OUT --> Q["Broker"]
-    Q --> RECON["Réconciliation"]
+    Q --> RECON["Reconciliation"]
     Q --> NOTIF["Notifications"]
 ```
 
-**Patterns couverts** : `§2.10`, `§2.15`, `§4.1`, `§4.4`–`§4.8`, `§5.1`, `§5.3`, `§5.4`, `§6.1`–`§6.3`, `§6.5`, `§6.7`, `§7.1`, `§7.3`, `§7.6`, `§8.2`, `§8.3`, `§8.7`, `§11.1`, `§11.3`, `§11.4`, `§12.1`–`§12.5`, `§A.5`, `§A.11`, `§A.12`.
+**Patterns covered**: `§2.10`, `§2.15`, `§4.1`, `§4.4`–`§4.8`, `§5.1`, `§5.3`, `§5.4`, `§6.1`–`§6.3`, `§6.5`, `§6.7`, `§7.1`, `§7.3`, `§7.6`, `§8.2`, `§8.3`, `§8.7`, `§11.1`, `§11.3`, `§11.4`, `§12.1`–`§12.5`, `§A.5`, `§A.11`, `§A.12`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Même requête 10 fois | double débit possible | 0 double effet | La clé d’idempotence gagne |
-| Coupure après écriture, avant réponse | état inconnu | rejeu renvoie le résultat initial | Le client peut réessayer |
-| Webhook dupliqué | double crédit | 0 double crédit | Déduplication par identifiant |
-| Worker outbox tué | événement perdu | 0 perte après reprise | L’outbox couvre la coupure |
-| PSP lent | checkout bloqué | timeout + retry idempotent | Le système reste utilisable |
-| Migration en ligne | downtime | 0 downtime | Double écriture + backfill |
-| Grand livre incohérent | non détecté | réconciliation alerte | Le solde est vérifiable |
-| Grand livre event-sourced | état courant seul | journal + snapshot | Reconstruction < 5 s |
-| Saga paiement | échec étape | compensation | Aucune saga bloquée |
+| Same request 10 times | possible double charge | 0 double effect | The idempotency key wins |
+| Cut after write, before response | unknown state | replay returns the initial result | The client can retry |
+| Duplicated webhook | double credit | 0 double credit | Deduplication by identifier |
+| Outbox worker killed | lost event | 0 loss after recovery | The outbox covers the cut |
+| Slow PSP | blocked checkout | timeout + idempotent retry | The system remains usable |
+| Online migration | downtime | 0 downtime | Dual write + backfill |
+| Inconsistent ledger | undetected | reconciliation alerts | The balance is verifiable |
+| Event-sourced ledger | current state only | journal + snapshot | Rebuild < 5 s |
+| Payment saga | step failure | compensation | No stuck saga |
 
-**Pannes à simuler** : PSP timeout, webhook dupliqué, webhook hors ordre, worker mort, base lente, migration interrompue, double soumission, clé d’idempotence réutilisée avec d’autres paramètres.
+**Failures to simulate**: PSP timeout, duplicated webhook, out-of-order webhook, dead worker, slow database, interrupted migration, double submission, idempotency key reused with other parameters.
 
-**Livrables spécifiques** : schéma du grand livre, table d’idempotence, faux PSP WireMock, scénario de migration, rapport de réconciliation, modèle de menace PCI simplifié.
+**Specific deliverables**: ledger schema, idempotency table, fake WireMock PSP, migration scenario, reconciliation report, simplified PCI threat model.
 
-**Durée** : 5 semaines. **Sortie** : zéro double débit, zéro perte de mouvement, migration sans downtime et webhooks idempotents.
+**Duration**: 5 weeks. **Exit**: zero double charge, zero lost movement, migration without downtime and idempotent webhooks.
 
 ---
 
-### 4.10 `atlas-search` — recherche
+### 4.10 `atlas-search` — search
 
-**Cas réel de référence** : recherche (`REAL-WORLD-CASES.md` §8). Sources : `S-LUCENE`, `S-ELASTIC`, `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE`, `S-SDI1`, `S-SHOP`.
+**Real reference case**: search (`REAL-WORLD-CASES.md` §8). Sources: `S-LUCENE`, `S-ELASTIC`, `S-ES`, `S-OS`, `S-MEILI`, `S-TYPESENSE`, `S-SDI1`, `S-SHOP`.
 
-**Objectifs** :
+**Objectives**:
 
-- recherche plein texte avec tolérance aux fautes ;
-- synonymes, accents, langues ;
-- facettes, filtres, tri ;
-- autocomplétion ;
-- indexation asynchrone ;
-- évaluation de pertinence sur un jeu étiqueté ;
-- isolation multi-tenant ;
-- recherche fédérée (scatter/gather) sur deux index, avec fusion des scores.
+- full-text search with typo tolerance;
+- synonyms, accents, languages;
+- facets, filters, sorting;
+- autocomplete;
+- asynchronous indexing;
+- relevance evaluation on a labeled set;
+- multi-tenant isolation;
+- federated search (scatter/gather) over two indexes, with score merging.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    U["Client"] --> QS["Service de recherche"]
-    QS --> CACHE[("Cache de requêtes")]
-    QS --> ENGINE["Moteur de recherche"]
-    ENGINE --> INV[("Index inversé")]
-    ENGINE --> VEC[("Index vectoriel (option)")]
-    DB[("Base source")] --> CDC["CDC / outbox"]
-    CDC --> IDX["Indexeur"]
+    U["Client"] --> QS["Search service"]
+    QS --> CACHE[("Query cache")]
+    QS --> ENGINE["Search engine"]
+    ENGINE --> INV[("Inverted index")]
+    ENGINE --> VEC[("Vector index (optional)")]
+    DB[("Source database")] --> CDC["CDC / outbox"]
+    CDC --> IDX["Indexer"]
     IDX --> ENGINE
     RANK["Ranking"] --> QS
-    LOG["Clics et requêtes"] --> RANK
-    QS --> SUG["Autocomplétion"]
+    LOG["Clicks and queries"] --> RANK
+    QS --> SUG["Autocomplete"]
 ```
 
-**Patterns couverts** : `§2.1`, `§2.2`, `§2.3`, `§2.5`, `§2.12`, `§2.16`, `§3.1`, `§3.4`, `§3.5`, `§4.1`, `§7.3`, `§7.7`, `§8.4`, `§10.4`, `§11.4`, `§12.2`, `§A.7`, `§A.9`, `§A.10`.
+**Patterns covered**: `§2.1`, `§2.2`, `§2.3`, `§2.5`, `§2.12`, `§2.16`, `§3.1`, `§3.4`, `§3.5`, `§4.1`, `§7.3`, `§7.7`, `§8.4`, `§10.4`, `§11.4`, `§12.2`, `§A.7`, `§A.9`, `§A.10`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| `LIKE '%mot%'` sur 100 000 documents | p95 > 1 s | p95 < 50 ms avec index inversé | Le moteur séparé est justifié |
-| Fraîcheur de l’index | recherche immédiate | retard < 2 s | Le métier accepte ce retard |
-| Requête très fréquente | base sollicitée | cache hit > 70 % | Le cache réduit la charge |
-| Jeu de 50 requêtes étiquetées | non mesuré | rappel@10 > 80 % | La pertinence est évaluée |
-| Deux tenants | fuite possible | 0 fuite | Le filtre tenant est prouvé |
-| Autocomplétion | lente | p95 < 100 ms | Le debounce et le cache suffisent |
-| Panne du moteur | recherche indisponible | dégradation ou message clair | Le reste du site fonctionne |
-| Recherche fédérée | un index | deux index + fusion | p95 < 150 ms, rappel mesuré |
+| `LIKE '%word%'` over 100,000 documents | p95 > 1 s | p95 < 50 ms with inverted index | The separate engine is justified |
+| Index freshness | immediate search | lag < 2 s | The business accepts this delay |
+| Very frequent query | database solicited | cache hit > 70 % | The cache reduces the load |
+| Set of 50 labeled queries | not measured | recall@10 > 80 % | Relevance is evaluated |
+| Two tenants | possible leak | 0 leak | The tenant filter is proven |
+| Autocomplete | slow | p95 < 100 ms | Debounce and cache are enough |
+| Engine failure | search unavailable | degradation or clear message | The rest of the site works |
+| Federated search | one index | two indexes + merge | p95 < 150 ms, measured recall |
 
-**Pannes à simuler** : indexeur arrêté, index périmé, moteur indisponible, requête très chaude, document supprimé, fuite multi-tenant, migration de moteur.
+**Failures to simulate**: stopped indexer, stale index, unavailable engine, very hot query, deleted document, multi-tenant leak, engine migration.
 
-**Livrables spécifiques** : jeu de documents, jeu de requêtes étiqueté, rapport rappel/précision, dashboard de retard d’indexation, test d’isolation tenant.
+**Specific deliverables**: document set, labeled query set, recall/precision report, indexing lag dashboard, tenant isolation test.
 
-**Durée** : 4 semaines. **Sortie** : on ne confond plus vitesse et pertinence ; le moteur est ajouté seulement si l’index de la base ne suffit plus.
+**Duration**: 4 weeks. **Exit**: we no longer confuse speed and relevance; the engine is added only if the database index is no longer enough.
 
 ---
 
-### 4.11 `atlas-tickets` — billetterie à forte demande
+### 4.11 `atlas-tickets` — high-demand ticketing
 
-**Cas réel de référence** : billetterie (`REAL-WORLD-CASES.md` §9). Sources : `S-QUEUEIT`, `S-SEATGEEK`, `S-BOOKING`, `S-STRIPE-RL`, `S-SDI2`.
+**Real reference case**: ticketing (`REAL-WORLD-CASES.md` §9). Sources: `S-QUEUEIT`, `S-SEATGEEK`, `S-BOOKING`, `S-STRIPE-RL`, `S-SDI2`.
 
-**Objectifs** :
+**Objectives**:
 
-- catalogue d’événements et plan de salle ;
-- inventaire des places ;
-- réservation temporaire avec expiration ;
-- paiement et émission du billet ;
-- salle d’attente virtuelle ;
-- anti-bot simple ;
-- audit des ventes.
+- event catalog and seat map;
+- seat inventory;
+- temporary reservation with expiration;
+- payment and ticket issuance;
+- virtual waiting room;
+- simple anti-bot;
+- sales audit.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    U["Acheteur"] --> EDGE["Edge / WAF simple"]
-    EDGE --> WR["Salle d'attente virtuelle"]
-    WR -->|jeton d'admission| TIX["Service billetterie"]
-    TIX --> INV[("Stock et places")]
-    TIX --> LOCK["Verrou / hold"]
+    U["Buyer"] --> EDGE["Edge / simple WAF"]
+    EDGE --> WR["Virtual waiting room"]
+    WR -->|admission token| TIX["Ticketing service"]
+    TIX --> INV[("Stock and seats")]
+    TIX --> LOCK["Lock / hold"]
     LOCK --> INV
-    TIX --> PAY["Paiement"]
-    PAY --> ORD[("Commandes")]
-    TIX --> BOT["Anti-bot simple"]
-    WR --> Q[("File FIFO / loterie")]
-    ADMIN["Équipe événement"] --> WR
+    TIX --> PAY["Payment"]
+    PAY --> ORD[("Orders")]
+    TIX --> BOT["Simple anti-bot"]
+    WR --> Q[("FIFO queue / lottery")]
+    ADMIN["Event team"] --> WR
     ORD --> AUDIT[("Audit")]
 ```
 
-**Patterns couverts** : `§1.5`, `§2.6`, `§3.1`, `§4.1`, `§4.5`, `§4.6`, `§4.9`, `§5.3`, `§5.4`, `§6.5`, `§6.6`, `§6.9`, `§7.1`, `§7.4`, `§7.5`, `§7.6`, `§7.9`, `§8.3`, `§11.1`, `§11.4`, `§12.1`–`§12.5`, `§A.12`.
+**Patterns covered**: `§1.5`, `§2.6`, `§3.1`, `§4.1`, `§4.5`, `§4.6`, `§4.9`, `§5.3`, `§5.4`, `§6.5`, `§6.6`, `§6.9`, `§7.1`, `§7.4`, `§7.5`, `§7.6`, `§7.9`, `§8.3`, `§11.1`, `§11.4`, `§12.1`–`§12.5`, `§A.12`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| 1 000 réservations simultanées | double vente possible | 0 double vente | La contrainte/verrou gagne |
-| Hold expiré | stock bloqué | libération automatique | Le stock revient |
-| Pic d’ouverture | système aval saturé | admission 100 req/s | La salle d’attente protège |
-| Paiement lent | place bloquée | hold prolongé ou libéré | Le compromis est mesuré |
-| Bot simple | stock épuisé | limite et vérification | Les bots ne prennent pas tout |
-| Panne paiement | places perdues | mode dégradé clair | L’expérience reste explicable |
-| File | arrivée massive | jeton d’admission | Attente perçue comme équitable |
+| 1,000 simultaneous reservations | double sale possible | 0 double sale | The constraint/lock wins |
+| Expired hold | blocked stock | automatic release | The stock comes back |
+| Opening peak | downstream system saturated | admission 100 req/s | The waiting room protects |
+| Slow payment | blocked seat | extended or released hold | The trade-off is measured |
+| Simple bot | exhausted stock | limit and verification | Bots do not take everything |
+| Payment failure | lost seats | clear degraded mode | The experience remains explainable |
+| Queue | massive arrival | admission token | Waiting perceived as fair |
 
-**Pannes à simuler** : double clic, deux acheteurs même place, hold expiré, paiement indisponible, file contournée, bot, pic de 10×, redémarrage pendant la vente.
+**Failures to simulate**: double click, two buyers same seat, expired hold, unavailable payment, bypassed queue, bot, 10× peak, restart during the sale.
 
-**Livrables spécifiques** : schéma des places, test de double vente, simulateur de pic, salle d’attente, rapport d’équité, audit des ventes.
+**Specific deliverables**: seat schema, double-sale test, peak simulator, waiting room, fairness report, sales audit.
 
-**Durée** : 4 semaines. **Sortie** : aucune place vendue deux fois, et le système aval n’est jamais exposé au pic complet.
+**Duration**: 4 weeks. **Exit**: no seat sold twice, and the downstream system is never exposed to the full peak.
 
 ---
 
-### 4.12 `atlas-feed` — réseau social et fil d’actualité
+### 4.12 `atlas-feed` — social network and activity feed
 
-**Cas réel de référence** : réseau social et fil (`REAL-WORLD-CASES.md` §10). Sources : `S-SDI1`, `S-DDIA`, `S-DISCORD-T`, `S-SLACK` ; les chiffres publics et les références détaillées du cas sont dans `REAL-WORLD-CASES.md` §10.
+**Real reference case**: social network and feed (`REAL-WORLD-CASES.md` §10). Sources: `S-SDI1`, `S-DDIA`, `S-DISCORD-T`, `S-SLACK`; the public numbers and detailed references of the case are in `REAL-WORLD-CASES.md` §10.
 
-**Objectifs** :
+**Objectives**:
 
-- profils et graphe social ;
-- publications, médias, likes, commentaires ;
-- fil personnalisé ;
-- fan-out écriture et lecture ;
-- cache de fil et invalidation ;
-- compteurs distribués et CRDT simple ;
-- confidentialité par audience ;
-- réplicas de lecture pour le graphe et les posts ;
-- CQRS entre écriture des posts et projections de fil.
+- profiles and social graph;
+- posts, media, likes, comments;
+- personalized feed;
+- write and read fan-out;
+- feed cache and invalidation;
+- distributed counters and simple CRDT;
+- per-audience confidentiality;
+- read replicas for the graph and the posts;
+- CQRS between post writes and feed projections.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
-    U["Utilisateur"] --> API["API fil"]
-    API --> AGG["Agrégateur de fil"]
-    AGG --> GRAPH[("Graphe social")]
+    U["User"] --> API["Feed API"]
+    API --> AGG["Feed aggregator"]
+    AGG --> GRAPH[("Social graph")]
     AGG --> POST[("Posts")]
-    AGG --> CAND["Candidats"]
-    CAND --> PRED["Score simple"]
-    PRED --> RANK["Classement"]
-    RANK --> CACHE[("Cache de fil")]
+    AGG --> CAND["Candidates"]
+    CAND --> PRED["Simple score"]
+    PRED --> RANK["Ranking"]
+    RANK --> CACHE[("Feed cache")]
     CACHE --> API
-    POST --> MEDIA[("Stockage média")]
-    POST --> SEARCH[("Index de recherche")]
+    POST --> MEDIA[("Media storage")]
+    POST --> SEARCH[("Search index")]
     API --> NOTIF["Notifications"]
 ```
 
-**Patterns couverts** : `§2.5`, `§2.7`, `§2.11`, `§2.12`, `§3.1`, `§3.4`, `§3.6`, `§4.2`, `§4.3`, `§5.1`, `§5.5`, `§7.2`, `§7.4`, `§7.7`, `§8.4`, `§8.7`, `§9.1`, `§9.2`, `§11.4`, `§12.2`, `§A.2`, `§A.7`, `§A.9`, `§A.13`.
+**Patterns covered**: `§2.5`, `§2.7`, `§2.11`, `§2.12`, `§3.1`, `§3.4`, `§3.6`, `§4.2`, `§4.3`, `§5.1`, `§5.5`, `§7.2`, `§7.4`, `§7.7`, `§8.4`, `§8.7`, `§9.1`, `§9.2`, `§11.4`, `§12.2`, `§A.2`, `§A.7`, `§A.9`, `§A.13`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Fil d’un utilisateur qui suit 1 000 personnes | fan-out lecture lourd | p95 < 100 ms | Le modèle de fan-out est choisi |
-| Compte à forte audience | fan-out écriture explose | fan-out hybride | Le coût par abonné est borné |
-| Cache de fil | base sollicitée | hit > 80 % | Le cache est rentable |
-| Nouveau post | invalidation | retard < 1 s | Le fil reste frais |
-| Likes concurrents | compteur faux | convergence CRDT | Aucun compteur négatif |
-| Confidentialité | fuite possible | 0 accès non autorisé | Le test le prouve |
-| Médias | base surchargée | CDN | La base ne transporte plus les médias |
-| Lecture du fil sur réplica | primaire | réplica | CPU primaire −40 %, retard < 1 s |
-| Projection CQRS du fil | lecture dans les tables d’écriture | projection dédiée | Retard < 1 s, lecture plus simple |
+| Feed of a user following 1,000 people | heavy read fan-out | p95 < 100 ms | The fan-out model is chosen |
+| High-audience account | write fan-out explodes | hybrid fan-out | The cost per follower is bounded |
+| Feed cache | database solicited | hit > 80 % | The cache is profitable |
+| New post | invalidation | lag < 1 s | The feed stays fresh |
+| Concurrent likes | wrong counter | CRDT convergence | No negative counter |
+| Confidentiality | possible leak | 0 unauthorized access | The test proves it |
+| Media | overloaded database | CDN | The database no longer carries the media |
+| Feed read on replica | primary | replica | Primary CPU −40 %, lag < 1 s |
+| CQRS feed projection | read in the write tables | dedicated projection | Lag < 1 s, simpler read |
 
-**Pannes à simuler** : compte célèbre, cache froid, invalidation perdue, post supprimé encore en cache, compteur divergent, partition réseau, fuite de confidentialité.
+**Failures to simulate**: famous account, cold cache, lost invalidation, deleted post still in cache, diverging counter, network partition, confidentiality leak.
 
-**Livrables spécifiques** : schéma du graphe, simulateur de fan-out, cache de fil, test CRDT, test de confidentialité, rapport de coût par lecture.
+**Specific deliverables**: graph schema, fan-out simulator, feed cache, CRDT test, confidentiality test, cost-per-read report.
 
-**Durée** : 5 semaines. **Sortie** : le fil est rapide pour un compte normal et ne s’effondre pas pour un compte célèbre.
+**Duration**: 5 weeks. **Exit**: the feed is fast for a normal account and does not collapse for a famous account.
 
 ---
 
-### 4.13 `atlas-platform` — socle d’exploitation
+### 4.13 `atlas-platform` — operations foundation
 
-**Cas réel de référence** : pratiques SRE et plateforme ; `REAL-WORLD-CASES.md` §13 donne le plan de mesure sur la machine de labo. Sources : `S-K8S`, `S-K3S`, `S-ARGOCD`, `S-CHAOS-MESH`, `S-LITMUS`, `S-PROM`, `S-OTEL`, `S-SRE`, `S-SREW`, `S-CE`.
+**Real reference case**: SRE and platform practices; `REAL-WORLD-CASES.md` §13 gives the measurement plan on the lab machine. Sources: `S-K8S`, `S-K3S`, `S-ARGOCD`, `S-CHAOS-MESH`, `S-LITMUS`, `S-PROM`, `S-OTEL`, `S-SRE`, `S-SREW`, `S-CE`.
 
-**Objectifs** :
+**Objectives**:
 
-- cluster `k3d` ou `k3s` reproductible ;
-- GitOps avec Argo CD ;
-- observabilité centralisée ;
-- politiques de ressources et quotas ;
-- déploiement bleu/vert et canari ;
-- feature flags ;
-- chaos engineering contrôlé ;
-- secrets et isolation réseau ;
-- une fonction serverless émulée (Lambda LocalStack ou Knative) pour un job simple, avec cold start mesuré ;
-- etcd pour l’élection de leader et l’état de configuration ;
-- deux régions de cluster simulées et une bascule testée.
+- reproducible `k3d` or `k3s` cluster;
+- GitOps with Argo CD;
+- centralized observability;
+- resource policies and quotas;
+- blue/green and canary deployment;
+- feature flags;
+- controlled chaos engineering;
+- secrets and network isolation;
+- an emulated serverless function (Lambda LocalStack or Knative) for a simple job, with measured cold start;
+- etcd for leader election and configuration state;
+- two simulated cluster regions and a tested failover.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart LR
     GIT["Git"] --> ARGO["Argo CD"]
     ARGO --> K8S["k3s / k3d"]
-    K8S --> APPS["Applications atlas-*"]
+    K8S --> APPS["atlas-* applications"]
     APPS --> OTEL["OpenTelemetry Collector"]
     OTEL --> PROM["Prometheus"]
     OTEL --> JAEGER["Jaeger / Tempo"]
@@ -1341,45 +1341,45 @@ flowchart LR
     K8S --> NET["NetworkPolicy"]
 ```
 
-**Patterns couverts** : `§1.5`, `§6.7`–`§6.9`, `§8.5`, `§8.6`, `§11.3`, `§12.1`–`§12.5`, `§13.1`–`§13.6`, `§A.1`, `§A.4`, `§A.11`.
+**Patterns covered**: `§1.5`, `§6.7`–`§6.9`, `§8.5`, `§8.6`, `§11.3`, `§12.1`–`§12.5`, `§13.1`–`§13.6`, `§A.1`, `§A.4`, `§A.11`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Déploiement GitOps | manuel | < 5 min | La dérive est corrigée |
-| Canari 1 % → 100 % | bascule brutale | erreurs par version comparées | Le canari est observable |
-| Pod tué | indisponibilité | 0 requête perdue | Les probes et le PDB fonctionnent |
-| Nœud drainé | coupure | 0 perte | Le drain est testé |
-| Chaos Mesh | panne non testée | détection < 1 min | L’alerte et le runbook existent |
-| Certificat expiré | panne silencieuse | alerte avant expiration | La rotation est planifiée |
-| Serverless cold start | service toujours allumé | Lambda émulée | Cold start mesuré, coût comparé |
-| Élection de leader etcd | — | 3 nœuds | Reprise < 10 s, zéro double leader |
-| Bascule de région | indisponibilité | deux régions simulées | RTO < 5 min, RPO connu |
-| Coût du cluster | inconnu | mesuré | Les quotas sont justifiés |
+| GitOps deployment | manual | < 5 min | The drift is corrected |
+| Canary 1 % → 100 % | abrupt switch | errors per version compared | The canary is observable |
+| Killed pod | unavailability | 0 lost requests | Probes and PDB work |
+| Drained node | outage | 0 loss | The drain is tested |
+| Chaos Mesh | untested failure | detection < 1 min | Alert and runbook exist |
+| Expired certificate | silent failure | alert before expiry | Rotation is planned |
+| Serverless cold start | service always on | emulated Lambda | Cold start measured, cost compared |
+| etcd leader election | — | 3 nodes | Recovery < 10 s, zero double leader |
+| Region failover | unavailability | two simulated regions | RTO < 5 min, RPO known |
+| Cluster cost | unknown | measured | Quotas are justified |
 
-**Pannes à simuler** : pod kill, node drain, OOM, mauvaise probe, image pull error, certificate expiry, network policy trop stricte, secret manquant, dérive GitOps.
+**Failures to simulate**: pod kill, node drain, OOM, bad probe, image pull error, certificate expiry, too-strict network policy, missing secret, GitOps drift.
 
-**Livrables spécifiques** : dépôt d’infrastructure, manifests, dashboards, politiques, runbooks, rapport de game day.
+**Specific deliverables**: infrastructure repository, manifests, dashboards, policies, runbooks, game day report.
 
-**Durée** : 3 semaines. **Sortie** : la plateforme est reproductible, observable et testée par panne, pas seulement installée.
+**Duration**: 3 weeks. **Exit**: the platform is reproducible, observable and tested by failure, not only installed.
 
 ---
 
-## 5. Niveau 3 — Synthèse à très grande échelle
+## 5. Level 3 — Very large-scale synthesis
 
-### 5.1 `atlas-mega` — le projet de synthèse
+### 5.1 `atlas-mega` — the synthesis project
 
-**But** : assembler plusieurs capstones en un système cohérent, comme un marketplace temps réel : catalogue et recherche, paiement, chat support, billetterie d’événements, feed de vendeurs, notifications.
+**Goal**: assemble several capstones into a coherent system, like a real-time marketplace: catalog and search, payment, support chat, event ticketing, seller feed, notifications.
 
-**Ce n’est pas** un nouveau monolithe géant. C’est une **composition par contrats** : chaque service garde son dépôt, son OpenAPI ou son proto, ses données et son runbook. `atlas-mega` fournit le routeur, l’identité, l’observabilité, les SLO, les scénarios de charge et les game days.
+**It is not** a new giant monolith. It is a **composition by contracts**: each service keeps its repository, its OpenAPI or proto, its data and its runbook. `atlas-mega` provides the router, the identity, the observability, the SLOs, the load scenarios and the game days.
 
-**Architecture cible** :
+**Target architecture**:
 
 ```mermaid
 flowchart TB
     CDN["CDN / WAF"] --> GW["API gateway"]
-    GW --> BFF["BFF web / mobile"]
+    GW --> BFF["Web / mobile BFF"]
     BFF --> CAT["atlas-commerce"]
     BFF --> SEARCH["atlas-search"]
     BFF --> PAY["atlas-pay"]
@@ -1387,14 +1387,14 @@ flowchart TB
     BFF --> CHAT["atlas-chat"]
     BFF --> FEED["atlas-feed"]
     BFF --> ASSIST["atlas-assistant"]
-    CAT --> Q["Broker / événements"]
+    CAT --> Q["Broker / events"]
     PAY --> Q
     TICK --> Q
     CHAT --> Q
     FEED --> Q
     Q --> NOTIF["Notifications"]
-    Q --> OBS["Observabilité"]
-    OBS --> SLO["SLO / alertes"]
+    Q --> OBS["Observability"]
+    OBS --> SLO["SLO / alerts"]
     PLATFORM["atlas-platform"] --> GW
     PLATFORM --> BFF
     PLATFORM --> CAT
@@ -1406,39 +1406,39 @@ flowchart TB
     PLATFORM --> ASSIST
 ```
 
-**Patterns couverts** : tous ceux du parcours complet, avec une priorité sur `§5.1`, `§5.2`, `§5.4`, `§6.7`–`§6.9`, `§8.4`, `§8.5`, `§8.7`, `§12.4`, `§12.5`, `§13.2`–`§13.6`, `§A.1`–`§A.13`.
+**Patterns covered**: all those of the complete path, with priority on `§5.1`, `§5.2`, `§5.4`, `§6.7`–`§6.9`, `§8.4`, `§8.5`, `§8.7`, `§12.4`, `§12.5`, `§13.2`–`§13.6`, `§A.1`–`§A.13`.
 
-**Expériences de mesure** :
+**Measurement experiments**:
 
-| Expérience | Avant (cible) | Après (cible) | Critère |
+| Experiment | Before (target) | After (target) | Criterion |
 |---|---|---|---|
-| Parcours achat complet | services séparés | p95 < 500 ms | La composition reste utilisable |
-| Panne de `atlas-search` | achat bloqué | achat dégradé, recherche absente | L’isolation fonctionne |
-| Panne de `atlas-pay` | commande perdue | commande en attente, rejeu | La saga compense |
-| Pic de billetterie | services saturés | salle d’attente protège | Le blast radius est limité |
-| Perte de région | indisponibilité | RTO < 5 min | Le basculement est testé |
-| Game day | inconnu | MTTR < 15 min | L’équipe sait réagir |
-| Coût | inconnu | coût par parcours | La complexité est justifiée |
+| Complete purchase flow | separate services | p95 < 500 ms | The composition remains usable |
+| `atlas-search` failure | blocked purchase | degraded purchase, missing search | Isolation works |
+| `atlas-pay` failure | lost order | pending order, replay | The saga compensates |
+| Ticketing peak | saturated services | waiting room protects | The blast radius is limited |
+| Region loss | unavailability | RTO < 5 min | The failover is tested |
+| Game day | unknown | MTTR < 15 min | The team knows how to react |
+| Cost | unknown | cost per flow | The complexity is justified |
 
-**Pannes à simuler** : perte d’un service, perte d’une région, broker saturé, paiement lent, recherche périmée, chat indisponible, pic de billetterie, certificat expiré, dérive de configuration.
+**Failures to simulate**: loss of a service, loss of a region, saturated broker, slow payment, stale search, unavailable chat, ticketing peak, expired certificate, configuration drift.
 
-**Livrables** : README d’ensemble, C4 contexte et conteneurs, contrats inter-services, SLO global, dashboards, runbooks, rapport de game day, modèle de coût, analyse de sécurité.
+**Deliverables**: overall README, C4 context and containers, inter-service contracts, global SLO, dashboards, runbooks, game day report, cost model, security analysis.
 
-**Durée** : 6–8 semaines. **Sortie** : le système composite tient un SLO, dégrade proprement et ne dépend d’aucun point unique non documenté.
+**Duration**: 6–8 weeks. **Exit**: the composite system holds an SLO, degrades cleanly and does not depend on any undocumented single point.
 
 ---
 
-## 6. Matrice pattern × projet
+## 6. Pattern × project matrix
 
-### 6.1 Comment lire la matrice
+### 6.1 How to read the matrix
 
-- **●** : pattern **principal**, implémenté, mesuré et documenté dans ce dépôt.
-- **○** : pattern **secondaire**, pratiqué ou observé dans ce dépôt, sans être le sujet principal.
-- **—** : non ciblé par ce dépôt.
+- **●**: **main** pattern, implemented, measured and documented in this repository.
+- **○**: **secondary** pattern, practiced or observed in this repository, without being the main subject.
+- **—**: not targeted by this repository.
 
-Un pattern est considéré comme **couvert** dès qu’il a au moins un **●** dans le parcours complet. La matrice est un contrat de couverture, pas une obligation de tout coder dans chaque projet. Un **●** engage le dépôt à implémenter et mesurer le pattern ; les tableaux d’expériences des fiches projet donnent le minimum, pas une liste exhaustive.
+A pattern is considered **covered** as soon as it has at least one **●** in the complete path. The matrix is a coverage contract, not an obligation to code everything in each project. A **●** commits the repository to implement and measure the pattern; the experiment tables of the project sheets give the minimum, not an exhaustive list.
 
-| Code | Projet |
+| Code | Project |
 |---|---|
 | **F** | `atlas-core` |
 | **C** | `atlas-commerce` |
@@ -1454,27 +1454,27 @@ Un pattern est considéré comme **couvert** dès qu’il a au moins un **●** 
 | **O** | `atlas-platform` |
 | **M** | `atlas-mega` |
 
-**Répartition par famille** (nombre de fiches de `CATALOG.md` ; projets concernés, principal ou secondaire) :
+**Distribution by family** (number of sheets of `CATALOG.md`; projects concerned, main or secondary):
 
-| Famille | Fiches | Projets concernés |
+| Family | Sheets | Projects concerned |
 |---|---:|---|
-| 1. Passage à l’échelle | 5 | F, C, R, H, T, D, O, M |
-| 2. Données | 16 | F, C, R, H, P, Q, T, D, M |
+| 1. Scaling | 5 | F, C, R, H, T, D, O, M |
+| 2. Data | 16 | F, C, R, H, P, Q, T, D, M |
 | 3. Cache | 6 | F, C, R, S, Q, D, M |
-| 4. Messagerie et asynchrone | 9 | F, C, R, S, H, A, P, Q, T, D, M |
-| 5. Cohérence | 5 | F, R, H, P, T, D, M |
-| 6. Résilience | 9 | F, C, R, S, A, P, T, O, M |
+| 4. Messaging and asynchronous | 9 | F, C, R, S, H, A, P, Q, T, D, M |
+| 5. Consistency | 5 | F, R, H, P, T, D, M |
+| 6. Resilience | 9 | F, C, R, S, A, P, T, O, M |
 | 7. API | 10 | F, C, R, V, H, A, P, Q, T, D, O, M |
 | 8. Architecture | 7 | F, C, R, H, A, P, O, M |
-| 9. Temps réel | 5 | R, S, V, H, D, M |
+| 9. Real-time | 5 | R, S, V, H, D, M |
 | 10. ML | 5 | A, M |
-| 11. Sécurité | 4 | F, C, P, Q, T, D, O, M |
-| 12. Observabilité | 5 | F, C, R, A, P, T, O, M |
-| 13. Déploiement | 6 | F, C, O, M |
-| Annexe A | 13 | F, C, R, V, H, A, P, Q, T, D, O, M |
-| **Total** | **105** | **Matrice de 105 lignes, une par fiche de `CATALOG.md`** |
+| 11. Security | 4 | F, C, P, Q, T, D, O, M |
+| 12. Observability | 5 | F, C, R, A, P, T, O, M |
+| 13. Deployment | 6 | F, C, O, M |
+| Appendix A | 13 | F, C, R, V, H, A, P, Q, T, D, O, M |
+| **Total** | **105** | **Matrix of 105 rows, one per sheet of `CATALOG.md`** |
 
-### 6.2 Famille 1 — Passage à l’échelle
+### 6.2 Family 1 — Scaling
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1484,28 +1484,28 @@ Un pattern est considéré comme **couvert** dès qu’il a au moins un **●** 
 | 1.4 Stateless | ● | ● | ● | — | ○ | ○ | ○ | ● | — | ○ | — | — | ● |
 | 1.5 Autoscaling | ● | — | — | — | — | — | ○ | — | — | ● | — | ● | ● |
 
-### 6.3 Famille 2 — Données
+### 6.3 Family 2 — Data
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2.1 Index | ● | ● | ○ | — | — | ○ | — | ○ | ● | ○ | ● | — | ○ |
-| 2.2 Plans de requête | ● | ● | — | — | — | — | — | — | ○ | — | ○ | — | — |
-| 2.3 Optimisation SQL | ● | ● | — | — | — | — | — | ○ | ● | — | ○ | — | — |
-| 2.4 Pool de connexions | ● | ● | — | — | — | — | — | ○ | — | — | — | — | ○ |
-| 2.5 Réplicas de lecture | ● | ● | — | — | — | — | — | — | ○ | — | ● | — | ● |
-| 2.6 Partitionnement | ○ | ● | — | — | — | ● | — | — | — | ● | ○ | — | ● |
+| 2.2 Query plans | ● | ● | — | — | — | — | — | — | ○ | — | ○ | — | — |
+| 2.3 SQL optimization | ● | ● | — | — | — | — | — | ○ | ● | — | ○ | — | — |
+| 2.4 Connection pool | ● | ● | — | — | — | — | — | ○ | — | — | — | — | ○ |
+| 2.5 Read replicas | ● | ● | — | — | — | — | — | — | ○ | — | ● | — | ● |
+| 2.6 Partitioning | ○ | ● | — | — | — | ● | — | — | — | ● | ○ | — | ● |
 | 2.7 Sharding | ● | — | ● | — | — | ● | — | — | — | — | ○ | — | ● |
-| 2.8 Hachage cohérent | ○ | — | ● | — | — | ● | — | — | — | — | — | — | ○ |
+| 2.8 Consistent hashing | ○ | — | ● | — | — | ● | — | — | — | — | — | — | ○ |
 | 2.9 CQRS | ○ | ● | — | — | — | — | — | ○ | — | — | ● | — | ○ |
 | 2.10 Event sourcing | ○ | — | — | — | — | — | — | ● | — | — | — | — | ○ |
-| 2.11 Bases NoSQL | — | — | ○ | — | — | ● | — | — | — | — | ○ | — | ○ |
-| 2.12 Recherche plein texte | — | ● | — | — | — | — | — | — | ● | — | ○ | — | ○ |
-| 2.13 Séries temporelles | — | — | ○ | — | — | — | ○ | — | — | — | — | ● | ○ |
-| 2.14 Géospatial | — | — | ● | — | — | — | — | — | — | — | — | — | ○ |
-| 2.15 Migration de schéma en ligne | — | ● | — | — | — | — | — | ● | — | — | — | — | ○ |
+| 2.11 NoSQL databases | — | — | ○ | — | — | ● | — | — | — | — | ○ | — | ○ |
+| 2.12 Full-text search | — | ● | — | — | — | — | — | — | ● | — | ○ | — | ○ |
+| 2.13 Time series | — | — | ○ | — | — | — | ○ | — | — | — | — | ● | ○ |
+| 2.14 Geospatial | — | — | ● | — | — | — | — | — | — | — | — | — | ○ |
+| 2.15 Online schema migration | — | ● | — | — | — | — | — | ● | — | — | — | — | ○ |
 | 2.16 CDC | — | ○ | — | — | — | — | — | — | ● | — | ○ | — | ○ |
 
-### 6.4 Famille 3 — Cache
+### 6.4 Family 3 — Cache
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1516,45 +1516,45 @@ Un pattern est considéré comme **couvert** dès qu’il a au moins un **●** 
 | 3.5 Stampede | ● | ○ | — | — | — | — | — | — | ○ | — | ● | — | ○ |
 | 3.6 CDN | ○ | ● | — | ● | — | — | — | — | — | — | ● | — | ● |
 
-### 6.5 Famille 4 — Messagerie et asynchrone
+### 6.5 Family 4 — Messaging and asynchronous
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 4.1 Files de messages | ● | ● | — | ● | — | — | ● | ● | ○ | ● | ○ | — | ● |
+| 4.1 Message queues | ● | ● | — | ● | — | — | ● | ● | ○ | ● | ○ | — | ● |
 | 4.2 Pub/sub | ● | — | ● | — | — | ● | — | — | — | — | ● | — | ● |
-| 4.3 Streaming de logs | — | — | ● | — | — | ○ | — | — | — | — | ● | ○ | ● |
+| 4.3 Log streaming | — | — | ● | — | — | ○ | — | — | — | — | ● | ○ | ● |
 | 4.4 Outbox | ● | ● | — | — | — | — | — | ● | ○ | — | — | — | ● |
 | 4.5 Saga | ○ | ● | — | — | — | — | — | ● | — | ● | — | — | ● |
-| 4.6 Idempotence | ○ | ● | — | — | — | — | — | ● | — | ● | — | — | ● |
-| 4.7 Exactly-once / effet unique | — | ○ | — | — | — | — | — | ● | — | — | — | — | ○ |
+| 4.6 Idempotency | ○ | ● | — | — | — | — | — | ● | — | ● | — | — | ● |
+| 4.7 Exactly-once / single effect | — | ○ | — | — | — | — | — | ● | — | — | — | — | ○ |
 | 4.8 DLQ | ● | ● | — | — | — | — | ○ | ● | — | — | — | — | ● |
 | 4.9 Backpressure | ● | ○ | — | — | — | ○ | ● | — | — | ● | — | — | ● |
 
-### 6.6 Famille 5 — Cohérence
+### 6.6 Family 5 — Consistency
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 5.1 CAP / PACELC | ○ | — | ○ | — | — | ● | — | ● | — | — | ● | — | ● |
 | 5.2 Consensus | ○ | — | ● | — | — | — | — | — | — | — | — | ● | ● |
-| 5.3 Verrous distribués | ○ | — | ● | — | — | — | — | ○ | — | ● | — | — | ○ |
-| 5.4 Transactions distribuées | — | ○ | — | — | — | — | — | ● | — | ○ | — | — | ○ |
+| 5.3 Distributed locks | ○ | — | ● | — | — | — | — | ○ | — | ● | — | — | ○ |
+| 5.4 Distributed transactions | — | ○ | — | — | — | — | — | ● | — | ○ | — | — | ○ |
 | 5.5 CRDT | — | — | — | — | — | ○ | — | — | — | — | ● | — | ○ |
 
-### 6.7 Famille 6 — Résilience
+### 6.7 Family 6 — Resilience
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 6.1 Timeouts | ● | ● | ● | — | — | — | ● | ● | — | — | — | — | ● |
-| 6.2 Retries avec backoff | ● | ● | ● | — | — | — | ○ | ● | — | — | — | — | ● |
+| 6.2 Retries with backoff | ● | ● | ● | — | — | — | ○ | ● | — | — | — | — | ● |
 | 6.3 Circuit breaker | ● | ● | — | — | — | — | ○ | ● | — | — | — | — | ● |
 | 6.4 Bulkhead | ● | ○ | — | — | — | — | ● | — | — | — | — | — | ● |
 | 6.5 Rate limiting / load shedding | ● | ● | ○ | — | — | — | ● | ● | — | ● | — | — | ● |
-| 6.6 Dégradation | ● | ● | — | ○ | — | — | ● | ○ | — | ● | — | — | ● |
+| 6.6 Degradation | ● | ● | — | ○ | — | — | ● | ○ | — | ● | — | — | ● |
 | 6.7 Failover | ● | ○ | ● | — | — | — | — | ● | — | — | — | ● | ● |
-| 6.8 Multi-région | ● | ○ | ○ | ● | — | — | — | ○ | — | — | — | ● | ● |
+| 6.8 Multi-region | ● | ○ | ○ | ● | — | — | — | ○ | — | — | — | ● | ● |
 | 6.9 Chaos engineering | ○ | ○ | — | — | — | — | — | ○ | — | — | — | ● | ● |
 
-### 6.8 Famille 7 — API
+### 6.8 Family 7 — API
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1565,77 +1565,77 @@ Un pattern est considéré comme **couvert** dès qu’il a au moins un **●** 
 | 7.5 SSE | ○ | — | — | — | — | — | ● | — | — | ○ | — | — | ○ |
 | 7.6 Webhooks | — | ● | — | — | — | — | — | ● | — | ○ | — | — | ○ |
 | 7.7 Pagination | ● | ● | — | — | — | ○ | — | — | ○ | — | ● | — | ○ |
-| 7.8 Versionnement | ● | ● | — | — | — | — | — | ○ | — | — | — | — | ○ |
+| 7.8 Versioning | ● | ● | — | — | — | — | — | ○ | — | — | — | — | ○ |
 | 7.9 API gateway | ● | ● | ○ | — | — | — | ○ | — | — | ○ | — | ○ | ● |
 | 7.10 BFF | ○ | ● | — | — | — | — | — | — | — | — | ○ | — | ○ |
 
-### 6.9 Famille 8 — Architecture
+### 6.9 Family 8 — Architecture
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 8.1 Monolithe modulaire | ● | ● | ○ | — | — | — | — | ○ | — | — | — | — | ○ |
-| 8.2 Hexagonale | ● | ○ | — | — | — | — | — | ● | — | — | — | — | ○ |
+| 8.1 Modular monolith | ● | ● | ○ | — | — | — | — | ○ | — | — | — | — | ○ |
+| 8.2 Hexagonal | ● | ○ | — | — | — | — | — | ● | — | — | — | — | ○ |
 | 8.3 DDD | ○ | ● | — | — | — | — | — | ● | — | ○ | — | — | ○ |
 | 8.4 Microservices | ● | — | ○ | — | — | ○ | ○ | ○ | — | — | — | — | ● |
 | 8.5 Service mesh | — | — | — | — | — | — | — | — | — | — | — | ● | ● |
 | 8.6 Serverless | ○ | ○ | — | ○ | — | — | ○ | — | — | — | — | ● | — |
 | 8.7 Event-driven | ● | ● | ● | — | — | ● | — | ● | — | — | ● | — | ● |
 
-### 6.10 Famille 9 — Temps réel
+### 6.10 Family 9 — Real-time
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 9.1 WebSocket à grande échelle | — | — | — | — | ○ | ● | — | — | — | — | ● | — | ○ |
-| 9.2 Présence | — | — | — | — | ○ | ● | — | — | — | — | ● | — | ○ |
-| 9.3 Géolocalisation temps réel | — | — | ● | — | — | — | — | — | — | — | — | — | ○ |
+| 9.1 Large-scale WebSocket | — | — | — | — | ○ | ● | — | — | — | — | ● | — | ○ |
+| 9.2 Presence | — | — | — | — | ○ | ● | — | — | — | — | ● | — | ○ |
+| 9.3 Real-time geolocation | — | — | ● | — | — | — | — | — | — | — | — | — | ○ |
 | 9.4 WebRTC SFU / MCU | — | — | — | — | ● | — | — | — | — | — | — | — | ○ |
-| 9.5 Streaming adaptatif HLS / DASH | — | — | — | ● | — | — | — | — | — | — | — | — | ○ |
+| 9.5 Adaptive streaming HLS / DASH | — | — | — | ● | — | — | — | — | — | — | — | — | ○ |
 
-### 6.11 Famille 10 — ML
+### 6.11 Family 10 — ML
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 10.1 Inférence | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
-| 10.2 Streaming de tokens | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
-| 10.3 Files GPU | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
+| 10.1 Inference | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
+| 10.2 Token streaming | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
+| 10.3 GPU queues | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
 | 10.4 RAG | — | — | — | — | — | — | ● | — | ○ | — | — | — | ○ |
-| 10.5 Cache sémantique | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
+| 10.5 Semantic cache | — | — | — | — | — | — | ● | — | — | — | — | — | ○ |
 
-### 6.12 Famille 11 — Sécurité
+### 6.12 Family 11 — Security
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 11.1 Authentification / autorisation | ● | ● | — | — | — | — | — | ● | — | ○ | — | — | ● |
+| 11.1 Authentication / authorization | ● | ● | — | — | — | — | — | ● | — | ○ | — | — | ● |
 | 11.2 OAuth / OpenID Connect | ○ | ● | — | — | — | — | — | ○ | — | — | — | — | ○ |
-| 11.3 Gestion des secrets | ● | ● | — | — | — | — | — | ● | — | — | — | ● | ● |
+| 11.3 Secrets management | ● | ● | — | — | — | — | — | ● | — | — | — | ● | ● |
 | 11.4 Multi-tenant | ● | ○ | — | — | — | — | — | — | ● | ● | ○ | — | ● |
 
-### 6.13 Famille 12 — Observabilité
+### 6.13 Family 12 — Observability
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 12.1 Logs | ● | ● | ● | — | — | — | — | ● | — | — | — | ● | ● |
-| 12.2 Métriques | ● | ● | ● | — | — | — | ● | — | — | — | — | ● | ● |
+| 12.2 Metrics | ● | ● | ● | — | — | — | ● | — | — | — | — | ● | ● |
 | 12.3 Traces | ● | ● | ○ | — | — | — | ○ | — | — | — | — | ● | ● |
 | 12.4 SLI / SLO | ● | ● | — | — | — | — | — | ● | — | ● | — | ● | ● |
-| 12.5 Alertes | ● | ● | — | — | — | — | — | ● | — | — | — | ● | ● |
+| 12.5 Alerts | ● | ● | — | — | — | — | — | ● | — | — | — | ● | ● |
 
-### 6.14 Famille 13 — Déploiement
+### 6.14 Family 13 — Deployment
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 13.1 Conteneurs | ● | ● | — | — | — | — | — | — | — | — | — | ● | ● |
+| 13.1 Containers | ● | ● | — | — | — | — | — | — | — | — | — | ● | ● |
 | 13.2 Kubernetes | ● | — | — | — | — | — | — | — | — | — | — | ● | ● |
 | 13.3 Blue/green | ● | ○ | — | — | — | — | — | — | — | — | — | ● | ● |
 | 13.4 Canary | ● | ○ | — | — | — | — | — | — | — | — | — | ● | ● |
 | 13.5 Feature flags | ● | ○ | — | — | — | — | — | ○ | — | — | — | ● | ● |
 | 13.6 Infrastructure as Code | ○ | — | — | — | — | — | — | — | — | — | — | ● | ● |
 
-### 6.15 Annexe A — Patterns transverses
+### 6.15 Appendix A — Cross-cutting patterns
 
 | Pattern | F | C | R | S | V | H | A | P | Q | T | D | O | M |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A.1 Élection de leader | ○ | — | ● | — | — | — | — | — | — | — | — | ● | ○ |
+| A.1 Leader election | ○ | — | ● | — | — | — | — | — | — | — | — | ● | ○ |
 | A.2 API composition | ○ | ● | — | — | — | — | — | — | — | — | ○ | — | ● |
 | A.3 Strangler fig | ● | ○ | — | — | — | — | — | — | — | — | — | — | ○ |
 | A.4 Sidecar | — | — | — | — | — | — | — | — | — | — | — | ● | ○ |
@@ -1646,37 +1646,37 @@ Un pattern est considéré comme **couvert** dès qu’il a au moins un **●** 
 | A.9 Request coalescing | — | — | — | — | — | ● | — | — | ○ | — | ● | — | ○ |
 | A.10 Hedged requests | ● | — | — | — | — | — | — | — | ○ | — | — | — | ○ |
 | A.11 Health check / draining | ● | — | — | — | — | — | — | — | — | — | — | ● | ● |
-| A.12 Quota et fairness | — | ○ | — | — | — | — | ● | ○ | — | ● | — | — | ● |
-| A.13 Fan-out écriture / lecture | — | — | — | — | — | ○ | — | — | — | — | ● | — | ○ |
+| A.12 Quota and fairness | — | ○ | — | — | — | — | ● | ○ | — | ● | — | — | ● |
+| A.13 Write / read fan-out | — | — | — | — | — | ○ | — | — | — | — | ● | — | ○ |
 
-### 6.16 Preuves minimales pour les patterns faciles à « cocher »
+### 6.16 Minimum evidence for the easy-to-"tick" patterns
 
-| Pattern | Preuve minimale attendue | Où |
+| Pattern | Minimum expected evidence | Where |
 |---|---|---|
-| Consensus | `etcd` à 3 nœuds, tuer le leader, mesurer l’élection et l’indisponibilité | R, O, M |
-| CRDT | Deux clients hors ligne, modifier, reconnecter, vérifier la convergence et la taille des métadonnées | D, H |
-| Service mesh | Sidecar Envoy, mTLS, rotation de certificat, latence ajoutée mesurée | O, M |
-| Serverless | Lambda LocalStack, cold start mesuré, comparaison avec un service toujours allumé | F, C, S, A |
-| Hedged requests | Toxiproxy ralentit un réplica, comparer p95/p99 et charge totale | F, Q |
-| Exactly-once | Rejeu après coupure, compter les effets métier, pas les messages réseau | P |
-| Multi-région | Deux régions simulées, 80 ms de RTT, perte de région, RTO/RPO mesurés | F, S, O, M |
-| Feature flags | Activation à 1 %, erreurs par groupe, désactivation en quelques secondes | F, O, M |
+| Consensus | 3-node `etcd`, kill the leader, measure the election and the unavailability | R, O, M |
+| CRDT | Two offline clients, modify, reconnect, check convergence and metadata size | D, H |
+| Service mesh | Envoy sidecar, mTLS, certificate rotation, measured added latency | O, M |
+| Serverless | Lambda LocalStack, measured cold start, comparison with an always-on service | F, C, S, A |
+| Hedged requests | Toxiproxy slows a replica, compare p95/p99 and total load | F, Q |
+| Exactly-once | Replay after a cut, count business effects, not network messages | P |
+| Multi-region | Two simulated regions, 80 ms of RTT, region loss, measured RTO/RPO | F, S, O, M |
+| Feature flags | Activation at 1 %, errors per group, deactivation within seconds | F, O, M |
 
-**Règle de lecture** : si une ligne de la matrice n’a aucune marque, le programme est incomplet. Si une ligne n’a qu’un `○`, le pattern est observé mais pas encore maîtrisé : il faut le promouvoir en `●` dans un projet avant de considérer la couverture terminée.
+**Reading rule**: if a row of the matrix has no mark, the curriculum is incomplete. If a row has only a `○`, the pattern is observed but not yet mastered: it must be promoted to `●` in a project before considering the coverage finished.
 
 ---
 
-## 7. Niveau 4 — Le futur site d'apprentissage
+## 7. Level 4 — The future learning site
 
-### 7.1 L'idée
+### 7.1 The idea
 
-Les dépôts `atlas-*` ne servent pas seulement à apprendre. Ils peuvent devenir la matière première d'un **site d'apprentissage** : `atlas-academy` (nom de travail). Le site ne réécrit pas les cours à la main. Il lit les dépôts, extrait leurs métadonnées et construit des parcours.
+The `atlas-*` repositories are not only for learning. They can become the raw material of a **learning site**: `atlas-academy` (working name). The site does not rewrite the courses by hand. It reads the repositories, extracts their metadata and builds paths.
 
-Chaque dépôt publie un manifeste `atlas.yaml` :
+Each repository publishes an `atlas.yaml` manifest:
 
 ```yaml
 repo: atlas-ride
-title: VTC et géolocalisation temps réel
+title: Ride-hailing and real-time geolocation
 level: N2
 duration_weeks: 6
 patterns:
@@ -1686,191 +1686,191 @@ patterns:
   - 5.3
   - 9.3
 measurements:
-  - id: proximite-100k
-    before: "p95 > 500 ms (cible)"
-    after: "p95 < 50 ms (cible)"
-    metric: "p95, candidats lus"
+  - id: proximity-100k
+    before: "p95 > 500 ms (target)"
+    after: "p95 < 50 ms (target)"
+    metric: "p95, candidates read"
 failures:
-  - shard-chaud
-  - double-attribution
+  - hot-shard
+  - double-assignment
 sources:
   - S-H3
   - S-POSTGRES
   - S-UBER
 ```
 
-Le site agrège ces manifestes. Il peut afficher « ce dépôt pratique ces patterns », « cette mesure a été faite avec cette charge », « cette panne a été simulée avec cet outil ».
+The site aggregates these manifests. It can display "this repository practices these patterns", "this measurement was made with this load", "this failure was simulated with this tool".
 
-### 7.2 Fonctions du site
+### 7.2 Site features
 
-| Fonction | Ce qu'elle apporte | Pattern réutilisé |
+| Feature | What it brings | Reused pattern |
 |---|---|---|
-| **Parcours guidés** | N0 → N1 → N2 → N3, avec prérequis | Contenu statique, CDN |
-| **Index des patterns** | Chaque fiche de `CATALOG.md` renvoie aux dépôts et aux mesures | Recherche plein texte, index |
-| **Mesures rejouables** | Un bouton lance un labo isolé et rejoue un scénario `k6` | Files, workers, quotas, isolation |
-| **Tableaux avant/après** | Graphiques générés à partir des fiches de mesure | Séries temporelles, cache |
-| **Carte de dépendances** | Montre quel pattern dépend d'un autre | Graphe, recherche |
-| **Parcours personnel** | Progression, exercices, revues de code | Auth, multi-tenant |
-| **Portfolio** | Chaque apprenant publie ses dépôts et ses résultats | Stockage objet, CDN |
-| **Contribution** | Ajouter un pattern, une panne, une mesure | Git, revue, CI |
+| **Guided paths** | N0 → N1 → N2 → N3, with prerequisites | Static content, CDN |
+| **Pattern index** | Each sheet of `CATALOG.md` refers to the repositories and the measurements | Full-text search, index |
+| **Replayable measurements** | A button starts an isolated lab and replays a `k6` scenario | Queues, workers, quotas, isolation |
+| **Before/after tables** | Charts generated from the measurement sheets | Time series, cache |
+| **Dependency map** | Shows which pattern depends on another | Graph, search |
+| **Personal path** | Progress, exercises, code reviews | Auth, multi-tenant |
+| **Portfolio** | Each learner publishes their repositories and results | Object storage, CDN |
+| **Contribution** | Add a pattern, a failure, a measurement | Git, review, CI |
 
-### 7.3 Architecture cible du site
+### 7.3 Target architecture of the site
 
 ```mermaid
 flowchart LR
-    L["Apprenant"] --> CDN["CDN / site statique"]
-    CDN --> API["API atlas-academy"]
-    API --> SEARCH["Recherche de contenus"]
-    API --> PG[("PostgreSQL<br/>contenus et progression")]
-    API --> OBJ[("Stockage objet<br/>vidéos, diagrammes")]
-    API --> Q["File de labs"]
-    Q --> RUNNER["Runner de labs<br/>conteneurs éphémères"]
-    RUNNER --> RES[("Résultats et métriques")]
+    L["Learner"] --> CDN["CDN / static site"]
+    CDN --> API["atlas-academy API"]
+    API --> SEARCH["Content search"]
+    API --> PG[("PostgreSQL<br/>content and progress")]
+    API --> OBJ[("Object storage<br/>videos, diagrams")]
+    API --> Q["Lab queue"]
+    Q --> RUNNER["Lab runner<br/>ephemeral containers"]
+    RUNNER --> RES[("Results and metrics")]
     RES --> PG
     API --> AUTH["OAuth / OIDC"]
-    API --> OBS["Observabilité"]
-    OBS --> SLO["SLO et coût par lab"]
+    API --> OBS["Observability"]
+    OBS --> SLO["SLO and cost per lab"]
 ```
 
-**Dogfooding** : le site doit lui-même pratiquer ce qu'il enseigne : CDN pour les contenus, cache pour les fiches, recherche pour l'index, file pour les labs, quotas par apprenant, isolation des conteneurs, secrets, SLO, coût par lab, observabilité, sauvegarde.
+**Dogfooding**: the site must itself practice what it teaches: CDN for the content, cache for the sheets, search for the index, queue for the labs, quotas per learner, container isolation, secrets, SLO, cost per lab, observability, backup.
 
-### 7.4 Roadmap du site
+### 7.4 Site roadmap
 
-| Version | Contenu | Complexité |
+| Version | Content | Complexity |
 |---|---|---|
-| **v0** | Site statique généré depuis les README et les manifestes | Faible |
-| **v1** | Index des patterns, recherche, parcours, tableaux de mesures | Moyenne |
-| **v2** | Labs rejouables, runner isolé, quotas, résultats | Élevée |
-| **v3** | Cohortes, revues, portfolio, contributions, certification interne | Très élevée |
+| **v0** | Static site generated from the READMEs and manifests | Low |
+| **v1** | Pattern index, search, paths, measurement tables | Medium |
+| **v2** | Replayable labs, isolated runner, quotas, results | High |
+| **v3** | Cohorts, reviews, portfolio, contributions, internal certification | Very high |
 
-**Règle** : ne pas construire la v2 avant que trois dépôts aient des mesures reproductibles et des manifestes stables. Un site qui enseigne la mesure doit d'abord avoir des mesures fiables.
+**Rule**: do not build v2 before three repositories have reproducible measurements and stable manifests. A site that teaches measurement must first have reliable measurements.
 
-### 7.5 Ce que le site ne doit pas devenir
+### 7.5 What the site must not become
 
-- une collection de vidéos sans code exécutable ;
-- un catalogue de définitions sans mesures ;
-- une plateforme qui lance des charges sans isolation ;
-- un site qui promet « 10 000 req/s » sans machine, date et charge ;
-- un substitut à la lecture des sources et à la pratique.
+- a collection of videos without executable code;
+- a catalog of definitions without measurements;
+- a platform that launches loads without isolation;
+- a site that promises "10,000 req/s" without machine, date and load;
+- a substitute for reading the sources and for practice.
 
 ---
 
-## 8. Sources, vérification et limites
+## 8. Sources, verification and limits
 
-### 8.1 Règle de sources de ce programme
+### 8.1 Source rule of this curriculum
 
-Ce document **n'ajoute aucun lien externe**. Toutes les références renvoient à `SOURCES.md`, vérifié le **1er décembre 2026**. Cela évite trois problèmes :
+This document **adds no external link**. All references point to `SOURCES.md`, verified on **December 1, 2026**. This avoids three problems:
 
-1. recopier un lien qui meurt ou change ;
-2. inventer un titre, un auteur ou une édition ;
-3. donner l'illusion d'une source fraîche sans l'avoir rouverte.
+1. copying a link that dies or changes;
+2. inventing a title, an author or an edition;
+3. giving the illusion of a fresh source without having reopened it.
 
-Quand `CATALOG.md` signale une source **non couverte** ou **non vérifiée**, ce programme conserve la mention. Il ne transforme pas une hypothèse en preuve.
+When `CATALOG.md` signals a **not covered** or **not verified** source, this curriculum keeps the mention. It does not turn an assumption into proof.
 
-### 8.2 Sources principales par besoin
+### 8.2 Main sources by need
 
-| Besoin | Codes de `SOURCES.md` |
+| Need | Codes of `SOURCES.md` |
 |---|---|
-| Fondations NestJS, TypeScript, Node | `S-NEST`, `S-TS`, `S-NODE` |
-| Architecture et découpage | `S-FSA`, `S-SAHP`, `S-SAP4`, `S-CA`, `S-LDDD`, `S-DDD`, `S-M2M`, `S-BM2`, `S-MP` |
-| Données et systèmes distribués | `S-DDIA`, `S-DBI`, `S-DDS`, `S-UDS`, `S-SS`, `S-POSTGRES` |
-| Fiabilité, SRE, résilience | `S-SRE`, `S-SREW`, `S-BSRS`, `S-RI2`, `S-CE`, `S-AMZ` |
-| Performance et réseau | `S-SP2`, `S-BPF`, `S-HPBN` |
-| Sécurité | `S-SE3`, `S-TM`, `S-OWASP-ASVS`, `S-OWASP-T10`, `S-OWASP-CS` |
-| System design et cas | `S-SDI1`, `S-SDI2`, `S-MLS`, `S-UBER`, `S-H3`, `S-NETFLIX-OC`, `S-DISCORD-T`, `S-VLLM`, `S-STRIPE-IDEM`, `S-STRIPE-MIG`, `S-STRIPE-RL`, `S-QUEUEIT`, `S-ALGOLIA` |
-| Outils de mesure et de panne | `S-K6`, `S-K6-DOC`, `S-ARTILLERY`, `S-TOXIPROXY`, `S-WIREMOCK`, `S-LOCALSTACK`, `S-MINIO` |
-| Observabilité | `S-PROM`, `S-PROM-DOC`, `S-OTEL`, `S-OTEL-DOC`, `S-JAEGER` |
+| NestJS, TypeScript, Node foundations | `S-NEST`, `S-TS`, `S-NODE` |
+| Architecture and splitting | `S-FSA`, `S-SAHP`, `S-SAP4`, `S-CA`, `S-LDDD`, `S-DDD`, `S-M2M`, `S-BM2`, `S-MP` |
+| Data and distributed systems | `S-DDIA`, `S-DBI`, `S-DDS`, `S-UDS`, `S-SS`, `S-POSTGRES` |
+| Reliability, SRE, resilience | `S-SRE`, `S-SREW`, `S-BSRS`, `S-RI2`, `S-CE`, `S-AMZ` |
+| Performance and network | `S-SP2`, `S-BPF`, `S-HPBN` |
+| Security | `S-SE3`, `S-TM`, `S-OWASP-ASVS`, `S-OWASP-T10`, `S-OWASP-CS` |
+| System design and cases | `S-SDI1`, `S-SDI2`, `S-MLS`, `S-UBER`, `S-H3`, `S-NETFLIX-OC`, `S-DISCORD-T`, `S-VLLM`, `S-STRIPE-IDEM`, `S-STRIPE-MIG`, `S-STRIPE-RL`, `S-QUEUEIT`, `S-ALGOLIA` |
+| Measurement and failure tools | `S-K6`, `S-K6-DOC`, `S-ARTILLERY`, `S-TOXIPROXY`, `S-WIREMOCK`, `S-LOCALSTACK`, `S-MINIO` |
+| Observability | `S-PROM`, `S-PROM-DOC`, `S-OTEL`, `S-OTEL-DOC`, `S-JAEGER` |
 | Kubernetes, GitOps, chaos | `S-K8S`, `S-K3S`, `S-KIND`, `S-ARGOCD`, `S-CHAOS-MESH`, `S-LITMUS`, `S-CNCF` |
-| Temps réel | `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-RFC6455`, `S-RFC9000`, `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP`, `S-RFC8216`, `S-DASHIF` |
+| Real-time | `S-WEBRTC`, `S-RFC8825`, `S-RFC8826`, `S-RFC6455`, `S-RFC9000`, `S-LIVEKIT`, `S-JITSI`, `S-PION`, `S-MEDIASOUP`, `S-RFC8216`, `S-DASHIF` |
 
-### 8.3 Sujets non couverts ou partiellement couverts
+### 8.3 Topics not covered or partially covered
 
-`CATALOG.md` §21.2 le dit déjà. Ce programme le répète pour éviter de publier un cours avec une source fragile :
+`CATALOG.md` §21.2 already says it. This curriculum repeats it to avoid publishing a course with a fragile source:
 
-| Sujet | État | Action avant publication |
+| Topic | State | Action before publication |
 |---|---|---|
-| GraphQL | Non couvert par une entrée dédiée de `SOURCES.md` | Ajouter une source vérifiée |
-| Feature flags | Non couvert par une entrée dédiée | Ajouter une source vérifiée |
-| Cache sémantique | Non couvert par une entrée dédiée | Ajouter une source vérifiée |
-| OAuth / OIDC (RFC) | RFC non listées dans `SOURCES.md` | Vérifier les RFC avant de citer un numéro |
-| PACELC | Non couvert par une entrée dédiée | Utiliser CAP/PACELC comme grille, sans citer un papier non vérifié |
-| CRDT | Couvert par le cours Cambridge | Compléter par une source spécialisée vérifiée |
-| Service mesh | Couvert indirectement | Vérifier un article d'entreprise avant un cours public |
-| Multi-région | Couvert indirectement | Mesurer avant de promettre |
-| Sécurité applicative | Bien couvert | Compléter par une revue de code |
+| GraphQL | Not covered by a dedicated entry of `SOURCES.md` | Add a verified source |
+| Feature flags | Not covered by a dedicated entry | Add a verified source |
+| Semantic cache | Not covered by a dedicated entry | Add a verified source |
+| OAuth / OIDC (RFC) | RFCs not listed in `SOURCES.md` | Verify the RFCs before citing a number |
+| PACELC | Not covered by a dedicated entry | Use CAP/PACELC as a grid, without citing an unverified paper |
+| CRDT | Covered by the Cambridge course | Complete with a verified specialized source |
+| Service mesh | Covered indirectly | Verify a company article before a public course |
+| Multi-region | Covered indirectly | Measure before promising |
+| Application security | Well covered | Complete with a code review |
 
-### 8.4 Dépôts `atlas-*` : ce qui est vrai et ce qui ne l'est pas
+### 8.4 `atlas-*` repositories: what is true and what is not
 
-- Les noms `atlas-core`, `atlas-commerce`, `atlas-ride`, etc. sont des **noms de dépôts proposés**.
-- Ils ne sont pas encore créés au moment de la rédaction.
-- Aucun chiffre d'étoiles, de forks ou de dernier commit ne leur est associé.
-- Une fois créés, chaque dépôt devra publier ses vraies métadonnées : licence, date de création, dernier commit, version, résultats de mesure.
-- Les sources externes citées sont celles de `SOURCES.md`, vérifiées le 1er décembre 2026. Ce programme ne prétend pas les avoir revérifiées à une autre date.
+- The names `atlas-core`, `atlas-commerce`, `atlas-ride`, etc. are **proposed repository names**.
+- They are not yet created at the time of writing.
+- No star, fork or last-commit number is associated with them.
+- Once created, each repository must publish its real metadata: license, creation date, last commit, version, measurement results.
+- The external sources cited are those of `SOURCES.md`, verified on December 1, 2026. This curriculum does not claim to have re-verified them on another date.
 
-### 8.5 Limites du programme
+### 8.5 Limits of the curriculum
 
-- Une machine de labo partagée n'est pas Amazon, Uber ou Netflix. Les mesures locales servent à comprendre les mécanismes, pas à prouver qu'on tient un Prime Day.
-- Les chiffres cibles sont des **hypothèses**. Ils ne doivent jamais être publiés comme des résultats.
-- Un capstone de 5 semaines ne reproduit pas un système de production. Il reproduit **un problème** et **une réponse mesurée**.
-- La couverture de 105 patterns est une carte, pas une garantie de maîtrise. La maîtrise vient de la répétition, des pannes et des revues.
-- Les blogs d'entreprise sont aussi de la communication. Un schéma public n'est pas un schéma de production.
+- A shared lab machine is not Amazon, Uber or Netflix. The local measurements serve to understand the mechanisms, not to prove that you can hold a Prime Day.
+- The target numbers are **assumptions**. They must never be published as results.
+- A 5-week capstone does not reproduce a production system. It reproduces **a problem** and **a measured answer**.
+- The coverage of 105 patterns is a map, not a guarantee of mastery. Mastery comes from repetition, failures and reviews.
+- Company blogs are also communication. A public diagram is not a production diagram.
 
 ---
 
-## 9. Annexes : modèles et checklists
+## 9. Appendices: templates and checklists
 
-### 9.1 Modèle de fiche de mesure
+### 9.1 Measurement sheet template
 
-À copier dans `mesures/AAAA-MM-JJ-projet.md` :
+To copy into `mesures/YYYY-MM-DD-project.md`:
 
 ```markdown
-## Campagne : <nom>
+## Campaign: <name>
 
-- Date :
-- Auteur :
-- Version du code (commit) :
-- Machine / limites (CPU, RAM, disque) :
-- Données (volume, distribution) :
-- Outil de charge et scénario :
-- Durée et paliers :
+- Date:
+- Author:
+- Code version (commit):
+- Machine / limits (CPU, RAM, disk):
+- Data (volume, distribution):
+- Load tool and scenario:
+- Duration and load steps:
 
-### Résultat avant
+### Before result
 
-| Métrique | Valeur |
+| Metric | Value |
 |---|---|
-| Débit (req/s) | |
+| Throughput (req/s) | |
 | p50 / p95 / p99 | |
-| Taux d'erreur | |
-| CPU / RAM / disque | |
-| Goulot identifié | |
+| Error rate | |
+| CPU / RAM / disk | |
+| Identified bottleneck | |
 
-### Brique ajoutée
+### Added building block
 
-- Brique :
-- Pourquoi (problème mesuré) :
-- Coût attendu :
+- Building block:
+- Why (measured problem):
+- Expected cost:
 
-### Résultat après
+### After result
 
-| Métrique | Valeur |
+| Metric | Value |
 |---|---|
-| Débit | |
+| Throughput | |
 | p50 / p95 / p99 | |
-| Taux d'erreur | |
-| CPU / RAM / disque | |
-| Nouveau goulot | |
+| Error rate | |
+| CPU / RAM / disk | |
+| New bottleneck | |
 
-### Décision
+### Decision
 
-- Garder / retirer :
-- Condition de retrait :
-- Source consultée :
+- Keep / remove:
+- Removal condition:
+- Source consulted:
 ```
 
-### 9.2 Arborescence type d'un dépôt
+### 9.2 Typical file tree of a repository
 
 ```text
-atlas-<projet>/
+atlas-<project>/
   README.md
   LICENSE
   CONTRIBUTING.md
@@ -1880,7 +1880,7 @@ atlas-<projet>/
     patterns.md
     security.md
     runbook.md
-    observabilite.md
+    observability.md
   openapi/
     openapi.yaml
   src/
@@ -1911,90 +1911,90 @@ atlas-<projet>/
     workflows/
 ```
 
-### 9.3 Modèle d'ADR
+### 9.3 ADR template
 
 ```markdown
-# ADR 000X — <décision>
+# ADR 000X — <decision>
 
-## Contexte
+## Context
 
-Quel problème mesure-t-on ? Quels chiffres ? Quelle date ? Quelle machine ?
+Which problem are we measuring? Which numbers? Which date? Which machine?
 
 ## Options
 
-1. Option A — coût, bénéfice, risque.
-2. Option B — coût, bénéfice, risque.
-3. Option C — ne rien faire.
+1. Option A — cost, benefit, risk.
+2. Option B — cost, benefit, risk.
+3. Option C — do nothing.
 
-## Décision
+## Decision
 
-Option choisie, et pourquoi.
+Chosen option, and why.
 
-## Conséquences
+## Consequences
 
-- Positives :
-- Négatives :
-- Mesures à refaire :
-- Condition de retrait :
-- Source(s) :
+- Positive:
+- Negative:
+- Measurements to redo:
+- Removal condition:
+- Source(s):
 ```
 
-### 9.4 Checklist Definition of Done d'un capstone
+### 9.4 Definition of Done checklist of a capstone
 
-- [ ] Le README explique le problème, pas seulement l'installation.
-- [ ] Le C4 contexte et conteneurs est présent.
-- [ ] Au moins 5 ADR sont écrites.
-- [ ] L'OpenAPI est versionné et testé.
-- [ ] Les tests unitaires, d'intégration et e2e passent.
-- [ ] Un scénario `k6` reproduit la mesure principale.
-- [ ] Les résultats avant/après sont dans `mesures/`.
-- [ ] Au moins trois pannes sont simulées.
-- [ ] Un runbook permet de démarrer, arrêter et revenir arrière.
-- [ ] Le modèle de menace et la gestion des secrets sont documentés.
-- [ ] Le mapping vers `CATALOG.md` est dans `docs/patterns.md`.
-- [ ] Les limites et les cas « quand ne pas » sont écrits.
-- [ ] Aucun secret n'est dans le dépôt.
-- [ ] Aucune mesure n'est publiée sans machine, charge et date.
+- [ ] The README explains the problem, not only the installation.
+- [ ] The C4 context and containers is present.
+- [ ] At least 5 ADRs are written.
+- [ ] The OpenAPI is versioned and tested.
+- [ ] The unit, integration and e2e tests pass.
+- [ ] A `k6` scenario reproduces the main measurement.
+- [ ] The before/after results are in `mesures/`.
+- [ ] At least three failures are simulated.
+- [ ] A runbook allows starting, stopping and rolling back.
+- [ ] The threat model and the secret management are documented.
+- [ ] The mapping to `CATALOG.md` is in `docs/patterns.md`.
+- [ ] The limits and the "when not to" cases are written.
+- [ ] No secret is in the repository.
+- [ ] No measurement is published without machine, load and date.
 
-### 9.5 Checklist avant de lancer une campagne sur la machine de labo
+### 9.5 Checklist before launching a campaign on the lab machine
 
-- [ ] Fenêtre creuse validée.
-- [ ] RAM libre suffisante (`LAB.md` §0.2).
-- [ ] Disque libre suffisant.
-- [ ] Conteneurs limités en CPU, mémoire, PID et logs.
-- [ ] Réseau et ports isolés.
-- [ ] Aucune cible de production.
-- [ ] Commande d'arrêt prête.
-- [ ] Surveillance des sites voisins.
-- [ ] Accord explicite si la charge dépasse le profil de sécurité.
-- [ ] Fiche de mesure ouverte avant de commencer.
+- [ ] Quiet window validated.
+- [ ] Sufficient free RAM (`LAB.md` §0.2).
+- [ ] Sufficient free disk.
+- [ ] Containers limited in CPU, memory, PID and logs.
+- [ ] Network and ports isolated.
+- [ ] No production target.
+- [ ] Stop command ready.
+- [ ] Monitoring of neighboring sites.
+- [ ] Explicit agreement if the load exceeds the safety profile.
+- [ ] Measurement sheet opened before starting.
 
-### 9.6 Ce qu'un senior doit savoir dire
+### 9.6 What a senior must be able to say
 
-À la fin du programme, tu ne dois pas seulement savoir citer Kafka, Redis ou Kubernetes. Tu dois savoir dire :
+At the end of the curriculum, you must not only know how to cite Kafka, Redis or Kubernetes. You must be able to say:
 
-- « Ce n'est pas mesuré, donc ce n'est pas une preuve. »
-- « Le goulot est ici, pas là ; voici le chiffre. »
-- « Cette brique règle ce problème, mais elle coûte ceci. »
-- « Voici quand je ne l'utiliserais pas. »
-- « Voici comment je la retire si elle ne sert plus. »
-- « Voici le SLO, le RTO, le RPO et le coût. »
-- « Voici ce que je n'ai pas pu vérifier. »
+- "This is not measured, so it is not proof."
+- "The bottleneck is here, not there; here is the number."
+- "This building block solves this problem, but it costs this."
+- "Here is when I would not use it."
+- "Here is how I remove it if it is no longer useful."
+- "Here is the SLO, the RTO, the RPO and the cost."
+- "Here is what I could not verify."
 
-### 9.7 Le mot de la fin
+### 9.7 A final word
 
-Le programme ne forme pas des personnes qui connaissent tous les patterns par cœur. Il forme des personnes qui savent :
+The curriculum does not train people who know all the patterns by heart. It trains people who know how to:
 
-1. **partir simple** ;
-2. **mesurer** ;
-3. **trouver le goulot** ;
-4. **ajouter la plus petite brique** ;
-5. **mesurer de nouveau** ;
-6. **documenter le compromis** ;
-7. **transmettre** ce qu'elles ont appris.
+1. **start simple**;
+2. **measure**;
+3. **find the bottleneck**;
+4. **add the smallest building block**;
+5. **measure again**;
+6. **document the trade-off**;
+7. **teach** what they have learned.
 
-Les dépôts `atlas-*` sont les modèles. Les mesures sont la preuve. Le site d'apprentissage est la transmission.
+The `atlas-*` repositories are the models. The measurements are the proof. The learning site is the transmission.
 
 ---
 
-*Les sources détaillées, dates et statuts de vérification sont dans `SOURCES.md`. Aucun test de charge n'a été lancé et aucune installation n'a été faite sur la machine de labo.*
+*The detailed sources, dates and verification statuses are in `SOURCES.md`. No load test was launched and no installation was made on the lab machine.*

@@ -1,104 +1,104 @@
-# MÉTHODE — Concevoir un backend NestJS, du petit au système évolutif
+# METHOD — Designing a NestJS backend, from small to scalable system
 
-> Pour toi. On apprend le **system design backend** avec NestJS.
-> Pas de front-end : on teste uniquement les API (curl, Postman, Bruno, tests e2e, tests de charge).
-> La méthode complète est ici. `README.md` donne le parcours, `SOURCES.md` donne les liens vérifiés.
-
----
-
-## 1. Pourquoi une méthode
-
-Un backend ne commence pas par `nest new`. Il commence par des questions :
-
-- Qui utilise le système ?
-- Que doit-il faire, et que doit-il refuser ?
-- Combien de requêtes, de données et de temps avons-nous ?
-- Quelles erreurs sont normales ?
-- Que se passe-t-il si la base tombe, si un message arrive deux fois, si le trafic double ?
-
-La méthode suit toujours le même ordre. On peut raccourcir une étape pour un petit projet, mais on doit savoir pourquoi on la raccourcit.
-
-Trois principes :
-
-1. **Comprendre avant de coder.** Le contrat et le modèle passent avant l'implémentation.
-2. **Mesurer avant d'optimiser.** Pas de cache, pas de file, pas de microservice sans une mesure qui montre le problème.
-3. **Décider et écrire.** Une décision structurante qui n'est pas écrite sera oubliée ou contredite.
+> For you. We learn **backend system design** with NestJS.
+> No front-end: we only test the APIs (curl, Postman, Bruno, e2e tests, load tests).
+> The complete method is here. `README.md` gives the path, `SOURCES.md` gives the verified links.
 
 ---
 
-## 2. Le cycle complet
+## 1. Why a method
+
+A backend does not start with `nest new`. It starts with questions:
+
+- Who uses the system?
+- What must it do, and what must it refuse?
+- How many requests, how much data and how much time do we have?
+- Which errors are normal?
+- What happens if the database goes down, if a message arrives twice, if the traffic doubles?
+
+The method always follows the same order. A step can be shortened for a small project, but we must know why we shorten it.
+
+Three principles:
+
+1. **Understand before coding.** The contract and the model come before the implementation.
+2. **Measure before optimizing.** No cache, no queue, no microservice without a measurement that shows the problem.
+3. **Decide and write it down.** A structuring decision that is not written down will be forgotten or contradicted.
+
+---
+
+## 2. The complete cycle
 
 ```mermaid
 flowchart TD
-    A["1. Exigences<br/>fonctionnelles et non fonctionnelles"]
-    B["2. Estimations<br/>charge, stockage, débit"]
-    C["3. Contrat d'API<br/>OpenAPI 3.1"]
-    D["4. Modèle de données<br/>diagramme ER"]
-    E["5. Diagrammes<br/>C4 + séquences"]
-    F["6. Décisions<br/>ADR"]
-    G["7. Implémentation<br/>NestJS, modules, couches"]
-    H["8. Tests<br/>unitaires et e2e"]
-    I["9. Observabilité<br/>logs, métriques, traces"]
-    J["10. Montée en charge<br/>cache, files, réplicas, découpage"]
+    A["1. Requirements<br/>functional and non-functional"]
+    B["2. Estimates<br/>load, storage, throughput"]
+    C["3. API contract<br/>OpenAPI 3.1"]
+    D["4. Data model<br/>ER diagram"]
+    E["5. Diagrams<br/>C4 + sequences"]
+    F["6. Decisions<br/>ADR"]
+    G["7. Implementation<br/>NestJS, modules, layers"]
+    H["8. Tests<br/>unit and e2e"]
+    I["9. Observability<br/>logs, metrics, traces"]
+    J["10. Scaling<br/>cache, queues, replicas, splitting"]
 
     A --> B --> C --> D --> E --> F --> G --> H --> I --> J
-    J -.->|"mesures, incidents, nouveaux besoins"| A
+    J -.->|"measurements, incidents, new needs"| A
 ```
 
-Le cycle n'est pas une cascade parfaite. En pratique, une mesure ou un incident renvoie aux exigences, puis à une décision, puis au code. C'est normal.
+The cycle is not a perfect waterfall. In practice, a measurement or an incident sends us back to the requirements, then to a decision, then to the code. That is normal.
 
 ---
 
-## 3. Les trois tailles de projet
+## 3. The three project sizes
 
-La même méthode s'applique partout. Seule l'ampleur change.
+The same method applies everywhere. Only the scale changes.
 
-| Taille | Exemple | Architecture | Étapes à approfondir |
+| Size | Example | Architecture | Steps to go deeper |
 |---|---|---|---|
-| **Petit** | API de tâches ou de notes | 1 module, PostgreSQL, pas de cache ni de file | 1 à 9 ; étape 10 = un test de charge simple |
-| **Moyen** | Réservation, facturation, catalogue | Monolithe modulaire, auth, outbox, cache | 1 à 10 |
-| **Grand** | Plateforme avec commandes et notifications | Plusieurs services, broker, sagas, traces distribuées | 1 à 10, avec plus de rigueur sur 5, 6, 9 et 10 |
+| **Small** | Task or notes API | 1 module, PostgreSQL, no cache or queue | 1 to 9; step 10 = a simple load test |
+| **Medium** | Reservation, billing, catalog | Modular monolith, auth, outbox, cache | 1 to 10 |
+| **Large** | Platform with orders and notifications | Several services, broker, sagas, distributed traces | 1 to 10, with more rigor on 5, 6, 9 and 10 |
 
 ```mermaid
 flowchart LR
-    P1["Projet 1<br/>API CRUD<br/>1 module, 1 base"]
-    P2["Projet 2<br/>Monolithe modulaire<br/>3 à 5 modules, auth, outbox"]
-    P3["Projet 3<br/>Services + événements<br/>broker, sagas, traces"]
+    P1["Project 1<br/>CRUD API<br/>1 module, 1 database"]
+    P2["Project 2<br/>Modular monolith<br/>3 to 5 modules, auth, outbox"]
+    P3["Project 3<br/>Services + events<br/>broker, sagas, traces"]
 
     P1 --> P2 --> P3
 ```
 
-**Règle** : on ne saute pas du projet 1 au projet 3. Le découpage en services se justifie par une mesure, une équipe ou un cycle de déploiement, pas par la mode.
+**Rule**: we do not jump from project 1 to project 3. Splitting into services is justified by a measurement, a team or a deployment cycle, not by fashion.
 
 ---
 
-## 4. La fiche projet
+## 4. The project sheet
 
-Chaque projet commence par une fiche courte. Elle évite de mélanger plusieurs sujets.
+Every project starts with a short sheet. It avoids mixing several topics.
 
-**Modèle vide à copier dans `docs/00-project.md` :**
+**Empty template to copy into `docs/00-project.md`:**
 
 ```markdown
-# Projet — [Nom]
+# Project — [Name]
 
-- **Palier** : 0 | 1 | 2 | 3
-- **But** :
-- **Durée prévue** :
-- **Périmètre inclus** :
-- **Hors périmètre** :
-- **Critères de réussite** :
-- **Étapes à approfondir** :
-- **Risques connus** :
+- **Level step**: 0 | 1 | 2 | 3
+- **Goal**:
+- **Planned duration**:
+- **In scope**:
+- **Out of scope**:
+- **Success criteria**:
+- **Steps to go deeper**:
+- **Known risks**:
 ```
 
 ---
 
-## 5. Le dossier de conception
+## 5. The design dossier
 
-Pour chaque projet, on garde les livrables au même endroit :
+For each project, we keep the deliverables in the same place:
 
 ```text
-projet/
+project/
   README.md
   docs/
     00-project.md
@@ -108,10 +108,10 @@ projet/
     05-architecture.md
     07-implementation.md
     08-tests.md
-    09-observabilite.md
-    10-montee-en-charge.md
+    09-observability.md
+    10-scaling.md
     adr/
-      0001-[titre-court].md
+      0001-[short-title].md
   openapi.yaml
   src/
   test/
@@ -119,207 +119,207 @@ projet/
   k6/
 ```
 
-Le contrat d'API vit dans `openapi.yaml`. Les décisions vivent dans `docs/adr/`. Le reste est numéroté comme les étapes.
+The API contract lives in `openapi.yaml`. The decisions live in `docs/adr/`. The rest is numbered like the steps.
 
 ---
 
-## 6. Les 10 étapes en un tableau
+## 6. The 10 steps in one table
 
-| # | Étape | Question principale | Livrable | Critère de sortie |
+| # | Step | Main question | Deliverable | Exit criterion |
 |---|---|---|---|---|
-| 1 | Exigences | Que doit faire le système, et dans quelles limites ? | `docs/01-requirements.md` | Chaque exigence a une cible et une priorité |
-| 2 | Estimations | Combien de charge, de stockage et de débit ? | `docs/02-estimates.md` | Les ordres de grandeur sont écrits avec leurs hypothèses |
-| 3 | Contrat d'API | Quelles routes, quelles entrées, quelles erreurs ? | `openapi.yaml` | Chaque route a un cas heureux et un cas d'erreur |
-| 4 | Modèle de données | Quelles entités, contraintes et index ? | `docs/04-data-model.md` | Le diagramme ER et les migrations sont cohérents |
-| 5 | Diagrammes | Qui appelle qui, et dans quel ordre ? | `docs/05-architecture.md` | Contexte, conteneurs, composants et séquences existent |
-| 6 | ADR | Quelles décisions, et pourquoi ? | `docs/adr/` | Chaque décision structurante a un ADR |
-| 7 | Implémentation | Quels modules et quelles couches NestJS ? | `src/` + `docs/07-implementation.md` | Le contrôleur est mince, le domaine est testable |
-| 8 | Tests | Comment prouver que tout tient ? | `test/` + `docs/08-tests.md` | Chaque route a un test heureux et un test d'erreur |
-| 9 | Observabilité | Comment voir ce qui se passe en production ? | `docs/09-observabilite.md` | Logs, métriques et traces sont branchés |
-| 10 | Montée en charge | Que faut-il ajouter quand la charge augmente ? | `docs/10-montee-en-charge.md` | Chaque levier a une mesure avant/après |
+| 1 | Requirements | What must the system do, and within which limits? | `docs/01-requirements.md` | Every requirement has a target and a priority |
+| 2 | Estimates | How much load, storage and throughput? | `docs/02-estimates.md` | Orders of magnitude are written down with their assumptions |
+| 3 | API contract | Which routes, which inputs, which errors? | `openapi.yaml` | Every route has a happy case and an error case |
+| 4 | Data model | Which entities, constraints and indexes? | `docs/04-data-model.md` | The ER diagram and the migrations are consistent |
+| 5 | Diagrams | Who calls whom, and in what order? | `docs/05-architecture.md` | Context, containers, components and sequences exist |
+| 6 | ADR | Which decisions, and why? | `docs/adr/` | Every structuring decision has an ADR |
+| 7 | Implementation | Which NestJS modules and layers? | `src/` + `docs/07-implementation.md` | The controller is thin, the domain is testable |
+| 8 | Tests | How do we prove that everything holds? | `test/` + `docs/08-tests.md` | Every route has a happy test and an error test |
+| 9 | Observability | How do we see what happens in production? | `docs/09-observability.md` | Logs, metrics and traces are wired up |
+| 10 | Scaling | What must be added when the load increases? | `docs/10-scaling.md` | Every lever has a before/after measurement |
 
 ---
 
-## Étape 1 — Exigences fonctionnelles et non fonctionnelles
+## Step 1 — Functional and non-functional requirements
 
-### But
+### Goal
 
-Dire ce que le système fait, pour qui, et ce qu'il doit supporter. Une exigence sans cible mesurable n'est pas une exigence : c'est un souhait.
+State what the system does, for whom, and what it must support. A requirement without a measurable target is not a requirement: it is a wish.
 
-### À faire
+### What to do
 
-- Lister les acteurs et leurs cas d'usage.
-- Écrire les règles métier et les cas d'erreur attendus.
-- Séparer le **fonctionnel** (ce que le système fait) du **non fonctionnel** (latence, débit, disponibilité, sécurité, coût).
-- Donner une cible mesurable à chaque exigence non fonctionnelle.
-- Prioriser avec une échelle simple : `Must`, `Should`, `Could`, `Won't`.
-- Noter les hypothèses et les questions ouvertes.
+- List the actors and their use cases.
+- Write down the business rules and the expected error cases.
+- Separate the **functional** (what the system does) from the **non-functional** (latency, throughput, availability, security, cost).
+- Give a measurable target to every non-functional requirement.
+- Prioritize with a simple scale: `Must`, `Should`, `Could`, `Won't`.
+- Note the assumptions and the open questions.
 
-### Livrable
+### Deliverable
 
 `docs/01-requirements.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```markdown
-# Exigences — [Nom du projet]
+# Requirements — [Project name]
 
-## 1. Contexte
-- Problème :
-- Utilisateurs :
-- Périmètre inclus :
-- Hors périmètre :
-- Contraintes (temps, équipe, budget, hébergement) :
+## 1. Context
+- Problem:
+- Users:
+- In scope:
+- Out of scope:
+- Constraints (time, team, budget, hosting):
 
-## 2. Acteurs
-| Acteur | Ce qu'il veut faire | Droits |
+## 2. Actors
+| Actor | What they want to do | Permissions |
 |---|---|---|
 | ... | ... | ... |
 
-## 3. Exigences fonctionnelles
-| ID | Exigence | Acteur | Règle métier | Priorité |
+## 3. Functional requirements
+| ID | Requirement | Actor | Business rule | Priority |
 |---|---|---|---|---|
 | F1 | ... | ... | ... | Must |
 | F2 | ... | ... | ... | Should |
 
-## 4. Cas d'erreur attendus
-| ID | Situation | Réponse attendue |
+## 4. Expected error cases
+| ID | Situation | Expected response |
 |---|---|---|
-| E1 | Donnée invalide | 400 + détail du champ |
-| E2 | Ressource absente | 404 |
-| E3 | Conflit d'état | 409 |
-| E4 | Action non autorisée | 403 |
+| E1 | Invalid data | 400 + field detail |
+| E2 | Missing resource | 404 |
+| E3 | State conflict | 409 |
+| E4 | Unauthorized action | 403 |
 
-## 5. Exigences non fonctionnelles
-| ID | Exigence | Cible | Comment on mesure | Priorité |
+## 5. Non-functional requirements
+| ID | Requirement | Target | How we measure | Priority |
 |---|---|---|---|---|
-| N1 | Latence | p95 < 200 ms | test de charge | Must |
-| N2 | Débit | 50 req/s au pic | test de charge | Must |
-| N3 | Disponibilité | 99,5 % | métriques | Should |
-| N4 | Sécurité | auth + validation | revue + tests | Must |
-| N5 | Coût | ... | facture | Could |
+| N1 | Latency | p95 < 200 ms | load test | Must |
+| N2 | Throughput | 50 req/s at peak | load test | Must |
+| N3 | Availability | 99.5 % | metrics | Should |
+| N4 | Security | auth + validation | review + tests | Must |
+| N5 | Cost | ... | bill | Could |
 
-## 6. Hypothèses
+## 6. Assumptions
 - ...
 
-## 7. Questions ouvertes
+## 7. Open questions
 - ...
 ```
 
-### Critère de passage
+### Passing criterion
 
-Toute exigence non fonctionnelle a une **cible** et une **mesure**. On sait dire comment on vérifiera qu'elle est tenue.
+Every non-functional requirement has a **target** and a **measurement**. We can say how we will verify that it is met.
 
 ---
 
-## Étape 2 — Estimations : charge, stockage, débit
+## Step 2 — Estimates: load, storage, throughput
 
-### But
+### Goal
 
-Passer des phrases aux ordres de grandeur. On ne cherche pas la précision au début : on cherche à savoir si le système tient dans une petite base ou s'il faut déjà penser à plusieurs machines.
+Move from sentences to orders of magnitude. We are not looking for precision at the start: we want to know whether the system fits in a small database or whether we already need to think about several machines.
 
-### Formules utiles
+### Useful formulas
 
-- **Requêtes par seconde (moyenne)** = requêtes par jour ÷ 86 400.
-- **Pic** = moyenne × facteur de pic (souvent 2 à 10).
-- **Stockage par an** = nombre de lignes par an × taille moyenne d'une ligne × facteur d'index (souvent 1,5 à 2).
-- **Bande passante** = requêtes par seconde × taille moyenne d'une réponse.
-- **Connexions base** = requêtes simultanées × temps de traitement ÷ temps total.
+- **Requests per second (average)** = requests per day ÷ 86,400.
+- **Peak** = average × peak factor (often 2 to 10).
+- **Storage per year** = number of rows per year × average row size × index factor (often 1.5 to 2).
+- **Bandwidth** = requests per second × average response size.
+- **Database connections** = concurrent requests × processing time ÷ total time.
 
-### Exemple rapide
+### Quick example
 
-100 000 requêtes par jour :
+100,000 requests per day:
 
-- moyenne : 100 000 ÷ 86 400 ≈ **1,2 req/s** ;
-- pic × 10 : ≈ **12 req/s** ;
-- réponse de 5 Ko : 12 × 5 Ko ≈ **60 Ko/s**, soit très peu.
+- average: 100,000 ÷ 86,400 ≈ **1.2 req/s**;
+- peak × 10: ≈ **12 req/s**;
+- response of 5 KB: 12 × 5 KB ≈ **60 KB/s**, which is very little.
 
-C'est un petit système. Il n'a pas besoin de microservices. Il a besoin d'une base correcte, d'index et de tests.
+This is a small system. It does not need microservices. It needs a correct database, indexes and tests.
 
-### Livrable
+### Deliverable
 
 `docs/02-estimates.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```markdown
-# Estimations — [Nom du projet]
+# Estimates — [Project name]
 
-## 1. Hypothèses
-| Donnée | Valeur | Source / hypothèse |
+## 1. Assumptions
+| Data | Value | Source / assumption |
 |---|---|---|
-| Utilisateurs actifs par jour | ... | hypothèse |
-| Requêtes par jour | ... | ... |
-| Facteur de pic | ... | ... |
-| Taille moyenne d'une requête | ... | ... |
-| Taille moyenne d'une réponse | ... | ... |
-| Données créées par jour | ... | ... |
+| Active users per day | ... | assumption |
+| Requests per day | ... | ... |
+| Peak factor | ... | ... |
+| Average request size | ... | ... |
+| Average response size | ... | ... |
+| Data created per day | ... | ... |
 
-## 2. Débit
-- Requêtes/s moyen : ... ÷ 86 400 = ...
-- Requêtes/s au pic : ... × ... = ...
-- Bande passante : ... × ... = ...
+## 2. Throughput
+- Average req/s: ... ÷ 86,400 = ...
+- Peak req/s: ... × ... = ...
+- Bandwidth: ... × ... = ...
 
-## 3. Stockage
-| Donnée | Taille par ligne | Lignes par an | Total par an |
+## 3. Storage
+| Data | Size per row | Rows per year | Total per year |
 |---|---|---|---|
 | ... | ... | ... | ... |
 
-## 4. Calcul
-- CPU estimé :
-- Mémoire estimée :
-- Connexions base estimées :
+## 4. Compute
+- Estimated CPU:
+- Estimated memory:
+- Estimated database connections:
 
 ## 5. Conclusion
-- Le système doit tenir : ... req/s, ... Go/an, ... ms au p95.
-- Marge de sécurité :
-- Ce qui peut attendre :
+- The system must support: ... req/s, ... GB/year, ... ms at p95.
+- Safety margin:
+- What can wait:
 ```
 
-### Critère de passage
+### Passing criterion
 
-Les chiffres sont des **ordres de grandeur**, pas des promesses. Chaque hypothèse a une source ou une justification.
+The numbers are **orders of magnitude**, not promises. Every assumption has a source or a justification.
 
 ---
 
-## Étape 3 — Contrat d'API (OpenAPI)
+## Step 3 — API contract (OpenAPI)
 
-### But
+### Goal
 
-Définir les routes, les entrées, les sorties et les erreurs **avant** de coder. Le contrat est la promesse faite aux clients de l'API.
+Define the routes, the inputs, the outputs and the errors **before** coding. The contract is the promise made to the API clients.
 
-### À faire
+### What to do
 
-- Écrire l'API en **OpenAPI 3.1**.
-- Utiliser des noms de ressources au pluriel : `/taches`, `/commandes`.
-- Définir un format d'erreur stable : **RFC 9457** (`application/problem+json`).
-- Prévoir la pagination, le filtrage et le tri.
-- Prévoir l'**idempotence** (`Idempotency-Key`) sur les `POST` sensibles : paiement, création de commande, webhook.
-- Définir l'authentification et les autorisations.
-- Donner un exemple de requête et de réponse pour chaque route importante.
-- Valider le fichier avec un linter OpenAPI.
+- Write the API in **OpenAPI 3.1**.
+- Use plural resource names: `/tasks`, `/orders`.
+- Define a stable error format: **RFC 9457** (`application/problem+json`).
+- Provide for pagination, filtering and sorting.
+- Provide for **idempotency** (`Idempotency-Key`) on sensitive `POST` requests: payment, order creation, webhook.
+- Define authentication and authorization.
+- Give a request and response example for each important route.
+- Validate the file with an OpenAPI linter.
 
-### Livrable
+### Deliverable
 
 `openapi.yaml`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```yaml
 openapi: 3.1.0
 info:
-  title: "[Nom de l'API]"
+  title: "[API name]"
   version: "0.1.0"
-  description: "[But de l'API]"
+  description: "[API goal]"
 
 servers:
   - url: "http://localhost:3000"
-    description: "Développement"
+    description: "Development"
 
 paths:
-  "/[ressources]":
+  "/[resources]":
     get:
-      summary: "Lister les [ressources]"
+      summary: "List the [resources]"
       parameters:
         - name: "page"
           in: "query"
@@ -341,18 +341,18 @@ paths:
             example: "-created_at"
       responses:
         "200":
-          description: "Liste paginée"
+          description: "Paginated list"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RessourcePage"
+                $ref: "#/components/schemas/ResourcePage"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
 
     post:
-      summary: "Créer une [ressource]"
+      summary: "Create a [resource]"
       parameters:
         - name: "Idempotency-Key"
           in: "header"
@@ -364,22 +364,22 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RessourceInput"
+              $ref: "#/components/schemas/ResourceInput"
       responses:
         "201":
-          description: "Créée"
+          description: "Created"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Ressource"
+                $ref: "#/components/schemas/Resource"
         "400":
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
 
-  "/[ressources]/{id}":
+  "/[resources]/{id}":
     get:
-      summary: "Lire une [ressource]"
+      summary: "Read a [resource]"
       parameters:
         - name: "id"
           in: "path"
@@ -389,11 +389,11 @@ paths:
             format: "uuid"
       responses:
         "200":
-          description: "Trouvée"
+          description: "Found"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Ressource"
+                $ref: "#/components/schemas/Resource"
         "404":
           $ref: "#/components/responses/Problem"
 
@@ -405,7 +405,7 @@ components:
       bearerFormat: "JWT"
 
   schemas:
-    Ressource:
+    Resource:
       type: "object"
       required: ["id", "created_at"]
       properties:
@@ -416,23 +416,23 @@ components:
           type: "string"
           format: "date-time"
 
-    RessourceInput:
+    ResourceInput:
       type: "object"
-      required: ["nom"]
+      required: ["name"]
       properties:
-        nom:
+        name:
           type: "string"
           minLength: 1
           maxLength: 200
 
-    RessourcePage:
+    ResourcePage:
       type: "object"
       required: ["items", "page", "limit", "total"]
       properties:
         items:
           type: "array"
           items:
-            $ref: "#/components/schemas/Ressource"
+            $ref: "#/components/schemas/Resource"
         page:
           type: "integer"
         limit:
@@ -459,304 +459,304 @@ components:
 
   responses:
     Problem:
-      description: "Erreur au format RFC 9457"
+      description: "Error in RFC 9457 format"
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
 ```
 
-### Critère de passage
+### Passing criterion
 
-Chaque route a au moins **un cas heureux** et **un cas d'erreur**. Les noms sont stables. Une erreur ne renvoie jamais un format différent selon la route.
+Every route has at least **one happy case** and **one error case**. The names are stable. An error never returns a different format depending on the route.
 
 ---
 
-## Étape 4 — Modèle de données et diagramme ER
+## Step 4 — Data model and ER diagram
 
-### But
+### Goal
 
-Traduire le métier en tables sans perdre les règles. Le modèle de données est un détail d'implémentation, mais un détail qui coûte cher quand il est faux.
+Translate the business into tables without losing the rules. The data model is an implementation detail, but a detail that costs a lot when it is wrong.
 
-### À faire
+### What to do
 
-- Partir des entités, des agrégats et des invariants.
-- Définir les clés primaires, les clés étrangères et les contraintes d'unicité.
-- Ajouter des index sur les colonnes utilisées pour filtrer, trier et joindre.
-- Versionner les migrations.
-- Penser à la suppression (suppression réelle ou logique) et à l'historique.
-- Ne pas cacher des règles métier importantes uniquement dans le code : une contrainte `UNIQUE`, `CHECK` ou `FOREIGN KEY` protège aussi les données.
+- Start from the entities, the aggregates and the invariants.
+- Define the primary keys, the foreign keys and the uniqueness constraints.
+- Add indexes on the columns used to filter, sort and join.
+- Version the migrations.
+- Think about deletion (hard or soft delete) and history.
+- Do not hide important business rules only in the code: a `UNIQUE`, `CHECK` or `FOREIGN KEY` constraint also protects the data.
 
-### Livrable
+### Deliverable
 
 `docs/04-data-model.md` + `migrations/`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ````markdown
-# Modèle de données — [Nom]
+# Data model — [Name]
 
-## 1. Entités
-| Entité | Rôle | Agrégat | Invariants |
+## 1. Entities
+| Entity | Role | Aggregate | Invariants |
 |---|---|---|---|
 | ... | ... | ... | ... |
 
-## 2. Diagramme ER
+## 2. ER diagram
 ```mermaid
 erDiagram
-    UTILISATEUR ||--o{ PROJET : "possède"
-    PROJET ||--o{ TACHE : "contient"
+    USER ||--o{ PROJECT : "owns"
+    PROJECT ||--o{ TASK : "contains"
 
-    UTILISATEUR {
+    USER {
         uuid id PK
         string email UK
         timestamptz created_at
     }
 
-    PROJET {
+    PROJECT {
         uuid id PK
-        uuid utilisateur_id FK
-        string nom
+        uuid user_id FK
+        string name
         timestamptz created_at
     }
 
-    TACHE {
+    TASK {
         uuid id PK
-        uuid projet_id FK
-        string titre
-        string statut
+        uuid project_id FK
+        string title
+        string status
         timestamptz created_at
     }
 ```
 
-## 3. Contraintes
-| Table | Contrainte | Raison |
+## 3. Constraints
+| Table | Constraint | Reason |
 |---|---|---|
 | ... | ... | ... |
 
-## 4. Index
-| Table | Colonnes | Type | Requête visée |
+## 4. Indexes
+| Table | Columns | Type | Target query |
 |---|---|---|---|
 | ... | ... | ... | ... |
 
 ## 5. Migrations
-| Numéro | Description | Réversible ? |
+| Number | Description | Reversible? |
 |---|---|---|
-| 0001 | ... | oui |
+| 0001 | ... | yes |
 
-## 6. Suppression et historique
-- Suppression réelle ou logique :
-- Données à conserver :
-- Durée de conservation :
+## 6. Deletion and history
+- Hard or soft delete:
+- Data to keep:
+- Retention period:
 ````
 
-Remplace les entités d'exemple (`UTILISATEUR`, `PROJET`, `TACHE`) par les tiennes. Vérifie que chaque relation du diagramme correspond à une clé étrangère réelle.
+Replace the example entities (`USER`, `PROJECT`, `TASK`) with your own. Check that every relation in the diagram matches a real foreign key.
 
-### Critère de passage
+### Passing criterion
 
-Chaque règle métier importante est protégée par une contrainte **ou** par un test. Chaque requête fréquente a un index qui la sert.
+Every important business rule is protected by a constraint **or** by a test. Every frequent query has an index that serves it.
 
 ---
 
-## Étape 5 — Diagrammes C4 et diagrammes de séquence
+## Step 5 — C4 diagrams and sequence diagrams
 
-### But
+### Goal
 
-Montrer l'architecture à trois niveaux, puis les flux importants dans le temps. Un bon diagramme répond à une question précise. Un diagramme qui montre tout ne montre rien.
+Show the architecture at three levels, then the important flows over time. A good diagram answers a precise question. A diagram that shows everything shows nothing.
 
-### Les niveaux C4
+### The C4 levels
 
-- **Contexte** : le système vu de l'extérieur. Qui l'utilise ? Quels systèmes externes appelle-t-il ?
-- **Conteneurs** : les grosses briques déployables. API, base de données, cache, file de messages, worker.
-- **Composants** : l'intérieur d'un conteneur. Contrôleur, service, domaine, repository.
-- **Séquence** : l'ordre des appels pour un flux critique, avec les erreurs et les retries.
+- **Context**: the system seen from the outside. Who uses it? Which external systems does it call?
+- **Containers**: the big deployable building blocks. API, database, cache, message queue, worker.
+- **Components**: the inside of a container. Controller, service, domain, repository.
+- **Sequence**: the order of the calls for a critical flow, with the errors and the retries.
 
-### À faire
+### What to do
 
-- Un diagramme de contexte.
-- Un diagramme de conteneurs.
-- Un diagramme de composants pour le conteneur le plus important.
-- Deux ou trois séquences : création, lecture paginée, paiement ou webhook.
-- Nommer les technologies et les protocoles.
-- Montrer au moins un chemin d'erreur.
-- Garder les diagrammes à jour : un diagramme faux est pire qu'un diagramme absent.
+- A context diagram.
+- A container diagram.
+- A component diagram for the most important container.
+- Two or three sequences: creation, paginated read, payment or webhook.
+- Name the technologies and the protocols.
+- Show at least one error path.
+- Keep the diagrams up to date: a wrong diagram is worse than a missing diagram.
 
-### Livrable
+### Deliverable
 
 `docs/05-architecture.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ````markdown
-# Architecture — [Nom]
+# Architecture — [Name]
 
-## 1. Contexte
+## 1. Context
 ```mermaid
 C4Context
-    title Contexte — [Nom du système]
-    Person(utilisateur, "[Acteur]", "[Ce qu'il fait]")
-    System(systeme, "[Nom du système]", "[Ce qu'il fait]")
-    System_Ext(externe, "[Système externe]", "[Ce qu'il fournit]")
-    Rel(utilisateur, systeme, "Utilise", "HTTPS/JSON")
-    Rel(systeme, externe, "Appelle", "[Protocole]")
+    title Context — [System name]
+    Person(user, "[Actor]", "[What they do]")
+    System(system, "[System name]", "[What it does]")
+    System_Ext(external, "[External system]", "[What it provides]")
+    Rel(user, system, "Uses", "HTTPS/JSON")
+    Rel(system, external, "Calls", "[Protocol]")
 ```
 
-## 2. Conteneurs
+## 2. Containers
 ```mermaid
 C4Container
-    title Conteneurs — [Nom du système]
-    Person(utilisateur, "[Acteur]", "[Rôle]")
-    Container(api, "API", "NestJS", "Expose les routes HTTP")
-    ContainerDb(base, "Base de données", "PostgreSQL", "Stocke les données")
-    Container(cache, "Cache", "Redis", "Accélère les lectures")
-    Rel(utilisateur, api, "Appelle", "HTTPS/JSON")
-    Rel(api, base, "Lit et écrit", "SQL")
-    Rel(api, cache, "Lit et écrit", "Redis")
+    title Containers — [System name]
+    Person(user, "[Actor]", "[Role]")
+    Container(api, "API", "NestJS", "Exposes the HTTP routes")
+    ContainerDb(db, "Database", "PostgreSQL", "Stores the data")
+    Container(cache, "Cache", "Redis", "Speeds up reads")
+    Rel(user, api, "Calls", "HTTPS/JSON")
+    Rel(api, db, "Reads and writes", "SQL")
+    Rel(api, cache, "Reads and writes", "Redis")
 ```
 
-## 3. Composants
+## 3. Components
 ```mermaid
 C4Component
-    title Composants — [Conteneur]
-    Container_Boundary(api, "API NestJS") {
-        Component(controleur, "Contrôleur", "NestJS", "Valide et route")
-        Component(service, "Service applicatif", "NestJS", "Orchestre le cas d'usage")
-        Component(domaine, "Domaine", "TypeScript", "Règles métier")
-        Component(repo, "Repository", "TypeORM", "Persistance")
+    title Components — [Container]
+    Container_Boundary(api, "NestJS API") {
+        Component(controller, "Controller", "NestJS", "Validates and routes")
+        Component(service, "Application service", "NestJS", "Orchestrates the use case")
+        Component(domain, "Domain", "TypeScript", "Business rules")
+        Component(repo, "Repository", "TypeORM", "Persistence")
     }
-    Rel(controleur, service, "Appelle")
-    Rel(service, domaine, "Utilise")
-    Rel(service, repo, "Utilise")
+    Rel(controller, service, "Calls")
+    Rel(service, domain, "Uses")
+    Rel(service, repo, "Uses")
 ```
 
-## 4. Séquence — cas heureux
+## 4. Sequence — happy case
 ```mermaid
 sequenceDiagram
     autonumber
     actor Client
-    participant API as API NestJS
+    participant API as NestJS API
     participant DB as PostgreSQL
-    Client->>API: POST /[ressources]
-    API->>API: Valider et autoriser
+    Client->>API: POST /[resources]
+    API->>API: Validate and authorize
     API->>DB: INSERT ...
     DB-->>API: OK
     API-->>Client: 201 Created
 ```
 
-## 5. Séquence — cas d'erreur
+## 5. Sequence — error case
 ```mermaid
 sequenceDiagram
     autonumber
     actor Client
-    participant API as API NestJS
+    participant API as NestJS API
     participant DB as PostgreSQL
-    Client->>API: POST /[ressources]
+    Client->>API: POST /[resources]
     API->>DB: INSERT ...
-    DB-->>API: Erreur de contrainte
+    DB-->>API: Constraint error
     API-->>Client: 409 Conflict + problem+json
 ```
 
 ## 6. Notes
-- Décisions visibles :
-- Points à surveiller :
+- Visible decisions:
+- Points to watch:
 ````
 
-Supprime les conteneurs dont tu n'as pas besoin (cache, broker) et ajoute ceux qui existent vraiment. Un diagramme doit rester vrai, même s'il est moins joli.
+Remove the containers you do not need (cache, broker) and add the ones that really exist. A diagram must stay true, even if it is less pretty.
 
-### Critère de passage
+### Passing criterion
 
-On peut répondre à « qui appelle qui, avec quelle technologie, et que se passe-t-il en cas d'erreur ? » sans lire le code.
+We can answer "who calls whom, with which technology, and what happens on error?" without reading the code.
 
 ---
 
-## Étape 6 — Décisions d'architecture (ADR)
+## Step 6 — Architecture decisions (ADR)
 
-### But
+### Goal
 
-Garder la trace des choix et de leurs raisons. Un ADR (Architecture Decision Record) est une fiche courte : une décision, son contexte, les alternatives et les conséquences.
+Keep a record of the choices and their reasons. An ADR (Architecture Decision Record) is a short sheet: a decision, its context, the alternatives and the consequences.
 
-### À faire
+### What to do
 
-- Écrire un ADR par décision structurante : monolithe ou services, choix de base, cache, file de messages, authentification, style d'API.
-- Rester court : une page suffit.
-- Indiquer le statut : `proposé`, `accepté`, `remplacé`, `abandonné`.
-- Lister les alternatives **et** pourquoi elles n'ont pas été choisies.
-- Écrire les conséquences positives et négatives.
-- Ne pas supprimer un ancien ADR : le remplacer par un nouveau qui le référence.
+- Write one ADR per structuring decision: monolith or services, database choice, cache, message queue, authentication, API style.
+- Stay short: one page is enough.
+- Indicate the status: `proposed`, `accepted`, `superseded`, `abandoned`.
+- List the alternatives **and** why they were not chosen.
+- Write the positive and negative consequences.
+- Do not delete an old ADR: replace it with a new one that references it.
 
-### Livrable
+### Deliverable
 
-`docs/adr/0001-[titre-court].md` + `docs/adr/README.md` (index)
+`docs/adr/0001-[short-title].md` + `docs/adr/README.md` (index)
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```markdown
-# ADR-0001 — [Titre court]
+# ADR-0001 — [Short title]
 
-- **Statut** : proposé | accepté | remplacé | abandonné
-- **Date** : AAAA-MM-JJ
-- **Décideurs** : ...
-- **Remplacé par** : ADR-XXXX (si applicable)
+- **Status**: proposed | accepted | superseded | abandoned
+- **Date**: YYYY-MM-DD
+- **Deciders**: ...
+- **Superseded by**: ADR-XXXX (if applicable)
 
-## Contexte
-[Le problème, les contraintes, les faits. Pas d'opinion ici.]
+## Context
+[The problem, the constraints, the facts. No opinion here.]
 
-## Décision
-[Ce qu'on a choisi, en une ou deux phrases.]
+## Decision
+[What we chose, in one or two sentences.]
 
-## Alternatives considérées
-1. [Alternative] — pourquoi elle n'a pas été retenue.
-2. [Alternative] — pourquoi elle n'a pas été retenue.
+## Alternatives considered
+1. [Alternative] — why it was not retained.
+2. [Alternative] — why it was not retained.
 
-## Conséquences
-- **Positives** :
-- **Négatives** :
-- **Actions** :
+## Consequences
+- **Positive**:
+- **Negative**:
+- **Actions**:
 
-## Références
+## References
 - ...
 ```
 
-### Exemple de décision
+### Example decision
 
-« Nous restons en **monolithe modulaire** pour le palier 1 : l'équipe est petite, les modules n'ont pas besoin d'être déployés séparément, et un découpage en services ajouterait des appels réseau et des transactions distribuées sans bénéfice mesuré. »
+"We stay with a **modular monolith** for load step 1: the team is small, the modules do not need to be deployed separately, and splitting into services would add network calls and distributed transactions with no measured benefit."
 
-### Critère de passage
+### Passing criterion
 
-Une nouvelle personne comprend pourquoi le système est ainsi, et ce qu'on a **refusé** de faire.
+A newcomer understands why the system is the way it is, and what we **refused** to do.
 
 ---
 
-## Étape 7 — Implémentation NestJS : modules et couches
+## Step 7 — NestJS implementation: modules and layers
 
-### But
+### Goal
 
-Construire par incréments, avec des frontières claires. Le code doit pouvoir grandir sans être réécrit à chaque nouvelle fonctionnalité.
+Build in increments, with clear boundaries. The code must be able to grow without being rewritten for every new feature.
 
-### À faire
+### What to do
 
-- Un **module NestJS par contexte métier** : `taches`, `projets`, `facturation`, `identite`.
-- Un contrôleur mince : il valide, il route, il traduit les erreurs. Pas de règle métier.
-- Un service applicatif : il orchestre le cas d'usage et la transaction.
-- Un domaine : entités, value objects, invariants. Il ne dépend ni de NestJS ni de l'ORM.
-- Un repository derrière une interface : l'infrastructure peut changer sans toucher au domaine.
-- Des DTO validés à l'entrée.
-- Une configuration validée au démarrage.
-- Des migrations versionnées.
-- Un filtre d'exception qui produit du `application/problem+json`.
-- Des health checks.
-- Un module ne lit pas les tables d'un autre module.
+- One **NestJS module per business context**: `tasks`, `projects`, `billing`, `identity`.
+- A thin controller: it validates, routes, translates errors. No business rule.
+- An application service: it orchestrates the use case and the transaction.
+- A domain: entities, value objects, invariants. It depends on neither NestJS nor the ORM.
+- A repository behind an interface: the infrastructure can change without touching the domain.
+- DTOs validated at the input.
+- A configuration validated at startup.
+- Versioned migrations.
+- An exception filter that produces `application/problem+json`.
+- Health checks.
+- A module does not read another module's tables.
 
-### Livrable
+### Deliverable
 
 `src/` + `docs/07-implementation.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ````markdown
-# Réalisation — [Nom]
+# Implementation — [Name]
 
-## 1. Arborescence
+## 1. File tree
 ```text
 src/
   main.ts
@@ -766,304 +766,304 @@ src/
     auth/
     config/
   modules/
-    [contexte]/
-      [contexte].module.ts
-      [contexte].controller.ts
-      [contexte].service.ts
+    [context]/
+      [context].module.ts
+      [context].controller.ts
+      [context].service.ts
       dto/
       domain/
       infrastructure/
 test/
-  [contexte].e2e-spec.ts
+  [context].e2e-spec.ts
 migrations/
 openapi.yaml
 ```
 
 ## 2. Modules
-| Module | Responsabilité | Dépend de | Ne dépend pas de |
+| Module | Responsibility | Depends on | Does not depend on |
 |---|---|---|---|
 | ... | ... | ... | ... |
 
-## 3. Couches
-| Couche | Rôle | Exemple |
+## 3. Layers
+| Layer | Role | Example |
 |---|---|---|
-| Contrôleur | HTTP, validation, statut | `[Contexte]Controller` |
-| Service applicatif | Cas d'usage, transaction | `[Contexte]Service` |
-| Domaine | Règles, invariants | entités, value objects |
-| Infrastructure | Base, cache, messages | repository, client |
+| Controller | HTTP, validation, status | `[Context]Controller` |
+| Application service | Use case, transaction | `[Context]Service` |
+| Domain | Rules, invariants | entities, value objects |
+| Infrastructure | Database, cache, messages | repository, client |
 
-## 4. Contrat interne
-- Entrée :
-- Sortie :
-- Erreurs :
+## 4. Internal contract
+- Input:
+- Output:
+- Errors:
 
 ## 5. Configuration
-| Variable | Rôle | Obligatoire | Valeur par défaut |
+| Variable | Role | Required | Default value |
 |---|---|---|---|
-| `DATABASE_URL` | Connexion PostgreSQL | oui | — |
-| `PORT` | Port HTTP | non | `3000` |
+| `DATABASE_URL` | PostgreSQL connection | yes | — |
+| `PORT` | HTTP port | no | `3000` |
 
-## 6. Ordre de construction
-1. Module + route minimale.
-2. Validation + format d'erreur.
-3. Persistance + migration.
-4. Tests e2e.
-5. Authentification.
-6. Observabilité.
+## 6. Build order
+1. Module + minimal route.
+2. Validation + error format.
+3. Persistence + migration.
+4. E2E tests.
+5. Authentication.
+6. Observability.
 ````
 
-### Critère de passage
+### Passing criterion
 
-Le contrôleur ne contient pas de règle métier. Le domaine est testable sans NestJS et sans base. Chaque route a un test e2e.
+The controller contains no business rule. The domain is testable without NestJS and without a database. Every route has an e2e test.
 
 ---
 
-## Étape 8 — Tests unitaires et e2e des API
+## Step 8 — Unit and e2e tests for the APIs
 
-### But
+### Goal
 
-Prouver que le contrat et les règles tiennent. Un test qui ne teste que des mocks ne prouve pas que la base, les contraintes et les routes fonctionnent ensemble.
+Prove that the contract and the rules hold. A test that only tests mocks does not prove that the database, the constraints and the routes work together.
 
-### À faire
+### What to do
 
-- **Tests unitaires** sur le domaine : invariants, calculs, transitions d'état.
-- **Tests d'intégration** sur les repositories avec une vraie base (Testcontainers ou base de test dédiée).
-- **Tests e2e** sur les routes : validation, codes HTTP, corps `problem+json`, auth.
-- **Tests de contrat** : vérifier que l'implémentation respecte `openapi.yaml`.
-- **Tests de charge** avec k6 ou autocannon.
-- **Tests de sécurité** : accès sans token, token expiré, rôle insuffisant, injection.
+- **Unit tests** on the domain: invariants, calculations, state transitions.
+- **Integration tests** on the repositories with a real database (Testcontainers or a dedicated test database).
+- **E2E tests** on the routes: validation, HTTP codes, `problem+json` body, auth.
+- **Contract tests**: check that the implementation respects `openapi.yaml`.
+- **Load tests** with k6 or autocannon.
+- **Security tests**: access without a token, expired token, insufficient role, injection.
 
-### Livrable
+### Deliverable
 
 `test/` + `docs/08-tests.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```markdown
-# Tests — [Nom]
+# Tests — [Name]
 
-## 1. Stratégie
-| Niveau | Ce qu'on teste | Outil | Commande |
+## 1. Strategy
+| Level | What we test | Tool | Command |
 |---|---|---|---|
-| Unitaire | règles du domaine | Jest ou Vitest | `npm test` |
-| Intégration | repository + base | Testcontainers | `npm run test:integration` |
-| E2E API | routes, validation, erreurs | supertest | `npm run test:e2e` |
-| Contrat | conformité OpenAPI | linter OpenAPI | `npm run lint:api` |
-| Charge | débit et latence | k6 | `k6 run k6/[scenario].js` |
+| Unit | domain rules | Jest or Vitest | `npm test` |
+| Integration | repository + database | Testcontainers | `npm run test:integration` |
+| E2E API | routes, validation, errors | supertest | `npm run test:e2e` |
+| Contract | OpenAPI compliance | OpenAPI linter | `npm run lint:api` |
+| Load | throughput and latency | k6 | `k6 run k6/[scenario].js` |
 
-## 2. Cas de test
-| ID | Given | When | Then | Niveau |
+## 2. Test cases
+| ID | Given | When | Then | Level |
 |---|---|---|---|---|
-| T1 | ... | ... | ... | unitaire |
+| T1 | ... | ... | ... | unit |
 | T2 | ... | ... | ... | e2e |
 
-## 3. Tests e2e des API
-| Route | Cas | Code attendu | Corps attendu |
+## 3. E2E API tests
+| Route | Case | Expected code | Expected body |
 |---|---|---|---|
-| `POST /[ressources]` | corps valide | 201 | ressource créée |
-| `POST /[ressources]` | champ manquant | 400 | problem+json |
-| `POST /[ressources]` | doublon | 409 | problem+json |
-| `GET /[ressources]/{id}` | id inconnu | 404 | problem+json |
-| `GET /[ressources]` | sans token | 401 | problem+json |
+| `POST /[resources]` | valid body | 201 | created resource |
+| `POST /[resources]` | missing field | 400 | problem+json |
+| `POST /[resources]` | duplicate | 409 | problem+json |
+| `GET /[resources]/{id}` | unknown id | 404 | problem+json |
+| `GET /[resources]` | without token | 401 | problem+json |
 
-## 4. Tests de charge
-| Scénario | Durée | RPS visé | p95 max | Taux d'erreur max |
+## 4. Load tests
+| Scenario | Duration | Target RPS | Max p95 | Max error rate |
 |---|---|---|---|---|
-| lecture | 5 min | ... | ... | < 1 % |
-| écriture | 5 min | ... | ... | < 1 % |
+| read | 5 min | ... | ... | < 1 % |
+| write | 5 min | ... | ... | < 1 % |
 
-## 5. Critères de sortie
+## 5. Exit criteria
 - ...
 ```
 
-### Critère de passage
+### Passing criterion
 
-Chaque route a au moins **un test heureux** et **un test d'erreur**. Les tests passent en local et en CI. Les tests e2e utilisent une vraie base.
+Every route has at least **one happy test** and **one error test**. The tests pass locally and in CI. The e2e tests use a real database.
 
 ---
 
-## Étape 9 — Observabilité : logs, métriques, traces
+## Step 9 — Observability: logs, metrics, traces
 
-### But
+### Goal
 
-Voir ce qui se passe en production sans deviner. Un système observable répond vite à : « quelle route a échoué, pour quel client, à quelle heure, avec quel identifiant de requête ? »
+See what happens in production without guessing. An observable system answers quickly: "which route failed, for which client, at what time, with which request identifier?"
 
-### Les trois piliers
+### The three pillars
 
-- **Logs** : événements lisibles, en JSON, avec un identifiant de requête. Jamais de mot de passe, de token ou de donnée personnelle inutile.
-- **Métriques** : nombres agrégés dans le temps. Les quatre signaux utiles : latence, trafic, erreurs, saturation.
-- **Traces** : chemin d'une requête à travers les services, avec des spans et un `trace_id`.
+- **Logs**: readable events, in JSON, with a request identifier. Never a password, a token or unnecessary personal data.
+- **Metrics**: aggregated numbers over time. The four useful signals: latency, traffic, errors, saturation.
+- **Traces**: the path of a request across the services, with spans and a `trace_id`.
 
-### À faire
+### What to do
 
-- Un middleware qui ajoute un `request_id`.
-- Des logs structurés avec route, statut, durée.
-- Des métriques HTTP et base de données.
-- OpenTelemetry pour les traces.
-- Des alertes simples : taux d'erreur, latence, file qui grossit.
-- Un tableau de bord minimal.
+- A middleware that adds a `request_id`.
+- Structured logs with route, status, duration.
+- HTTP and database metrics.
+- OpenTelemetry for the traces.
+- Simple alerts: error rate, latency, growing queue.
+- A minimal dashboard.
 
-### Livrable
+### Deliverable
 
-`docs/09-observabilite.md`
+`docs/09-observability.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```markdown
-# Observabilité — [Nom]
+# Observability — [Name]
 
 ## 1. Logs
-| Champ | Exemple | Rôle |
+| Field | Example | Role |
 |---|---|---|
-| `timestamp` | ... | date et heure |
-| `level` | info | gravité |
-| `request_id` | ... | corrélation |
-| `route` | ... | route appelée |
-| `status` | 200 | code HTTP |
-| `duration_ms` | 42 | durée |
+| `timestamp` | ... | date and time |
+| `level` | info | severity |
+| `request_id` | ... | correlation |
+| `route` | ... | called route |
+| `status` | 200 | HTTP code |
+| `duration_ms` | 42 | duration |
 
-- Format : JSON.
-- Interdit : mot de passe, token, numéro de carte, données personnelles inutiles.
-- Niveaux utilisés :
+- Format: JSON.
+- Forbidden: password, token, card number, unnecessary personal data.
+- Levels used:
 
-## 2. Métriques
-| Métrique | Type | Labels | Seuil d'alerte |
+## 2. Metrics
+| Metric | Type | Labels | Alert threshold |
 |---|---|---|---|
-| `http_requests_total` | compteur | route, status | — |
-| `http_request_duration_seconds` | histogramme | route | p95 > ... |
-| `db_pool_connections` | jauge | — | > ... |
-| `queue_messages_ready` | jauge | file | > ... |
+| `http_requests_total` | counter | route, status | — |
+| `http_request_duration_seconds` | histogram | route | p95 > ... |
+| `db_pool_connections` | gauge | — | > ... |
+| `queue_messages_ready` | gauge | queue | > ... |
 
 ## 3. Traces
-- Outil : OpenTelemetry.
-- Chaque requête a un `trace_id`.
-- Les appels base, cache et broker sont des spans.
-- Les erreurs sont marquées dans le span.
+- Tool: OpenTelemetry.
+- Every request has a `trace_id`.
+- Database, cache and broker calls are spans.
+- Errors are marked in the span.
 
-## 4. Alertes
-| Alerte | Condition | Action |
+## 4. Alerts
+| Alert | Condition | Action |
 |---|---|---|
-| Erreurs élevées | 5xx > 2 % pendant 5 min | logs + traces |
-| Latence élevée | p95 > ... pendant 10 min | ... |
-| File qui grossit | messages > ... | ... |
+| High errors | 5xx > 2 % for 5 min | logs + traces |
+| High latency | p95 > ... for 10 min | ... |
+| Growing queue | messages > ... | ... |
 
-## 5. Tableau de bord
+## 5. Dashboard
 - ...
 ```
 
-### Critère de passage
+### Passing criterion
 
-Pour chaque incident, on peut répondre : quelle route, quel client, quelle erreur, à quelle heure, avec quel `trace_id`.
+For each incident, we can answer: which route, which client, which error, at what time, with which `trace_id`.
 
 ---
 
-## Étape 10 — Montée en charge
+## Step 10 — Scaling
 
-### But
+### Goal
 
-Faire évoluer le système **après** avoir mesuré. Chaque levier doit résoudre un problème identifié, pas répondre à une mode.
+Evolve the system **after** having measured. Every lever must solve an identified problem, not answer a fashion.
 
-### L'ordre des leviers
+### The order of the levers
 
-1. **Mesurer** : test de charge, profilage, logs lents.
-2. **Corriger les requêtes et les index** : N+1, index manquant, requête trop large.
-3. **Ajouter un cache** : Redis pour les lectures répétées, avec une stratégie d'invalidation claire.
-4. **Passer en asynchrone** : file de messages pour les tâches lentes (email, PDF, webhook).
-5. **Ajouter des réplicas** : API sans état, sessions et cache partagés.
-6. **Partitionner ou découper** : seulement si les données ou la charge ne tiennent plus.
-7. **Extraire un service** : seulement si l'équipe, la charge ou le cycle de déploiement le justifient.
+1. **Measure**: load test, profiling, slow logs.
+2. **Fix the queries and the indexes**: N+1, missing index, query too broad.
+3. **Add a cache**: Redis for repeated reads, with a clear invalidation strategy.
+4. **Go asynchronous**: message queue for slow tasks (email, PDF, webhook).
+5. **Add replicas**: stateless API, shared sessions and cache.
+6. **Partition or split**: only if the data or the load no longer holds.
+7. **Extract a service**: only if the team, the load or the deployment cycle justify it.
 
-### À faire
+### What to do
 
-- Mesurer avant et après chaque changement.
-- Noter le goulot, la preuve, le levier et le gain.
-- Prévoir un plan de retour arrière.
-- Mettre à jour les ADR quand une décision change.
-- Ne pas ajouter de cache sans stratégie d'invalidation.
-- Ne pas ajouter de file sans consommateur idempotent.
+- Measure before and after each change.
+- Note the bottleneck, the proof, the lever and the gain.
+- Provide a rollback plan.
+- Update the ADRs when a decision changes.
+- Do not add a cache without an invalidation strategy.
+- Do not add a queue without an idempotent consumer.
 
-### Livrable
+### Deliverable
 
-`docs/10-montee-en-charge.md`
+`docs/10-scaling.md`
 
-### Modèle vide à copier
+### Empty template to copy
 
 ```markdown
-# Montée en charge — [Nom]
+# Scaling — [Name]
 
-## 1. Mesures de départ
-| Scénario | RPS | p50 | p95 | p99 | Erreurs | CPU | Mémoire | Connexions DB |
+## 1. Starting measurements
+| Scenario | RPS | p50 | p95 | p99 | Errors | CPU | Memory | DB connections |
 |---|---|---|---|---|---|---|---|---|
-| lecture | ... | ... | ... | ... | ... | ... | ... | ... |
-| écriture | ... | ... | ... | ... | ... | ... | ... | ... |
+| read | ... | ... | ... | ... | ... | ... | ... | ... |
+| write | ... | ... | ... | ... | ... | ... | ... | ... |
 
-## 2. Goulots d'étranglement
-| Goulot | Preuve | Impact | Priorité |
+## 2. Bottlenecks
+| Bottleneck | Proof | Impact | Priority |
 |---|---|---|---|
 | ... | ... | ... | ... |
 
-## 3. Leviers appliqués
-| Levier | Changement | Gain mesuré | Coût / risque |
+## 3. Applied levers
+| Lever | Change | Measured gain | Cost / risk |
 |---|---|---|---|
 | Index | ... | ... | ... |
 | Cache | ... | ... | ... |
-| File | ... | ... | ... |
-| Réplicas | ... | ... | ... |
+| Queue | ... | ... | ... |
+| Replicas | ... | ... | ... |
 
-## 4. Décision
-- On garde :
-- On refuse :
-- On surveille :
+## 4. Decision
+- We keep:
+- We refuse:
+- We monitor:
 
-## 5. Plan de retour arrière
+## 5. Rollback plan
 - ...
 ```
 
-### Critère de passage
+### Passing criterion
 
-Chaque optimisation a une **mesure avant/après**. On n'ajoute pas un composant sans savoir quel problème il résout.
-
----
-
-## Check-list finale
-
-- [ ] Exigences fonctionnelles et non fonctionnelles avec des cibles mesurables.
-- [ ] Estimations de charge, stockage et débit avec leurs hypothèses.
-- [ ] Contrat OpenAPI 3.1 valide.
-- [ ] Format d'erreur RFC 9457.
-- [ ] Diagramme ER, contraintes, index et migrations.
-- [ ] Diagrammes C4 : contexte, conteneurs, composants.
-- [ ] Diagrammes de séquence pour les flux critiques, avec les erreurs.
-- [ ] Un ADR par décision structurante.
-- [ ] Modules NestJS et couches respectées.
-- [ ] Tests unitaires sur le domaine.
-- [ ] Tests e2e sur toutes les routes.
-- [ ] Logs, métriques et traces branchés.
-- [ ] Test de charge et décision de montée en charge.
+Every optimization has a **before/after measurement**. We do not add a component without knowing which problem it solves.
 
 ---
 
-## Les erreurs classiques
+## Final checklist
 
-- Coder avant d'écrire le contrat d'API.
-- Mettre la logique métier dans le contrôleur.
-- Ajouter un cache sans mesure et sans invalidation.
-- Découper en microservices trop tôt.
-- Oublier l'idempotence sur les paiements et les webhooks.
-- Utiliser des logs non structurés.
-- Tester les routes avec une base mockée.
-- Ne pas versionner les migrations.
-- Laisser les diagrammes mentir.
-- Optimiser sans mesurer avant et après.
+- [ ] Functional and non-functional requirements with measurable targets.
+- [ ] Load, storage and throughput estimates with their assumptions.
+- [ ] Valid OpenAPI 3.1 contract.
+- [ ] RFC 9457 error format.
+- [ ] ER diagram, constraints, indexes and migrations.
+- [ ] C4 diagrams: context, containers, components.
+- [ ] Sequence diagrams for the critical flows, with the errors.
+- [ ] One ADR per structuring decision.
+- [ ] NestJS modules and layers respected.
+- [ ] Unit tests on the domain.
+- [ ] E2E tests on all the routes.
+- [ ] Logs, metrics and traces wired up.
+- [ ] Load test and scaling decision.
 
 ---
 
-## Enchaînement conseillé
+## The classic mistakes
 
-| Projet | But | Étapes |
+- Coding before writing the API contract.
+- Putting the business logic in the controller.
+- Adding a cache without measurement and without invalidation.
+- Splitting into microservices too early.
+- Forgetting idempotency on payments and webhooks.
+- Using unstructured logs.
+- Testing the routes with a mocked database.
+- Not versioning the migrations.
+- Letting the diagrams lie.
+- Optimizing without measuring before and after.
+
+---
+
+## Suggested progression
+
+| Project | Goal | Steps |
 |---|---|---|
-| **1. API de tâches** | CRUD, validation, erreurs, tests, OpenAPI | 1 à 9 ; étape 10 allégée |
-| **2. Réservation** | Modules, auth, concurrence, outbox, cache | 1 à 10 |
-| **3. Plateforme** | Broker, sagas, traces distribuées, découpage | 1 à 10, avec plus de rigueur sur 5, 6, 9 et 10 |
+| **1. Task API** | CRUD, validation, errors, tests, OpenAPI | 1 to 9; a lighter step 10 |
+| **2. Reservation** | Modules, auth, concurrency, outbox, cache | 1 to 10 |
+| **3. Platform** | Broker, sagas, distributed traces, splitting | 1 to 10, with more rigor on 5, 6, 9 and 10 |
 
-Pour chaque projet, recopie les modèles dans `docs/`, remplis-les, puis code. Ne garde pas les crochets `[...]` : remplace-les par tes propres noms.
+For each project, copy the templates into `docs/`, fill them in, then code. Do not keep the brackets `[...]`: replace them with your own names.
