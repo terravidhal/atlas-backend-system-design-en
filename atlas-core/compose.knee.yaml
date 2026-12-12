@@ -1,0 +1,88 @@
+# Week 4 knee measurement, isolated from the demo stack.
+#
+# Why a second compose file: the demo stack maps 127.0.0.1:3000 and 55432, which
+# may already be in use. This one is pinned to 127.0.0.1:3001 and 55440, keeps
+# the same limits (`cpus: 2`, `mem_limit: 2g`), and never restarts on its own.
+# It is meant to be added and removed in one short command:
+#
+#   docker compose -p atlas-core-knee -f compose.knee.yaml up -d --build
+#   ... drive the load ...
+#   docker compose -p atlas-core-knee -f compose.knee.yaml down -v --remove-orphans
+#
+# The measurement itself is driven by load/knee-container.sh, which seeds the
+# rows, samples `docker stats` and cleans up in a trap.
+name: atlas-core-knee
+
+services:
+  db:
+    image: postgres:18.7
+    cpus: "2.0"
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    restart: "no"
+    environment:
+      POSTGRES_DB: atlas
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+    ports:
+      - "127.0.0.1:55440:5432"
+    volumes:
+      - knee_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  api:
+    build:
+      context: .
+      target: production
+    cpus: "2.0"
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    restart: "no"
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://atlas:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}@db:5432/atlas?application_name=atlas-api
+      DATABASE_LOGGING: "false"
+      MIGRATIONS_ON_START: "true"
+      # Required since week 5 (auth). Development value only; never use it in
+      # production. Replace it from the host environment for a real deployment.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+    ports:
+      - "127.0.0.1:3001:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "docker/healthcheck.mjs"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+volumes:
+  knee_postgres_data:
