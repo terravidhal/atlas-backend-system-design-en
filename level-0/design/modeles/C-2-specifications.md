@@ -1,117 +1,117 @@
-# Cahier des charges — [Nom du projet]
+# Specifications — [Project name]
 
-> **Statut** : brouillon · **Auteur** : [nom] · **Date** : [AAAA-MM-JJ]
-> **Projet** : [nom court] · **Version** : [0.1] · **S'appuie sur** : [étude préalable]
+> **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
+> **Project**: [short name] · **Version**: [0.1] · **Based on**: [preliminary study]
 >
-> Ce document est une proposition, à valider par toi.
+> This document is a proposal, to be validated by you.
 
 ---
 
-## 0. Mode d'emploi
+## 0. How to use
 
-- Remplis chaque section. Supprime les crochets `[...]`.
-- Chaque exigence a un identifiant stable : `F-xx`, `RG-xx`, `NF-xx`, `C-xx`, `US-xx`,
+- Fill in each section. Remove the brackets `[...]`.
+- Each requirement has a stable identifier: `F-xx`, `BR-xx`, `NF-xx`, `C-xx`, `US-xx`,
   `AC-xx`.
-- Si une cible n'est pas encore mesurée, écris `[à définir]`. N'invente pas de chiffre.
-- Aucun nom de ville ni de pays dans les exemples.
-- Ne présente jamais une décision comme déjà prise : écris « proposé, à valider par toi ».
+- If a target is not measured yet, write `[to be defined]`. Do not invent a number.
+- No city or country name in the examples.
+- Never present a decision as already made: write "proposed, to be validated by you".
 
 ---
 
-## 1. Contexte et périmètre
+## 1. Context and scope
 
-| Élément | Contenu |
+| Element | Content |
 |---|---|
-| Problème | [résumé de l'étude préalable] |
-| Objectif | [résultat attendu] |
-| Utilisateurs | [acteurs principaux] |
-| Périmètre inclus | [ce que le système fait] |
-| Hors périmètre | [ce que le système ne fait pas] |
-| Contraintes majeures | [temps, budget, droit, hébergement] |
+| Problem | [summary of the preliminary study] |
+| Objective | [expected result] |
+| Users | [main actors] |
+| In scope | [what the system does] |
+| Out of scope | [what the system does not do] |
+| Major constraints | [time, budget, law, hosting] |
 
 ---
 
-## 2. Acteurs et droits
+## 2. Actors and permissions
 
-| Acteur | Cas d'usage | Droits | Interdits |
+| Actor | Use case | Permissions | Forbidden |
 |---|---|---|---|
-| [acteur 1] | [cas d'usage] | [droits] | [interdits] |
-| [acteur 2] | [cas d'usage] | [droits] | [interdits] |
-| [acteur 3] | [cas d'usage] | [droits] | [interdits] |
+| [actor 1] | [use case] | [permissions] | [forbidden] |
+| [actor 2] | [use case] | [permissions] | [forbidden] |
+| [actor 3] | [use case] | [permissions] | [forbidden] |
 
 ---
 
-## 3. Exigences fonctionnelles
+## 3. Functional requirements
 
-| ID | Exigence | Acteur | Règle | Priorité | Critère d'acceptation |
+| ID | Requirement | Actor | Rule | Priority | Acceptance criterion |
 |---|---|---|---|---|---|
-| F-01 | [action attendue] | [acteur] | [condition] | [Must / Should / Could / Won't] | [AC-xx] |
-| F-02 | [action attendue] | [acteur] | [condition] | [ ] | [AC-xx] |
-| F-03 | [action attendue] | [acteur] | [condition] | [ ] | [AC-xx] |
+| F-01 | [expected action] | [actor] | [condition] | [Must / Should / Could / Won't] | [AC-xx] |
+| F-02 | [expected action] | [actor] | [condition] | [ ] | [AC-xx] |
+| F-03 | [expected action] | [actor] | [condition] | [ ] | [AC-xx] |
 
-**Rappel.** Une exigence doit être testable. Si tu ne peux pas écrire un test, réécris-la.
+**Reminder.** A requirement must be testable. If you cannot write a test, rewrite it.
 
 ---
 
-## 4. Règles de gestion
+## 4. Business rules
 
-| ID | Règle de gestion | Justification | Protection prévue | Test prévu |
+| ID | Business rule | Justification | Planned protection | Planned test |
 |---|---|---|---|---|
-| RG-01 | [règle en français simple] | [pourquoi] | [contrainte / code / trigger] | [test] |
-| RG-02 | [règle en français simple] | [pourquoi] | [ ] | [ ] |
-| RG-03 | [règle en français simple] | [pourquoi] | [ ] | [ ] |
+| BR-01 | [rule in plain English] | [why] | [constraint / code / trigger] | [test] |
+| BR-02 | [rule in plain English] | [why] | [ ] | [ ] |
+| BR-03 | [rule in plain English] | [why] | [ ] | [ ] |
 
 ---
 
-## 5. Exigences non fonctionnelles
+## 5. Non-functional requirements
 
-| ID | Exigence | Cible | Mesure | Priorité | Justification |
+| ID | Requirement | Target | Measurement | Priority | Justification |
 |---|---|---|---|---|---|
-| NF-01 | [performance] | [à définir] | [test de charge] | [ ] | [ ] |
-| NF-02 | [disponibilité] | [à définir] | [supervision] | [ ] | [ ] |
-| NF-03 | [sécurité] | [contrôle attendu] | [revue / test] | [ ] | [ ] |
-| NF-04 | [maintenabilité] | [modules, tests] | [revue / CI] | [ ] | [ ] |
-| NF-05 | [accessibilité / compatibilité] | [cible] | [test manuel / outil] | [ ] | [ ] |
+| NF-01 | [performance] | [to be defined] | [load test] | [ ] | [ ] |
+| NF-02 | [availability] | [to be defined] | [monitoring] | [ ] | [ ] |
+| NF-03 | [security] | [expected control] | [review / test] | [ ] | [ ] |
+| NF-04 | [maintainability] | [modules, tests] | [review / CI] | [ ] | [ ] |
+| NF-05 | [accessibility / compatibility] | [target] | [manual test / tool] | [ ] | [ ] |
 
-**Aucune cible numérique n'est inventée.** Les valeurs `[à définir]` seront fixées après
-mesure, avec toi.
-
----
-
-## 6. Exigences techniques
-
-| ID | Exigence technique | Critère de vérification | Priorité |
-|---|---|---|---|
-| T-01 | [exigence technique] | [test / revue / linter] | [ ] |
-| T-02 | [exigence technique] | [ ] | [ ] |
-| T-03 | [exigence technique] | [ ] | [ ] |
-
-**Rappel.** Une exigence technique décrit un résultat vérifiable. Une contrainte limite les
-choix. Ne mélange pas les deux.
+**No numerical target is invented.** The values `[to be defined]` will be set after
+measurement, with you.
 
 ---
 
-## 7. Contraintes
+## 6. Technical requirements
 
-| ID | Contrainte | Type | Conséquence |
+| ID | Technical requirement | Verification criterion | Priority |
 |---|---|---|---|
-| C-01 | [contrainte technique] | technique | [conséquence] |
-| C-02 | [contrainte légale] | légale | [conséquence] |
-| C-03 | [contrainte économique] | économique | [conséquence] |
-| C-04 | [contrainte opérationnelle] | opérationnelle | [conséquence] |
-| C-05 | [contrainte de planning] | planning | [conséquence] |
+| T-01 | [technical requirement] | [test / review / linter] | [ ] |
+| T-02 | [technical requirement] | [ ] | [ ] |
+| T-03 | [technical requirement] | [ ] | [ ] |
+
+**Reminder.** A technical requirement describes a verifiable result. A constraint limits the
+choices. Do not mix the two.
+
+---
+
+## 7. Constraints
+
+| ID | Constraint | Type | Consequence |
+|---|---|---|---|
+| C-01 | [technical constraint] | technical | [consequence] |
+| C-02 | [legal constraint] | legal | [consequence] |
+| C-03 | [economic constraint] | economic | [consequence] |
+| C-04 | [operational constraint] | operational | [consequence] |
+| C-05 | [schedule constraint] | schedule | [consequence] |
 
 ---
 
 ## 8. User stories
 
-| ID | User story | Acteur | Priorité | Story liée à |
+| ID | User story | Actor | Priority | Linked story |
 |---|---|---|---|---|
-| US-01 | En tant que [acteur], je veux [action], afin de [bénéfice]. | [acteur] | [ ] | [F-xx] |
-| US-02 | En tant que [acteur], je veux [action], afin de [bénéfice]. | [acteur] | [ ] | [F-xx] |
-| US-03 | En tant que [acteur], je veux [action], afin de [bénéfice]. | [acteur] | [ ] | [F-xx] |
+| US-01 | As a [actor], I want [action], so that [benefit]. | [actor] | [ ] | [F-xx] |
+| US-02 | As a [actor], I want [action], so that [benefit]. | [actor] | [ ] | [F-xx] |
+| US-03 | As a [actor], I want [action], so that [benefit]. | [actor] | [ ] | [F-xx] |
 
-### Contrôle INVEST
+### INVEST check
 
 | Story | Independent | Negotiable | Valuable | Estimable | Small | Testable |
 |---|---|---|---|---|---|---|
@@ -121,101 +121,101 @@ choix. Ne mélange pas les deux.
 
 ---
 
-## 9. Critères d'acceptation
+## 9. Acceptance criteria
 
 ```gherkin
-Feature: [nom de la fonctionnalité]
-  Scenario: [cas heureux]
-    Given [contexte initial]
-    And [autre condition]
+Feature: [feature name]
+  Scenario: [happy case]
+    Given [initial context]
+    And [another condition]
     When [action]
-    Then [résultat observable]
-    And [autre résultat observable]
+    Then [observable result]
+    And [another observable result]
 
-  Scenario: [cas d'erreur]
-    Given [contexte]
-    When [action invalide]
-    Then [refus attendu]
-    And [message ou effet observable]
+  Scenario: [error case]
+    Given [context]
+    When [invalid action]
+    Then [expected refusal]
+    And [observable message or effect]
 ```
 
-| ID | Story | Scénario | Résultat attendu | Niveau de test |
+| ID | Story | Scenario | Expected result | Test level |
 |---|---|---|---|---|
-| AC-01 | US-01 | [cas heureux] | [résultat] | [unitaire / e2e / manuel] |
-| AC-02 | US-01 | [cas d'erreur] | [refus] | [ ] |
-| AC-03 | US-02 | [cas heureux] | [résultat] | [ ] |
+| AC-01 | US-01 | [happy case] | [result] | [unit / e2e / manual] |
+| AC-02 | US-01 | [error case] | [refusal] | [ ] |
+| AC-03 | US-02 | [happy case] | [result] | [ ] |
 
 ---
 
-## 10. Priorisation MoSCoW
+## 10. MoSCoW prioritization
 
-| Niveau | Éléments | Justification |
+| Level | Elements | Justification |
 |---|---|---|
 | Must | [ ] | [ ] |
 | Should | [ ] | [ ] |
 | Could | [ ] | [ ] |
 | Won't this time | [ ] | [ ] |
 
-**La priorisation est une proposition, à valider par toi.**
+**The prioritization is a proposal, to be validated by you.**
 
 ---
 
-## 11. Matrice de traçabilité
+## 11. Traceability matrix
 
-| Besoin (C-1) | Exigence | User story | Critère d'acceptation | Test |
+| Need (C-1) | Requirement | User story | Acceptance criterion | Test |
 |---|---|---|---|---|
-| [besoin] | [F-xx] | [US-xx] | [AC-xx] | [test] |
-| [besoin] | [F-xx] | [US-xx] | [AC-xx] | [test] |
-| [besoin] | [NF-xx] | — | [AC-xx] | [test] |
+| [need] | [F-xx] | [US-xx] | [AC-xx] | [test] |
+| [need] | [F-xx] | [US-xx] | [AC-xx] | [test] |
+| [need] | [NF-xx] | — | [AC-xx] | [test] |
 
-**Vérifie les trous :** besoin sans exigence, exigence sans test, test sans besoin.
+**Check the gaps:** need without requirement, requirement without test, test without need.
 
 ---
 
-## 12. Hypothèses et questions ouvertes
+## 12. Assumptions and open questions
 
-### Hypothèses
+### Assumptions
 
-| ID | Hypothèse | Impact si elle est fausse | Comment la vérifier |
+| ID | Assumption | Impact if it is wrong | How to verify it |
 |---|---|---|---|
-| H-01 | [hypothèse] | [impact] | [méthode] |
-| H-02 | [hypothèse] | [impact] | [méthode] |
+| H-01 | [assumption] | [impact] | [method] |
+| H-02 | [assumption] | [impact] | [method] |
 
-### Questions ouvertes
+### Open questions
 
-| ID | Question | À qui | Échéance |
+| ID | Question | To whom | Deadline |
 |---|---|---|---|
-| Q-01 | [question] | [personne / rôle] | [date] |
-| Q-02 | [question] | [personne / rôle] | [date] |
+| Q-01 | [question] | [person / role] | [date] |
+| Q-02 | [question] | [person / role] | [date] |
 
 ---
 
 ## 13. Sources
 
-| Source | Lien | Utilisée pour |
+| Source | Link | Used for |
 |---|---|---|
-| [titre] | [URL] | [section] |
-| [titre] | [URL] | [section] |
+| [title] | [URL] | [section] |
+| [title] | [URL] | [section] |
 
-Rappel : les sources doivent être officielles ou reconnues, avec un lien vérifié. Voir
+Reminder: the sources must be official or recognized, with a verified link. See
 `SOURCES.md`.
 
 ---
 
-## 14. Checklist de sortie
+## 14. Exit checklist
 
-- [ ] Le contexte et le périmètre sont écrits.
-- [ ] Chaque acteur a des droits et des interdits.
-- [ ] Chaque exigence fonctionnelle a un identifiant et une priorité.
-- [ ] Chaque règle de gestion est écrite en français simple.
-- [ ] Chaque exigence non fonctionnelle a une cible et une mesure.
-- [ ] Les cibles non mesurées sont marquées `[à définir]`.
-- [ ] Chaque exigence technique a un identifiant `T-xx` et un critère de vérification.
-- [ ] Chaque contrainte est classée.
-- [ ] Chaque user story suit le format « En tant que… je veux… afin de… ».
-- [ ] Chaque user story passe le contrôle INVEST.
-- [ ] Chaque story a au moins un critère d'acceptation observable.
-- [ ] La priorisation MoSCoW est remplie et justifiée.
-- [ ] La matrice de traçabilité est complète.
-- [ ] Les décisions sont marquées « proposé, à valider par toi ».
-- [ ] Aucun nom de ville ni de pays n'apparaît dans les exemples.
+- [ ] The context and the scope are written.
+- [ ] Each actor has permissions and forbidden actions.
+- [ ] Each functional requirement has an identifier and a priority.
+- [ ] Each business rule is written in plain English.
+- [ ] Each non-functional requirement has a target and a measurement.
+- [ ] The unmeasured targets are marked `[to be defined]`.
+- [ ] Each technical requirement has a `T-xx` identifier and a verification criterion.
+- [ ] Each constraint is classified.
+- [ ] Each user story follows the format "As a… I want… so that…".
+- [ ] Each user story passes the INVEST check.
+- [ ] Each story has at least one observable acceptance criterion.
+- [ ] The MoSCoW prioritization is filled in and justified.
+- [ ] The traceability matrix is complete.
+- [ ] The decisions are marked "proposed, to be validated by you".
+- [ ] No city or country name appears in the examples.

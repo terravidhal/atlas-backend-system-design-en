@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **17**
-- Pending (`todo`): **267**
+- Translated (`done`): **19**
+- Pending (`todo`): **265**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -40,7 +40,7 @@ French source counterpart.
 | 23 | `niveau-0/README.md` | `level-0/README.md` | done |
 | 24 | `niveau-0/conception/C-1-etude-prealable.md` | `level-0/design/C-1-preliminary-study.md` | done |
 | 25 | `niveau-0/conception/C-10-dossier-de-conception-complet.md` | `level-0/design/C-10-complete-design-dossier.md` | todo |
-| 26 | `niveau-0/conception/C-2-cahier-des-charges.md` | `level-0/design/C-2-specifications.md` | todo |
+| 26 | `niveau-0/conception/C-2-cahier-des-charges.md` | `level-0/design/C-2-specifications.md` | done |
 | 27 | `niveau-0/conception/C-3-merise.md` | `level-0/design/C-3-merise.md` | todo |
 | 28 | `niveau-0/conception/C-4-uml-c4.md` | `level-0/design/C-4-uml-c4.md` | todo |
 | 29 | `niveau-0/conception/C-5-ddd-event-storming.md` | `level-0/design/C-5-ddd-event-storming.md` | todo |
@@ -52,7 +52,7 @@ French source counterpart.
 | 35 | `niveau-0/conception/SOURCES.md` | `level-0/design/SOURCES.md` | todo |
 | 36 | `niveau-0/conception/modeles/C-1-etude-prealable.md` | `level-0/design/modeles/C-1-preliminary-study.md` | done |
 | 37 | `niveau-0/conception/modeles/C-10-dossier-de-conception-complet.md` | `level-0/design/modeles/C-10-complete-design-dossier.md` | todo |
-| 38 | `niveau-0/conception/modeles/C-2-cahier-des-charges.md` | `level-0/design/modeles/C-2-specifications.md` | todo |
+| 38 | `niveau-0/conception/modeles/C-2-cahier-des-charges.md` | `level-0/design/modeles/C-2-specifications.md` | done |
 | 39 | `niveau-0/conception/modeles/C-3-merise.md` | `level-0/design/modeles/C-3-merise.md` | todo |
 | 40 | `niveau-0/conception/modeles/C-4-uml-c4.md` | `level-0/design/modeles/C-4-uml-c4.md` | todo |
 | 41 | `niveau-0/conception/modeles/C-5-ddd-event-storming.md` | `level-0/design/modeles/C-5-ddd-event-storming.md` | todo |
