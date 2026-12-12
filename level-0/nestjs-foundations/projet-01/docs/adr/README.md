@@ -1,26 +1,26 @@
-# Décisions d'architecture — Raccourcisseur d'URL
+# Architecture decisions — URL shortener
 
-Un ADR par décision structurante. Un ADR n'est pas supprimé : il est remplacé par un nouveau qui le référence.
+One ADR per structural decision. An ADR is not deleted: it is replaced by a new one that references it.
 
-| Numéro | Titre | Statut | Date | Décision en une phrase |
+| Number | Title | Status | Date | Decision in one sentence |
 |---|---|---|---|---|
-| [0001](0001-nestjs-postgresql-monolith.md) | Un monolithe NestJS et une base PostgreSQL | accepté | 2026-11-29 | Une seule API et une seule base, sans cache, file, broker ni microservice. |
-| [0002](0002-short-codes-base36.md) | Codes courts Base36 générés par le serveur | accepté | 2026-11-29 | 8 caractères `0-9a-z`, alias personnalisé de 4 à 12, unicité en base et retry. |
-| [0003](0003-302-redirect.md) | Redirection temporaire 302 plutôt que permanente 301 | accepté | 2026-11-29 | `302` et `Cache-Control: no-store` pour compter, expirer et désactiver. |
-| [0004](0004-openapi-3-1-and-rfc-9457.md) | Contrat OpenAPI 3.1 et erreurs RFC 9457 | accepté | 2026-11-29 | Le contrat est écrit avant le code ; toutes les erreurs sont en `application/problem+json`. |
-| [0005](0005-best-effort-click-counting.md) | Comptage des clics synchrone, en ajout seul et best-effort | accepté | 2026-11-29 | Une ligne par clic, pas de compteur dénormalisé, un échec de comptage ne bloque pas la redirection. |
-| [0006](0006-no-authentication-v1.md) | Pas d'authentification ni de quota en v1 | accepté | 2026-11-29 | API locale uniquement ; authentification au palier 1, limitation de débit au projet 2. |
-| [0007](0007-raw-sql-and-pglite.md) | SQL direct en production, PGlite dans les tests | accepté | 2026-11-29 | `pg` et SQL direct en production, PGlite sans Docker pour tester les vraies contraintes. |
+| [0001](0001-nestjs-postgresql-monolith.md) | A NestJS monolith and a PostgreSQL database | accepted | 2026-11-29 | A single API and a single database, with no cache, queue, broker or microservice. |
+| [0002](0002-short-codes-base36.md) | Server-generated Base36 short codes | accepted | 2026-11-29 | 8 `0-9a-z` characters, custom alias of 4 to 12, uniqueness in the database and retry. |
+| [0003](0003-302-redirect.md) | Temporary 302 redirect rather than permanent 301 | accepted | 2026-11-29 | `302` and `Cache-Control: no-store` to count, expire and disable. |
+| [0004](0004-openapi-3-1-and-rfc-9457.md) | OpenAPI 3.1 contract and RFC 9457 errors | accepted | 2026-11-29 | The contract is written before the code; all errors are in `application/problem+json`. |
+| [0005](0005-best-effort-click-counting.md) | Synchronous, append-only, best-effort click counting | accepted | 2026-11-29 | One row per click, no denormalized counter, a counting failure does not block the redirect. |
+| [0006](0006-no-authentication-v1.md) | No authentication or quota in v1 | accepted | 2026-11-29 | Local API only; authentication in level 1, rate limiting in project 2. |
+| [0007](0007-raw-sql-and-pglite.md) | Raw SQL in production, PGlite in the tests | accepted | 2026-11-29 | `pg` and raw SQL in production, PGlite without Docker to test the real constraints. |
 
-## Comment écrire un ADR
+## How to write an ADR
 
-1. Copier le modèle de [`../../../../../curriculum/METHOD.md`](../../../../../curriculum/METHOD.md), étape 6.
-2. Donner un numéro à quatre chiffres et un titre court.
-3. Décrire le contexte sans opinion, puis la décision en une ou deux phrases.
-4. Lister les alternatives et pourquoi elles ont été refusées.
-5. Écrire les conséquences positives, négatives et les actions.
-6. Mettre à jour ce tableau.
+1. Copy the template from [`../../../../../curriculum/METHOD.md`](../../../../../curriculum/METHOD.md), step 6.
+2. Give a four-digit number and a short title.
+3. Describe the context without opinion, then the decision in one or two sentences.
+4. List the alternatives and why they were rejected.
+5. Write the positive and negative consequences and the actions.
+6. Update this table.
 
-## Remplacement
+## Replacement
 
-Un ADR accepté ne se modifie pas pour changer une décision. On écrit un nouvel ADR, on met `remplacé par` dans l'ancien et on met à jour le tableau. Cela garde l'historique des raisons.
+An accepted ADR is not modified to change a decision. We write a new ADR, put `superseded by` in the old one and update the table. This keeps the history of the reasons.

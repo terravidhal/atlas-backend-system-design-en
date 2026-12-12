@@ -1,11 +1,11 @@
-# Versions du socle
+# Base versions
 
-> Vérifié le **6 décembre 2026**. Les numéros npm viennent de `npm view`.
-> Les numéros de Node.js et de PostgreSQL viennent des pages officielles citées
-> en bas de page. On ne met pas `latest` dans un chapitre : on écrit une version
-> exacte, et on commit le `package-lock.json`.
+> Verified on **December 6, 2026**. The npm numbers come from `npm view`.
+> The Node.js and PostgreSQL numbers come from the official pages cited at the
+> bottom of the page. We do not put `latest` in a chapter: we write an exact
+> version, and we commit the `package-lock.json`.
 
-## 1. Comment on vérifie une version
+## 1. How we verify a version
 
 ```bash
 npm view @nestjs/core version
@@ -13,265 +13,252 @@ npm view typeorm version
 npm view vitest version
 ```
 
-Pour un paquet précis :
+For a specific package:
 
 ```bash
 npm view @nestjs/core@12.6.3 version
 ```
 
-Pour voir les étiquettes d'un paquet, utile quand la dernière version publiée
-n'est pas stable :
+To see a package's tags, useful when the latest published version is not
+stable:
 
 ```bash
 npm view prisma dist-tags
 ```
 
-C'est le cas de Prisma au 4 décembre 2026 : l'étiquette `latest` pointe vers une
-version **8.0.0-rc**, alors que la dernière version stable suivie est
-**7.10.1**. C'est une raison de plus pour ne jamais installer `latest` dans un
-chapitre.
+This is the case for Prisma on December 4, 2026: the `latest` tag points to an
+**8.0.0-rc** version, while the latest tracked stable version is **7.10.1**.
+This is one more reason never to install `latest` in a chapter.
 
-### Vérification pratique du gabarit
+### Practical verification of the template
 
-Le 4 décembre 2026, `modele-depot` a été copié dans un dossier temporaire,
-installé avec npm 11.19.1 sur Node 24.22.1, puis ces commandes ont réussi :
+On December 4, 2026, `modele-depot` was copied into a temporary folder, installed
+with npm 11.19.1 on Node 24.22.1, then these commands succeeded:
 
 - `npm run lint`
-- `npm test` (deux tests e2e)
+- `npm test` (two e2e tests)
 - `npm run build`
 
-Les trois lignes Node de la CI (22.23.5, 24.23.0, 26.14.0) seront confirmées par
-le premier passage GitHub Actions. La version recommandée reste Node 26.14.0.
+The three Node lines of the CI (22.23.5, 24.23.0, 26.14.0) will be confirmed by
+the first GitHub Actions run. The recommended version remains Node 26.14.0.
 
-Le 4 décembre 2026, les chapitres **A1** à **A5** ont été copiés dans un dossier
-propre (sans `node_modules` ni `dist`), installés avec `npm ci` sur Node 24.22.1,
-puis vérifiés avec `npm run lint`, `npm test` (unitaires + e2e), `npm run build`
-et `npm run typecheck`. Ils n'ajoutent aucun paquet au socle : ils réutilisent
-les versions du tableau ci-dessous.
+On December 4, 2026, chapters **A1** to **A5** were copied into a clean folder
+(without `node_modules` or `dist`), installed with `npm ci` on Node 24.22.1, then
+verified with `npm run lint`, `npm test` (unit + e2e), `npm run build` and
+`npm run typecheck`. They add no package to the base: they reuse the versions
+from the table below.
 
-Le même jour, le chapitre **B1** a été vérifié de la même façon : `npm ci` (270
-paquets), `npm run lint`, `npm test` (1 test unitaire, 2 tests e2e),
-`npm run build`, `npm run typecheck`, puis un démarrage réel avec
-`GET /sante` qui répond `{"statut":"ok"}`. Le contrat `openapi.yaml` a été
-validé avec `@redocly/cli lint` (0 erreur, 2 avertissements de développement).
-B1 n'ajoute aucun paquet au socle. L'outil local optionnel `embedded-postgres`
-est épinglé à `18.7.0-beta.19` pour PostgreSQL 18.7 ; il n'est pas une
-dépendance du chapitre.
+The same day, chapter **B1** was verified the same way: `npm ci` (270 packages),
+`npm run lint`, `npm test` (1 unit test, 2 e2e tests), `npm run build`,
+`npm run typecheck`, then a real start with `GET /sante` answering
+`{"statut":"ok"}`. The `openapi.yaml` contract was validated with
+`@redocly/cli lint` (0 errors, 2 development warnings). B1 adds no package to
+the base. The optional local tool `embedded-postgres` is pinned to
+`18.7.0-beta.19` for PostgreSQL 18.7; it is not a chapter dependency.
 
-Le chapitre **B2** a été vérifié depuis un dossier propre avec `npm ci`
-(317 paquets), `npm run lint`, `npm test` (2 fichiers et 8 tests unitaires,
-1 fichier et 8 tests e2e contre un PostgreSQL 18.7 jetable), `npm run build`
-et `npm run typecheck`. Les migrations ont été appliquées, annulées deux fois
-puis réappliquées avec la CLI TypeORM ; le seed a été lancé deux fois sans
-doublon. B2 ajoute `typeorm@1.1.4`, `@nestjs/typeorm@12.0.3`, `pg@8.23.1`,
-`@types/pg@8.23.1`, `tsx@4.23.15` et `dotenv@18.0.10` ; `embedded-postgres`
-reste un outil local optionnel épinglé à `18.7.0-beta.19`.
+Chapter **B2** was verified from a clean folder with `npm ci` (317 packages),
+`npm run lint`, `npm test` (2 files and 8 unit tests, 1 file and 8 e2e tests
+against a disposable PostgreSQL 18.7), `npm run build` and `npm run typecheck`.
+The migrations were applied, reverted twice and applied again with the TypeORM
+CLI; the seed was run twice without duplicates. B2 adds `typeorm@1.1.4`,
+`@nestjs/typeorm@12.0.3`, `pg@8.23.1`, `@types/pg@8.23.1`, `tsx@4.23.15` and
+`dotenv@18.0.10`; `embedded-postgres` remains an optional local tool pinned to
+`18.7.0-beta.19`.
 
-Le chapitre **B3** a été vérifié le 5 décembre 2026 depuis un dossier propre
-avec `npm ci` (334 paquets), `npm run lint`, `npm test` (5 fichiers et 20 tests
-unitaires, 2 fichiers et 16 tests e2e contre un PostgreSQL 18.7 jetable),
-`npm run build` et `npm run typecheck`. Les tests e2e couvrent la création de
-compte, la validation, le refus d'un email déjà utilisé, l'index unique
-insensible à la casse et la présence d'un vrai hash Argon2id. B3 ajoute
-`argon2@0.45.2`, `class-validator@0.15.1` et `class-transformer@0.5.1`. Les
-autres versions restent celles de B2.
+Chapter **B3** was verified on December 5, 2026 from a clean folder with
+`npm ci` (334 packages), `npm run lint`, `npm test` (5 files and 20 unit tests,
+2 files and 16 e2e tests against a disposable PostgreSQL 18.7), `npm run build`
+and `npm run typecheck`. The e2e tests cover account creation, validation,
+rejection of an already-used email, the case-insensitive unique index and the
+presence of a real Argon2id hash. B3 adds `argon2@0.45.2`,
+`class-validator@0.15.1` and `class-transformer@0.5.1`. The other versions remain
+those of B2.
 
-Le chapitre **B4** a été vérifié le 5 décembre 2026 depuis un dossier propre
-avec `npm ci` (334 paquets), `npm run lint`, `npm test` (10 fichiers et 38
-tests unitaires, 2 fichiers et 22 tests e2e contre un PostgreSQL 18.7
-jetable), `npm run build` et `npm run typecheck`. Les tests e2e couvrent
-l'enveloppe de réponse, l'en-tête `X-Reponse-Temps`, le format RFC 9457, la
-pagination `page`/`taille` et l'absence du hash Argon2id dans toutes les
-réponses. B4 n'ajoute aucune dépendance : il réutilise `class-transformer` et
-`class-validator` de B3.
+Chapter **B4** was verified on December 5, 2026 from a clean folder with
+`npm ci` (334 packages), `npm run lint`, `npm test` (10 files and 38 unit tests,
+2 files and 22 e2e tests against a disposable PostgreSQL 18.7), `npm run build`
+and `npm run typecheck`. The e2e tests cover the response envelope, the
+`X-Reponse-Temps` header, the RFC 9457 format, `page`/`taille` pagination and
+the absence of the Argon2id hash in all responses. B4 adds no dependency: it
+reuses `class-transformer` and `class-validator` from B3.
 
-Le chapitre **B5** a été vérifié le 5 décembre 2026 depuis un dossier propre
-avec `npm ci` (334 paquets), `npm run lint`, `npm test` (15 fichiers et 69
-tests unitaires, 3 fichiers et 28 tests e2e contre un PostgreSQL 18.7
-jetable), `npm run build` et `npm run typecheck`. Les tests e2e couvrent le
-parcours complet (inscription, connexion, session, déconnexion), le message
-générique pour un email inconnu ou un mot de passe faux, le compte suspendu,
-la session expirée supprimée au passage et la limitation à cinq échecs par
-fenêtre de quinze minutes. B5 n'ajoute aucune dépendance : il utilise
-`node:crypto` fourni par Node.js et `argon2@0.45.2` déjà présent depuis B3. Les
-versions des paquets ont été revérifiées auprès du registre npm le même jour :
-les numéros figés du tableau ci-dessous restent les versions publiées les plus
-récentes, à l'exception de `embedded-postgres` (épinglé volontairement à
-`18.7.0-beta.19` pour PostgreSQL 18.7) et de TypeScript (épinglé à `6.0.3`, voir
-la section « Pourquoi TypeScript 6 et pas 7 ? »).
+Chapter **B5** was verified on December 5, 2026 from a clean folder with
+`npm ci` (334 packages), `npm run lint`, `npm test` (15 files and 69 unit tests,
+3 files and 28 e2e tests against a disposable PostgreSQL 18.7), `npm run build`
+and `npm run typecheck`. The e2e tests cover the full flow (sign-up, sign-in,
+session, sign-out), the generic message for an unknown email or a wrong
+password, the suspended account, the expired session deleted on the way and the
+limit of five failures per fifteen-minute window. B5 adds no dependency: it uses
+`node:crypto` provided by Node.js and `argon2@0.45.2` already present since B3.
+The package versions were rechecked against the npm registry the same day: the
+pinned numbers in the table below remain the most recent published versions,
+except `embedded-postgres` (deliberately pinned to `18.7.0-beta.19` for
+PostgreSQL 18.7) and TypeScript (pinned to `6.0.3`, see the section "Why
+TypeScript 6 and not 7?").
 
-Le chapitre **B6** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (334 paquets, 2 vulnérabilités de sévérité basse), `npm run lint`,
-`npm run test:unit` (20 fichiers et 126 tests unitaires), `npm run test:cov`
-(100 % des instructions, 93,8 % des branches, 100 % des fonctions, 100 % des
-lignes, avec des seuils à 95/90/95/95), `npm test` (20 fichiers et 126 tests
-unitaires, puis 3 fichiers et 28 tests e2e contre un PostgreSQL 18.7 jetable),
-`npm run build` et `npm run typecheck`. B6 n'ajoute aucune dépendance :
-`@vitest/coverage-v8@5.1.2` est déjà présent depuis le socle. Le code de
-production est identique à celui de B5 ; seuls les tests, la configuration de
-couverture et la documentation changent. Les décisions de B5 restent
-inchangées : Argon2id, session de 8 heures, cookie `HttpOnly`/`SameSite=Lax`,
-5 essais par 15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et
+Chapter **B6** was verified on December 6, 2026 from a clean folder with
+`npm ci` (334 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (20 files and 126 unit tests), `npm run test:cov` (100 %
+statements, 93.8 % branches, 100 % functions, 100 % lines, with thresholds at
+95/90/95/95), `npm test` (20 files and 126 unit tests, then 3 files and 28 e2e
+tests against a disposable PostgreSQL 18.7), `npm run build` and
+`npm run typecheck`. B6 adds no dependency: `@vitest/coverage-v8@5.1.2` is
+already present since the base. The production code is identical to that of B5;
+only the tests, the coverage configuration and the documentation change. The
+decisions of B5 remain unchanged: Argon2id, 8-hour session,
+`HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM
+1.1.4, TypeScript 6.0.3 and `synchronize: false`.
+
+Chapter **B7** was verified on December 6, 2026 from a clean folder with
+`npm ci` (334 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (20 files and 126 unit tests), `npm run test:cov` (100 %
+statements, 93.8 % branches, 100 % functions, 100 % lines),
+`npm run test:integration` (5 files and 23 tests against a disposable
+PostgreSQL 18.7), `npm test` (unit, then integration, then 3 files and 28 e2e
+tests), `npm run build` and `npm run typecheck`. The integration tests apply the
+four migrations at the start of each file and empty the tables with
+`TRUNCATE ... RESTART IDENTITY CASCADE` before each test. B7 adds no dependency:
+`embedded-postgres`, `supertest`, `vitest` and `argon2` are already present from
+the previous chapters. The decisions of B5 remain unchanged: Argon2id, 8-hour
+session, `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457,
+TypeORM 1.1.4, TypeScript 6.0.3 and `synchronize: false`.
+
+Chapter **B8** was verified on December 6, 2026 from a clean folder with
+`npm ci` (339 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (21 files and 152 unit tests), `npm run test:cov` (100 %
+statements, 93.66 % branches, 100 % functions, 100 % lines, with thresholds at
+95/90/95/95), `npm run test:integration` (5 files and 23 tests against a
+disposable PostgreSQL 18.7), `npm run test:e2e` (3 files and 28 tests),
+`npm test` (the three suites), `npm run build` and `npm run typecheck`. B8 adds a
+single dependency: `@nestjs/config@12.1.1`. The validation uses
+`class-validator@0.15.1`, already present since B3. The real `.env` files remain
+ignored; only `.env.example` is versioned. The decisions of B5 remain unchanged:
+Argon2id, 8-hour session, `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15
+minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 and `synchronize: false`.
+
+Chapter **B9** was verified on December 6, 2026 from a clean folder with
+`npm ci` (339 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (21 files and 157 unit tests), `npm run test:cov` (100 %
+statements, 93.05 % branches with 134/144, 100 % functions with 76/76, 100 %
+lines with 261/261, thresholds at 95/90/95/95), `npm run test:integration`
+(6 files and 27 tests against a disposable PostgreSQL 18.7), `npm run test:e2e`
+(3 files and 30 tests), `npm test` (the three suites), `npm run build` and
+`npm run typecheck`. B9 adds no dependency: it uses the relations of
+`typeorm@1.1.4` and the `Logger` log already provided. The integration test
+measures a naive N+1 at 10 queries for 3 items and 19 for 6, against 2 queries
+with the fixed repository in both cases. The migration
+`1764850400000-AjouterCategoriesEtLiaisons.ts` creates `categorie` and
+`materiel_categorie`; the four previous migrations remain unchanged. The
+decisions of B5 and B8 remain unchanged: Argon2id, 8-hour session,
+`HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM
+1.1.4, TypeScript 6.0.3 and `synchronize: false`.
+
+Chapter **B10** was verified on December 6, 2026 from a clean folder with
+`npm ci` (339 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (26 files and 196 unit tests), `npm run test:cov` (100 %
+statements with 317/317, 93.65 % branches with 177/189, 100 % functions with
+94/94, 100 % lines with 315/315, thresholds at 95/90/95/95),
+`npm run test:integration` (7 files and 38 tests against a disposable
+PostgreSQL 18.7), `npm run test:e2e` (3 files and 30 tests), `npm test` (the
+three suites), `npm run build` and `npm run typecheck`. B10 adds no dependency.
+The migration `1764850500000-AjouterRolesAdminEtUtilisateur.ts` converts the old
+roles and replaces the constraint with `utilisateur` and `admin`; the five
+previous migrations remain unchanged. The integration tests cover the `403`
+refusals of an ordinary user, the authorization of the owner and of an
+administrator, as well as the list of accounts reserved for admins. The decisions
+of 06/12 remain unchanged: Argon2id, 8-hour session, `HttpOnly`/`SameSite=Lax`
+cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 and
 `synchronize: false`.
 
-Le chapitre **B7** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (334 paquets, 2 vulnérabilités de sévérité basse), `npm run lint`,
-`npm run test:unit` (20 fichiers et 126 tests unitaires), `npm run test:cov`
-(100 % des instructions, 93,8 % des branches, 100 % des fonctions, 100 % des
-lignes), `npm run test:integration` (5 fichiers et 23 tests contre un PostgreSQL
-18.7 jetable), `npm test` (unitaires, puis intégration, puis 3 fichiers et
-28 tests e2e), `npm run build` et `npm run typecheck`. Les tests d'intégration
-appliquent les quatre migrations au démarrage de chaque fichier et vident les
-tables avec `TRUNCATE ... RESTART IDENTITY CASCADE` avant chaque test. B7
-n'ajoute aucune dépendance : `embedded-postgres`, `supertest`, `vitest` et
-`argon2` sont déjà présents depuis les chapitres précédents. Les décisions de B5
-restent inchangées : Argon2id, session de 8 heures, cookie
-`HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457, TypeORM 1.1.4,
-TypeScript 6.0.3 et `synchronize: false`.
+Chapter **B11** was verified on December 6, 2026 from a clean folder with
+`npm ci` (339 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (28 files and 209 unit tests), `npm run test:cov` (100 %
+statements with 328/328, 91.87 % branches with 181/197, 100 % functions with
+101/101, 100 % lines with 326/326, thresholds at 95/90/95/95),
+`npm run test:integration` (8 files and 50 tests against a disposable
+PostgreSQL 18.7), `npm run test:e2e` (3 files and 30 tests), `npm test` (the
+three suites), `npm run build` and `npm run typecheck`. B11 adds no npm
+dependency. The migration
+`1764850600000-AjouterIndexRechercheEtStatistiques.ts` enables the `pg_trgm`
+extension, replaces `materiel_visible_idx` with a composite index and adds two
+trigram search indexes and a state-filter index. The integration test inserts
+20,000 items, runs `VACUUM (ANALYZE)` and checks the `EXPLAIN` plans of the four
+indexes. The decisions of 06/12 remain unchanged: Argon2id, 8-hour session,
+`HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM
+1.1.4, TypeScript 6.0.3 and `synchronize: false`.
 
-Le chapitre **B8** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (339 paquets, 2 vulnérabilités de sévérité basse),
-`npm run lint`, `npm run test:unit` (21 fichiers et 152 tests unitaires),
-`npm run test:cov` (100 % des instructions, 93,66 % des branches, 100 % des
-fonctions, 100 % des lignes, avec des seuils à 95/90/95/95),
-`npm run test:integration` (5 fichiers et 23 tests contre un PostgreSQL 18.7
-jetable), `npm run test:e2e` (3 fichiers et 28 tests), `npm test` (les trois
-suites), `npm run build` et `npm run typecheck`. B8 ajoute une seule dépendance :
-`@nestjs/config@12.1.1`. La validation utilise `class-validator@0.15.1`, déjà
-présent depuis B3. Les fichiers `.env` réels restent ignorés ; seul
-`.env.example` est versionné. Les décisions de B5 restent inchangées : Argon2id,
-session de 8 heures, cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes,
-RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et `synchronize: false`.
+Chapter **B12** was verified on December 6, 2026 from a clean folder with
+`npm ci` (339 packages, 2 low-severity vulnerabilities), `npm run lint`,
+`npm run test:unit` (30 files and 217 unit tests), `npm run test:cov` (100 %
+statements with 348/348, 91.17 % branches with 186/204, 100 % functions with
+108/108, 100 % lines with 346/346, thresholds at 95/90/95/95),
+`npm run test:integration` (8 files and 50 tests against a disposable
+PostgreSQL 18.7), `npm run test:e2e` (3 files and 31 tests), `npm test` (the
+three suites), `npm run build` (application and migrations compiled) and
+`npm run typecheck`. B12 adds no npm dependency. The command
+`npm run migration:run:prod` applied the seven compiled migrations on a
+disposable PostgreSQL 18.7, and the compiled JavaScript answered `200` on
+`GET /sante/pret` with `NODE_ENV=production` on the same disposable database.
+**Docker was not run in this environment**: the image
+`node:24.22.1-bookworm-slim` and the image `postgres:18.7` are described, but
+`docker build` and `docker compose up` remain to be replayed on an equipped
+machine. The decisions of 06/12 remain unchanged: Argon2id, 8-hour session,
+`HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM
+1.1.4, TypeScript 6.0.3 and `synchronize: false`.
 
-Le chapitre **B9** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (339 paquets, 2 vulnérabilités de sévérité basse),
-`npm run lint`, `npm run test:unit` (21 fichiers et 157 tests unitaires),
-`npm run test:cov` (100 % des instructions, 93,05 % des branches avec
-134/144, 100 % des fonctions avec 76/76, 100 % des lignes avec 261/261, seuils
-à 95/90/95/95), `npm run test:integration` (6 fichiers et 27 tests contre un
-PostgreSQL 18.7 jetable), `npm run test:e2e` (3 fichiers et 30 tests),
-`npm test` (les trois suites), `npm run build` et `npm run typecheck`. B9
-n'ajoute aucune dépendance : il utilise les relations de `typeorm@1.1.4` et le
-journal `Logger` déjà fourni. Le test d'intégration mesure un N+1 naïf à
-10 requêtes pour 3 matériels et 19 pour 6, contre 2 requêtes avec le dépôt
-corrigé dans les deux cas. La migration
-`1764850400000-AjouterCategoriesEtLiaisons.ts` crée `categorie` et
-`materiel_categorie` ; les quatre migrations précédentes restent inchangées.
-Les décisions de B5 et B8 restent inchangées : Argon2id, session de 8 heures,
-cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457,
-TypeORM 1.1.4, TypeScript 6.0.3 et `synchronize: false`.
-
-Le chapitre **B10** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (339 paquets, 2 vulnérabilités de sévérité basse),
-`npm run lint`, `npm run test:unit` (26 fichiers et 196 tests unitaires),
-`npm run test:cov` (100 % des instructions avec 317/317, 93,65 % des branches
-avec 177/189, 100 % des fonctions avec 94/94, 100 % des lignes avec 315/315,
-seuils à 95/90/95/95), `npm run test:integration` (7 fichiers et 38 tests
-contre un PostgreSQL 18.7 jetable), `npm run test:e2e` (3 fichiers et 30
-tests), `npm test` (les trois suites), `npm run build` et
-`npm run typecheck`. B10 n'ajoute aucune dépendance. La migration
-`1764850500000-AjouterRolesAdminEtUtilisateur.ts` convertit les anciens rôles et
-remplace la contrainte par `utilisateur` et `admin` ; les cinq migrations
-précédentes restent inchangées. Les tests d'intégration couvrent les refus
-`403` d'un utilisateur ordinaire, l'autorisation du propriétaire et celle d'un
-administrateur, ainsi que la liste des comptes réservée aux admins. Les
-décisions du 06/12 restent inchangées : Argon2id, session de 8 heures, cookie
-`HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457, TypeORM 1.1.4,
-TypeScript 6.0.3 et `synchronize: false`.
-
-Le chapitre **B11** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (339 paquets, 2 vulnérabilités de sévérité basse),
-`npm run lint`, `npm run test:unit` (28 fichiers et 209 tests unitaires),
-`npm run test:cov` (100 % des instructions avec 328/328, 91,87 % des branches
-avec 181/197, 100 % des fonctions avec 101/101, 100 % des lignes avec 326/326,
-seuils à 95/90/95/95), `npm run test:integration` (8 fichiers et 50 tests contre
-un PostgreSQL 18.7 jetable), `npm run test:e2e` (3 fichiers et 30 tests),
-`npm test` (les trois suites), `npm run build` et `npm run typecheck`. B11
-n'ajoute aucune dépendance npm. La migration
-`1764850600000-AjouterIndexRechercheEtStatistiques.ts` active l'extension
-`pg_trgm`, remplace `materiel_visible_idx` par un index composite et ajoute deux
-index de recherche trigramme et un index de filtre par état. Le test
-d'intégration insère 20 000 matériels, lance `VACUUM (ANALYZE)` et vérifie les
-plans `EXPLAIN` des quatre index. Les décisions du 06/12 restent inchangées :
-Argon2id, session de 8 heures, cookie `HttpOnly`/`SameSite=Lax`, 5 essais par
-15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et `synchronize: false`.
-
-Le chapitre **B12** a été vérifié le 6 décembre 2026 depuis un dossier propre
-avec `npm ci` (339 paquets, 2 vulnérabilités de sévérité basse), `npm run lint`,
-`npm run test:unit` (30 fichiers et 217 tests unitaires), `npm run test:cov`
-(100 % des instructions avec 348/348, 91,17 % des branches avec 186/204, 100 %
-des fonctions avec 108/108, 100 % des lignes avec 346/346, seuils à
-95/90/95/95), `npm run test:integration` (8 fichiers et 50 tests contre un
-PostgreSQL 18.7 jetable), `npm run test:e2e` (3 fichiers et 31 tests),
-`npm test` (les trois suites), `npm run build` (application et migrations
-compilées) et `npm run typecheck`. B12 n'ajoute aucune dépendance npm. La
-commande `npm run migration:run:prod` a appliqué les sept migrations compilées
-sur un PostgreSQL 18.7 jetable, et le JavaScript compilé a répondu `200` sur
-`GET /sante/pret` en `NODE_ENV=production` sur la même base jetable. **Docker
-n'a pas été lancé dans cet environnement** : l'image
-`node:24.22.1-bookworm-slim` et l'image
-`postgres:18.7` sont décrites, mais `docker build` et `docker compose up`
-restent à rejouer sur une machine équipée. Les décisions du 06/12 restent
-inchangées : Argon2id, session de 8 heures, cookie `HttpOnly`/`SameSite=Lax`,
-5 essais par 15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et
+Bonus **C1** was verified on December 7, 2026 from its folder with `npm ci`
+(83 packages, 0 vulnerability), `npm run lint` (no warning),
+`npm run typecheck`, `npm test` (12 files and 56 tests), `npm run test:cov`
+(97.58 % statements with 121/124, 92.64 % branches with 63/68, 100 % functions
+with 54/54, 97.50 % lines with 117/120, thresholds at 85/80/85/85) and
+`npm run build`. `npm run start` ran the compiled demo. C1 adds no npm
+dependency: it reuses NestJS 12, TypeScript 6.0.3, `class-validator` 0.15.1,
+`class-transformer` 0.5.1, `reflect-metadata` 0.2.2, Vitest 5.1.2 and oxlint. It
+depends on neither PostgreSQL, nor Docker, nor an HTTP server. The decisions of
+06/12 remain unchanged: Argon2id, 8-hour session, `HttpOnly`/`SameSite=Lax`
+cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 and
 `synchronize: false`.
 
-Le bonus **C1** a été vérifié le 7 décembre 2026 depuis son dossier avec
-`npm ci` (83 paquets, 0 vulnérabilité), `npm run lint` (aucun avertissement),
-`npm run typecheck`, `npm test` (12 fichiers et 56 tests), `npm run test:cov`
-(97,58 % des instructions avec 121/124, 92,64 % des branches avec 63/68, 100 %
-des fonctions avec 54/54, 97,50 % des lignes avec 117/120, seuils à
-85/80/85/85) et `npm run build`. `npm run start` a exécuté la démonstration
-compilée. C1 n'ajoute aucune dépendance npm : il réutilise NestJS 12,
-TypeScript 6.0.3, `class-validator` 0.15.1, `class-transformer` 0.5.1,
-`reflect-metadata` 0.2.2, Vitest 5.1.2 et oxlint. Il ne dépend ni de
-PostgreSQL, ni de Docker, ni d'un serveur HTTP. Les décisions du 06/12 restent
-inchangées : Argon2id, session de 8 heures, cookie `HttpOnly`/`SameSite=Lax`,
-5 essais par 15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et
-`synchronize: false`.
+Bonus **C2** was verified on December 7, 2026 from its folder with `npm ci`
+(339 packages, 2 low-severity vulnerabilities), `npm run lint` (no warning),
+`npm run build` (application and migrations compiled), `npm run typecheck`,
+`npm test` (37 files and 250 unit tests, 3 files and 23 integration tests against
+a disposable PostgreSQL 18.7, 3 files and 34 e2e tests) and `npm run test:cov`
+(100 % statements with 401/401, 92.47 % branches with 209/226, 100 % functions
+with 118/118, 100 % lines with 398/398, thresholds at 95/90/95/95). The command
+`npm run migration:run:prod` applied the six compiled migrations on a disposable
+PostgreSQL 18.7. C2 adds no npm dependency: it reuses NestJS 12, TypeORM 1.1.4,
+TypeScript 6.0.3, `@nestjs/config`, `argon2`, `class-validator` and Vitest.
+**Docker was not run in this environment**: the image
+`node:24.22.1-bookworm-slim` and the image `postgres:18.7` are described, but
+`docker build` and `docker compose up` remain to be replayed on an equipped
+machine. The decisions of 06/12 remain unchanged: Argon2id, 8-hour session,
+`HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457, TypeORM
+1.1.4, TypeScript 6.0.3 and `synchronize: false`.
 
-Le bonus **C2** a été vérifié le 7 décembre 2026 depuis son dossier avec
-`npm ci` (339 paquets, 2 vulnérabilités de sévérité basse), `npm run lint`
-(aucun avertissement), `npm run build` (application et migrations compilées),
-`npm run typecheck`, `npm test` (37 fichiers et 250 tests unitaires, 3 fichiers
-et 23 tests d'intégration contre un PostgreSQL 18.7 jetable, 3 fichiers et
-34 tests e2e) et `npm run test:cov` (100 % des instructions avec 401/401,
-92,47 % des branches avec 209/226, 100 % des fonctions avec 118/118, 100 % des
-lignes avec 398/398, seuils à 95/90/95/95). La commande
-`npm run migration:run:prod` a appliqué les six migrations compilées sur un
-PostgreSQL 18.7 jetable. C2 n'ajoute aucune dépendance npm :
-il réutilise NestJS 12, TypeORM 1.1.4, TypeScript 6.0.3, `@nestjs/config`,
-`argon2`, `class-validator` et Vitest. **Docker n'a pas été lancé dans cet
-environnement** : l'image `node:24.22.1-bookworm-slim` et l'image
-`postgres:18.7` sont décrites, mais `docker build` et `docker compose up`
-restent à rejouer sur une machine équipée. Les décisions du 06/12 restent
-inchangées : Argon2id, session de 8 heures, cookie `HttpOnly`/`SameSite=Lax`,
-5 essais par 15 minutes, RFC 9457, TypeORM 1.1.4, TypeScript 6.0.3 et
-`synchronize: false`.
+## 2. Runtime and database
 
-## 2. Runtime et base
-
-| Composant | Version retenue | Pourquoi |
+| Component | Retained version | Why |
 |---|---|---|
-| Node.js | **26.14.0** (LTS) | LTS active, supportée jusqu'en avril 2029. La CLI Nest 12 demande 22.22.3+, 24.15+ ou 26+. |
-| npm | fourni avec Node | Pas de version séparée dans le socle. |
-| PostgreSQL | **18.7** | Dernière mineure de la branche 18, supportée jusqu'en 2030. La 19.0 est sortie le 19 novembre 2026 ; on la testera après la formation avant de changer. |
-| Image Docker de test | `postgres:18.7` | Même version en local et en CI. |
-| Image Docker de production | `node:24.22.1-bookworm-slim` | Même version Node que la vérification de B12, image Debian slim. |
+| Node.js | **26.14.0** (LTS) | Active LTS, supported until April 2029. The Nest 12 CLI requires 22.22.3+, 24.15+ or 26+. |
+| npm | provided with Node | No separate version in the base. |
+| PostgreSQL | **18.7** | Latest minor of the 18 branch, supported until 2030. 19.0 was released on November 19, 2026; we will test it after the training before changing. |
+| Test Docker image | `postgres:18.7` | Same version locally and in CI. |
+| Production Docker image | `node:24.22.1-bookworm-slim` | Same Node version as the B12 verification, Debian slim image. |
 
-### Fenêtre de compatibilité
+### Compatibility window
 
-Le socle fonctionne avec les lignes suivantes :
+The base works with the following lines:
 
 - Node.js `^22.22.3`
 - Node.js `^24.15.0`
 - Node.js `>=26.0.0`
 
-Le plancher `22.22.3` est imposé par `@nestjs/schematics` (donc par
-`nest new`, `nest generate` et `nest upgrade`). TypeORM 1.1.4 demande aussi
-Node `^20.19`, `^22.13` ou `>=24.11`. La recommandation reste **26.14.0**.
+The `22.22.3` floor is imposed by `@nestjs/schematics` (and therefore by
+`nest new`, `nest generate` and `nest upgrade`). TypeORM 1.1.4 also requires
+Node `^20.19`, `^22.13` or `>=24.11`. The recommendation remains **26.14.0**.
 
-Le fichier `package.json` de chaque chapitre doit contenir :
+Each chapter's `package.json` must contain:
 
 ```json
 {
@@ -281,82 +268,82 @@ Le fichier `package.json` de chaque chapitre doit contenir :
 }
 ```
 
-## 3. Paquets npm
+## 3. npm packages
 
 ### NestJS
 
-| Paquet | Version exacte | Rôle |
+| Package | Exact version | Role |
 |---|---|---|
-| `@nestjs/common` | `12.6.3` | Décorateurs, pipes, filtres, exceptions |
-| `@nestjs/core` | `12.6.3` | Conteneur d'injection, bootstrap |
-| `@nestjs/platform-express` | `12.6.3` | Adaptateur HTTP Express |
+| `@nestjs/common` | `12.6.3` | Decorators, pipes, filters, exceptions |
+| `@nestjs/core` | `12.6.3` | Injection container, bootstrap |
+| `@nestjs/platform-express` | `12.6.3` | Express HTTP adapter |
 | `@nestjs/testing` | `12.6.3` | `Test.createTestingModule` |
 | `@nestjs/cli` | `12.0.15` | `nest build`, `nest start`, `nest generate` |
-| `@nestjs/schematics` | `12.0.17` | Générateurs utilisés par la CLI |
-| `@nestjs/swagger` | `12.1.3` | Documentation OpenAPI, chapitre B4 |
-| `@nestjs/config` | `12.1.1` | Configuration par environnement, chapitre B8 |
-| `@nestjs/typeorm` | `12.0.3` | Intégration Nest + TypeORM, projet B |
+| `@nestjs/schematics` | `12.0.17` | Generators used by the CLI |
+| `@nestjs/swagger` | `12.1.3` | OpenAPI documentation, chapter B4 |
+| `@nestjs/config` | `12.1.1` | Configuration per environment, chapter B8 |
+| `@nestjs/typeorm` | `12.0.3` | Nest + TypeORM integration, project B |
 
-### Base de données
+### Database
 
-| Paquet | Version exacte | Rôle |
+| Package | Exact version | Role |
 |---|---|---|
-| `typeorm` | `1.1.4` | ORM retenu par l'ADR-0001 |
-| `pg` | `8.23.1` | Pilote PostgreSQL |
-| `@types/pg` | `8.23.1` | Types du pilote |
-| `tsx` | `4.23.15` | Exécuter la CLI TypeORM en TypeScript |
+| `typeorm` | `1.1.4` | ORM retained by ADR-0001 |
+| `pg` | `8.23.1` | PostgreSQL driver |
+| `@types/pg` | `8.23.1` | Driver types |
+| `tsx` | `4.23.15` | Run the TypeORM CLI in TypeScript |
 
-### Hachage
+### Hashing
 
-| Paquet | Version exacte | Rôle |
+| Package | Exact version | Role |
 |---|---|---|
-| `argon2` | `0.45.2` | Argon2id, paramètres OWASP, chapitre B3 |
+| `argon2` | `0.45.2` | Argon2id, OWASP parameters, chapter B3 |
 
-### Validation et runtime
+### Validation and runtime
 
-| Paquet | Version exacte | Rôle |
+| Package | Exact version | Role |
 |---|---|---|
-| `class-validator` | `0.15.1` | Validation des DTO (B3) |
-| `class-transformer` | `0.5.1` | Transformation des entrées (B3) |
-| `reflect-metadata` | `0.2.2` | Métadonnées des décorateurs |
-| `rxjs` | `7.8.2` | Flux utilisés par Nest |
-| `dotenv` | `18.0.10` | Chargement explicite d'un `.env` si nécessaire |
-| `source-map-support` | `0.5.21` | Piles d'appel lisibles en production |
+| `class-validator` | `0.15.1` | DTO validation (B3) |
+| `class-transformer` | `0.5.1` | Input transformation (B3) |
+| `reflect-metadata` | `0.2.2` | Decorator metadata |
+| `rxjs` | `7.8.2` | Streams used by Nest |
+| `dotenv` | `18.0.10` | Explicit loading of a `.env` if needed |
+| `source-map-support` | `0.5.21` | Readable stack traces in production |
 
-### Tests et qualité
+### Tests and quality
 
-| Paquet | Version exacte | Rôle |
+| Package | Exact version | Role |
 |---|---|---|
-| `typescript` | `6.0.3` | Compilateur |
-| `vitest` | `5.1.2` | Tests unitaires et e2e |
-| `@vitest/coverage-v8` | `5.1.2` | Couverture |
-| `supertest` | `7.3.2` | Requêtes HTTP dans les tests e2e |
-| `@types/supertest` | `7.2.1` | Types de supertest |
-| `@types/express` | `5.0.6` | Types de la plateforme Express |
-| `@types/node` | `26.6.11` | Types de Node 26 |
-| `oxlint` | `1.96.0` | Lint rapide |
-| `oxlint-tsgolint` | `7.0.2009` | Analyse de types pour `oxlint --type-aware` |
-| `prettier` | `3.10.2` | Formatage |
+| `typescript` | `6.0.3` | Compiler |
+| `vitest` | `5.1.2` | Unit and e2e tests |
+| `@vitest/coverage-v8` | `5.1.2` | Coverage |
+| `supertest` | `7.3.2` | HTTP requests in e2e tests |
+| `@types/supertest` | `7.2.1` | supertest types |
+| `@types/express` | `5.0.6` | Express platform types |
+| `@types/node` | `26.6.11` | Node 26 types |
+| `oxlint` | `1.96.0` | Fast lint |
+| `oxlint-tsgolint` | `7.0.2009` | Type analysis for `oxlint --type-aware` |
+| `prettier` | `3.10.2` | Formatting |
 
-### Pourquoi TypeScript 6 et pas 7 ?
+### Why TypeScript 6 and not 7?
 
-TypeScript `7.0.2` est disponible au 4 décembre 2026. NestJS 12 est documenté et
-validé avec TypeScript 6, et le socle reste sur `6.0.3` : une formation ne doit
-pas mélanger une nouvelle version du framework et un nouveau compilateur dans le
-même lot. Le passage à TypeScript 7 se fera dans un commit dédié, après avoir
-rejoué tous les chapitres et vérifié `nest build`.
+TypeScript `7.0.2` is available on December 4, 2026. NestJS 12 is documented and
+validated with TypeScript 6, and the base stays on `6.0.3`: a training must not
+mix a new framework version and a new compiler in the same batch. The move to
+TypeScript 7 will happen in a dedicated commit, after replaying all the chapters
+and checking `nest build`.
 
-## 4. Règles de mise à jour
+## 4. Update rules
 
-1. Une mise à jour = une branche et un commit dédié.
-2. Lire le changelog officiel et la page de migration avant de changer.
-3. Modifier ce fichier **et** les `package.json` concernés.
-4. Régénérer `package-lock.json` avec `npm install`.
-5. Lancer `npm run lint`, `npm test`, `npm run build` sur chaque chapitre.
-6. Mettre à jour l'ADR si la décision structurante change.
-7. Ne jamais accepter une version `*-rc`, `*-beta` ou `*-dev` dans le socle.
+1. An update = a dedicated branch and commit.
+2. Read the official changelog and the migration page before changing.
+3. Modify this file **and** the relevant `package.json` files.
+4. Regenerate `package-lock.json` with `npm install`.
+5. Run `npm run lint`, `npm test`, `npm run build` on each chapter.
+6. Update the ADR if the structuring decision changes.
+7. Never accept a `*-rc`, `*-beta` or `*-dev` version in the base.
 
-## 5. Commandes de vérification utilisées
+## 5. Verification commands used
 
 ```bash
 npm view @nestjs/core version
@@ -390,14 +377,14 @@ npm view @types/express version
 npm view @vitest/coverage-v8 version
 ```
 
-## 6. Références
+## 6. References
 
-- Node.js — releases et statuts : <https://nodejs.org/en/about/previous-releases>
-- Node.js — calendrier : <https://github.com/nodejs/release>
-- NestJS 12 — notes de version : <https://github.com/nestjs/nest/releases/tag/v12.0.0>
-- NestJS — guide de migration : <https://docs.nestjs.com/migration-guide>
-- TypeORM 1.0 — notes : <https://typeorm.io/docs/releases/1.0/release-notes/>
-- Prisma 7 — notes : <https://www.prisma.io/blog/announcing-prisma-orm-7-0-0>
-- Prisma — migration vers la 7 : <https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7>
-- PostgreSQL — versions supportées : <https://www.postgresql.org/support/versioning/>
-- PostgreSQL 18.7 — notes : <https://www.postgresql.org/docs/18/release-18-7.html>
+- Node.js — releases and statuses: <https://nodejs.org/en/about/previous-releases>
+- Node.js — schedule: <https://github.com/nodejs/release>
+- NestJS 12 — release notes: <https://github.com/nestjs/nest/releases/tag/v12.0.0>
+- NestJS — migration guide: <https://docs.nestjs.com/migration-guide>
+- TypeORM 1.0 — notes: <https://typeorm.io/docs/releases/1.0/release-notes/>
+- Prisma 7 — notes: <https://www.prisma.io/blog/announcing-prisma-orm-7-0-0>
+- Prisma — upgrade to 7: <https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7>
+- PostgreSQL — supported versions: <https://www.postgresql.org/support/versioning/>
+- PostgreSQL 18.7 — notes: <https://www.postgresql.org/docs/18/release-18-7.html>

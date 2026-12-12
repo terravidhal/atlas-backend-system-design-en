@@ -1,39 +1,39 @@
-# Modèle de dépôt pour un chapitre
+# Repository template for a chapter
 
-Ce dossier est un **gabarit**, pas un chapitre. Il contient les fichiers communs
-que chaque chapitre copie avant d'écrire son code. Les fichiers de configuration
-finissent par `.modele` pour éviter que la CI les prenne pour un vrai chapitre.
+This folder is a **template**, not a chapter. It contains the shared files that
+each chapter copies before writing its code. The configuration files end in
+`.modele` to prevent the CI from mistaking them for a real chapter.
 
-## Contenu
+## Contents
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `LICENSE` | Licence MIT, à garder dans chaque dépôt public |
-| `.editorconfig` | Règles d'indentation et de fin de ligne |
-| `.gitignore` | Ignore `node_modules`, `dist`, `.env` et les fichiers temporaires |
-| `.gitattributes` | Force les fins de ligne LF |
-| `.node-version` | Version de Node recommandée |
-| `.prettierrc` | Formatage TypeScript |
-| `.oxlintrc.json` | Règles de lint |
-| `.github/workflows/ci.yml` | CI : lint, tests et build sur Node 22, 24 et 26 |
-| `package.json.modele` | Scripts et dépendances de base, versions exactes |
-| `tsconfig.json.modele` | Configuration TypeScript ESM |
-| `tsconfig.build.json.modele` | Configuration de build |
-| `nest-cli.json.modele` | Configuration de la CLI Nest |
-| `vitest.config.ts.modele` | Tests unitaires |
-| `vitest.config.e2e.ts.modele` | Tests e2e |
-| `.env.example.modele` | Noms des variables, sans secret |
+| `LICENSE` | MIT license, to keep in each public repository |
+| `.editorconfig` | Indentation and end-of-line rules |
+| `.gitignore` | Ignores `node_modules`, `dist`, `.env` and temporary files |
+| `.gitattributes` | Forces LF line endings |
+| `.node-version` | Recommended Node version |
+| `.prettierrc` | TypeScript formatting |
+| `.oxlintrc.json` | Lint rules |
+| `.github/workflows/ci.yml` | CI: lint, tests and build on Node 22, 24 and 26 |
+| `package.json.modele` | Base scripts and dependencies, exact versions |
+| `tsconfig.json.modele` | ESM TypeScript configuration |
+| `tsconfig.build.json.modele` | Build configuration |
+| `nest-cli.json.modele` | Nest CLI configuration |
+| `vitest.config.ts.modele` | Unit tests |
+| `vitest.config.e2e.ts.modele` | E2e tests |
+| `.env.example.modele` | Variable names, without secrets |
 
-## Créer un chapitre
+## Create a chapter
 
-Depuis la racine du dépôt :
+From the repository root:
 
 ```bash
 cp -r modele-depot a1-installation-premier-controleur
 cd a1-installation-premier-controleur
 ```
 
-Puis, dans le nouveau dossier :
+Then, in the new folder:
 
 ```bash
 mv package.json.modele package.json
@@ -45,47 +45,46 @@ mv vitest.config.e2e.ts.modele vitest.config.e2e.ts
 mv .env.example.modele .env.example
 ```
 
-Modifie le champ `name` dans `package.json`, puis installe les dépendances pour
-créer le verrou :
+Modify the `name` field in `package.json`, then install the dependencies to
+create the lock:
 
 ```bash
 npm install
 ```
 
-Vérifie que le fichier `package-lock.json` existe avant de commiter.
+Check that the `package-lock.json` file exists before committing.
 
-## Checklist avant le premier commit
+## Checklist before the first commit
 
-- [ ] Le dossier respecte le motif `a1-...`, `b2-...` ou `c1-...`.
-- [ ] `package.json` a un `name` unique et les versions exactes de
+- [ ] The folder follows the `a1-...`, `b2-...` or `c1-...` pattern.
+- [ ] `package.json` has a unique `name` and the exact versions from
       `docs/VERSIONS.md`.
-- [ ] `engines.node` vaut `^22.22.3 || ^24.15.0 || >=26.0.0`.
-- [ ] `package-lock.json` est présent.
-- [ ] `.github/workflows/ci.yml` est présent.
-- [ ] `LICENSE` et `.editorconfig` sont présents.
-- [ ] Le `README.md` du chapitre explique le démarrage en trois commandes.
-- [ ] Le `GUIDE.md` suit `CHAPTER-GUIDE.md`.
-- [ ] Aucun `.env` réel n'est commité.
-- [ ] `npm run lint`, `npm test` et `npm run build` passent.
+- [ ] `engines.node` equals `^22.22.3 || ^24.15.0 || >=26.0.0`.
+- [ ] `package-lock.json` is present.
+- [ ] `.github/workflows/ci.yml` is present.
+- [ ] `LICENSE` and `.editorconfig` are present.
+- [ ] The chapter's `README.md` explains the startup in three commands.
+- [ ] The `GUIDE.md` follows `CHAPTER-GUIDE.md`.
+- [ ] No real `.env` is committed.
+- [ ] `npm run lint`, `npm test` and `npm run build` pass.
 
-## CI du chapitre
+## Chapter CI
 
-La CI du modèle s'exécute **à la racine du dépôt du chapitre**. Elle teste
-Node 22.23.5, 24.23.0 et 26.14.0. Si un chapitre ajoute PostgreSQL (B2, B7), il
-ajoute un service PostgreSQL 18.7 dans son propre workflow, avec les variables
-d'environnement nécessaires. Un test d'intégration ne doit pas être remplacé par
-une base factice.
+The template CI runs **at the root of the chapter repository**. It tests Node
+22.23.5, 24.23.0 and 26.14.0. If a chapter adds PostgreSQL (B2, B7), it adds a
+PostgreSQL 18.7 service in its own workflow, with the necessary environment
+variables. An integration test must not be replaced by a fake database.
 
-Le workflow racine de `nestjs-de-zero` fait autre chose : il découvre les dossiers
-de chapitres présents dans le dépôt et lance leur CI. Les deux mécanismes sont
-complémentaires : le premier sert quand un chapitre est publié seul, le second
-sert à vérifier le dépôt complet.
+The root workflow of `nestjs-de-zero` does something else: it discovers the
+chapter folders present in the repository and runs their CI. The two mechanisms
+are complementary: the first is used when a chapter is published alone, the
+second checks the complete repository.
 
-## Ce que le modèle ne contient pas
+## What the template does not contain
 
-- Pas de `src/` : le code dépend du chapitre.
-- Pas de `README.md` de chapitre : il est propre à chaque chapitre.
-- Pas de `GUIDE.md` : il suit le modèle `CHAPTER-GUIDE.md`.
-- Pas de secret, pas de mot de passe, pas de clé.
-- Pas de dépendance métier : TypeORM, Swagger ou la configuration s'ajoutent au
-  chapitre qui en a besoin, avec la version exacte de `docs/VERSIONS.md`.
+- No `src/`: the code depends on the chapter.
+- No chapter `README.md`: it is specific to each chapter.
+- No `GUIDE.md`: it follows the `CHAPTER-GUIDE.md` template.
+- No secret, no password, no key.
+- No business dependency: TypeORM, Swagger or configuration are added to the
+  chapter that needs them, with the exact version from `docs/VERSIONS.md`.

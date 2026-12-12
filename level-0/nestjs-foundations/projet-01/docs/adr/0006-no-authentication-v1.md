@@ -1,43 +1,43 @@
-# ADR-0006 — Pas d'authentification ni de quota en v1
+# ADR-0006 — No authentication or quota in v1
 
-- **Statut** : accepté
-- **Date** : 2026-11-29
-- **Décideurs** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-11-29
+- **Deciders**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Le palier 0 a pour but d'apprendre le cycle HTTP, la validation, les erreurs, le contrat OpenAPI, la base et les tests. L'authentification est un objectif du palier 1, et la limitation de débit est le projet 2. Ajouter les deux maintenant augmenterait le périmètre et masquerait les notions du projet 1.
+Level 0 aims to teach the HTTP cycle, validation, errors, the OpenAPI contract, the database and the tests. Authentication is a goal of level 1, and rate limiting is project 2. Adding both now would increase the scope and mask the notions of project 1.
 
-Cependant, une API de raccourcissement sans authentification peut être utilisée pour créer des liens vers des sites malveillants ou pour épuiser les ressources. Elle ne doit donc pas être exposée sur Internet.
+However, a shortening API without authentication can be used to create links to malicious sites or to exhaust resources. It must therefore not be exposed on the Internet.
 
-## Décision
+## Decision
 
-- La v1 **n'a ni authentification ni quota**.
-- L'API est prévue pour un usage **local ou privé**, sur `localhost` ou un réseau de confiance.
-- Le contrat OpenAPI déclare explicitement `security: []`.
-- Toute exposition publique est interdite tant que l'authentification et la limitation de débit ne sont pas en place.
-- Si l'API doit devenir publique, cet ADR est remplacé par un nouvel ADR qui décrit le mécanisme d'authentification et de quota.
+- v1 **has neither authentication nor quota**.
+- The API is intended for **local or private** use, on `localhost` or a trusted network.
+- The OpenAPI contract explicitly declares `security: []`.
+- Any public exposure is forbidden as long as authentication and rate limiting are not in place.
+- If the API must become public, this ADR is replaced by a new ADR that describes the authentication and quota mechanism.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Clé d'API simple dès la v1** — refusée : elle ajoute un stockage de clés, une rotation, des tests d'autorisation et une gestion d'erreurs `401`/`403` qui appartiennent au palier 1.
-2. **JWT dès la v1** — refusée : même raison, avec en plus la gestion des utilisateurs, des mots de passe et des jetons.
-3. **Limite par IP sans authentification** — refusée pour la v1 : c'est exactement le projet 2, avec Redis et les algorithmes de quota. Le faire maintenant mélangerait deux apprentissages.
-4. **API publique sans protection** — refusée : risque de spam, d'énumération et d'abus de ressources.
+1. **Simple API key from v1** — rejected: it adds key storage, rotation, authorization tests and `401`/`403` error handling that belong to level 1.
+2. **JWT from v1** — rejected: same reason, plus the management of users, passwords and tokens.
+3. **Per-IP limit without authentication** — rejected for v1: this is exactly project 2, with Redis and quota algorithms. Doing it now would mix two learnings.
+4. **Public API without protection** — rejected: risk of spam, enumeration and resource abuse.
 
-## Conséquences
+## Consequences
 
-- **Positives** :
-  - le périmètre reste celui du palier 0 ;
-  - les tests se concentrent sur le métier, la validation et les erreurs ;
-  - le projet 2 arrive avec un problème concret à résoudre : protéger une API existante.
-- **Négatives** :
-  - toute personne ayant accès au réseau peut créer, lister et désactiver des liens ;
-  - aucune trace de propriétaire n'est stockée ;
-  - l'API ne peut pas être montrée publiquement.
-- **Actions** :
-  - écouter sur `localhost` en développement ;
-  - ajouter un avertissement dans le README du projet ;
-  - ne pas déployer publiquement avant l'ADR d'authentification ;
-  - traiter la limitation de débit au projet 2.
+- **Positive**:
+  - the scope stays that of level 0;
+  - the tests focus on the business logic, validation and errors;
+  - project 2 arrives with a concrete problem to solve: protecting an existing API.
+- **Negative**:
+  - anyone with network access can create, list and disable links;
+  - no owner trace is stored;
+  - the API cannot be shown publicly.
+- **Actions**:
+  - listen on `localhost` in development;
+  - add a warning in the project README;
+  - do not deploy publicly before the authentication ADR;
+  - handle rate limiting in project 2.

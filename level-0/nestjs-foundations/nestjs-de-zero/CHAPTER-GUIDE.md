@@ -1,271 +1,269 @@
-# Guide de chapitre — le modèle à suivre
+# Chapter guide — the template to follow
 
-> Ce fichier est le mode d'emploi d'un chapitre. Il sert à écrire chaque
-> `GUIDE.md` de chapitre avec la même qualité, le même ordre et le même niveau
-> de détail. Il est volontairement concret : un débutant doit pouvoir suivre
-> sans deviner.
+> This file is the manual for a chapter. It is used to write each chapter's
+> `GUIDE.md` with the same quality, the same order and the same level of
+> detail. It is deliberately concrete: a beginner must be able to follow it
+> without guessing.
 
-## 1. Ce qu'un chapitre doit prouver
+## 1. What a chapter must prove
 
-Un chapitre n'est pas terminé quand le code compile. Il est terminé quand une
-personne qui n'a jamais vu NestJS peut :
+A chapter is not finished when the code compiles. It is finished when someone
+who has never seen NestJS can:
 
-1. comprendre **pourquoi** on fait ce chapitre ;
-2. lancer le dossier seule avec `npm ci && npm run start:dev` ;
-3. refaire chaque étape dans l'ordre, avec un commit par étape ;
-4. expliquer chaque fichier important ;
-5. reconnaître les erreurs fréquentes et les corriger ;
-6. réussir l'exercice corrigé sans copier-coller ;
-7. savoir où aller ensuite.
+1. understand **why** we do this chapter;
+2. run the folder on its own with `npm ci && npm run start:dev`;
+3. redo each step in order, with one commit per step;
+4. explain each important file;
+5. recognize the common errors and fix them;
+6. complete the corrected exercise without copy-pasting;
+7. know where to go next.
 
-Si une de ces conditions manque, le chapitre n'est pas prêt.
+If one of these conditions is missing, the chapter is not ready.
 
-## 2. Les règles d'écriture
+## 2. Writing rules
 
-- **Français simple.** Une idée par phrase. On définit un mot avant de l'utiliser.
-- **Code commenté en français.** On commente le pourquoi, pas la syntaxe évidente.
-- **Identifiants cohérents.** Les notions métier peuvent être en français
-  (`emprunt`, `materiel`), les noms techniques restent ceux du framework
-  (`Controller`, `Service`, `Module`). On ne mélange pas deux styles dans un
-  même fichier.
-- **Commits en anglais.** Format `type(scope): action`, à l'impératif :
+- **Simple English.** One idea per sentence. We define a word before using it.
+- **Code commented in English.** We explain the why, not the obvious syntax.
+- **Consistent identifiers.** Business concepts may stay French (`emprunt`,
+  `materiel`); technical names keep the framework's terms (`Controller`,
+  `Service`, `Module`). We do not mix two styles in the same file.
+- **Commits in English.** Format `type(scope): action`, in the imperative:
   `feat(a1): add health controller`, `test(a1): cover the health route`.
-- **1 commit = 1 étape.** Une étape doit pouvoir être annulée sans casser les
-  précédentes.
-- **Aucune dépendance implicite.** Un chapitre ne lit pas le code d'un autre
-  chapitre. S'il a besoin d'une notion, il la rappelle.
-- **Versions exactes.** Pas de `latest`, pas de `^`. On recopie les versions de
-  `docs/VERSIONS.md` et on commit le `package-lock.json`.
-- **Aucun secret.** Pas de mot de passe réel, pas de jeton, pas de clé. Les
-  exemples utilisent `.env.example`.
-- **Sources citées.** Documentation officielle et ressources libres uniquement.
-  Aucun extrait d'un cours payant.
+- **1 commit = 1 step.** A step must be revertible without breaking the previous
+  ones.
+- **No implicit dependency.** A chapter does not read another chapter's code.
+  If it needs a concept, it restates it.
+- **Exact versions.** No `latest`, no `^`. We copy the versions from
+  `docs/VERSIONS.md` and commit the `package-lock.json`.
+- **No secret.** No real password, no token, no key. The examples use
+  `.env.example`.
+- **Sources cited.** Official documentation and free resources only. No excerpt
+  from a paid course.
 
-## 3. Le squelette à copier
+## 3. The skeleton to copy
 
-Crée `GUIDE.md` dans le dossier du chapitre et remplis toutes les sections.
-Supprime les crochets `[...]` : ils ne doivent pas rester dans un chapitre fini.
+Create `GUIDE.md` in the chapter folder and fill in every section. Delete the
+brackets `[...]`: they must not remain in a finished chapter.
 
 ````markdown
-# [A1] — [Titre court du chapitre]
+# [A1] — [Short chapter title]
 
-> **Durée** : [2 h] · **Prérequis** : [aucun / chapitre précédent] ·
-> **Livrable** : [une API qui répond sur GET /sante]
+> **Duration**: [2 h] · **Prerequisites**: [none / previous chapter] ·
+> **Deliverable**: [an API that answers on GET /sante]
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] [expliquer ce qu'est un contrôleur NestJS] ;
-- [ ] [lancer le projet et appeler une route] ;
-- [ ] [lire le cycle d'une requête dans les logs] ;
-- [ ] [ajouter une route et un test e2e].
+- [ ] [explain what a NestJS controller is];
+- [ ] [start the project and call a route];
+- [ ] [read the lifecycle of a request in the logs];
+- [ ] [add a route and an e2e test].
 
-**Pourquoi ce chapitre existe.** [Le problème concret que l'on résout, en deux
-ou trois phrases. On ne commence pas par la syntaxe.]
+**Why this chapter exists.** [The concrete problem we solve, in two or three
+sentences. We do not start with syntax.]
 
-**Ce que l'on ne fait pas encore.** [Les sujets volontairement laissés au
-chapitre suivant, pour éviter de tout mélanger.]
+**What we do not do yet.** [The topics deliberately left to the next chapter, to
+avoid mixing everything.]
 
-## 2. Arborescence
+## 2. File tree
 
 ```text
 [a1-installation-premier-controleur]/
   src/
-    main.ts                 [rôle du fichier]
-    app.module.ts           [rôle du fichier]
+    main.ts                 [role of the file]
+    app.module.ts           [role of the file]
     sante/
-      sante.controller.ts   [rôle du fichier]
-      sante.module.ts       [rôle du fichier]
+      sante.controller.ts   [role of the file]
+      sante.module.ts       [role of the file]
   test/
-    sante.e2e-spec.ts       [ce que le test prouve]
+    sante.e2e-spec.ts       [what the test proves]
   package.json
   README.md
   GUIDE.md
 ```
 
-Chaque ligne est commentée. Si un fichier n'est pas expliqué ici, il n'a rien à
-faire dans le chapitre.
+Each line is commented. If a file is not explained here, it has no place in the
+chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | [Créer le projet] | `[package.json]`, `[tsconfig.json]` | `npm ci` | `chore(a1): initialize chapter project` |
-| 2 | [Ajouter le contrôleur] | `[sante.controller.ts]` | `curl localhost:3000/sante` | `feat(a1): add health controller` |
-| 3 | [Brancher le module] | `[app.module.ts]` | `curl` renvoie `200` | `feat(a1): register health module` |
-| 4 | [Écrire le test e2e] | `[sante.e2e-spec.ts]` | `npm run test:e2e` | `test(a1): cover health route` |
+| 1 | [Create the project] | `[package.json]`, `[tsconfig.json]` | `npm ci` | `chore(a1): initialize chapter project` |
+| 2 | [Add the controller] | `[sante.controller.ts]` | `curl localhost:3000/sante` | `feat(a1): add health controller` |
+| 3 | [Wire up the module] | `[app.module.ts]` | `curl` returns `200` | `feat(a1): register health module` |
+| 4 | [Write the e2e test] | `[sante.e2e-spec.ts]` | `npm run test:e2e` | `test(a1): cover health route` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split into two.
 
-### Détail de chaque étape
+### Detail of each step
 
-Répète ce bloc pour chaque ligne du tableau.
+Repeat this block for each row of the table.
 
 ```markdown
-#### Étape [1] — [Action]
+#### Step [1] — [Action]
 
-**But.** [Ce que l'on obtient à la fin de l'étape.]
+**Goal.** [What you get at the end of the step.]
 
-**Commande.**
+**Command.**
 
 ```bash
-[commande exacte]
+[exact command]
 ```
 
-**Ce qui change.** [Fichier créé ou modifié, et pourquoi.]
+**What changes.** [File created or modified, and why.]
 
-**Vérification.** [La sortie attendue, un code HTTP, un test vert.]
+**Verification.** [The expected output, an HTTP code, a green test.]
 
 **Commit.**
 
 ```bash
-git add [fichiers]
+git add [files]
 git commit -m "[type(scope): action]"
 ```
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
-Pour chaque fichier important :
+For each important file:
 
 ```markdown
 ### `[src/sante/sante.controller.ts]`
 
-**Rôle.** [Une phrase.]
+**Role.** [One sentence.]
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. [Ligne ou bloc] : [ce qu'elle fait et pourquoi].
-2. [Ligne ou bloc] : [ce qu'elle fait et pourquoi].
+1. [Line or block]: [what it does and why].
+2. [Line or block]: [what it does and why].
 
-**À retenir.** [La règle générale que l'on peut réutiliser ailleurs.]
+**Remember.** [The general rule you can reuse elsewhere.]
 
-**Piège.** [Ce qui casse si on l'oublie.]
+**Trap.** [What breaks if you forget it.]
 ```
 
-On n'explique pas tout le framework dans un chapitre. On explique ce qui est
-utilisé, et on renvoie à la documentation officielle pour le reste.
+We do not explain the whole framework in a chapter. We explain what is used, and
+we point to the official documentation for the rest.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-Un tableau, puis une explication pour les erreurs les plus utiles.
+A table, then an explanation for the most useful errors.
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| [404 sur une route qui existe] | [module non importé] | [ajouter le module dans `imports`] |
-| [Le serveur ne démarre pas] | [port déjà utilisé] | [changer `PORT` ou arrêter l'autre processus] |
-| [Le test passe seul mais pas en CI] | [base ou variable absente] | [décrire la dépendance dans le workflow] |
+| [404 on a route that exists] | [module not imported] | [add the module to `imports`] |
+| [The server does not start] | [port already in use] | [change `PORT` or stop the other process] |
+| [The test passes alone but not in CI] | [database or variable missing] | [describe the dependency in the workflow] |
 
-Pour chaque erreur, on donne :
+For each error, we give:
 
-- **le message exact** (ou sa forme réelle) ;
-- **la cause** ;
-- **la correction** ;
-- **comment vérifier** que c'est réparé.
+- **the exact message** (or its real form);
+- **the cause**;
+- **the fix**;
+- **how to verify** that it is fixed.
 
-Ne jamais écrire « ça ne marche pas » sans le message et la commande.
+Never write "it doesn't work" without the message and the command.
 
-## 6. Exercice corrigé
+## 6. Corrected exercise
 
 ```markdown
-### Énoncé
+### Statement
 
-[Ajouter une route GET /sante/heure qui renvoie l'heure courante en ISO 8601.]
+[Add a GET /sante/heure route that returns the current time in ISO 8601.]
 
-### Contraintes
+### Constraints
 
-- [ ] [la route doit être testée en e2e] ;
-- [ ] [aucune nouvelle dépendance] ;
-- [ ] [le contrôleur reste mince].
+- [ ] [the route must be tested in e2e];
+- [ ] [no new dependency];
+- [ ] [the controller stays thin].
 
-### Indice
+### Hint
 
-[Une phrase, pas la solution.]
+[One sentence, not the solution.]
 
 ### Correction
 
 ```ts
-[code complet, commenté en français]
+[complete code, commented in English]
 ```
 
-### Vérification
+### Verification
 
 ```bash
-[commande]
+[command]
 ```
 
-Résultat attendu :
+Expected result:
 
 ```json
-[sortie réelle]
+[actual output]
 ```
 
-### Ce que l'exercice apprend
+### What the exercise teaches
 
-[La notion réutilisable, en deux phrases.]
+[The reusable concept, in two sentences.]
 ```
 
-La correction est complète et fonctionne. On peut la lire après avoir essayé,
-pas avant.
+The correction is complete and works. You can read it after trying, not before.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 ```markdown
-- [Titre officiel] — URL officielle — [ce que la page explique].
-- [Titre officiel] — URL officielle — [pourquoi la lire après ce chapitre].
+- [Official title] — official URL — [what the page explains].
+- [Official title] — official URL — [why to read it after this chapter].
 ```
 
-Trois liens maximum. Documentation officielle ou ressource libre. On précise la
-date de consultation dans le chapitre ou dans `docs/VERSIONS.md` quand la version
-compte.
+Three links maximum. Official documentation or a free resource. We state the
+consultation date in the chapter or in `docs/VERSIONS.md` when the version
+matters.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `npm run lint` passe.
-- [ ] `npm test` passe.
-- [ ] Les tests e2e passent s'il y a des routes.
-- [ ] `npm run build` passe.
-- [ ] Chaque étape a son commit en anglais.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
+- [ ] The folder runs on its own with `npm ci && npm run start:dev`.
+- [ ] `npm run lint` passes.
+- [ ] `npm test` passes.
+- [ ] The e2e tests pass if there are routes.
+- [ ] `npm run build` passes.
+- [ ] Each step has its commit in English.
+- [ ] Each important file is explained.
+- [ ] Common errors have a symptom, a cause and a fix.
+- [ ] The exercise has a statement, a hint, a correction and a verification.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.
 ````
 
-## 4. Exemple rempli — extrait du chapitre A1
+## 4. Filled example — excerpt from chapter A1
 
-Cet extrait montre le niveau de détail attendu. Il est original et peut être
-réutilisé comme modèle.
+This excerpt shows the expected level of detail. It is original and can be
+reused as a model.
 
-### Objectif
+### Objective
 
-À la fin du chapitre A1, tu sais lancer une application NestJS et répondre à
-`GET /sante` avec un JSON. Tu sais aussi écrire un test e2e qui prouve que la
-route existe.
+By the end of chapter A1, you know how to start a NestJS application and answer
+`GET /sante` with a JSON. You also know how to write an e2e test that proves the
+route exists.
 
-### Étape 2 — Ajouter le contrôleur
+### Step 2 — Add the controller
 
-**But.** Créer une route `GET /sante` qui renvoie `{"statut":"ok"}`.
+**Goal.** Create a `GET /sante` route that returns `{"statut":"ok"}`.
 
-**Fichier.** `src/sante/sante.controller.ts`
+**File.** `src/sante/sante.controller.ts`
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
 
-// Un contrôleur traduit une requête HTTP en appel de code.
-// Il ne contient pas de règle métier : ici, la règle est triviale.
+// A controller translates an HTTP request into a code call.
+// It contains no business rule: here, the rule is trivial.
 @Controller('sante')
 export class SanteController {
-  // GET /sante : le chemin vient du @Controller, la méthode vient du @Get.
+  // GET /sante: the path comes from @Controller, the method comes from @Get.
   @Get()
   verifier(): { statut: string } {
     return { statut: 'ok' };
@@ -273,39 +271,39 @@ export class SanteController {
 }
 ```
 
-**Vérification.** Le serveur démarre, mais la route n'est pas encore branchée.
-`curl http://localhost:3000/sante` renvoie `404` : c'est normal à cette étape.
+**Verification.** The server starts, but the route is not wired yet.
+`curl http://localhost:3000/sante` returns `404`: this is normal at this step.
 
-### Étape 3 — Brancher le module
+### Step 3 — Wire up the module
 
-**Fichier.** `src/app.module.ts`
+**File.** `src/app.module.ts`
 
 ```ts
 import { Module } from '@nestjs/common';
 import { SanteModule } from './sante/sante.module.js';
 
-// Le module racine déclare les modules que l'application utilise.
+// The root module declares the modules the application uses.
 @Module({
   imports: [SanteModule],
 })
 export class AppModule {}
 ```
 
-**Fichier.** `src/sante/sante.module.ts`
+**File.** `src/sante/sante.module.ts`
 
 ```ts
 import { Module } from '@nestjs/common';
 import { SanteController } from './sante.controller.js';
 
-// Un module regroupe ce qui va ensemble : le contrôleur et, plus tard,
-// les services et les dépôts du même domaine.
+// A module groups what belongs together: the controller and, later,
+// the services and repositories of the same domain.
 @Module({
   controllers: [SanteController],
 })
 export class SanteModule {}
 ```
 
-**Vérification.**
+**Verification.**
 
 ```bash
 curl -i http://localhost:3000/sante
@@ -318,16 +316,16 @@ Content-Type: application/json
 {"statut":"ok"}
 ```
 
-### Erreur fréquente correspondante
+### Corresponding common error
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `GET /sante` renvoie `404` | `SanteModule` n'est pas dans `imports` de `AppModule` | ajouter `SanteModule` dans `imports` |
+| `GET /sante` returns `404` | `SanteModule` is not in the `imports` of `AppModule` | add `SanteModule` to `imports` |
 
-### Exercice corrigé correspondant
+### Corresponding corrected exercise
 
-**Énoncé.** Ajouter `GET /sante/heure` qui renvoie `{"heure":"..."}` au format
-ISO 8601, puis un test e2e.
+**Statement.** Add `GET /sante/heure` that returns `{"heure":"..."}` in ISO 8601
+format, then an e2e test.
 
 **Correction.**
 
@@ -341,8 +339,8 @@ export class SanteController {
     return { statut: 'ok' };
   }
 
-  // Une route plus précise peut cohabiter avec la route racine du contrôleur.
-  // On renvoie une chaîne ISO 8601, facile à parser côté client.
+  // A more specific route can coexist with the root route of the controller.
+  // We return an ISO 8601 string, easy to parse on the client side.
   @Get('heure')
   heure(): { heure: string } {
     return { heure: new Date().toISOString() };
@@ -350,7 +348,7 @@ export class SanteController {
 }
 ```
 
-**Test e2e.**
+**e2e test.**
 
 ```ts
 import { Test } from '@nestjs/testing';
@@ -386,37 +384,37 @@ describe('GET /sante/heure', () => {
 });
 ```
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:e2e
 ```
 
-Le test doit être vert. Si `request` n'est pas reconnu, vérifie
-`esModuleInterop` et la version de `supertest` dans `docs/VERSIONS.md`.
+The test must be green. If `request` is not recognized, check `esModuleInterop`
+and the `supertest` version in `docs/VERSIONS.md`.
 
-## 5. Erreurs de rédaction à éviter
+## 5. Writing mistakes to avoid
 
-- Un guide qui liste des commandes sans dire ce qu'elles produisent.
-- Un fichier de code sans explication, ou avec des commentaires qui répètent la
-  syntaxe (`// déclare une variable`).
-- Une étape qui modifie cinq fichiers et trois concepts à la fois.
-- Un exercice sans correction, ou une correction qui ne compile pas.
-- Un lien vers un cours payant, un blog non daté ou un extrait copié.
-- Une version `latest` dans `package.json`.
-- Un test e2e absent alors que le chapitre ajoute une route.
-- Une erreur fréquente inventée : on note les erreurs réellement rencontrées.
+- A guide that lists commands without saying what they produce.
+- A code file without an explanation, or with comments that repeat the syntax
+  (`// declare a variable`).
+- A step that changes five files and three concepts at once.
+- An exercise without a correction, or a correction that does not compile.
+- A link to a paid course, an undated blog or a copied excerpt.
+- A `latest` version in `package.json`.
+- A missing e2e test when the chapter adds a route.
+- An invented common error: we note errors actually encountered.
 
-## 6. Checklist du rédacteur
+## 6. Writer checklist
 
-Avant de publier un chapitre :
+Before publishing a chapter:
 
-- [ ] J'ai relu le guide en tant que débutant : chaque mot est défini.
-- [ ] J'ai lancé le dossier depuis un clone propre.
-- [ ] J'ai rejoué les commits un par un.
-- [ ] J'ai cassé le projet volontairement pour vérifier les erreurs fréquentes.
-- [ ] J'ai fait l'exercice sans regarder la correction.
-- [ ] J'ai vérifié chaque lien.
-- [ ] J'ai comparé les versions avec `docs/VERSIONS.md`.
-- [ ] J'ai vérifié qu'aucun texte ou code ne vient d'un cours payant.
-- [ ] Le README du chapitre renvoie au GUIDE et au démarrage rapide.
+- [ ] I reread the guide as a beginner: each word is defined.
+- [ ] I ran the folder from a clean clone.
+- [ ] I replayed the commits one by one.
+- [ ] I broke the project on purpose to check the common errors.
+- [ ] I did the exercise without looking at the correction.
+- [ ] I checked each link.
+- [ ] I compared the versions with `docs/VERSIONS.md`.
+- [ ] I checked that no text or code comes from a paid course.
+- [ ] The chapter README points to the GUIDE and to the quick start.

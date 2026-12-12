@@ -1,80 +1,80 @@
-# Tests — Raccourcisseur d'URL
+# Tests — URL shortener
 
-## 1. Stratégie
+## 1. Strategy
 
-| Niveau | Ce qu'on teste | Outil | Commande |
+| Level | What we test | Tool | Command |
 |---|---|---|---|
-| Unitaire | format du code, URL, expiration, statut, service | Vitest | `npm run test:unit` |
-| E2E API | routes, validation, erreurs, pagination, clics | Supertest + PGlite | `npm run test:e2e` |
-| Contrat | chemins et opérations du contrat | Swagger généré + `openapi.yaml` | `npm run test:e2e` |
+| Unit | code format, URL, expiration, status, service | Vitest | `npm run test:unit` |
+| API E2E | routes, validation, errors, pagination, clicks | Supertest + PGlite | `npm run test:e2e` |
+| Contract | contract paths and operations | generated Swagger + `openapi.yaml` | `npm run test:e2e` |
 
-`npm test` lance les deux niveaux. PGlite est un PostgreSQL embarqué qui s'exécute dans le processus Node : aucun Docker, aucun service à démarrer, aucune base à préparer.
+`npm test` runs both levels. PGlite is an embedded PostgreSQL that runs in the Node process: no Docker, no service to start, no database to prepare.
 
-## 2. Tests unitaires
+## 2. Unit tests
 
-| Fichier | Cas couverts |
+| File | Cases covered |
 |---|---|
-| `code-court.spec.ts` | alias conforme, mauvaise longueur, majuscules, codes réservés, génération Base36 |
-| `url-originale.spec.ts` | http/https, schémas exécutables, URL relatives, identifiants, espaces, taille maximale |
-| `expiration.spec.ts` | date future, absence, date passée, date invalide, date sans heure |
-| `lien.spec.ts` | statut `ACTIF`, `EXPIRE`, `SUPPRIME` |
-| `liens.service.spec.ts` | création, retry sur collision, alias en conflit, URL invalide, redirection, clic en échec, 404, 410 |
+| `code-court.spec.ts` | compliant alias, wrong length, uppercase, reserved codes, Base36 generation |
+| `url-originale.spec.ts` | http/https, executable schemes, relative URLs, credentials, spaces, maximum size |
+| `expiration.spec.ts` | future date, absence, past date, invalid date, date without time |
+| `lien.spec.ts` | `ACTIF`, `EXPIRE`, `SUPPRIME` status |
+| `liens.service.spec.ts` | creation, retry on collision, conflicting alias, invalid URL, redirect, failed click, 404, 410 |
 
-## 3. Tests e2e des routes
+## 3. Route e2e tests
 
-Chaque route du contrat a au moins un cas heureux et un cas d'erreur.
+Every route in the contract has at least one happy path and one error case.
 
-| Route | Cas | Code attendu | Corps ou en-tête attendu |
+| Route | Case | Expected code | Expected body or header |
 |---|---|---|---|
-| `GET /liens` | liste paginée | `200` | `items`, `page`, `limit`, `total` |
-| `GET /liens` | tri et filtre par code | `200` | bon ordre, `total` filtré |
-| `GET /liens` | `limit=0` | `400` | `problem+json`, pointeur `#/limit` |
-| `POST /liens` | code généré | `201` | `Location`, code de 8 caractères Base36 |
-| `POST /liens` | alias et expiration future | `201` | code demandé, `expire_le` renseigné |
-| `POST /liens` | alias déjà pris | `409` | `CODE_DEJA_UTILISE` |
-| `POST /liens` | code réservé ou mal formé | `400` | `CODE_RESERVE` ou `CODE_INVALIDE` |
-| `POST /liens` | schéma exécutable, identifiants, date passée | `400` | `URL_INVALIDE` ou `DATE_EXPIRATION_INVALIDE` |
-| `POST /liens` | champ absent ou inconnu | `400` | `VALIDATION` avec pointeurs |
-| `POST /liens` | corps supérieur à 8 Ko | `413` | `CORPS_TROP_VOLUMINEUX` |
-| `POST /liens` | JSON mal formé | `400` | `JSON_INVALIDE` |
-| `GET /liens/{id}` | statistiques après deux clics | `200` | `total_clics = 2`, premier et dernier clic |
-| `GET /liens/{id}` | UUID inconnu | `404` | `LIEN_INTROUVABLE` |
-| `GET /liens/{id}` | UUID invalide | `400` | `REQUETE_INVALIDE` |
-| `DELETE /liens/{id}` | désactivation | `204` | aucun corps |
-| `DELETE /liens/{id}` | après désactivation | `204` | idempotent |
-| `DELETE /liens/{id}` | UUID inconnu | `404` | `LIEN_INTROUVABLE` |
-| `GET /{code}` | lien actif | `302` | `Location`, `Cache-Control: no-store` |
-| `GET /{code}` | code inconnu | `404` | `LIEN_INTROUVABLE` |
-| `GET /{code}` | lien expiré | `410` | `LIEN_INDISPONIBLE` |
-| `GET /{code}` | lien désactivé | `410` | `LIEN_INDISPONIBLE` |
+| `GET /liens` | paginated list | `200` | `items`, `page`, `limit`, `total` |
+| `GET /liens` | sort and filter by code | `200` | correct order, filtered `total` |
+| `GET /liens` | `limit=0` | `400` | `problem+json`, pointer `#/limit` |
+| `POST /liens` | generated code | `201` | `Location`, 8-character Base36 code |
+| `POST /liens` | alias and future expiration | `201` | requested code, `expire_le` set |
+| `POST /liens` | alias already taken | `409` | `CODE_DEJA_UTILISE` |
+| `POST /liens` | reserved or malformed code | `400` | `CODE_RESERVE` or `CODE_INVALIDE` |
+| `POST /liens` | executable scheme, credentials, past date | `400` | `URL_INVALIDE` or `DATE_EXPIRATION_INVALIDE` |
+| `POST /liens` | missing or unknown field | `400` | `VALIDATION` with pointers |
+| `POST /liens` | body larger than 8 KB | `413` | `CORPS_TROP_VOLUMINEUX` |
+| `POST /liens` | malformed JSON | `400` | `JSON_INVALIDE` |
+| `GET /liens/{id}` | statistics after two clicks | `200` | `total_clics = 2`, first and last click |
+| `GET /liens/{id}` | unknown UUID | `404` | `LIEN_INTROUVABLE` |
+| `GET /liens/{id}` | invalid UUID | `400` | `REQUETE_INVALIDE` |
+| `DELETE /liens/{id}` | deactivation | `204` | no body |
+| `DELETE /liens/{id}` | after deactivation | `204` | idempotent |
+| `DELETE /liens/{id}` | unknown UUID | `404` | `LIEN_INTROUVABLE` |
+| `GET /{code}` | active link | `302` | `Location`, `Cache-Control: no-store` |
+| `GET /{code}` | unknown code | `404` | `LIEN_INTROUVABLE` |
+| `GET /{code}` | expired link | `410` | `LIEN_INDISPONIBLE` |
+| `GET /{code}` | disabled link | `410` | `LIEN_INDISPONIBLE` |
 
-Toutes les erreurs sont vérifiées en `application/problem+json`, avec `type`, `title`, `status` et `code`.
+All errors are checked in `application/problem+json`, with `type`, `title`, `status` and `code`.
 
-## 4. Test de contrat
+## 4. Contract test
 
-`contrat.e2e-spec.ts` :
+`contrat.e2e-spec.ts`:
 
-1. vérifie que `/docs` et `/docs-json` répondent ;
-2. compare la liste des chemins générés par Swagger à celle de [`../openapi.yaml`](../openapi.yaml) ;
-3. vérifie que chaque opération a un `operationId`, une réponse `2xx` ou `3xx` et une réponse d'erreur `4xx` ou `5xx`.
+1. checks that `/docs` and `/docs-json` respond;
+2. compares the list of paths generated by Swagger with that of [`../openapi.yaml`](../openapi.yaml);
+3. checks that each operation has an `operationId`, a `2xx` or `3xx` response and a `4xx` or `5xx` error response.
 
-## 5. Isolation des tests
+## 5. Test isolation
 
-Chaque test e2e crée une base PGlite en mémoire, applique `migrations/0001-init.sql`, démarre l'application NestJS et injecte le client PGlite à la place du pool PostgreSQL. L'application est fermée après chaque test, ce qui ferme aussi la base.
+Each e2e test creates an in-memory PGlite database, applies `migrations/0001-init.sql`, starts the NestJS application and injects the PGlite client in place of the PostgreSQL pool. The application is closed after each test, which also closes the database.
 
-Cela permet de tester les vraies contraintes SQL — unicité, format du code, schéma d'URL, clé étrangère — sans mock de repository.
+This makes it possible to test the real SQL constraints — uniqueness, code format, URL scheme, foreign key — without a repository mock.
 
-## 6. Résultats
+## 6. Results
 
-Au 29 novembre 2026 :
+As of 29 November 2026:
 
-- `npm run build` : succès.
-- `npm run test:unit` : 23 tests réussis.
-- `npm run test:e2e` : 18 tests réussis.
-- `npm test` : les deux suites réussissent.
+- `npm run build`: success.
+- `npm run test:unit`: 23 tests passed.
+- `npm run test:e2e`: 18 tests passed.
+- `npm test`: both suites pass.
 
-## 7. Ce qui n'est pas encore testé
+## 7. What is not yet tested
 
-- La panne réelle de PostgreSQL en production : le filtre la transforme en `503`, mais le test e2e utilise PGlite.
-- La charge et la latence : le test k6 appartient à l'étape 10.
-- L'authentification et les quotas : hors périmètre de la v1.
+- A real PostgreSQL failure in production: the filter turns it into `503`, but the e2e test uses PGlite.
+- Load and latency: the k6 test belongs to step 10.
+- Authentication and quotas: out of scope for v1.

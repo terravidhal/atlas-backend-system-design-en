@@ -1,111 +1,108 @@
-# Chapitre C2 — Révision finale : le raccourcisseur d'URL
+# Chapter C2 — Final review: the URL shortener
 
-Ce dossier est un projet NestJS complet et autonome. Il part de la conception
-du dossier [`projet-01`](../../projet-01/README.md) et réécrit l'API du
-raccourcisseur avec tout ce qui a été appris dans la formation : modules, DTO,
-TypeORM et migrations, authentification de B5, droits de B10, requêtes
-avancées de B11, Docker de B12, tests unitaires, d'intégration et e2e.
+This folder is a complete, self-contained NestJS project. It starts from the
+design in the [`projet-01`](../../projet-01/README.md) folder and rewrites the URL
+shortener API with everything learned in the course: modules, DTOs, TypeORM and
+migrations, authentication from B5, permissions from B10, advanced queries from
+B11, Docker from B12, and unit, integration, and e2e tests.
 
-C2 est un chapitre de révision. Le dossier est le **corrigé complet** : il se
-lance seul. Le guide pas à pas, les étapes, la grille d'auto-évaluation et les
-explications de fichiers sont dans [`GUIDE.md`](GUIDE.md). Le sujet, le modèle de
-données et l'API sont détaillés dans [`docs/`](docs/00-brief.md).
+C2 is a review chapter. The folder is the **complete worked solution**: it runs
+on its own. The step-by-step guide, the steps, the self-assessment grid, and the
+file explanations are in [`GUIDE.md`](GUIDE.md). The brief, the data model, and
+the API are detailed in [`docs/`](docs/00-brief.md).
 
-> **Point de départ.** C1 est un atelier TypeScript sans application. Pour C2, le
-> point de départ est donc `projet-01` (conception + API en SQL direct), pas le
-> code final de C1. C'est la seule exception au « code de départ = code final du
-> chapitre précédent », et elle est imposée par le sujet de révision.
+> **Starting point.** C1 is a TypeScript workshop with no application. For C2,
+> the starting point is therefore `projet-01` (design + API in raw SQL), not
+> C1's final code. This is the only exception to "starting code = final code of
+> the previous chapter", and it is imposed by the review brief.
 
-## Objectif
+## Objective
 
-À la fin de ce chapitre :
+By the end of this chapter:
 
-- on repart d'un cahier des charges écrit et on en déduit les modules ;
-- on écrit des entités, des relations et six migrations TypeORM ;
-- on implémente l'inscription Argon2id et la session serveur de 8 heures ;
-- on protège une route par session et par rôle ;
-- on vérifie la propriété d'un lien et on renvoie `403` en RFC 9457 ;
-- on écrit recherche, filtres, tri, pagination et statistiques SQL ;
-- on justifie les index par un plan `EXPLAIN` ;
-- on construit une image Docker multi-étapes et un `docker compose` ;
-- on applique les migrations compilées au déploiement ;
-- on expose `GET /sante` et `GET /sante/pret` ;
-- on écrit des tests unitaires, d'intégration et e2e ;
-- les décisions du 06/12 restent inchangées.
+- you start from written specifications and derive the modules;
+- you write entities, relations, and six TypeORM migrations;
+- you implement Argon2id registration and the 8-hour server-side session;
+- you protect a route by session and by role;
+- you check link ownership and return `403` in RFC 9457;
+- you write search, filters, sorting, pagination, and SQL statistics;
+- you justify the indexes with an `EXPLAIN` plan;
+- you build a multi-stage Docker image and a `docker compose`;
+- you apply the compiled migrations at deployment;
+- you expose `GET /sante` and `GET /sante/pret`;
+- you write unit, integration, and e2e tests;
+- the decisions from December 6 remain unchanged.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé ; la
-  vérification a utilisé 24.22.1).
-- npm, fourni avec Node.js.
-- Avoir suivi B1 à B12 et lu `projet-01`.
-- Aucune base n'est nécessaire pour `npm run test:unit`. Les commandes
-  `npm run test:integration`, `npm run test:e2e` et `npm test` démarrent un
-  PostgreSQL jetable avec `embedded-postgres` ; Docker reste optionnel.
-- Docker n'est nécessaire que pour rejouer `docker build` et
-  `docker compose up`.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended; the verification
+  used 24.22.1).
+- npm, provided with Node.js.
+- Having followed B1 to B12 and read `projet-01`.
+- No database is needed for `npm run test:unit`. The `npm run test:integration`,
+  `npm run test:e2e`, and `npm test` commands start a disposable PostgreSQL with
+  `embedded-postgres`; Docker remains optional.
+- Docker is needed only to replay `docker build` and `docker compose up`.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer
+### 1. Install
 
 ```bash
 npm ci
 ```
 
-C2 n'ajoute aucune dépendance npm par rapport à B12. Il réutilise NestJS 12,
-TypeORM 1.1.4, `@nestjs/config`, `argon2`, `class-validator` et les outils de
-test.
+C2 adds no npm dependency compared with B12. It reuses NestJS 12, TypeORM 1.1.4,
+`@nestjs/config`, `argon2`, `class-validator`, and the test tools.
 
-### 2. Préparer la configuration locale
+### 2. Prepare the local configuration
 
 ```bash
 cp .env.example .env
 ```
 
-Le fichier `.env` est ignoré par Git et par Docker. Seul `.env.example` est
-versionné, et il ne contient que des valeurs de développement.
+The `.env` file is ignored by Git and by Docker. Only `.env.example` is
+versioned, and it contains only development values.
 
-### 3. Démarrer PostgreSQL
+### 3. Start PostgreSQL
 
-Option A, si Docker est accessible :
+Option A, if Docker is available:
 
 ```bash
 docker compose up -d db
 ```
 
-Option B, sinon :
+Option B, otherwise:
 
 ```bash
 npm run db:start
 ```
 
-### 4. Appliquer les migrations et le seed
+### 4. Apply the migrations and the seed
 
 ```bash
 npm run migration:run
 npm run seed
 ```
 
-Le seed crée trois comptes (`camille@exemple.test`, `alex@exemple.test`,
-`morgan@exemple.test` administrateur), trois étiquettes, quatre liens et trois
-clics. Le mot de passe de démonstration est `demonstration-locale-2026` ; ce
-n'est pas un secret réel.
+The seed creates three accounts (`camille@exemple.test`, `alex@exemple.test`,
+`morgan@exemple.test` admin), three tags, four links, and three clicks. The demo
+password is `demonstration-locale-2026`; it is not a real secret.
 
-### 5. Lancer l'API
+### 5. Start the API
 
 ```bash
 npm run start:dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 curl -s http://localhost:3000/sante
@@ -113,7 +110,7 @@ curl -s http://localhost:3000/sante/pret
 curl -s http://localhost:3000/liens
 ```
 
-### 6. Lancer les tests
+### 6. Run the tests
 
 ```bash
 npm run test:unit
@@ -122,49 +119,49 @@ npm run test:e2e
 npm test
 ```
 
-`npm test` exécute dans l'ordre les tests unitaires, les tests d'intégration et
-les tests e2e. Aucun Docker n'est requis.
+`npm test` runs the unit tests, then the integration tests, then the e2e tests,
+in that order. No Docker is required.
 
 ## Routes
 
-| Méthode | Route | Accès | Réponse | Rôle |
+| Method | Route | Access | Response | Purpose |
 |---|---|---|---|---|
-| `GET` | `/sante` | public | `{statut:"ok"}` | vérifier que l'API répond (vie) |
-| `GET` | `/sante/pret` | public | `{statut:"ok",base:"ok"}` ou `503` | vérifier PostgreSQL |
-| `POST` | `/utilisateurs` | public | un compte ou `400`/`409` | créer un compte |
-| `GET` | `/utilisateurs` | admin | page de comptes ou `401`/`403` | lister les comptes |
-| `GET` | `/utilisateurs/{id}` | public | un compte ou `400`/`404` | lire un compte |
-| `POST` | `/sessions` | public | une session ou `400`/`401`/`429` | se connecter |
-| `GET` | `/sessions/moi` | session | la session courante ou `401` | route protégée |
-| `DELETE` | `/sessions` | session | `204` ou `401` | se déconnecter |
-| `GET` | `/liens?page=&taille=&q=&statut=&etiquette=&tri=` | public | page filtrée | lire le catalogue |
-| `GET` | `/liens/etiquettes` | public | `{elements}` | lister les étiquettes |
-| `GET` | `/liens/{id}` | public | un lien et ses statistiques ou `404` | lire une fiche |
-| `POST` | `/liens` | session | le lien créé ou `401`/`409` | créer un lien |
-| `PATCH` | `/liens/{id}` | propriétaire ou admin | le lien modifié ou `401`/`403`/`404` | modifier |
-| `DELETE` | `/liens/{id}` | propriétaire ou admin | `204` ou `401`/`403`/`404` | suppression logique |
-| `GET` | `/{code}` | public | `302` + `Location` ou `404`/`410` | rediriger et compter |
-| `GET` | `/statistiques/liens` | public | agrégats SQL | lire les chiffres |
+| `GET` | `/sante` | public | `{statut:"ok"}` | check that the API responds (liveness) |
+| `GET` | `/sante/pret` | public | `{statut:"ok",base:"ok"}` or `503` | check PostgreSQL |
+| `POST` | `/utilisateurs` | public | an account or `400`/`409` | create an account |
+| `GET` | `/utilisateurs` | admin | page of accounts or `401`/`403` | list accounts |
+| `GET` | `/utilisateurs/{id}` | public | an account or `400`/`404` | read an account |
+| `POST` | `/sessions` | public | a session or `400`/`401`/`429` | log in |
+| `GET` | `/sessions/moi` | session | the current session or `401` | protected route |
+| `DELETE` | `/sessions` | session | `204` or `401` | log out |
+| `GET` | `/liens?page=&taille=&q=&statut=&etiquette=&tri=` | public | filtered page | read the catalog |
+| `GET` | `/liens/etiquettes` | public | `{elements}` | list tags |
+| `GET` | `/liens/{id}` | public | a link and its statistics or `404` | read a record |
+| `POST` | `/liens` | session | the created link or `401`/`409` | create a link |
+| `PATCH` | `/liens/{id}` | owner or admin | the updated link or `401`/`403`/`404` | update |
+| `DELETE` | `/liens/{id}` | owner or admin | `204` or `401`/`403`/`404` | soft delete |
+| `GET` | `/{code}` | public | `302` + `Location` or `404`/`410` | redirect and count |
+| `GET` | `/statistiques/liens` | public | SQL aggregates | read the numbers |
 
-Toutes les erreurs sont en `application/problem+json` (RFC 9457). La redirection
-renvoie `Cache-Control: no-store` pour que chaque clic passe par l'API.
+All errors are in `application/problem+json` (RFC 9457). The redirect returns
+`Cache-Control: no-store` so that every click goes through the API.
 
-## Ce que C2 ajoute par rapport à `projet-01/api`
+## What C2 adds compared with `projet-01/api`
 
-| Sujet | `projet-01/api` | C2 |
+| Topic | `projet-01/api` | C2 |
 |---|---|---|
-| Persistance | SQL direct (`pg` / PGlite) | TypeORM + six migrations |
-| Comptes | aucun | Argon2id, session serveur, rôles |
-| Propriété | aucune | propriétaire vérifié, admin |
-| Recherche | code exact | `q`, `statut`, `etiquette`, tri |
-| Statistiques | par lien | par lien et globales |
-| Déploiement | `start:prod` | Docker, Compose, sondes, logs |
-| Tests | unitaires + e2e | unitaires + intégration + e2e |
+| Persistence | Raw SQL (`pg` / PGlite) | TypeORM + six migrations |
+| Accounts | none | Argon2id, server-side session, roles |
+| Ownership | none | verified owner, admin |
+| Search | exact code | `q`, `statut`, `etiquette`, sorting |
+| Statistics | per link | per link and global |
+| Deployment | `start:prod` | Docker, Compose, probes, logs |
+| Tests | unit + e2e | unit + integration + e2e |
 
-## Construire et lancer l'image
+## Build and run the image
 
-Ces commandes n'ont pas été exécutées dans cet environnement, qui n'a pas
-Docker. Elles sont fournies pour être rejouées sur une machine équipée.
+These commands were not run in this environment, which has no Docker. They are
+provided to be replayed on a machine that has it.
 
 ```bash
 docker compose build
@@ -175,74 +172,74 @@ docker compose logs --tail=20 api
 docker compose down
 ```
 
-Compose attend que `db` soit `healthy` (`pg_isready`), puis l'entrypoint
-applique les migrations compilées et démarre Node. L'API devient `healthy`
-quand `/sante/pret` répond `200`.
+Compose waits for `db` to be `healthy` (`pg_isready`), then the entrypoint
+applies the compiled migrations and starts Node. The API becomes `healthy` when
+`/sante/pret` returns `200`.
 
-Pour construire seulement l'image :
+To build only the image:
 
 ```bash
 docker build -t raccourcisseur:local .
 ```
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run start:dev` | démarre Nest avec rechargement |
-| `npm run start:prod` | démarre le JavaScript compilé |
-| `npm run build` | compile `src/` et `migrations/` dans `dist/` |
-| `npm run lint` | analyse le code |
-| `npm test` | tests unitaires, puis intégration, puis e2e |
-| `npm run test:unit` | tests unitaires seulement |
-| `npm run test:cov` | tests unitaires avec couverture et seuils |
-| `npm run test:integration` | tests d'intégration avec un PostgreSQL jetable |
-| `npm run test:e2e` | tests e2e avec un PostgreSQL jetable |
-| `npm run typecheck` | vérifie les types |
-| `npm run migration:run` | applique les migrations TypeScript |
-| `npm run migration:run:prod` | applique les migrations compilées |
-| `npm run migration:show` | affiche l'état des migrations |
-| `npm run seed` | insère les données de démonstration |
-| `npm run db:start` | démarre `embedded-postgres` |
-| `npm run db:stop` | arrête la base démarrée par `db:start` |
-| `docker compose build` | construit l'image de production |
-| `docker compose up -d` | démarre `db` puis `api` |
+| `npm run start:dev` | starts Nest with reload |
+| `npm run start:prod` | starts the compiled JavaScript |
+| `npm run build` | compiles `src/` and `migrations/` into `dist/` |
+| `npm run lint` | lints the code |
+| `npm test` | unit tests, then integration, then e2e |
+| `npm run test:unit` | unit tests only |
+| `npm run test:cov` | unit tests with coverage and thresholds |
+| `npm run test:integration` | integration tests with a disposable PostgreSQL |
+| `npm run test:e2e` | e2e tests with a disposable PostgreSQL |
+| `npm run typecheck` | checks the types |
+| `npm run migration:run` | applies the TypeScript migrations |
+| `npm run migration:run:prod` | applies the compiled migrations |
+| `npm run migration:show` | shows the migration status |
+| `npm run seed` | inserts the demo data |
+| `npm run db:start` | starts `embedded-postgres` |
+| `npm run db:stop` | stops the database started by `db:start` |
+| `docker compose build` | builds the production image |
+| `docker compose up -d` | starts `db` then `api` |
 
 ## Structure
 
 ```text
 C2-revision-raccourcisseur/
-  Dockerfile                            image multi-étapes, non privilégié
-  docker-compose.yml                    PostgreSQL + API, ordre et durcissement
-  docker/                               entrypoint et healthcheck
-  migrations/                           six migrations versionnées
+  Dockerfile                            multi-stage image, non-privileged
+  docker-compose.yml                    PostgreSQL + API, ordering and hardening
+  docker/                               entrypoint and healthcheck
+  migrations/                           six versioned migrations
   src/
-    config/                             environnements, base, validation
-    common/                             erreurs, enveloppe, journal, sérialisation
-    base-de-donnees/entites/            utilisateur, lien, clic, étiquette,
-                                        session, tentative
-    utilisateurs/                       comptes et Argon2id
-    auth/                               connexion, session, gardes, cookies
-    liens/                              création, redirection, recherche, droits
-    statistiques/                       agrégats SQL
-    sante/                              vie et disponibilité
-    seed/                               données de démonstration
+    config/                             environments, database, validation
+    common/                             errors, envelope, log, serialization
+    base-de-donnees/entites/            utilisateur, lien, clic, etiquette,
+                                        session, attempt
+    utilisateurs/                       accounts and Argon2id
+    auth/                               login, session, guards, cookies
+    liens/                              creation, redirect, search, permissions
+    statistiques/                       SQL aggregates
+    sante/                              liveness and readiness
+    seed/                               demo data
   test/
-    liens.e2e-spec.ts                   parcours HTTP complet
-    auth.e2e-spec.ts                    session et limitation
-    utilisateurs.e2e-spec.ts            comptes et sérialisation
-    integration/                        parcours, droits, recherche, index
-  docs/                                 sujet, modèle, API, ADR
-  package.json                          versions exactes
-  package-lock.json                     verrou des dépendances
-  README.md                             ce fichier
-  GUIDE.md                              le guide pas à pas
-  LICENSE                               licence MIT
+    liens.e2e-spec.ts                   full HTTP journey
+    auth.e2e-spec.ts                    session and rate limiting
+    utilisateurs.e2e-spec.ts            accounts and serialization
+    integration/                        journeys, permissions, search, index
+  docs/                                 brief, model, API, ADR
+  package.json                          exact versions
+  package-lock.json                     dependency lock
+  README.md                             this file
+  GUIDE.md                              the step-by-step guide
+  LICENSE                               MIT license
 ```
 
-## Vérification
+## Verification
 
-Commandes rejouées dans ce dossier, avec Node **24.22.1** le 7 décembre 2026 :
+Commands replayed in this folder, with Node **24.22.1** on December 7, 2026:
 
 ```text
 npm ci              : 339 paquets, 2 vulnérabilités de sévérité basse
@@ -260,70 +257,68 @@ npm run migration:run:prod : 6 migrations trouvées, 6 appliquées
                               (PostgreSQL 18.7 jetable)
 ```
 
-Les tests d'intégration et e2e utilisent un PostgreSQL 18.7 jetable démarré par
-`embedded-postgres` sur le port `55432`. Docker n'est pas nécessaire.
+The integration and e2e tests use a disposable PostgreSQL 18.7 started by
+`embedded-postgres` on port `55432`. Docker is not necessary.
 
-**Docker n'a pas été lancé dans cet environnement.** `docker build` et
-`docker compose up` restent à rejouer sur une machine équipée ; aucune sortie
-Docker n'est inventée.
+**Docker was not run in this environment.** `docker build` and
+`docker compose up` remain to be replayed on a machine that has it; no Docker
+output is invented.
 
-Les tests couvrent notamment :
+The tests cover in particular:
 
-- l'inscription, le hash Argon2id et l'unicité de l'email ;
-- la connexion, le cookie `HttpOnly`/`SameSite=Lax`, la déconnexion et la
-  limitation à cinq essais ;
-- la création d'un lien, la collision d'alias et la génération de code ;
-- la redirection `302`, le `Cache-Control: no-store` et le comptage ;
-- le `410` d'un lien expiré ou supprimé ;
-- le `403` d'un autre utilisateur et l'autorisation d'un administrateur ;
-- la recherche insensible à la casse, l'échappement de `%`, les filtres, le tri
-  et la pagination ;
-- les statistiques exactes, l'étiquette vide à zéro et les plans `EXPLAIN` des
-  index ;
-- les sondes `GET /sante` et `GET /sante/pret`.
+- registration, the Argon2id hash, and email uniqueness;
+- login, the `HttpOnly`/`SameSite=Lax` cookie, logout, and the five-attempt
+  limit;
+- link creation, alias collision, and code generation;
+- the `302` redirect, `Cache-Control: no-store`, and counting;
+- the `410` of an expired or deleted link;
+- the `403` of another user and the authorization of an admin;
+- case-insensitive search, `%` escaping, filters, sorting, and pagination;
+- exact statistics, the empty tag at zero, and the `EXPLAIN` plans of the
+  indexes;
+- the `GET /sante` and `GET /sante/pret` probes.
 
-## Décisions
+## Decisions
 
 - TypeORM `1.1.4`, TypeScript `6.0.3`, `synchronize: false`.
-- Argon2id, session serveur de 8 heures, cookie `HttpOnly`/`SameSite=Lax`,
-  `Secure` en production.
-- 5 essais par fenêtre de 15 minutes.
-- Erreurs RFC 9457.
-- Aucune nouvelle dépendance npm par rapport à B12.
-- Le dossier `projet-01` reste la référence de conception ; C2 ne le modifie
-  pas.
+- Argon2id, 8-hour server-side session, `HttpOnly`/`SameSite=Lax` cookie,
+  `Secure` in production.
+- 5 attempts per 15-minute window.
+- RFC 9457 errors.
+- No new npm dependency compared with B12.
+- The `projet-01` folder remains the design reference; C2 does not modify it.
 
-## Ce que C2 ne fait pas
+## What C2 does not do
 
-- Aucun front-end.
-- Aucun cache, aucune file de messages, aucun broker.
-- Aucun Kubernetes ni déploiement multi-machines.
-- Aucune terminaison TLS : en production, le cookie `Secure` exige HTTPS.
-- Aucun gestionnaire de secrets.
-- Aucune sauvegarde ni restauration PostgreSQL.
-- Aucun quota par compte.
-- Aucun changement aux décisions du 06/12.
+- No front-end.
+- No cache, no message queue, no broker.
+- No Kubernetes or multi-machine deployment.
+- No TLS termination: in production, the `Secure` cookie requires HTTPS.
+- No secrets manager.
+- No PostgreSQL backup or restore.
+- No per-account quota.
+- No change to the decisions from December 6.
 
 ## Sources
 
-Consultées le 7 décembre 2026.
+Consulted on December 7, 2026.
 
-- NestJS — Authentication :
+- NestJS — Authentication:
   <https://docs.nestjs.com/security/authentication>
-- NestJS — TypeORM : <https://docs.nestjs.com/data/typeorm>
-- TypeORM — Relations : <https://typeorm.io/docs/relations/relations>
-- TypeORM — Migrations setup : <https://typeorm.io/docs/migrations/setup/>
-- PostgreSQL 18 — Chapter 11. Indexes :
+- NestJS — TypeORM: <https://docs.nestjs.com/data/typeorm>
+- TypeORM — Relations: <https://typeorm.io/docs/relations/relations>
+- TypeORM — Migrations setup: <https://typeorm.io/docs/migrations/setup/>
+- PostgreSQL 18 — Chapter 11. Indexes:
   <https://www.postgresql.org/docs/18/indexes.html>
-- Docker — Multi-stage builds :
+- Docker — Multi-stage builds:
   <https://docs.docker.com/build/building/multi-stage/>
-- RFC 9457 — Problem Details for HTTP APIs :
+- RFC 9457 — Problem Details for HTTP APIs:
   <https://www.rfc-editor.org/rfc/rfc9457.html>
-- OWASP — Authorization Cheat Sheet :
+- OWASP — Authorization Cheat Sheet:
   <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html>
 
-Les explications et le code sont originaux. Aucun cours payant n'est utilisé.
+The explanations and the code are original. No paid course is used.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

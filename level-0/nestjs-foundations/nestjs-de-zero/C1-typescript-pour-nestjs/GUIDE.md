@@ -1,102 +1,99 @@
-# C1 — TypeScript utile pour NestJS
+# C1 — TypeScript useful for NestJS
 
-> **Durée** : 5 à 7 h · **Prérequis** : B12 terminé ·
-> **Livrable** : un atelier TypeScript autonome, en mode strict, testé avec
-> Vitest, qui relie chaque notion à un fichier réel de A1 à B12.
+> **Duration**: 5 to 7 h · **Prerequisites**: B12 completed ·
+> **Deliverable**: a self-contained TypeScript workshop, in strict mode, tested
+> with Vitest, linking each concept to a real file from A1 to B12.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais :
+By the end of this chapter, you know how to:
 
-- [ ] expliquer la différence entre une interface et une classe à l'exécution ;
-- [ ] lire et écrire une interface qui décrit une réponse ou un DTO ;
-- [ ] écrire un générique comme `ResultatPagine<T>` ;
-- [ ] expliquer ce qu'un décorateur attache à une classe ou à une méthode ;
-- [ ] distinguer un décorateur d'une garde qui lit la métadonnée ;
-- [ ] expliquer pourquoi une interface a besoin d'un jeton `Symbol` et de
-      `@Inject` ;
-- [ ] utiliser `as const`, une union, un prédicat de type et `never` ;
-- [ ] choisir entre `Partial`, `Pick`, `Omit`, `Readonly`, `Record`,
-      `ReturnType`, `Awaited` et `Parameters` ;
-- [ ] expliquer ce que `strict` active dans le `tsconfig.json` de B12 ;
-- [ ] écrire un DTO `class-validator` et le tester sans serveur HTTP ;
-- [ ] lancer `tsc --noEmit` et Vitest sur le dossier ;
-- [ ] réussir les quatre exercices corrigés.
+- [ ] explain the difference between an interface and a class at runtime;
+- [ ] read and write an interface that describes a response or a DTO;
+- [ ] write a generic like `ResultatPagine<T>`;
+- [ ] explain what a decorator attaches to a class or a method;
+- [ ] tell a decorator apart from a guard that reads the metadata;
+- [ ] explain why an interface needs a `Symbol` token and `@Inject`;
+- [ ] use `as const`, a union, a type predicate and `never`;
+- [ ] choose between `Partial`, `Pick`, `Omit`, `Readonly`, `Record`,
+      `ReturnType`, `Awaited` and `Parameters`;
+- [ ] explain what `strict` enables in B12's `tsconfig.json`;
+- [ ] write a `class-validator` DTO and test it without an HTTP server;
+- [ ] run `tsc --noEmit` and Vitest on the folder;
+- [ ] complete the four corrected exercises.
 
-**Pourquoi ce chapitre existe.** Les chapitres A1 à B12 écrivent du TypeScript
-en permanence, mais chacun se concentre sur NestJS, TypeORM ou les tests. Un
-débutant peut alors recopier `@Inject`, `Partial` ou `unknown` sans comprendre
-ce que le compilateur vérifie. C1 ralentit sur les types qui reviennent dans le
-code réel :
+**Why this chapter exists.** Chapters A1 to B12 write TypeScript all the time,
+but each one focuses on NestJS, TypeORM or tests. A beginner can then copy
+`@Inject`, `Partial` or `unknown` without understanding what the compiler
+checks. C1 slows down on the types that come back in real code:
 
-- la forme d'une réponse (`UtilisateurVue`, `MaterielReponse`) ;
-- la pagination (`ResultatPagine<T>`) ;
-- un décorateur de rôle (`@Roles`) et la métadonnée qu'il pose ;
-- un jeton d'injection (`DEPOT_NOTES`) ;
-- un `unknown` qu'on vérifie avant de l'utiliser ;
-- un DTO que `class-validator` refuse à l'exécution.
+- the shape of a response (`UtilisateurVue`, `MaterielReponse`);
+- pagination (`ResultatPagine<T>`);
+- a role decorator (`@Roles`) and the metadata it sets;
+- an injection token (`DEPOT_NOTES`);
+- an `unknown` that we check before using it;
+- a DTO that `class-validator` rejects at runtime.
 
-Ce ne sont pas des types « théoriques ». Ce sont ceux des fichiers que tu as
-déjà lus dans A1 à B12.
+These are not "theoretical" types. They are the ones from the files you have
+already read in A1 to B12.
 
 ```mermaid
 flowchart LR
-    A["A1 — contrôleur<br/>@Controller, @Get"] --> C1["C1<br/>types, génériques,<br/>décorateurs, strict"]
-    A4["A4 — service, dépôt<br/>@Injectable, @Inject"] --> C1
+    A["A1 — controller<br/>@Controller, @Get"] --> C1["C1<br/>types, generics,<br/>decorators, strict"]
+    A4["A4 — service, repository<br/>@Injectable, @Inject"] --> C1
     B3["B3 — DTO<br/>class-validator"] --> C1
     B5["B5 — session<br/>unknown, narrowing"] --> C1
-    B10["B10 — rôles<br/>@Roles, métadonnée"] --> C1
-    B12["B12 — code final<br/>socle et versions"] --> C1
-    C1 --> C2["C2 — révision"]
+    B10["B10 — roles<br/>@Roles, metadata"] --> C1
+    B12["B12 — final code<br/>base and versions"] --> C1
+    C1 --> C2["C2 — review"]
 ```
 
-**Ce que l'on ne fait pas encore.** Aucun front-end, aucun serveur HTTP,
-aucune base de données. On ne traite pas les types conditionnels avancés, les
-mapped types, les template literal types, les namespaces ni TypeScript 7. On ne
-change aucune décision du 06/12.
+**What we do not do yet.** No front end, no HTTP server, no database. We do not
+cover advanced conditional types, mapped types, template literal types,
+namespaces or TypeScript 7. We do not change any decision from 06/12.
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions validated on December 6, 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM `1.1.4` |
-| Compilateur | TypeScript `6.0.3` |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript `6.0.3` |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul. Lis
-d'abord l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`src/01-*` à `src/08-*` se lisent dans l'ordre : chacun reprend un extrait réel
-d'un chapitre précédent, puis ajoute un ou deux tests. Les quatre exercices sont
-dans `src/exercices/` et leurs corrections sont testées.
+**How to read this chapter.** The folder is already complete and runs on its
+own. Read the objective and the tree first, then replay the steps. The files
+`src/01-*` to `src/08-*` are read in order: each one takes a real excerpt from a
+previous chapter, then adds one or two tests. The four exercises are in
+`src/exercices/` and their corrections are tested.
 
-**D'où vient le code de départ.** C1 part du **code final de B12**. Il en
-reprend le socle (`package.json`, `tsconfig.json`, `vitest.config.ts`,
-`oxlint`) et les extraits TypeScript utiles. Il ne copie pas l'API B12 en
-entier, parce que C1 est un atelier de types sans PostgreSQL : recopier
-l'application complète ajouterait des fichiers que le chapitre n'explique pas.
-Le dossier reste autonome : aucun fichier de B12 n'est lu à l'exécution.
+**Where the starting code comes from.** C1 starts from the **final code of B12**.
+It reuses its base (`package.json`, `tsconfig.json`, `vitest.config.ts`,
+`oxlint`) and the useful TypeScript excerpts. It does not copy the whole B12 API,
+because C1 is a types workshop without PostgreSQL: copying the complete
+application would add files that the chapter does not explain. The folder stays
+self-contained: no B12 file is read at runtime.
 
-## 2. Arborescence
+## 2. File tree
 
 ```text
 C1-typescript-pour-nestjs/
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  tsconfig.json                         strict, décorateurs, NodeNext
-  tsconfig.build.json                   compilation sans les specs
-  vitest.config.ts                      tests et couverture
-  .oxlintrc.json                        règles du lint
-  .github/workflows/ci.yml              lint, tests et build en CI
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  tsconfig.json                         strict, decorators, NodeNext
+  tsconfig.build.json                   compilation without the specs
+  vitest.config.ts                      tests and coverage
+  .oxlintrc.json                        lint rules
+  .github/workflows/ci.yml              lint, tests and build in CI
   src/
-    demo.ts                             démonstration exécutable
+    demo.ts                             runnable demo
     01-types-interfaces/
       exemple.ts                        Note, UtilisateurVue, MaterielReponse
-      exemple.spec.ts                   tests et vérifications de types
+      exemple.spec.ts                   tests and type checks
     02-generiques/
       exemple.ts                        ResultatPagine<T>, EnveloppeReponse<T>
       exemple.spec.ts
@@ -104,100 +101,100 @@ C1-typescript-pour-nestjs/
       exemple.ts                        @Controller, @Roles, SetMetadata
       exemple.spec.ts
     04-classes-injection/
-      exemple.ts                        jeton Symbol, @Inject, Module
-      exemple.spec.ts                   Test.createTestingModule, doublure
+      exemple.ts                        Symbol token, @Inject, Module
+      exemple.spec.ts                   Test.createTestingModule, stub
     05-unions-narrowing/
-      exemple.ts                        as const, prédicat, never, unknown
+      exemple.ts                        as const, predicate, never, unknown
       exemple.spec.ts
     06-types-utilitaires/
       exemple.ts                        Partial, Pick, Omit, Record, Awaited
       exemple.spec.ts
     07-strict/
-      exemple.ts                        null, unknown, champ rempli plus tard
+      exemple.ts                        null, unknown, field filled later
       exemple.spec.ts
     08-dto-validation/
-      exemple.ts                        DTO réels de B12
+      exemple.ts                        real DTOs from B12
       exemple.spec.ts
     exercices/
-      01-compter-par-etat.ts            corrigé de l'exercice 1
+      01-compter-par-etat.ts            solution of exercise 1
       01-compter-par-etat.spec.ts
-      02-page-generique.ts              corrigé de l'exercice 2
+      02-page-generique.ts              solution of exercise 2
       02-page-generique.spec.ts
-      03-roles-metadonnees.ts           corrigé de l'exercice 3
+      03-roles-metadonnees.ts           solution of exercise 3
       03-roles-metadonnees.spec.ts
-      04-dto-recherche.ts               corrigé de l'exercice 4
+      04-dto-recherche.ts               solution of exercise 4
       04-dto-recherche.spec.ts
   docs/
-    00-golden-thread.md                     notion -> fichier -> chapitre
-  EXERCISES.md                          énoncés, contraintes et indices
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+    00-golden-thread.md                     concept -> file -> chapter
+  EXERCISES.md                          statements, constraints and hints
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Chaque fichier important est expliqué dans la section 4. Si un fichier n'est
-pas expliqué ici, il n'a rien à faire dans le chapitre.
+Each important file is explained in section 4. If a file is not explained here,
+it has no place in the chapter.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. Node **26.14.0**
-est recommandé ; la vérification de ce chapitre a utilisé Node **24.22.1**.
+The base accepts Node `^22.22.3`, `^24.15.0` or `>=26.0.0`. Node **26.14.0** is
+recommended; the verification of this chapter used Node **24.22.1**.
 
 ```bash
 node --version
 npm --version
 ```
 
-On part du **code final de B12**. Si tu ne l'as pas, le dossier livré contient
-déjà le socle et les extraits. Les étapes ci-dessous montrent comment le
-rejouer proprement, avec un commit par étape. Si tu suis le dossier tel quel,
-passe directement à la lecture des fichiers et aux exercices.
+We start from the **final code of B12**. If you do not have it, the delivered
+folder already contains the base and the excerpts. The steps below show how to
+replay it cleanly, with one commit per step. If you follow the folder as is, go
+directly to reading the files and to the exercises.
 
-### Tableau des étapes
+### Step table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Repartir de B12 | socle, `tsconfig`, Vitest | `npm ci` puis `npm run typecheck` | `chore(c1): initialize chapter from b12` |
-| 2 | Types et interfaces | `src/01-types-interfaces/` | `npx vitest run src/01-types-interfaces` | `feat(c1): add types and interfaces examples` |
-| 3 | Génériques | `src/02-generiques/` | `npx vitest run src/02-generiques` | `feat(c1): add generics examples` |
-| 4 | Décorateurs et métadonnées | `src/03-decorateurs/` | `npx vitest run src/03-decorateurs` | `feat(c1): add decorators and metadata examples` |
-| 5 | Classes et injection | `src/04-classes-injection/` | `npx vitest run src/04-classes-injection` | `feat(c1): add classes and injection examples` |
-| 6 | Unions et narrowing | `src/05-unions-narrowing/` | `npx vitest run src/05-unions-narrowing` | `feat(c1): add unions and narrowing examples` |
-| 7 | Types utilitaires | `src/06-types-utilitaires/` | `npx vitest run src/06-types-utilitaires` | `feat(c1): add utility types examples` |
-| 8 | Mode strict | `src/07-strict/` | `npx vitest run src/07-strict` | `feat(c1): add strict mode examples` |
-| 9 | DTO et `class-validator` | `src/08-dto-validation/` | `npx vitest run src/08-dto-validation` | `feat(c1): add dto validation examples` |
-| 10 | Exercices corrigés | `src/exercices/`, `EXERCISES.md` | `npm test` | `test(c1): add corrected exercises` |
-| 11 | Documentation et index | `README.md`, `GUIDE.md`, `../README.md`, `../docs/VERSIONS.md` | `npm run lint && npm test && npm run build` | `docs(c1): add typescript chapter guide` |
+| 1 | Start from B12 | base, `tsconfig`, Vitest | `npm ci` then `npm run typecheck` | `chore(c1): initialize chapter from b12` |
+| 2 | Types and interfaces | `src/01-types-interfaces/` | `npx vitest run src/01-types-interfaces` | `feat(c1): add types and interfaces examples` |
+| 3 | Generics | `src/02-generiques/` | `npx vitest run src/02-generiques` | `feat(c1): add generics examples` |
+| 4 | Decorators and metadata | `src/03-decorateurs/` | `npx vitest run src/03-decorateurs` | `feat(c1): add decorators and metadata examples` |
+| 5 | Classes and injection | `src/04-classes-injection/` | `npx vitest run src/04-classes-injection` | `feat(c1): add classes and injection examples` |
+| 6 | Unions and narrowing | `src/05-unions-narrowing/` | `npx vitest run src/05-unions-narrowing` | `feat(c1): add unions and narrowing examples` |
+| 7 | Utility types | `src/06-types-utilitaires/` | `npx vitest run src/06-types-utilitaires` | `feat(c1): add utility types examples` |
+| 8 | Strict mode | `src/07-strict/` | `npx vitest run src/07-strict` | `feat(c1): add strict mode examples` |
+| 9 | DTOs and `class-validator` | `src/08-dto-validation/` | `npx vitest run src/08-dto-validation` | `feat(c1): add dto validation examples` |
+| 10 | Corrected exercises | `src/exercices/`, `EXERCISES.md` | `npm test` | `test(c1): add corrected exercises` |
+| 11 | Documentation and index | `README.md`, `GUIDE.md`, `../README.md`, `../docs/VERSIONS.md` | `npm run lint && npm test && npm run build` | `docs(c1): add typescript chapter guide` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with a message in English;
+- if a step breaks the project, it is split into two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Repartir de B12
+#### Step 1 — Start from B12
 
-**But.** Obtenir le socle et les versions du code final de B12, sans dépendre
-de PostgreSQL.
+**Goal.** Obtain the base and the versions of the final B12 code, without
+depending on PostgreSQL.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 npm run typecheck
 ```
 
-**Ce qui change.** Le `package.json` reprend NestJS 12, TypeScript 6.0.3,
-`class-validator`, `class-transformer`, `reflect-metadata`, Vitest 5.1.2 et
-oxlint. C1 n'ajoute aucun paquet : il retire seulement les dépendances de base
-de données et de déploiement qui ne servent pas à un atelier de types.
+**What changes.** The `package.json` reuses NestJS 12, TypeScript 6.0.3,
+`class-validator`, `class-transformer`, `reflect-metadata`, Vitest 5.1.2 and
+oxlint. C1 adds no package: it only removes the database and deployment
+dependencies that a types workshop does not need.
 
-**Vérification.** `npm run typecheck` répond sans erreur.
+**Verification.** `npm run typecheck` answers without error.
 
 **Commit.**
 
@@ -206,16 +203,16 @@ git add C1-typescript-pour-nestjs
 git commit -m "chore(c1): initialize chapter from b12"
 ```
 
-#### Étape 2 — Types et interfaces
+#### Step 2 — Types and interfaces
 
-**But.** Lire les interfaces réelles de A4 et B12 et voir ce qu'elles décrivent.
+**Goal.** Read the real interfaces of A4 and B12 and see what they describe.
 
-**Ce qui change.** `src/01-types-interfaces/exemple.ts` reprend `Note`,
+**What changes.** `src/01-types-interfaces/exemple.ts` reuses `Note`,
 `DonneesNote`, `UtilisateurVue`, `UtilisateurDetail`, `MaterielVue`,
-`MaterielReponse` et `Probleme`. `exemple.spec.ts` vérifie que la vue publique
-ne contient pas le hash.
+`MaterielReponse` and `Probleme`. `exemple.spec.ts` checks that the public view
+does not contain the hash.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/01-types-interfaces
@@ -228,15 +225,15 @@ git add src/01-types-interfaces
 git commit -m "feat(c1): add types and interfaces examples"
 ```
 
-#### Étape 3 — Génériques
+#### Step 3 — Generics
 
-**But.** Comprendre `ResultatPagine<T>` et `EnveloppeReponse<T>`.
+**Goal.** Understand `ResultatPagine<T>` and `EnveloppeReponse<T>`.
 
-**Ce qui change.** `src/02-generiques/exemple.ts` ajoute `paginer<T>`,
-`envelopper<T>`, `premier<T>` et `indexerParId<T extends AvecId>`. Les tests
-prouvent que le type des éléments est conservé.
+**What changes.** `src/02-generiques/exemple.ts` adds `paginer<T>`,
+`envelopper<T>`, `premier<T>` and `indexerParId<T extends AvecId>`. The tests
+prove that the element type is preserved.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/02-generiques
@@ -249,16 +246,16 @@ git add src/02-generiques
 git commit -m "feat(c1): add generics examples"
 ```
 
-#### Étape 4 — Décorateurs et métadonnées
+#### Step 4 — Decorators and metadata
 
-**But.** Voir qu'un décorateur pose une donnée, et qu'une garde la relit.
+**Goal.** See that a decorator sets data, and that a guard reads it back.
 
-**Ce qui change.** `src/03-decorateurs/exemple.ts` reprend `@Controller` et
-`@Get` de A1, puis le décorateur `@Roles` de B10/B12. Le test utilise
-`Reflector.getAllAndOverride` : la méthode gagne sur la classe, la classe sert
-de repli.
+**What changes.** `src/03-decorateurs/exemple.ts` reuses `@Controller` and
+`@Get` from A1, then the `@Roles` decorator from B10/B12. The test uses
+`Reflector.getAllAndOverride`: the method wins over the class, the class serves
+as fallback.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/03-decorateurs
@@ -271,16 +268,15 @@ git add src/03-decorateurs
 git commit -m "feat(c1): add decorators and metadata examples"
 ```
 
-#### Étape 5 — Classes et injection
+#### Step 5 — Classes and injection
 
-**But.** Comprendre pourquoi une interface a besoin d'un jeton et d'un
-`@Inject`.
+**Goal.** Understand why an interface needs a token and an `@Inject`.
 
-**Ce qui change.** `src/04-classes-injection/exemple.ts` reprend le dépôt de
-notes de A4, son jeton `DEPOT_NOTES`, `NotesService` et `NotesModule`. Le test
-monte un `TestingModule`, puis remplace le dépôt par une doublure.
+**What changes.** `src/04-classes-injection/exemple.ts` reuses the notes
+repository from A4, its `DEPOT_NOTES` token, `NotesService` and `NotesModule`.
+The test mounts a `TestingModule`, then replaces the repository with a stub.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/04-classes-injection
@@ -293,16 +289,16 @@ git add src/04-classes-injection
 git commit -m "feat(c1): add classes and injection examples"
 ```
 
-#### Étape 6 — Unions et narrowing
+#### Step 6 — Unions and narrowing
 
-**But.** Lire `Role`, `EtatMateriel`, les prédicats de type et un `switch`
-exhaustif.
+**Goal.** Read `Role`, `EtatMateriel`, the type predicates and an exhaustive
+`switch`.
 
-**Ce qui change.** `src/05-unions-narrowing/exemple.ts` reprend `as const`,
-`estRole`, `libelleEtat`, `estDoublonEmail(erreur: unknown)` et `sessionDe`.
-Les tests vérifient le narrowing et les cas d'erreur.
+**What changes.** `src/05-unions-narrowing/exemple.ts` reuses `as const`,
+`estRole`, `libelleEtat`, `estDoublonEmail(erreur: unknown)` and `sessionDe`.
+The tests check narrowing and the error cases.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/05-unions-narrowing
@@ -315,16 +311,16 @@ git add src/05-unions-narrowing
 git commit -m "feat(c1): add unions and narrowing examples"
 ```
 
-#### Étape 7 — Types utilitaires
+#### Step 7 — Utility types
 
-**But.** Savoir choisir entre `Partial`, `Pick`, `Omit`, `Readonly`, `Record`,
-`ReturnType`, `Awaited` et `Parameters`.
+**Goal.** Know how to choose between `Partial`, `Pick`, `Omit`, `Readonly`,
+`Record`, `ReturnType`, `Awaited` and `Parameters`.
 
-**Ce qui change.** `src/06-types-utilitaires/exemple.ts` reprend
-`champsPublics`, `TITRES`, `ChangementsMateriel` et montre la vue publique sans
-hash. Les tests vérifient chaque transformation de type.
+**What changes.** `src/06-types-utilitaires/exemple.ts` reuses `champsPublics`,
+`TITRES`, `ChangementsMateriel` and shows the public view without the hash. The
+tests check each type transformation.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/06-types-utilitaires
@@ -337,16 +333,16 @@ git add src/06-types-utilitaires
 git commit -m "feat(c1): add utility types examples"
 ```
 
-#### Étape 8 — Mode strict
+#### Step 8 — Strict mode
 
-**But.** Voir ce que `strict: true` refuse et comment on traite `null`,
-`undefined` et `unknown`.
+**Goal.** See what `strict: true` rejects and how we handle `null`,
+`undefined` and `unknown`.
 
-**Ce qui change.** `src/07-strict/exemple.ts` ajoute `emailOuRepli`,
-`lireMessage`, `trouverEmail` et `ExempleChampRempliPlusTard`. Le test contient
-deux `@ts-expect-error` : `tsc` doit refuser ces lignes.
+**What changes.** `src/07-strict/exemple.ts` adds `emailOuRepli`,
+`lireMessage`, `trouverEmail` and `ExempleChampRempliPlusTard`. The test contains
+two `@ts-expect-error`: `tsc` must reject these lines.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/07-strict
@@ -360,15 +356,15 @@ git add src/07-strict
 git commit -m "feat(c1): add strict mode examples"
 ```
 
-#### Étape 9 — DTO et `class-validator`
+#### Step 9 — DTOs and `class-validator`
 
-**But.** Écrire un DTO qui vérifie réellement une entrée à l'exécution.
+**Goal.** Write a DTO that actually validates input at runtime.
 
-**Ce qui change.** `src/08-dto-validation/exemple.ts` reprend
-`CreerUtilisateurDto`, `CreerMaterielDto` et `PaginationDto` de B12. Le test
-utilise `plainToInstance` et `validate` sans serveur HTTP.
+**What changes.** `src/08-dto-validation/exemple.ts` reuses
+`CreerUtilisateurDto`, `CreerMaterielDto` and `PaginationDto` from B12. The test
+uses `plainToInstance` and `validate` without an HTTP server.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/08-dto-validation
@@ -381,20 +377,20 @@ git add src/08-dto-validation
 git commit -m "feat(c1): add dto validation examples"
 ```
 
-#### Étape 10 — Exercices corrigés
+#### Step 10 — Corrected exercises
 
-**But.** Prouver les quatre notions par quatre petits exercices.
+**Goal.** Prove the four concepts with four small exercises.
 
-**Ce qui change.** `src/exercices/` contient les quatre corrections et leurs
-tests. `EXERCISES.md` contient les énoncés et les indices.
+**What changes.** `src/exercices/` contains the four solutions and their tests.
+`EXERCISES.md` contains the statements and the hints.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm test
 ```
 
-Résultat réel : 12 fichiers, 56 tests.
+Actual result: 12 files, 56 tests.
 
 **Commit.**
 
@@ -403,15 +399,15 @@ git add src/exercices EXERCISES.md
 git commit -m "test(c1): add corrected exercises"
 ```
 
-#### Étape 11 — Documentation et index
+#### Step 11 — Documentation and index
 
-**But.** Relier C1 au parcours et noter les versions.
+**Goal.** Link C1 to the path and record the versions.
 
-**Ce qui change.** `README.md`, `GUIDE.md`, `docs/00-golden-thread.md` ;
-`nestjs-de-zero/README.md` marque C1 comme disponible ; `docs/VERSIONS.md`
-ajoute la vérification de C1.
+**What changes.** `README.md`, `GUIDE.md`, `docs/00-golden-thread.md`;
+`nestjs-de-zero/README.md` marks C1 as available; `docs/VERSIONS.md` adds the C1
+verification.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -427,630 +423,615 @@ git add README.md GUIDE.md docs ../README.md ../docs/VERSIONS.md
 git commit -m "docs(c1): add typescript chapter guide"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
 ### `package.json`
 
-**Rôle.** Figer les versions et définir les commandes du chapitre.
+**Role.** Pin the versions and define the chapter commands.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `"type": "module"` : le projet est en modules ES, comme B12. Les imports
-   internes se terminent par `.js`.
-2. `"engines.node"` reprend la fenêtre du socle : `^22.22.3 || ^24.15.0 ||
+1. `"type": "module"`: the project uses ES modules, like B12. Internal imports
+   end with `.js`.
+2. `"engines.node"` reuses the base window: `^22.22.3 || ^24.15.0 ||
    >=26.0.0`.
-3. `build` lance `tsc -p tsconfig.build.json`, pas `nest build` : C1 n'a pas
-   d'application Nest à compiler.
-4. `test` lance `vitest run`.
-5. `typecheck` lance `tsc --noEmit` : c'est lui qui vérifie réellement les
-   types, y compris les `expectTypeOf`.
-6. `lint` lance `oxlint --type-aware src/`.
-7. Aucune version n'utilise `^` ni `latest`.
+3. `build` runs `tsc -p tsconfig.build.json`, not `nest build`: C1 has no Nest
+   application to compile.
+4. `test` runs `vitest run`.
+5. `typecheck` runs `tsc --noEmit`: it is what actually checks the types,
+   including the `expectTypeOf` assertions.
+6. `lint` runs `oxlint --type-aware src/`.
+7. No version uses `^` or `latest`.
 
-**À retenir.** Un chapitre de types doit prouver deux choses : que le code
-s'exécute (Vitest) et que les types sont corrects (`tsc`).
+**Remember.** A types chapter must prove two things: that the code runs (Vitest)
+and that the types are correct (`tsc`).
 
-**Piège.** Croire que Vitest vérifie les types. Il exécute le JavaScript
-transpilé ; `expectTypeOf` ne fait rien à l'exécution. C'est `tsc --noEmit` qui
-lit les assertions de type.
+**Trap.** Believing that Vitest checks the types. It runs the transpiled
+JavaScript; `expectTypeOf` does nothing at runtime. It is `tsc --noEmit` that
+reads the type assertions.
 
 ### `tsconfig.json`
 
-**Rôle.** Décrire le TypeScript du chapitre.
+**Role.** Describe the chapter's TypeScript.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `"module": "nodenext"` et `"moduleResolution": "nodenext"` : les imports
-   doivent inclure l'extension `.js`, même en TypeScript. C'est la règle de
-   B12.
-2. `"experimentalDecorators": true` : active les décorateurs historiques
-   utilisés par NestJS (`@Controller`, `@Injectable`, `@Inject`).
-3. `"emitDecoratorMetadata": true` : TypeScript écrit le type des paramètres
-   du constructeur dans une métadonnée `design:paramtypes`. C'est ce que Nest
-   lit pour résoudre une dépendance de classe.
-4. `"strict": true` : active `strictNullChecks`, `noImplicitAny`,
+1. `"module": "nodenext"` and `"moduleResolution": "nodenext"`: imports must
+   include the `.js` extension, even in TypeScript. That is B12's rule.
+2. `"experimentalDecorators": true`: enables the legacy decorators used by
+   NestJS (`@Controller`, `@Injectable`, `@Inject`).
+3. `"emitDecoratorMetadata": true`: TypeScript writes the constructor parameter
+   types into `design:paramtypes` metadata. This is what Nest reads to resolve a
+   class dependency.
+4. `"strict": true`: enables `strictNullChecks`, `noImplicitAny`,
    `strictFunctionTypes`, etc.
-5. `"strictPropertyInitialization": false` : les DTO de `class-validator`
-   déclarent `nom!: string` et sont remplis après `new`. B12 désactive cette
-   vérification pour la même raison.
-6. `"types": ["vitest/globals", "node"]` : donne `describe`, `it`, `expect`,
-   `vi`, `process` et `Reflect` sans import.
+5. `"strictPropertyInitialization": false`: the `class-validator` DTOs declare
+   `nom!: string` and are filled after `new`. B12 disables this check for the
+   same reason.
+6. `"types": ["vitest/globals", "node"]`: gives `describe`, `it`, `expect`,
+   `vi`, `process` and `Reflect` without an import.
 
-**À retenir.** `strict` n'est pas qu'une option de style : il attrape les
-`null` oubliés, les paramètres implicitement `any` et les champs non
-initialisés.
+**Remember.** `strict` is not just a style option: it catches forgotten `null`s,
+implicitly `any` parameters and uninitialized fields.
 
-**Piège.** Activer `strict` sans `strictPropertyInitialization: false` casse
-tous les DTO qui utilisent `!`. Ce n'est pas une erreur du DTO : c'est le
-compilateur qui ne sait pas que `ValidationPipe` le remplira.
+**Trap.** Enabling `strict` without `strictPropertyInitialization: false` breaks
+all DTOs that use `!`. This is not a DTO error: it is the compiler not knowing
+that `ValidationPipe` will fill it.
 
 ### `tsconfig.build.json`
 
-**Rôle.** Compiler seulement le code exécutable.
+**Role.** Compile only the executable code.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `extends` reprend `tsconfig.json`.
-2. `rootDir: "./src"` et `outDir: "./dist"`.
-3. `exclude: ["**/*.spec.ts"]` : les tests ne partent pas dans `dist/`.
-4. `"types": ["node"]` : la démonstration n'a pas besoin des globals Vitest.
+1. `extends` reuses `tsconfig.json`.
+2. `rootDir: "./src"` and `outDir: "./dist"`.
+3. `exclude: ["**/*.spec.ts"]`: the tests do not go into `dist/`.
+4. `"types": ["node"]`: the demo does not need the Vitest globals.
 
-**À retenir.** Un artefact exécutable ne contient pas les tests.
+**Remember.** An executable artifact does not contain the tests.
 
-**Piège.** Laisser `rootDir: "."` produit `dist/src/demo.js` au lieu de
-`dist/demo.js`, et `npm start` ne trouve plus le fichier.
+**Trap.** Leaving `rootDir: "."` produces `dist/src/demo.js` instead of
+`dist/demo.js`, and `npm start` no longer finds the file.
 
 ### `vitest.config.ts`
 
-**Rôle.** Dire à Vitest quels fichiers sont des tests et quels seuils de
-couverture appliquer.
+**Role.** Tell Vitest which files are tests and which coverage thresholds to
+apply.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `include: ['src/**/*.spec.ts']` : chaque test reste à côté de son exemple.
-2. `passWithNoTests: false` : un dossier sans test échoue, il ne passe pas en
-   silence.
-3. `coverage.include: ['src/**/*.ts']` et `exclude` des specs et de `demo.ts`.
-4. Seuils `85 / 80 / 85 / 85`. La mesure réelle est plus haute : 97,58 % des
-   instructions, 92,64 % des branches, 100 % des fonctions, 97,50 % des lignes.
+1. `include: ['src/**/*.spec.ts']`: each test stays next to its example.
+2. `passWithNoTests: false`: a folder without tests fails, it does not pass
+   silently.
+3. `coverage.include: ['src/**/*.ts']` and `exclude` of the specs and
+   `demo.ts`.
+4. Thresholds `85 / 80 / 85 / 85`. The actual measurement is higher: 97.58 %
+   statements, 92.64 % branches, 100 % functions, 97.50 % lines.
 
-**À retenir.** La couverture est un garde-fou contre une baisse silencieuse,
-pas un concours de pourcentage.
+**Remember.** Coverage is a guard against a silent drop, not a percentage
+contest.
 
-**Piège.** Mettre `passWithNoTests: true` masque un chemin `include` cassé.
+**Trap.** Setting `passWithNoTests: true` hides a broken `include` path.
 
 ### `src/01-types-interfaces/exemple.ts`
 
-**Rôle.** Montrer des interfaces réelles de A4 et B12, et la différence entre
-la forme du domaine et la forme HTTP.
+**Role.** Show real interfaces from A4 and B12, and the difference between the
+domain shape and the HTTP shape.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `interface Note` et `DonneesNote` viennent de A4,
-   `src/notes/note.interface.ts`. `DonneesNote` ne contient que les champs
-   qu'un client peut envoyer.
-2. `UtilisateurVue` et `UtilisateurDetail` viennent de B12,
-   `src/utilisateurs/domain/depot-utilisateur.ts`. `extends` ajoute le hash
-   dans la vue interne.
-3. `MaterielVue` vient de B12, `src/catalogue/domain/depot-materiel.ts`.
-   `description: string | null` est une union qui dit « chaîne ou absence ».
-4. `MaterielReponse` vient de B12, `src/catalogue/catalogue.controller.ts`.
-   `creeLe` est une `Date` dans le domaine et une `string` ISO dans la
-   réponse : ce sont deux formes différentes.
-5. `Probleme` vient de B12, `src/common/filtres/filtre-exceptions-http.ts`.
-   `erreurs?` et `retry_after_secondes?` sont facultatifs.
-6. `versVuePublique` recopie champ par champ. Elle ne peut pas renvoyer le
-   hash par accident.
-7. `versReponse` convertit la date avec `toISOString()`.
+1. `interface Note` and `DonneesNote` come from A4,
+   `src/notes/note.interface.ts`. `DonneesNote` contains only the fields a
+   client can send.
+2. `UtilisateurVue` and `UtilisateurDetail` come from B12,
+   `src/utilisateurs/domain/depot-utilisateur.ts`. `extends` adds the hash in
+   the internal view.
+3. `MaterielVue` comes from B12, `src/catalogue/domain/depot-materiel.ts`.
+   `description: string | null` is a union that says "string or absence".
+4. `MaterielReponse` comes from B12, `src/catalogue/catalogue.controller.ts`.
+   `creeLe` is a `Date` in the domain and an ISO `string` in the response: these
+   are two different shapes.
+5. `Probleme` comes from B12, `src/common/filtres/filtre-exceptions-http.ts`.
+   `erreurs?` and `retry_after_secondes?` are optional.
+6. `versVuePublique` copies field by field. It cannot return the hash by
+   accident.
+7. `versReponse` converts the date with `toISOString()`.
 
-**À retenir.** Une interface est une forme de compilation. Elle n'existe plus à
-l'exécution : un client peut envoyer n'importe quoi. C'est pour cela que B3
-ajoute des DTO.
+**Remember.** An interface is a compile-time shape. It no longer exists at
+runtime: a client can send anything. That is why B3 adds DTOs.
 
-**Piège.** Croire qu'une interface valide les données. Elle ne valide rien.
-`UtilisateurVue` ne protège pas une route ; `class-validator` le fait.
+**Trap.** Believing that an interface validates data. It validates nothing.
+`UtilisateurVue` does not protect a route; `class-validator` does.
 
 ### `src/01-types-interfaces/exemple.spec.ts`
 
-**Rôle.** Prouver la forme et l'absence du hash.
+**Role.** Prove the shape and the absence of the hash.
 
-**Les lignes importantes.**
+**The important lines.**
 
 1. `expectTypeOf(versVuePublique).parameter(0).toEqualTypeOf<UtilisateurDetail>()`
-   vérifie la signature à la compilation.
-2. `expect('motDePasseHash' in vue).toBe(false)` vérifie le comportement à
-   l'exécution.
-3. `expectTypeOf<UtilisateurDetail>().toExtend<UtilisateurVue>()` vérifie
-   l'héritage.
+   checks the signature at compile time.
+2. `expect('motDePasseHash' in vue).toBe(false)` checks the behavior at
+   runtime.
+3. `expectTypeOf<UtilisateurDetail>().toExtend<UtilisateurVue>()` checks
+   inheritance.
 
-**À retenir.** Un bon test de types vérifie une signature ; un bon test
-d'exécution vérifie une valeur.
+**Remember.** A good type test checks a signature; a good runtime test checks a
+value.
 
-**Piège.** Écrire `expectTypeOf` dans un fichier que `tsc` ne lit pas. Ici,
-`tsconfig.json` inclut `src/**/*.ts`, donc les tests sont vérifiés.
+**Trap.** Writing `expectTypeOf` in a file that `tsc` does not read. Here,
+`tsconfig.json` includes `src/**/*.ts`, so the tests are checked.
 
 ### `src/02-generiques/exemple.ts`
 
-**Rôle.** Montrer `ResultatPagine<T>` et `EnveloppeReponse<T>` de B12, puis
-deux fonctions génériques.
+**Role.** Show `ResultatPagine<T>` and `EnveloppeReponse<T>` from B12, then two
+generic functions.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ResultatPagine<T>` vient de B12,
-   `src/catalogue/domain/resultat-pagine.ts`. `T` est le type des éléments.
-2. `EnveloppeReponse<T>` vient de B12,
-   `src/common/interception/enveloppe-reponse.interceptor.ts`. `T` est le
-   contenu de `donnees`.
-3. `paginer<T>` reprend le calcul de `CatalogueService.listerMateriels`
-   (B12) : `Math.ceil(total / taille)`.
-4. `envelopper<T>` reprend la forme de B4/B12.
-5. `premier<T>(elements: readonly T[]): T | undefined` montre qu'un générique
-   peut être contraint par un tableau en lecture seule.
-6. `indexerParId<T extends AvecId>` montre une contrainte `extends` : `T` doit
-   avoir un `id: number`. C'est la même idée que `Repository<Materiel>` de
-   TypeORM, qui connaît l'entité qu'il manipule.
+1. `ResultatPagine<T>` comes from B12,
+   `src/catalogue/domain/resultat-pagine.ts`. `T` is the element type.
+2. `EnveloppeReponse<T>` comes from B12,
+   `src/common/interception/enveloppe-reponse.interceptor.ts`. `T` is the
+   content of `donnees`.
+3. `paginer<T>` reuses the computation of `CatalogueService.listerMateriels`
+   (B12): `Math.ceil(total / taille)`.
+4. `envelopper<T>` reuses the shape of B4/B12.
+5. `premier<T>(elements: readonly T[]): T | undefined` shows that a generic can
+   be constrained by a read-only array.
+6. `indexerParId<T extends AvecId>` shows an `extends` constraint: `T` must have
+   an `id: number`. It is the same idea as TypeORM's `Repository<Materiel>`,
+   which knows the entity it manipulates.
 
-**À retenir.** Un générique ne sert pas à écrire `any`. Il sert à garder le
-lien entre l'entrée et la sortie.
+**Remember.** A generic is not for writing `any`. It is for keeping the link
+between input and output.
 
-**Piège.** `function identity<T>(x: T): T` est correct ; `function
-identity(x: any): any` perd l'information. Le second compile, mais l'appelant
-ne sait plus ce qu'il reçoit.
+**Trap.** `function identity<T>(x: T): T` is correct; `function
+identity(x: any): any` loses the information. The second compiles, but the
+caller no longer knows what it receives.
 
 ### `src/02-generiques/exemple.spec.ts`
 
-**Rôle.** Prouver que le type des éléments est conservé.
+**Role.** Prove that the element type is preserved.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `const page: ResultatPagine<number> = paginer(...)` vérifie l'affectation.
-2. `expectTypeOf(page.elements).toEqualTypeOf<number[]>()` vérifie le type.
+1. `const page: ResultatPagine<number> = paginer(...)` checks the assignment.
+2. `expectTypeOf(page.elements).toEqualTypeOf<number[]>()` checks the type.
 3. `expectTypeOf(enveloppe).toEqualTypeOf<EnveloppeReponse<{ statut: string }>>()`
-   vérifie que `T` vaut bien `{ statut: string }`.
+   checks that `T` is indeed `{ statut: string }`.
 4. `expectTypeOf(premier([10, 20])).toEqualTypeOf<number | undefined>()`
-   vérifie le retour possiblement absent.
+   checks the possibly absent return.
 
-**À retenir.** Un test de type se lit comme une phrase : « ceci doit avoir
-exactement ce type ».
+**Remember.** A type test reads like a sentence: "this must have exactly this
+type".
 
-**Piège.** `toEqualTypeOf` est strict : `{ a: number }` et `{ a?: number }` ne
-sont pas égaux. Utilise `toExtend` quand tu veux seulement vérifier qu'un type
-en couvre un autre.
+**Trap.** `toEqualTypeOf` is strict: `{ a: number }` and `{ a?: number }` are not
+equal. Use `toExtend` when you only want to check that one type covers another.
 
 ### `src/03-decorateurs/exemple.ts`
 
-**Rôle.** Montrer un décorateur Nest et une métadonnée.
+**Role.** Show a Nest decorator and metadata.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `import 'reflect-metadata';` doit être exécuté avant les décorateurs de
-   `class-validator`. Sans lui, `Reflect.getMetadata` n'existe pas.
-2. `@Controller('sante')` et `@Get()` viennent de A1,
-   `src/sante/sante.controller.ts`. Nest lit ces décorateurs pour construire
-   la table des routes.
-3. `ROLES_KEY = 'roles'` vient de B12,
-   `src/auth/decorators/roles.decorator.ts`. La garde et le décorateur doivent
-   utiliser la même clé.
-4. `Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles)` est une
-   fabrique de décorateur. `@Roles('admin')` appelle `Roles`, qui renvoie le
-   décorateur qui écrit la métadonnée.
-5. `@Roles('admin')` sur `ControleurAdministration` pose une règle de classe.
-6. `@Roles('admin', 'utilisateur')` sur `lireProfil` pose une règle de
-   méthode.
+1. `import 'reflect-metadata';` must run before the `class-validator`
+   decorators. Without it, `Reflect.getMetadata` does not exist.
+2. `@Controller('sante')` and `@Get()` come from A1,
+   `src/sante/sante.controller.ts`. Nest reads these decorators to build the
+   route table.
+3. `ROLES_KEY = 'roles'` comes from B12,
+   `src/auth/decorators/roles.decorator.ts`. The guard and the decorator must
+   use the same key.
+4. `Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles)` is a decorator
+   factory. `@Roles('admin')` calls `Roles`, which returns the decorator that
+   writes the metadata.
+5. `@Roles('admin')` on `ControleurAdministration` sets a class rule.
+6. `@Roles('admin', 'utilisateur')` on `lireProfil` sets a method rule.
 
-**À retenir.** Un décorateur n'exécute pas la règle. Il attache une donnée.
-`GardeRoles` (B12, `src/auth/garde-roles.ts`) lit cette donnée avec
+**Remember.** A decorator does not execute the rule. It attaches data.
+`GardeRoles` (B12, `src/auth/garde-roles.ts`) reads this data with
 `Reflector.getAllAndOverride`.
 
-**Piège.** Croire que `@Roles('admin')` protège la route. Sans la garde
-`GardeRoles` et sans `@UseGuards`, la métadonnée ne sert à rien.
+**Trap.** Believing that `@Roles('admin')` protects the route. Without the
+`GardeRoles` guard and without `@UseGuards`, the metadata is useless.
 
 ### `src/03-decorateurs/exemple.spec.ts`
 
-**Rôle.** Relire la métadonnée comme le fait Nest.
+**Role.** Reread the metadata the way Nest does.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Reflect.getMetadata(ROLES_KEY, cible)` lit la valeur brute.
+1. `Reflect.getMetadata(ROLES_KEY, cible)` reads the raw value.
 2. `new Reflector().getAllAndOverride<Role[]>(ROLES_KEY, [methode, classe])`
-   reproduit exactement B12 : la méthode gagne, la classe sert de repli.
-3. `methodeDe` accède à la méthode par son nom pour éviter l'avertissement
-   `unbound-method` d'oxlint.
-4. Le dernier test appelle les méthodes des classes : un décorateur ne change
-   pas le comportement d'une classe ordinaire.
+   reproduces exactly B12: the method wins, the class serves as fallback.
+3. `methodeDe` accesses the method by its name to avoid oxlint's
+   `unbound-method` warning.
+4. The last test calls the class methods: a decorator does not change the
+   behavior of an ordinary class.
 
-**À retenir.** Une métadonnée est une valeur attachée à une cible (classe,
-méthode, propriété). `Reflector` n'est qu'une lecture pratique.
+**Remember.** Metadata is a value attached to a target (class, method,
+property). `Reflector` is only a convenient read.
 
-**Piège.** Lire la métadonnée sur la mauvaise cible. Une règle posée sur la
-méthode n'est pas sur la classe, et inversement. `getAllAndOverride` gère les
-deux.
+**Trap.** Reading the metadata on the wrong target. A rule set on the method is
+not on the class, and vice versa. `getAllAndOverride` handles both.
 
 ### `src/04-classes-injection/exemple.ts`
 
-**Rôle.** Montrer pourquoi l'injection d'une interface a besoin d'un jeton.
+**Role.** Show why injecting an interface needs a token.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `DEPOT_NOTES = Symbol('DEPOT_NOTES')` vient de A4,
-   `src/notes/depot-notes.ts`. Un `Symbol` est unique : deux modules peuvent
-   écrire le même texte sans collision.
-2. `interface DepotNotes` décrit le contrat. Elle n'existe pas à l'exécution.
-3. `DepotNotesMemoire implements DepotNotes` : `implements` vérifie à la
-   compilation que la classe respecte le contrat, mais ne change pas le type
-   de la classe.
-4. `NotesService` reçoit `@Inject(DEPOT_NOTES) private readonly depot:
-   DepotNotes`. Sans `@Inject`, Nest ne trouverait aucun jeton : le type est
-   une interface, donc effacé.
-5. `private readonly depot` est une propriété de paramètre : TypeScript crée
-   le champ et affecte la valeur.
+1. `DEPOT_NOTES = Symbol('DEPOT_NOTES')` comes from A4,
+   `src/notes/depot-notes.ts`. A `Symbol` is unique: two modules can write the
+   same text without collision.
+2. `interface DepotNotes` describes the contract. It does not exist at runtime.
+3. `DepotNotesMemoire implements DepotNotes`: `implements` checks at compile
+   time that the class respects the contract, but does not change the class
+   type.
+4. `NotesService` receives `@Inject(DEPOT_NOTES) private readonly depot:
+   DepotNotes`. Without `@Inject`, Nest would find no token: the type is an
+   interface, therefore erased.
+5. `private readonly depot` is a parameter property: TypeScript creates the
+   field and assigns the value.
 6. `@Module({ providers: [NotesService, { provide: DEPOT_NOTES, useClass:
-   DepotNotesMemoire }] })` vient de A4,
-   `src/notes/notes.module.ts`. `useClass` choisit l'implémentation.
+   DepotNotesMemoire }] })` comes from A4,
+   `src/notes/notes.module.ts`. `useClass` chooses the implementation.
 
-**À retenir.** Une classe est un jeton d'injection ; une interface ne l'est
-pas. Pour une interface, on fournit un jeton explicite et `@Inject`.
+**Remember.** A class is an injection token; an interface is not. For an
+interface, you provide an explicit token and `@Inject`.
 
-**Piège.** Écrire `constructor(private readonly depot: DepotNotes) {}` sans
-`@Inject`. Nest démarre alors avec une erreur « Nest can't resolve
-dependencies ».
+**Trap.** Writing `constructor(private readonly depot: DepotNotes) {}` without
+`@Inject`. Nest then starts with an error "Nest can't resolve dependencies".
 
 ### `src/04-classes-injection/exemple.spec.ts`
 
-**Rôle.** Monter un module Nest sans HTTP et remplacer le dépôt.
+**Role.** Mount a Nest module without HTTP and replace the repository.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Test.createTestingModule({ imports: [NotesModule] }).compile()` monte le
-   conteneur d'injection de A4.
-2. `module.get(NotesService)` récupère l'instance.
-3. `overrideProvider(DEPOT_NOTES).useValue(fauxDepot)` remplace
-   l'implémentation par une doublure.
-4. Les tests de création, remplacement et suppression couvrent le service.
-5. `expectTypeOf<DepotNotesMemoire>().toExtend<DepotNotes>()` vérifie le
-   contrat.
+1. `Test.createTestingModule({ imports: [NotesModule] }).compile()` mounts
+   A4's injection container.
+2. `module.get(NotesService)` retrieves the instance.
+3. `overrideProvider(DEPOT_NOTES).useValue(fauxDepot)` replaces the
+   implementation with a stub.
+4. The creation, replacement and deletion tests cover the service.
+5. `expectTypeOf<DepotNotesMemoire>().toExtend<DepotNotes>()` checks the
+   contract.
 
-**À retenir.** L'injection permet de tester les règles du service sans base,
-sans réseau et sans serveur HTTP.
+**Remember.** Injection lets you test the service rules without a database,
+without a network and without an HTTP server.
 
-**Piège.** Oublier `await` devant `compile()` : le module n'est pas prêt et
-`get` échoue.
+**Trap.** Forgetting `await` before `compile()`: the module is not ready and
+`get` fails.
 
 ### `src/05-unions-narrowing/exemple.ts`
 
-**Rôle.** Montrer les unions de B12 et le narrowing qui les rend utilisables.
+**Role.** Show B12's unions and the narrowing that makes them usable.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `ROLES = ['utilisateur', 'admin'] as const` vient de B12,
-   `src/utilisateurs/domain/role.ts`. `as const` garde les littéraux.
-2. `Role = (typeof ROLES)[number]` transforme le tableau en union
+1. `ROLES = ['utilisateur', 'admin'] as const` comes from B12,
+   `src/utilisateurs/domain/role.ts`. `as const` keeps the literals.
+2. `Role = (typeof ROLES)[number]` turns the array into the union
    `'utilisateur' | 'admin'`.
-3. `estRole(valeur: unknown): valeur is Role` est un prédicat de type. Après
-   `if (estRole(valeur))`, le compilateur sait que `valeur` est un `Role`.
-4. `ETATS_MATERIEL` et `TRIS_MATERIEL` viennent de B12,
+3. `estRole(valeur: unknown): valeur is Role` is a type predicate. After
+   `if (estRole(valeur))`, the compiler knows that `valeur` is a `Role`.
+4. `ETATS_MATERIEL` and `TRIS_MATERIEL` come from B12,
    `src/catalogue/domain/depot-materiel.ts`.
-5. `libelleEtat` utilise un `switch` exhaustif. Le `default` affecte l'état à
-   `never` : si un état est ajouté, le compilateur refuse le fichier.
-6. `estDoublonEmail(erreur: unknown)` vient de B12,
-   `src/utilisateurs/utilisateurs.service.ts`. On vérifie la forme avant de
-   lire `code` et `constraint`.
-7. `RequeteAuthentifiee` a un champ `sessionActive?`. `sessionDe` transforme
-   cette possibilité en garantie, sinon elle lève une erreur claire.
-8. `descriptionAffichable` utilise `??` pour remplacer `null`.
+5. `libelleEtat` uses an exhaustive `switch`. The `default` assigns the state to
+   `never`: if a state is added, the compiler rejects the file.
+6. `estDoublonEmail(erreur: unknown)` comes from B12,
+   `src/utilisateurs/utilisateurs.service.ts`. We check the shape before
+   reading `code` and `constraint`.
+7. `RequeteAuthentifiee` has a `sessionActive?` field. `sessionDe` turns this
+   possibility into a guarantee, otherwise it throws a clear error.
+8. `descriptionAffichable` uses `??` to replace `null`.
 
-**À retenir.** Une union n'est pas un `any` déguisé. Le compilateur t'oblige à
-traiter chaque cas ou à vérifier la forme avant usage.
+**Remember.** A union is not a disguised `any`. The compiler forces you to
+handle each case or to check the shape before use.
 
-**Piège.** Utiliser `erreur.message` sur un `unknown` : `tsc` refuse. C'est
-voulu. Vérifie `instanceof Error`, `typeof` ou la forme de l'objet.
+**Trap.** Using `erreur.message` on an `unknown`: `tsc` rejects it. This is
+intentional. Check `instanceof Error`, `typeof` or the object shape.
 
 ### `src/05-unions-narrowing/exemple.spec.ts`
 
-**Rôle.** Prouver les branches et les cas limites.
+**Role.** Prove the branches and the edge cases.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `estRole('admin')`, `estRole('superadmin')`, `estRole(42)` couvrent le prédicat.
+1. `estRole('admin')`, `estRole('superadmin')`, `estRole(42)` cover the predicate.
 2. `if (estRole(valeur)) { expectTypeOf(valeur).toEqualTypeOf<Role>(); }`
-   prouve le narrowing à la compilation.
-3. `libelleEtat` est testé sur les trois états.
-4. `estDoublonEmail` est testé avec `code` direct, `driverError` imbriqué,
-   une autre contrainte, `null`, une chaîne et un code non textuel.
-5. `sessionDe({})` lève l'erreur prévue.
+   proves narrowing at compile time.
+3. `libelleEtat` is tested on the three states.
+4. `estDoublonEmail` is tested with a direct `code`, a nested `driverError`,
+   another constraint, `null`, a string and a non-textual code.
+5. `sessionDe({})` throws the expected error.
 
-**À retenir.** Un narrowing se teste avec au moins un cas vrai et un cas faux.
+**Remember.** A narrowing is tested with at least one true case and one false
+case.
 
-**Piège.** Tester seulement le cas heureux. Les erreurs de forme sont
-justement ce que `unknown` oblige à traiter.
+**Trap.** Testing only the happy case. Shape errors are precisely what `unknown`
+forces you to handle.
 
 ### `src/06-types-utilitaires/exemple.ts`
 
-**Rôle.** Montrer les transformations de types les plus utiles.
+**Role.** Show the most useful type transformations.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Partial<UtilisateurReponse>` vient de B12,
-   `src/utilisateurs/utilisateurs.controller.ts` : `champsPublics` construit
-   une réponse partielle.
+1. `Partial<UtilisateurReponse>` comes from B12,
+   `src/utilisateurs/utilisateurs.controller.ts`: `champsPublics` builds a
+   partial response.
 2. `ChangementsMateriel = Partial<Pick<NouveauMateriel, 'nom' | 'etat' |
-   'description'>>` exprime la même idée que l'interface
-   `ChangementsMateriel` de B12,
-   `src/catalogue/domain/depot-materiel.ts` : seuls trois champs sont
-   modifiables, et tous sont facultatifs.
-3. `Record<number, string>` vient de B12,
-   `src/common/filtres/filtre-exceptions-http.ts` : `TITRES` associe un code
-   HTTP à un titre.
-4. `Omit<UtilisateurReponse, 'motDePasseHash'>` retire le hash.
-5. `Readonly<Pick<VuePublique, 'id' | 'email' | 'nom'>>` fige une vue de
-   lecture.
-6. `Awaited<ReturnType<typeof chargerVue>>` déballe une promesse.
-7. `Parameters<typeof rechercher>[0]` récupère le type du paramètre.
+   'description'>>` expresses the same idea as B12's `ChangementsMateriel`
+   interface, `src/catalogue/domain/depot-materiel.ts`: only three fields are
+   modifiable, and all are optional.
+3. `Record<number, string>` comes from B12,
+   `src/common/filtres/filtre-exceptions-http.ts`: `TITRES` associates an HTTP
+   code with a title.
+4. `Omit<UtilisateurReponse, 'motDePasseHash'>` removes the hash.
+5. `Readonly<Pick<VuePublique, 'id' | 'email' | 'nom'>>` freezes a read view.
+6. `Awaited<ReturnType<typeof chargerVue>>` unwraps a promise.
+7. `Parameters<typeof rechercher>[0]` retrieves the parameter type.
 
-**À retenir.** Les types utilitaires évitent de recopier une interface pour
-chaque variante. Ils gardent un lien avec la forme d'origine.
+**Remember.** Utility types avoid copying an interface for each variant. They
+keep a link with the original shape.
 
-**Piège.** `Omit` ne protège pas à l'exécution. Si tu construis un objet avec
-le hash, il est toujours là ; c'est `class-transformer` et `@Exclude` (B4) qui
-le retirent avant l'envoi.
+**Trap.** `Omit` does not protect at runtime. If you build an object with the
+hash, it is still there; it is `class-transformer` and `@Exclude` (B4) that remove
+it before sending.
 
 ### `src/06-types-utilitaires/exemple.spec.ts`
 
-**Rôle.** Vérifier chaque transformation de type.
+**Role.** Check each type transformation.
 
-**Les lignes importantes.**
+**The important lines.**
 
 1. `expectTypeOf(champs).toEqualTypeOf<Partial<UtilisateurReponse>>()`.
 2. `expectTypeOf<ChangementsMateriel>().toEqualTypeOf<{ nom?: string; etat?:
    string; description?: string | null }>()`.
 3. `expectTypeOf<VuePublique>().not.toHaveProperty('motDePasseHash')`.
-4. `expectTypeOf<VueChargee>().toEqualTypeOf<UtilisateurVue>()` prouve que
-   `Awaited` a bien déballé la promesse.
-5. `lecture.nom = 'Autre'` est précédé d'un `@ts-expect-error` : `Readonly`
-   doit refuser l'affectation.
+4. `expectTypeOf<VueChargee>().toEqualTypeOf<UtilisateurVue>()` proves that
+   `Awaited` indeed unwrapped the promise.
+5. `lecture.nom = 'Autre'` is preceded by a `@ts-expect-error`: `Readonly` must
+   reject the assignment.
 
-**À retenir.** `@ts-expect-error` est une preuve : sans l'erreur attendue,
-`tsc` signale une directive inutilisée. C'est exactement l'erreur TS2578 que
-nous avons rencontrée.
+**Remember.** `@ts-expect-error` is a proof: without the expected error, `tsc`
+reports an unused directive. This is exactly the TS2578 error we encountered.
 
-**Piège.** Mettre `@ts-expect-error` sur la mauvaise ligne. La directive ne
-couvre que la ligne suivante.
+**Trap.** Putting `@ts-expect-error` on the wrong line. The directive only covers
+the next line.
 
 ### `src/07-strict/exemple.ts`
 
-**Rôle.** Montrer ce que `strict` refuse et comment le satisfaire.
+**Role.** Show what `strict` rejects and how to satisfy it.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `UtilisateurStrict` a `email?` et `supprimeLe: Date | null`.
-2. `emailOuRepli` utilise `??` pour traiter l'absence.
-3. `estSupprime` compare explicitement à `null`.
-4. `lireMessage(erreur: unknown)` vérifie `instanceof Error`, puis `typeof`,
-   puis renvoie un repli. Aucun `any`.
-5. `trouverEmail` renvoie `string | null` : l'appelant doit traiter les deux
-   cas.
-6. `ExempleChampRempliPlusTard` déclare `nom!: string`. C'est le même motif
-   que les DTO de B12, par exemple `src/catalogue/dto/creer-materiel.dto.ts`.
+1. `UtilisateurStrict` has `email?` and `supprimeLe: Date | null`.
+2. `emailOuRepli` uses `??` to handle absence.
+3. `estSupprime` compares explicitly to `null`.
+4. `lireMessage(erreur: unknown)` checks `instanceof Error`, then `typeof`,
+   then returns a fallback. No `any`.
+5. `trouverEmail` returns `string | null`: the caller must handle both cases.
+6. `ExempleChampRempliPlusTard` declares `nom!: string`. It is the same pattern
+   as B12's DTOs, for example `src/catalogue/dto/creer-materiel.dto.ts`.
 
-**À retenir.** `strict` déplace les erreurs de l'exécution vers la compilation.
-C'est plus tôt et moins cher.
+**Remember.** `strict` moves errors from runtime to compile time. That is
+earlier and cheaper.
 
-**Piège.** Mettre `!` partout pour faire taire le compilateur. Le `!` est une
-promesse ; si le champ n'est pas rempli, l'erreur revient à l'exécution.
+**Trap.** Putting `!` everywhere to silence the compiler. The `!` is a promise;
+if the field is not filled, the error comes back at runtime.
 
 ### `src/07-strict/exemple.spec.ts`
 
-**Rôle.** Prouver les branches strictes.
+**Role.** Prove the strict branches.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `emailOuRepli` est testé avec et sans email.
-2. `estSupprime` est testé avec `null` et une date.
-3. `lireMessage` est testé avec `Error`, une chaîne et un objet quelconque ;
-   `expectTypeOf(lireMessage).parameter(0).toBeUnknown()` vérifie la signature.
-4. `trouverEmail` renvoie `null` quand l'identifiant manque.
-5. Deux `@ts-expect-error` prouvent que `null` et `42` ne sont pas des
-   `string`.
+1. `emailOuRepli` is tested with and without an email.
+2. `estSupprime` is tested with `null` and a date.
+3. `lireMessage` is tested with `Error`, a string and an arbitrary object;
+   `expectTypeOf(lireMessage).parameter(0).toBeUnknown()` checks the signature.
+4. `trouverEmail` returns `null` when the identifier is missing.
+5. Two `@ts-expect-error` prove that `null` and `42` are not `string`.
 
-**À retenir.** Un test peut prouver qu'une erreur de compilation existe. C'est
-utile pour une règle de type.
+**Remember.** A test can prove that a compile error exists. It is useful for a
+type rule.
 
-**Piège.** Croire que le test échoue à l'exécution. `vitest` exécute les lignes
-et elles passent ; c'est `tsc` qui vérifie la directive.
+**Trap.** Believing that the test fails at runtime. `vitest` runs the lines and
+they pass; it is `tsc` that checks the directive.
 
 ### `src/08-dto-validation/exemple.ts`
 
-**Rôle.** Montrer les DTO réels de B12 et leurs décorateurs.
+**Role.** Show the real DTOs from B12 and their decorators.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `import 'reflect-metadata';` doit passer avant les imports de
-   `class-validator`.
-2. `CreerUtilisateurDto` vient de B12,
-   `src/utilisateurs/dto/creer-utilisateur.dto.ts`. `@Transform` normalise
-   l'email avant `@IsEmail`.
-3. `@Length(1, 120)` et `@MinLength(12)` donnent les messages en français.
-4. `CreerMaterielDto` vient de B12,
-   `src/catalogue/dto/creer-materiel.dto.ts`. `@IsOptional` laisse passer
-   l'absence ; `@IsIn(['neuf', 'bon', 'use'])` ferme les valeurs.
-5. `PaginationDto` vient de B12,
-   `src/catalogue/dto/pagination.dto.ts`. `@Type(() => Number)` convertit le
-   texte de l'URL avant `@IsInt`.
-6. `mot_de_passe!: string` : le `!` est nécessaire parce que `strict` est
-   actif et que la classe est remplie après `new`.
+1. `import 'reflect-metadata';` must run before the `class-validator` imports.
+2. `CreerUtilisateurDto` comes from B12,
+   `src/utilisateurs/dto/creer-utilisateur.dto.ts`. `@Transform` normalizes
+   the email before `@IsEmail`.
+3. `@Length(1, 120)` and `@MinLength(12)` give the messages in French.
+4. `CreerMaterielDto` comes from B12,
+   `src/catalogue/dto/creer-materiel.dto.ts`. `@IsOptional` lets absence
+   through; `@IsIn(['neuf', 'bon', 'use'])` closes the values.
+5. `PaginationDto` comes from B12,
+   `src/catalogue/dto/pagination.dto.ts`. `@Type(() => Number)` converts the URL
+   text before `@IsInt`.
+6. `mot_de_passe!: string`: the `!` is necessary because `strict` is active and
+   the class is filled after `new`.
 
-**À retenir.** Une interface disparaît ; un DTO reste. `ValidationPipe`
-(B3/B12) lit les décorateurs à l'exécution et renvoie un 400 avant le service.
+**Remember.** An interface disappears; a DTO remains. `ValidationPipe`
+(B3/B12) reads the decorators at runtime and returns a 400 before the service.
 
-**Piège.** Valider un objet littéral sans `plainToInstance`. `validate` a
-besoin d'une instance de la classe pour retrouver les décorateurs. B12 fait
-`plainToInstance` avant `validate` dans ses tests et `ValidationPipe` le fait
-pour les routes.
+**Trap.** Validating an object literal without `plainToInstance`. `validate`
+needs an instance of the class to find the decorators. B12 does
+`plainToInstance` before `validate` in its tests and `ValidationPipe` does it
+for the routes.
 
 ### `src/08-dto-validation/exemple.spec.ts`
 
-**Rôle.** Tester les DTO sans HTTP.
+**Role.** Test the DTOs without HTTP.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `analyser` fait `plainToInstance`, `validate`, puis aplatit
-   `constraints`.
-2. Le premier test vérifie la normalisation de l'email et du nom.
-3. Le deuxième vérifie deux messages d'erreur exacts.
-4. Le troisième vérifie qu'une description absente reste `undefined` et
-   qu'une description vide devient `null`.
-5. Le quatrième vérifie un état inconnu.
-6. Les deux derniers vérifient la conversion de pagination et les bornes.
+1. `analyser` does `plainToInstance`, `validate`, then flattens `constraints`.
+2. The first test checks the normalization of the email and the name.
+3. The second checks two exact error messages.
+4. The third checks that an absent description stays `undefined` and that an
+   empty description becomes `null`.
+5. The fourth checks an unknown state.
+6. The last two check the pagination conversion and the bounds.
 
-**À retenir.** Un DTO se teste sans serveur : c'est une classe ordinaire plus
-des décorateurs.
+**Remember.** A DTO is tested without a server: it is an ordinary class plus
+decorators.
 
-**Piège.** Oublier `await` devant `validate` : la promesse n'est pas résolue et
-les erreurs ne sont jamais lues.
+**Trap.** Forgetting `await` before `validate`: the promise is not resolved and
+the errors are never read.
 
 ### `src/exercices/01-compter-par-etat.ts`
 
-**Rôle.** Corrigé de l'exercice 1.
+**Role.** Solution of exercise 1.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `estEtatMateriel(valeur: string): valeur is EtatMateriel` vérifie
-   l'appartenance à `ETATS_MATERIEL`.
-2. `Record<EtatMateriel, number>` initialise les trois clés à zéro.
-3. La boucle ignore un état inconnu au lieu de planter.
+1. `estEtatMateriel(valeur: string): valeur is EtatMateriel` checks membership
+   in `ETATS_MATERIEL`.
+2. `Record<EtatMateriel, number>` initializes the three keys to zero.
+3. The loop ignores an unknown state instead of crashing.
 
-**À retenir.** Un `Record` exhaustif et un prédicat de type rendent le
-compteur sûr.
+**Remember.** An exhaustive `Record` and a type predicate make the counter safe.
 
-**Piège.** Initialiser seulement les clés rencontrées : le résultat n'aurait
-plus le type `Record<EtatMateriel, number>`.
+**Trap.** Initializing only the keys encountered: the result would no longer
+have the type `Record<EtatMateriel, number>`.
 
 ### `src/exercices/02-page-generique.ts`
 
-**Rôle.** Corrigé de l'exercice 2.
+**Role.** Solution of exercise 2.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `pageDe<T>` garde le type des éléments.
-2. `page < 1` et `taille < 1` lèvent une erreur claire.
-3. `Math.ceil(total / taille)` calcule le nombre de pages.
+1. `pageDe<T>` keeps the element type.
+2. `page < 1` and `taille < 1` throw a clear error.
+3. `Math.ceil(total / taille)` computes the page count.
 
-**À retenir.** Une fonction générique peut aussi valider ses paramètres.
+**Remember.** A generic function can also validate its parameters.
 
-**Piège.** Diviser par zéro quand `taille` vaut `0` : la vérification est
-avant le calcul.
+**Trap.** Dividing by zero when `taille` is `0`: the check is before the
+computation.
 
 ### `src/exercices/03-roles-metadonnees.ts`
 
-**Rôle.** Corrigé de l'exercice 3.
+**Role.** Solution of exercise 3.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `Roles` est une fabrique qui appelle `SetMetadata`.
-2. `rolesDeMethode` vérifie que la cible est bien une fonction avant
+1. `Roles` is a factory that calls `SetMetadata`.
+2. `rolesDeMethode` checks that the target is indeed a function before
    `Reflect.getMetadata`.
-3. `rolesDeClasse` lit la métadonnée de la classe.
-4. Une valeur absente ou non tableau renvoie `[]`.
+3. `rolesDeClasse` reads the class metadata.
+4. An absent or non-array value returns `[]`.
 
-**À retenir.** `Reflect.getMetadata` accepte une cible objet/fonction. Vérifier
-la cible évite une erreur à l'exécution.
+**Remember.** `Reflect.getMetadata` accepts an object/function target. Checking
+the target avoids a runtime error.
 
-**Piège.** Typer le résultat en `Role[]` sans vérifier : `Reflect` renvoie
-`any`. Le `Array.isArray` est la barrière.
+**Trap.** Typing the result as `Role[]` without checking: `Reflect` returns
+`any`. The `Array.isArray` is the barrier.
 
 ### `src/exercices/04-dto-recherche.ts`
 
-**Rôle.** Corrigé de l'exercice 4.
+**Role.** Solution of exercise 4.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `RechercheMaterielsDto extends PaginationDto` réutilise `page` et `taille`.
-2. `q` est facultatif, normalisé, entre 2 et 80 caractères.
-3. `etat` et `tri` utilisent `@IsIn([...ETATS_MATERIEL])` et
+1. `RechercheMaterielsDto extends PaginationDto` reuses `page` and `taille`.
+2. `q` is optional, normalized, between 2 and 80 characters.
+3. `etat` and `tri` use `@IsIn([...ETATS_MATERIEL])` and
    `@IsIn([...TRIS_MATERIEL])`.
-4. `tri` vaut `'recent'` par défaut.
+4. `tri` is `'recent'` by default.
 
-**À retenir.** Un DTO peut hériter d'un autre DTO : les décorateurs du parent
-sont conservés.
+**Remember.** A DTO can inherit from another DTO: the parent decorators are
+kept.
 
-**Piège.** Écrire `@IsIn(ETATS_MATERIEL)` sans spread : `@IsIn` attend un
-tableau mutable, pas un tuple en lecture seule. Le spread crée un tableau
-ordinaire.
+**Trap.** Writing `@IsIn(ETATS_MATERIEL)` without spread: `@IsIn` expects a
+mutable array, not a read-only tuple. The spread creates an ordinary array.
 
 ### `src/demo.ts`
 
-**Rôle.** Exécuter une petite démonstration après `npm run build`.
+**Role.** Run a small demo after `npm run build`.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `paginer` affiche la pagination.
-2. `envelopper` affiche l'enveloppe et son horodatage.
-3. `normaliserEmail`, `libelleEtat`, `titreHttp` affichent des résultats
-   simples.
-4. `new CreerMaterielDto()` montre qu'un DTO est une classe.
-5. `compterParEtat` affiche le corrigé de l'exercice 1.
+1. `paginer` prints the pagination.
+2. `envelopper` prints the envelope and its timestamp.
+3. `normaliserEmail`, `libelleEtat`, `titreHttp` print simple results.
+4. `new CreerMaterielDto()` shows that a DTO is a class.
+5. `compterParEtat` prints the solution of exercise 1.
 
-**À retenir.** Un chapitre de types peut quand même produire un artefact
-exécutable, sans serveur.
+**Remember.** A types chapter can still produce an executable artifact, without
+a server.
 
-**Piège.** Lancer `npm start` avant `npm run build` : `dist/demo.js` n'existe
-pas encore.
+**Trap.** Running `npm start` before `npm run build`: `dist/demo.js` does not
+exist yet.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Likely cause | Fix |
 |---|---|---|
-| `TypeError: Reflect.getMetadata is not a function` | `reflect-metadata` n'est pas importé avant `class-validator` | ajouter `import 'reflect-metadata';` en premier |
-| `TS2578: Unused '@ts-expect-error' directive` | la directive ne couvre pas la ligne qui échoue | la placer juste avant l'affectation fautive |
-| `TS2540: Cannot assign to 'nom' because it is a read-only property` | `Readonly` fait son travail | garder l'erreur et la prouver avec `@ts-expect-error` |
-| `TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Object'` | `Reflect.getMetadata` reçoit un `unknown` | vérifier `typeof cible === 'function'` avant l'appel |
-| `TS2564: Property 'nom' has no initializer` | `strictPropertyInitialization` est actif | initialiser, ou utiliser `!` pour un DTO rempli après `new` |
-| `TS18048: 'x' is possibly 'undefined'` | `strictNullChecks` est actif | tester `undefined` ou utiliser `??` |
-| `TS7006: Parameter 'x' implicitly has an 'any' type` | `noImplicitAny` est actif | écrire le type du paramètre |
-| `Cannot find module './exemple.js'` | l'import n'a pas l'extension `.js` en NodeNext | ajouter `.js`, même en TypeScript |
-| `error TS1479: ... is a CommonJS module` | mélange ESM/CJS | garder `"type": "module"` et NodeNext |
-| `No test files found` | chemin `include` faux ou fichier hors `src/` | vérifier `vitest.config.ts` |
-| `Avoid referencing unbound methods` | une méthode est passée sans son `this` | capturer la méthode par son nom ou utiliser `vi.fn` |
-| `Coverage for branches ... does not meet threshold` | des branches ne sont pas testées | ajouter un test de cas faux ou une valeur invalide |
+| `TypeError: Reflect.getMetadata is not a function` | `reflect-metadata` is not imported before `class-validator` | add `import 'reflect-metadata';` first |
+| `TS2578: Unused '@ts-expect-error' directive` | the directive does not cover the failing line | place it just before the faulty assignment |
+| `TS2540: Cannot assign to 'nom' because it is a read-only property` | `Readonly` does its job | keep the error and prove it with `@ts-expect-error` |
+| `TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Object'` | `Reflect.getMetadata` receives an `unknown` | check `typeof cible === 'function'` before the call |
+| `TS2564: Property 'nom' has no initializer` | `strictPropertyInitialization` is active | initialize, or use `!` for a DTO filled after `new` |
+| `TS18048: 'x' is possibly 'undefined'` | `strictNullChecks` is active | test `undefined` or use `??` |
+| `TS7006: Parameter 'x' implicitly has an 'any' type` | `noImplicitAny` is active | write the parameter type |
+| `Cannot find module './exemple.js'` | the import lacks the `.js` extension in NodeNext | add `.js`, even in TypeScript |
+| `error TS1479: ... is a CommonJS module` | ESM/CJS mix | keep `"type": "module"` and NodeNext |
+| `No test files found` | wrong `include` path or file outside `src/` | check `vitest.config.ts` |
+| `Avoid referencing unbound methods` | a method is passed without its `this` | capture the method by its name or use `vi.fn` |
+| `Coverage for branches ... does not meet threshold` | branches are not tested | add a false-case test or an invalid value |
 
-### Le vrai `Reflect.getMetadata is not a function`
+### The real `Reflect.getMetadata is not a function`
 
-Le premier lancement de `src/08-dto-validation/exemple.spec.ts` a échoué :
+The first run of `src/08-dto-validation/exemple.spec.ts` failed:
 
 ```text
 TypeError: Reflect.getMetadata is not a function
  ❯ node_modules/src/decorators/type.decorator.ts:15:44
 ```
 
-Cause : `class-validator` utilise `Reflect.getMetadata` au chargement de la
-classe, avant que `reflect-metadata` ne soit exécuté. Correction : ajouter
-`import 'reflect-metadata';` en premier dans `exemple.ts` et dans
-`src/exercices/04-dto-recherche.ts`. Vérification : `npm test` repasse.
+Cause: `class-validator` uses `Reflect.getMetadata` when loading the class,
+before `reflect-metadata` is executed. Fix: add `import 'reflect-metadata';`
+first in `exemple.ts` and in `src/exercices/04-dto-recherche.ts`. Verification:
+`npm test` passes again.
 
-### Le vrai `Unused '@ts-expect-error' directive`
+### The real `Unused '@ts-expect-error' directive`
 
-Dans `src/06-types-utilitaires/exemple.spec.ts`, la directive était placée
-avant la déclaration `const lecture`, alors que l'erreur se produisait sur
-l'affectation `lecture.nom = 'Autre'` :
+In `src/06-types-utilitaires/exemple.spec.ts`, the directive was placed before
+the `const lecture` declaration, whereas the error occurred on the assignment
+`lecture.nom = 'Autre'`:
 
 ```text
 src/06-types-utilitaires/exemple.spec.ts(87,5): error TS2578: Unused '@ts-expect-error' directive.
 src/06-types-utilitaires/exemple.spec.ts(89,13): error TS2540: Cannot assign to 'nom' because it is a read-only property.
 ```
 
-Correction : déplacer la directive juste avant l'affectation. C'est une vraie
-erreur rencontrée pendant l'écriture du chapitre.
+Fix: move the directive just before the assignment. It is a real error
+encountered while writing the chapter.
 
-### Le vrai `unknown` et `Reflect`
+### The real `unknown` and `Reflect`
 
-Dans `src/exercices/03-roles-metadonnees.ts`, `Reflect.getMetadata` recevait un
-`unknown` :
+In `src/exercices/03-roles-metadonnees.ts`, `Reflect.getMetadata` received an
+`unknown`:
 
 ```text
 src/exercices/03-roles-metadonnees.ts(19,48): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Object'.
 ```
 
-Correction : vérifier que la cible est une fonction avant l'appel.
+Fix: check that the target is a function before the call.
 
 ```ts
 if (typeof methode !== 'function') {
@@ -1058,48 +1039,47 @@ if (typeof methode !== 'function') {
 }
 ```
 
-Cela évite aussi une erreur à l'exécution quand le nom de méthode n'existe
-pas.
+This also avoids a runtime error when the method name does not exist.
 
-### Pourquoi `strictPropertyInitialization` est à `false`
+### Why `strictPropertyInitialization` is `false`
 
-B12 garde `strict: true` mais désactive `strictPropertyInitialization`. Les DTO
-déclarent `nom!: string` et sont remplis par `plainToInstance` ou par
-`ValidationPipe` après `new`. Le compilateur ne peut pas le savoir. Le `!` est
-une promesse explicite, pas un contournement général.
+B12 keeps `strict: true` but disables `strictPropertyInitialization`. The DTOs
+declare `nom!: string` and are filled by `plainToInstance` or by
+`ValidationPipe` after `new`. The compiler cannot know that. The `!` is an
+explicit promise, not a general workaround.
 
-### Pourquoi `expectTypeOf` ne suffit pas avec Vitest
+### Why `expectTypeOf` is not enough with Vitest
 
-`expectTypeOf` ne fait rien à l'exécution. Vitest transpile et exécute le
-fichier, mais ne vérifie pas les types. C'est `npm run typecheck` qui lit les
-assertions. Les deux commandes sont nécessaires :
+`expectTypeOf` does nothing at runtime. Vitest transpiles and runs the file, but
+does not check the types. It is `npm run typecheck` that reads the assertions.
+Both commands are necessary:
 
 ```bash
 npm run typecheck
 npm test
 ```
 
-## 6. Exercices corrigés
+## 6. Corrected exercises
 
-### Exercice 1 — compter les matériels par état
+### Exercise 1 — count equipment by state
 
-#### Énoncé
+#### Statement
 
-Écris `compterParEtat(materiels: readonly MaterielVue[]):
-Record<EtatMateriel, number>`. La fonction compte les matériels par état
-(`neuf`, `bon`, `use`) et ignore un état inconnu.
+Write `compterParEtat(materiels: readonly MaterielVue[]):
+Record<EtatMateriel, number>`. The function counts the equipment by state
+(`neuf`, `bon`, `use`) and ignores an unknown state.
 
-#### Contraintes
+#### Constraints
 
-- [ ] utiliser `EtatMateriel` et `ETATS_MATERIEL` de la notion 5 ;
-- [ ] ne pas écrire `any` ;
-- [ ] renvoyer les trois clés, même quand le total vaut zéro ;
-- [ ] ajouter un prédicat de type `estEtatMateriel`.
+- [ ] use `EtatMateriel` and `ETATS_MATERIEL` from concept 5;
+- [ ] do not write `any`;
+- [ ] return all three keys, even when the total is zero;
+- [ ] add a type predicate `estEtatMateriel`.
 
-#### Indice
+#### Hint
 
-Un `Record<EtatMateriel, number>` se construit avec les trois clés initialisées
-à `0`. Un prédicat de type ressemble à `valeur is EtatMateriel`.
+A `Record<EtatMateriel, number>` is built with the three keys initialized to
+`0`. A type predicate looks like `valeur is EtatMateriel`.
 
 #### Correction
 
@@ -1133,38 +1113,38 @@ export function compterParEtat(
 }
 ```
 
-#### Vérification
+#### Verification
 
 ```bash
 npx vitest run src/exercices/01-compter-par-etat.spec.ts
 ```
 
-Résultat attendu : 2 tests passés.
+Expected result: 2 tests passed.
 
-#### Ce que l'exercice apprend
+#### What the exercise teaches
 
-Un `Record` exhaustif et un prédicat de type rendent un compteur sûr : une
-valeur inconnue ne peut pas être comptée par accident.
+An exhaustive `Record` and a type predicate make a counter safe: an unknown value
+cannot be counted by accident.
 
-### Exercice 2 — une page générique
+### Exercise 2 — a generic page
 
-#### Énoncé
+#### Statement
 
-Écris `pageDe<T>(elements, page, taille, total)` qui renvoie un
-`ResultatPagine<T>`. Le nombre de pages est arrondi au-dessus et les valeurs
-invalides lèvent une erreur claire.
+Write `pageDe<T>(elements, page, taille, total)` that returns a
+`ResultatPagine<T>`. The page count is rounded up and invalid values throw a
+clear error.
 
-#### Contraintes
+#### Constraints
 
-- [ ] réutiliser `ResultatPagine<T>` et `Pagination` de la notion 2 ;
-- [ ] refuser `page < 1` et `taille < 1` ;
-- [ ] conserver le type des éléments ;
-- [ ] aucun `any`.
+- [ ] reuse `ResultatPagine<T>` and `Pagination` from concept 2;
+- [ ] reject `page < 1` and `taille < 1`;
+- [ ] preserve the element type;
+- [ ] no `any`.
 
-#### Indice
+#### Hint
 
-`Math.ceil(total / taille)` donne le nombre de pages. Le tableau d'éléments
-n'est pas modifié.
+`Math.ceil(total / taille)` gives the page count. The array of elements is not
+modified.
 
 #### Correction
 
@@ -1199,38 +1179,38 @@ export function pageDe<T>(
 }
 ```
 
-#### Vérification
+#### Verification
 
 ```bash
 npx vitest run src/exercices/02-page-generique.spec.ts
 ```
 
-Résultat attendu : 3 tests passés.
+Expected result: 3 tests passed.
 
-#### Ce que l'exercice apprend
+#### What the exercise teaches
 
-Un générique n'est pas réservé aux listes de `string`. Il garde le type de
-n'importe quel élément, et il peut quand même valider ses paramètres.
+A generic is not limited to lists of `string`. It keeps the type of any element,
+and it can still validate its parameters.
 
-### Exercice 3 — rôles et métadonnées
+### Exercise 3 — roles and metadata
 
-#### Énoncé
+#### Statement
 
-Recrée le décorateur `@Roles` de B10/B12 et deux fonctions
-`rolesDeMethode(prototype, nom)` et `rolesDeClasse(classe)` qui lisent la
-métadonnée. Sans règle, elles renvoient un tableau vide.
+Recreate the `@Roles` decorator from B10/B12 and two functions
+`rolesDeMethode(prototype, nom)` and `rolesDeClasse(classe)` that read the
+metadata. With no rule set, they return an empty array.
 
-#### Contraintes
+#### Constraints
 
-- [ ] utiliser `SetMetadata` de `@nestjs/common` ;
-- [ ] exporter `ROLES_KEY` ;
-- [ ] importer `reflect-metadata` avant les décorateurs ;
-- [ ] une méthode inconnue renvoie `[]` sans planter.
+- [ ] use `SetMetadata` from `@nestjs/common`;
+- [ ] export `ROLES_KEY`;
+- [ ] import `reflect-metadata` before the decorators;
+- [ ] an unknown method returns `[]` without crashing.
 
-#### Indice
+#### Hint
 
-`Reflect.getMetadata(ROLES_KEY, cible)` renvoie la valeur posée par
-`SetMetadata`. Vérifie que la valeur est bien un tableau avant de la typer.
+`Reflect.getMetadata(ROLES_KEY, cible)` returns the value set by
+`SetMetadata`. Check that the value is indeed an array before typing it.
 
 #### Correction
 
@@ -1265,39 +1245,39 @@ export function rolesDeClasse(classe: object): Role[] {
 }
 ```
 
-#### Vérification
+#### Verification
 
 ```bash
 npx vitest run src/exercices/03-roles-metadonnees.spec.ts
 ```
 
-Résultat attendu : 3 tests passés.
+Expected result: 3 tests passed.
 
-#### Ce que l'exercice apprend
+#### What the exercise teaches
 
-Un décorateur pose une donnée ; une fonction séparée la relit. C'est la
-séparation qui rend `GardeRoles` testable sans monter une application HTTP.
+A decorator sets data; a separate function reads it back. It is the separation
+that makes `GardeRoles` testable without mounting an HTTP application.
 
-### Exercice 4 — le DTO de recherche
+### Exercise 4 — the search DTO
 
-#### Énoncé
+#### Statement
 
-Écris `RechercheMaterielsDto`, qui étend `PaginationDto` et ajoute `q`
-(facultatif, 2 à 80 caractères), `etat` (facultatif, `neuf`, `bon` ou `use`) et
-`tri` (`recent` par défaut, ou `nom`).
+Write `RechercheMaterielsDto`, which extends `PaginationDto` and adds `q`
+(optional, 2 to 80 characters), `etat` (optional, `neuf`, `bon` or `use`) and
+`tri` (`recent` by default, or `nom`).
 
-#### Contraintes
+#### Constraints
 
-- [ ] normaliser `q`, `etat` et `tri` en minuscules sans espaces ;
-- [ ] utiliser `@IsOptional`, `@IsString`, `@MinLength`, `@MaxLength`,
-      `@IsIn` et `@Transform` ;
-- [ ] les valeurs autorisées viennent de `ETATS_MATERIEL` et `TRIS_MATERIEL` ;
-- [ ] un état ou un tri inconnu produit un message en français.
+- [ ] normalize `q`, `etat` and `tri` to lowercase without spaces;
+- [ ] use `@IsOptional`, `@IsString`, `@MinLength`, `@MaxLength`,
+      `@IsIn` and `@Transform`;
+- [ ] the allowed values come from `ETATS_MATERIEL` and `TRIS_MATERIEL`;
+- [ ] an unknown state or sort produces a French message.
 
-#### Indice
+#### Hint
 
-`ListerMaterielsDto` de B11/B12 fait exactement cela. Ici, tu l'écris depuis
-les constantes de la notion 5.
+`ListerMaterielsDto` from B11/B12 does exactly this. Here, you write it from the
+constants of concept 5.
 
 #### Correction
 
@@ -1353,56 +1333,55 @@ export class RechercheMaterielsDto extends PaginationDto {
 }
 ```
 
-#### Vérification
+#### Verification
 
 ```bash
 npx vitest run src/exercices/04-dto-recherche.spec.ts
 ```
 
-Résultat attendu : 4 tests passés.
+Expected result: 4 tests passed.
 
-#### Ce que l'exercice apprend
+#### What the exercise teaches
 
-Un DTO peut hériter d'un autre DTO. `@IsIn` a besoin d'un tableau ordinaire :
-le spread `[...ETATS_MATERIEL]` transforme le tuple en lecture seule.
+A DTO can inherit from another DTO. `@IsIn` needs an ordinary array: the spread
+`[...ETATS_MATERIEL]` turns the read-only tuple into one.
 
-### Vérifier les quatre exercices d'un coup
+### Verify all four exercises at once
 
 ```bash
 npm test
 ```
 
-Résultat réel : **12 fichiers, 56 tests**.
+Actual result: **12 files, 56 tests**.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **TypeScript — Everyday Types** —
-  <https://www.typescriptlang.org/docs/handbook/2/everyday-types.html> — les
-  types de base, les interfaces, les unions et les littéraux.
+  <https://www.typescriptlang.org/docs/handbook/2/everyday-types.html> — the
+  basic types, interfaces, unions and literals.
 - **TypeScript — Generics** —
-  <https://www.typescriptlang.org/docs/handbook/2/generics.html> — comment
-  écrire une fonction ou une interface qui garde le type de ses éléments.
-- **NestJS — Providers** — <https://docs.nestjs.com/providers> — l'injection
-  de dépendances, les classes comme jetons et les interfaces qui disparaissent
-  à la compilation.
+  <https://www.typescriptlang.org/docs/handbook/2/generics.html> — how to
+  write a function or an interface that keeps the type of its elements.
+- **NestJS — Providers** — <https://docs.nestjs.com/providers> — dependency
+  injection, classes as tokens and interfaces that disappear at compile time.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm test`.
-- [ ] `npm run typecheck` passe (`tsc --noEmit`, `strict: true`).
-- [ ] `npm run lint` passe, sans avertissement.
-- [ ] `npm run test:unit` passe (12 fichiers, 56 tests).
-- [ ] `npm run test:cov` respecte les seuils `85 / 80 / 85 / 85` :
-      statements 97,58 %, branches 92,64 %, functions 100 %, lines 97,50 %.
-- [ ] `npm run build` compile `src/` dans `dist/`.
-- [ ] `npm run start` exécute la démonstration.
-- [ ] Chaque notion cite un fichier réel de A1 à B12.
-- [ ] Les quatre exercices ont un énoncé, un indice, un corrigé et un test.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Aucun front-end, aucune base de données, aucun Docker.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées du 06/12 sont conservées sans changement.
+- [ ] The folder runs on its own with `npm ci && npm test`.
+- [ ] `npm run typecheck` passes (`tsc --noEmit`, `strict: true`).
+- [ ] `npm run lint` passes, without warning.
+- [ ] `npm run test:unit` passes (12 files, 56 tests).
+- [ ] `npm run test:cov` meets the thresholds `85 / 80 / 85 / 85`:
+      statements 97.58 %, branches 92.64 %, functions 100 %, lines 97.50 %.
+- [ ] `npm run build` compiles `src/` into `dist/`.
+- [ ] `npm run start` runs the demo.
+- [ ] Each concept cites a real file from A1 to B12.
+- [ ] The four exercises have a statement, a hint, a solution and a test.
+- [ ] Each step has its commit in English if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] Common errors have a symptom, a cause and a fix.
+- [ ] The versions are exact and the `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] No front end, no database, no Docker.
+- [ ] The sources are cited and free.
+- [ ] The validated decisions of 06/12 are kept unchanged.

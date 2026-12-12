@@ -7,8 +7,8 @@ at their English path but their prose has not been translated yet; files marked
 `done` are fully translated and verified.
 
 - Source Markdown files: **284**
-- Translated (`done`): **250**
-- Pending (`todo`): **34**
+- Translated (`done`): **284**
+- Pending (`todo`): **0**
 
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
@@ -60,7 +60,7 @@ French source counterpart.
 | 43 | `niveau-0/conception/modeles/C-7-securite-des-la-conception.md` | `level-0/design/modeles/C-7-security-by-design.md` | done |
 | 44 | `niveau-0/conception/modeles/C-8-architecture-hebergement.md` | `level-0/design/modeles/C-8-hosting-architecture.md` | done |
 | 45 | `niveau-0/conception/modeles/C-9-organisation-tests.md` | `level-0/design/modeles/C-9-test-organization.md` | done |
-| 46 | `niveau-0/fondations-nestjs/README.md` | `level-0/nestjs-foundations/README.md` | todo |
+| 46 | `niveau-0/fondations-nestjs/README.md` | `level-0/nestjs-foundations/README.md` | done |
 | 47 | `niveau-0/fondations-nestjs/exercices/01-raccourcisseur-url.md` | `level-0/nestjs-foundations/exercices/01-url-shortener.md` | done |
 | 48 | `niveau-0/fondations-nestjs/exercices/02-limiteur-requetes.md` | `level-0/nestjs-foundations/exercices/02-rate-limiter.md` | done |
 | 49 | `niveau-0/fondations-nestjs/exercices/03-cache-distribue.md` | `level-0/nestjs-foundations/exercices/03-distributed-cache.md` | done |
@@ -259,39 +259,39 @@ French source counterpart.
 | 242 | `niveau-0/fondations-nestjs/nestjs-de-zero/B9-relations/docs/adr/0003-configuration.md` | `level-0/nestjs-foundations/nestjs-de-zero/B9-relations/docs/adr/0003-configuration.md` | done |
 | 243 | `niveau-0/fondations-nestjs/nestjs-de-zero/B9-relations/docs/adr/0004-relations.md` | `level-0/nestjs-foundations/nestjs-de-zero/B9-relations/docs/adr/0004-relations.md` | done |
 | 244 | `niveau-0/fondations-nestjs/nestjs-de-zero/B9-relations/docs/adr/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/B9-relations/docs/adr/README.md` | done |
-| 245 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/EXERCICES.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/EXERCISES.md` | todo |
-| 246 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/GUIDE.md` | todo |
-| 247 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/README.md` | todo |
-| 248 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/docs/00-fil-rouge.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/docs/00-golden-thread.md` | todo |
-| 249 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/GUIDE.md` | todo |
-| 250 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/README.md` | todo |
-| 251 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/00-sujet.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/00-brief.md` | todo |
-| 252 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/01-modele-de-donnees.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/01-data-model.md` | todo |
-| 253 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/02-api-et-securite.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/02-api-and-security.md` | todo |
-| 254 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/adr/0001-typeorm-migrations-et-revision.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/adr/0001-typeorm-migrations-and-review.md` | todo |
-| 255 | `niveau-0/fondations-nestjs/nestjs-de-zero/GUIDE-CHAPITRE.md` | `level-0/nestjs-foundations/nestjs-de-zero/CHAPTER-GUIDE.md` | todo |
-| 256 | `niveau-0/fondations-nestjs/nestjs-de-zero/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/README.md` | todo |
-| 257 | `niveau-0/fondations-nestjs/nestjs-de-zero/docs/VERSIONS.md` | `level-0/nestjs-foundations/nestjs-de-zero/docs/VERSIONS.md` | todo |
-| 258 | `niveau-0/fondations-nestjs/nestjs-de-zero/docs/adr/0001-orm.md` | `level-0/nestjs-foundations/nestjs-de-zero/docs/adr/0001-orm.md` | todo |
-| 259 | `niveau-0/fondations-nestjs/nestjs-de-zero/docs/adr/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/docs/adr/README.md` | todo |
-| 260 | `niveau-0/fondations-nestjs/nestjs-de-zero/modele-depot/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/modele-depot/README.md` | todo |
-| 261 | `niveau-0/fondations-nestjs/projet-01/README.md` | `level-0/nestjs-foundations/projet-01/README.md` | todo |
-| 262 | `niveau-0/fondations-nestjs/projet-01/api/README.md` | `level-0/nestjs-foundations/projet-01/api/README.md` | todo |
-| 263 | `niveau-0/fondations-nestjs/projet-01/docs/00-projet.md` | `level-0/nestjs-foundations/projet-01/docs/00-project.md` | todo |
-| 264 | `niveau-0/fondations-nestjs/projet-01/docs/01-exigences.md` | `level-0/nestjs-foundations/projet-01/docs/01-requirements.md` | todo |
-| 265 | `niveau-0/fondations-nestjs/projet-01/docs/02-estimations.md` | `level-0/nestjs-foundations/projet-01/docs/02-estimates.md` | todo |
-| 266 | `niveau-0/fondations-nestjs/projet-01/docs/04-modele-donnees.md` | `level-0/nestjs-foundations/projet-01/docs/04-data-model.md` | todo |
-| 267 | `niveau-0/fondations-nestjs/projet-01/docs/05-architecture.md` | `level-0/nestjs-foundations/projet-01/docs/05-architecture.md` | todo |
-| 268 | `niveau-0/fondations-nestjs/projet-01/docs/07-realisation.md` | `level-0/nestjs-foundations/projet-01/docs/07-implementation.md` | todo |
-| 269 | `niveau-0/fondations-nestjs/projet-01/docs/08-tests.md` | `level-0/nestjs-foundations/projet-01/docs/08-tests.md` | todo |
-| 270 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0001-monolithe-nestjs-postgresql.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0001-nestjs-postgresql-monolith.md` | todo |
-| 271 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0002-codes-courts-base36.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0002-short-codes-base36.md` | todo |
-| 272 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0003-redirection-302.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0003-302-redirect.md` | todo |
-| 273 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0004-openapi-3-1-et-rfc-9457.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0004-openapi-3-1-and-rfc-9457.md` | todo |
-| 274 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0005-comptage-clics-best-effort.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0005-best-effort-click-counting.md` | todo |
-| 275 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0006-pas-authentification-v1.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0006-no-authentication-v1.md` | todo |
-| 276 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0007-sql-direct-et-pglite.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0007-raw-sql-and-pglite.md` | todo |
-| 277 | `niveau-0/fondations-nestjs/projet-01/docs/adr/README.md` | `level-0/nestjs-foundations/projet-01/docs/adr/README.md` | todo |
+| 245 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/EXERCICES.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/EXERCISES.md` | done |
+| 246 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/GUIDE.md` | done |
+| 247 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/README.md` | done |
+| 248 | `niveau-0/fondations-nestjs/nestjs-de-zero/C1-typescript-pour-nestjs/docs/00-fil-rouge.md` | `level-0/nestjs-foundations/nestjs-de-zero/C1-typescript-pour-nestjs/docs/00-golden-thread.md` | done |
+| 249 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/GUIDE.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/GUIDE.md` | done |
+| 250 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/README.md` | done |
+| 251 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/00-sujet.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/00-brief.md` | done |
+| 252 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/01-modele-de-donnees.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/01-data-model.md` | done |
+| 253 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/02-api-et-securite.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/02-api-and-security.md` | done |
+| 254 | `niveau-0/fondations-nestjs/nestjs-de-zero/C2-revision-raccourcisseur/docs/adr/0001-typeorm-migrations-et-revision.md` | `level-0/nestjs-foundations/nestjs-de-zero/C2-revision-raccourcisseur/docs/adr/0001-typeorm-migrations-and-review.md` | done |
+| 255 | `niveau-0/fondations-nestjs/nestjs-de-zero/GUIDE-CHAPITRE.md` | `level-0/nestjs-foundations/nestjs-de-zero/CHAPTER-GUIDE.md` | done |
+| 256 | `niveau-0/fondations-nestjs/nestjs-de-zero/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/README.md` | done |
+| 257 | `niveau-0/fondations-nestjs/nestjs-de-zero/docs/VERSIONS.md` | `level-0/nestjs-foundations/nestjs-de-zero/docs/VERSIONS.md` | done |
+| 258 | `niveau-0/fondations-nestjs/nestjs-de-zero/docs/adr/0001-orm.md` | `level-0/nestjs-foundations/nestjs-de-zero/docs/adr/0001-orm.md` | done |
+| 259 | `niveau-0/fondations-nestjs/nestjs-de-zero/docs/adr/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/docs/adr/README.md` | done |
+| 260 | `niveau-0/fondations-nestjs/nestjs-de-zero/modele-depot/README.md` | `level-0/nestjs-foundations/nestjs-de-zero/modele-depot/README.md` | done |
+| 261 | `niveau-0/fondations-nestjs/projet-01/README.md` | `level-0/nestjs-foundations/projet-01/README.md` | done |
+| 262 | `niveau-0/fondations-nestjs/projet-01/api/README.md` | `level-0/nestjs-foundations/projet-01/api/README.md` | done |
+| 263 | `niveau-0/fondations-nestjs/projet-01/docs/00-projet.md` | `level-0/nestjs-foundations/projet-01/docs/00-project.md` | done |
+| 264 | `niveau-0/fondations-nestjs/projet-01/docs/01-exigences.md` | `level-0/nestjs-foundations/projet-01/docs/01-requirements.md` | done |
+| 265 | `niveau-0/fondations-nestjs/projet-01/docs/02-estimations.md` | `level-0/nestjs-foundations/projet-01/docs/02-estimates.md` | done |
+| 266 | `niveau-0/fondations-nestjs/projet-01/docs/04-modele-donnees.md` | `level-0/nestjs-foundations/projet-01/docs/04-data-model.md` | done |
+| 267 | `niveau-0/fondations-nestjs/projet-01/docs/05-architecture.md` | `level-0/nestjs-foundations/projet-01/docs/05-architecture.md` | done |
+| 268 | `niveau-0/fondations-nestjs/projet-01/docs/07-realisation.md` | `level-0/nestjs-foundations/projet-01/docs/07-implementation.md` | done |
+| 269 | `niveau-0/fondations-nestjs/projet-01/docs/08-tests.md` | `level-0/nestjs-foundations/projet-01/docs/08-tests.md` | done |
+| 270 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0001-monolithe-nestjs-postgresql.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0001-nestjs-postgresql-monolith.md` | done |
+| 271 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0002-codes-courts-base36.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0002-short-codes-base36.md` | done |
+| 272 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0003-redirection-302.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0003-302-redirect.md` | done |
+| 273 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0004-openapi-3-1-et-rfc-9457.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0004-openapi-3-1-and-rfc-9457.md` | done |
+| 274 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0005-comptage-clics-best-effort.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0005-best-effort-click-counting.md` | done |
+| 275 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0006-pas-authentification-v1.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0006-no-authentication-v1.md` | done |
+| 276 | `niveau-0/fondations-nestjs/projet-01/docs/adr/0007-sql-direct-et-pglite.md` | `level-0/nestjs-foundations/projet-01/docs/adr/0007-raw-sql-and-pglite.md` | done |
+| 277 | `niveau-0/fondations-nestjs/projet-01/docs/adr/README.md` | `level-0/nestjs-foundations/projet-01/docs/adr/README.md` | done |
 | 278 | `programme/CAS-REELS.md` | `curriculum/REAL-WORLD-CASES.md` | done |
 | 279 | `programme/CATALOGUE.md` | `curriculum/CATALOG.md` | done |
 | 280 | `programme/LABO.md` | `curriculum/LAB.md` | done |

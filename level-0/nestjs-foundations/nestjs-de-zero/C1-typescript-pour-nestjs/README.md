@@ -1,161 +1,158 @@
-# Bonus C1 — TypeScript utile pour NestJS
+# Bonus C1 — TypeScript useful for NestJS
 
-Ce dossier est un atelier TypeScript complet et autonome. Il part du socle et
-des versions du code final de **B12**, puis isole le TypeScript qui sert
-vraiment à lire et écrire les chapitres **A1 à B12** : types et interfaces,
-génériques, décorateurs et métadonnées, classes et injection, unions et
-narrowing, types utilitaires, mode strict, DTO et `class-validator`.
+This folder is a complete, self-contained TypeScript workshop. It starts from
+the base and the final-code versions of **B12**, then isolates the TypeScript
+that is actually needed to read and write chapters **A1 to B12**: types and
+interfaces, generics, decorators and metadata, classes and injection, unions
+and narrowing, utility types, strict mode, DTOs and `class-validator`.
 
-Chaque notion est montrée sur un extrait réel d'un chapitre précédent, avec le
-fichier et le chapitre d'origine. Le guide pas à pas, les explications de
-fichiers, les erreurs fréquentes et les exercices corrigés sont dans
-[`GUIDE.md`](GUIDE.md). Le tableau des citations est dans
-[`docs/00-golden-thread.md`](docs/00-golden-thread.md) et les énoncés dans
-[`EXERCISES.md`](EXERCISES.md).
+Each concept is shown on a real excerpt from a previous chapter, with the source
+file and chapter. The step-by-step guide, the file explanations, the common
+errors and the corrected exercises are in [`GUIDE.md`](GUIDE.md). The citation
+table is in [`docs/00-golden-thread.md`](docs/00-golden-thread.md) and the
+statements are in [`EXERCISES.md`](EXERCISES.md).
 
-## Objectif
+## Goal
 
-À la fin de ce chapitre :
+By the end of this chapter:
 
-- on lit une interface et on sait qu'elle disparaît à l'exécution ;
-- on écrit un générique qui conserve le type des éléments ;
-- on explique un décorateur, une fabrique de décorateur et une métadonnée ;
-- on distingue une classe (jeton d'injection) d'une interface (jeton absent) ;
-- on utilise `as const`, les unions, les prédicats de type et `never` ;
-- on choisit entre `Partial`, `Pick`, `Omit`, `Readonly`, `Record`,
-  `ReturnType`, `Awaited` et `Parameters` ;
-- on explique ce que `strict` active et pourquoi les DTO utilisent `!` ;
-- on écrit un DTO `class-validator` qui refuse une entrée invalide ;
-- on lance `tsc` en mode strict et Vitest ;
-- on réussit les quatre exercices sans copier-coller.
+- you can read an interface and know that it disappears at runtime;
+- you can write a generic that preserves the element type;
+- you can explain a decorator, a decorator factory and a metadata entry;
+- you can tell a class (an injection token) apart from an interface (no token);
+- you can use `as const`, unions, type predicates and `never`;
+- you can choose between `Partial`, `Pick`, `Omit`, `Readonly`, `Record`,
+  `ReturnType`, `Awaited` and `Parameters`;
+- you can explain what `strict` enables and why DTOs use `!`;
+- you can write a `class-validator` DTO that rejects invalid input;
+- you can run `tsc` in strict mode and Vitest;
+- you can complete the four exercises without copy-pasting.
 
-**Pourquoi ce chapitre existe.** A1 à B12 utilisent TypeScript partout, mais
-chaque chapitre se concentre sur NestJS. C1 ralentit sur les types qui
-reviennent sans arrêt : la forme d'une réponse, un générique de pagination, un
-décorateur de rôle, un jeton d'injection, un `unknown` vérifié, un DTO validé.
-Ce ne sont pas des types « théoriques » : ce sont ceux du code déjà écrit.
+**Why this chapter exists.** A1 to B12 use TypeScript everywhere, but each
+chapter focuses on NestJS. C1 slows down on the types that keep coming back:
+the shape of a response, a pagination generic, a role decorator, an injection
+token, a checked `unknown`, a validated DTO. These are not "theoretical" types:
+they are the ones from code already written.
 
-**Ce que l'on ne fait pas encore.** Aucun front-end, aucun serveur HTTP à
-lancer, aucune base de données. On ne traite pas les types conditionnels
-avancés, les mapped types, les template literal types ni TypeScript 7. On ne
-change aucune décision du 06/12.
+**What we do not do yet.** No front end, no HTTP server to start, no database.
+We do not cover advanced conditional types, mapped types, template literal
+types or TypeScript 7. We do not change any decision from 06/12.
 
-**Comment lire ce chapitre.** Le dossier est déjà complet et se lance seul.
-Lis l'objectif et l'arborescence, puis rejoue les étapes. Les fichiers
-`src/01-*` à `src/08-*` se lisent dans l'ordre. Les quatre exercices sont dans
-`src/exercices/` et leurs tests passent déjà.
+**How to read this chapter.** The folder is already complete and runs on its
+own. Read the goal and the tree, then replay the steps. The files `src/01-*` to
+`src/08-*` are read in order. The four exercises are in `src/exercices/` and
+their tests already pass.
 
-## Prérequis
+## Prerequisites
 
-- Node.js **22.22.3 ou plus récent** (Node 26.14.0 est recommandé).
-- npm, fourni avec Node.js.
-- Avoir suivi le chapitre **B12**.
-- Aucune base de données, aucun Docker.
+- Node.js **22.22.3 or newer** (Node 26.14.0 is recommended).
+- npm, provided with Node.js.
+- Having completed chapter **B12**.
+- No database, no Docker.
 
-Vérifie ta version :
+Check your version:
 
 ```bash
 node --version
 npm --version
 ```
 
-## Démarrage rapide
+## Quick start
 
-### 1. Installer
+### 1. Install
 
 ```bash
 npm ci
 ```
 
-C1 n'ajoute aucune dépendance par rapport à B12 : il réutilise NestJS 12,
-TypeScript 6.0.3, `class-validator`, `class-transformer`, `reflect-metadata`,
-Vitest 5.1.2 et oxlint. L'installation réelle a ajouté 83 paquets et n'a
-signalé aucune vulnérabilité.
+C1 adds no dependency compared with B12: it reuses NestJS 12, TypeScript 6.0.3,
+`class-validator`, `class-transformer`, `reflect-metadata`, Vitest 5.1.2 and
+oxlint. The actual installation added 83 packages and reported no
+vulnerability.
 
-### 2. Vérifier les types et les tests
+### 2. Check the types and the tests
 
 ```bash
 npm run typecheck
 npm test
 ```
 
-`npm run typecheck` lance `tsc --noEmit` avec `strict: true`. `npm test` lance
-Vitest sur les exemples et les exercices.
+`npm run typecheck` runs `tsc --noEmit` with `strict: true`. `npm test` runs
+Vitest on the examples and the exercises.
 
-### 3. Construire et exécuter la démonstration
+### 3. Build and run the demo
 
 ```bash
 npm run build
 npm run start
 ```
 
-La démonstration n'ouvre aucun port : elle affiche une pagination, une
-enveloppe, un email normalisé, un libellé d'état, un titre HTTP, un DTO et un
-compteur. Elle prouve que le code des notions est du TypeScript ordinaire,
-compilé en JavaScript.
+The demo opens no port: it prints a pagination, an envelope, a normalized email,
+a state label, an HTTP title, a DTO and a counter. It proves that the code from
+the concepts is ordinary TypeScript, compiled to JavaScript.
 
-### 4. Lancer la couverture
+### 4. Run coverage
 
 ```bash
 npm run test:cov
 ```
 
-Les seuils sont `85 / 80 / 85 / 85`. La mesure réelle du 7 décembre 2026 est
-dans la section « Vérification ».
+The thresholds are `85 / 80 / 85 / 85`. The actual measurement from December 7,
+2026 is in the "Verification" section.
 
-## Ce que C1 couvre
+## What C1 covers
 
-| Notion | Fichier C1 | Extrait réel |
+| Concept | C1 file | Real extract |
 |---|---|---|
-| Types et interfaces | `src/01-types-interfaces/exemple.ts` | A4 `note.interface.ts`, B12 `depot-utilisateur.ts`, `depot-materiel.ts` |
-| Génériques | `src/02-generiques/exemple.ts` | B12 `resultat-pagine.ts`, `enveloppe-reponse.interceptor.ts` |
-| Décorateurs et métadonnées | `src/03-decorateurs/exemple.ts` | A1 `sante.controller.ts`, B12 `roles.decorator.ts`, `garde-roles.ts` |
-| Classes et injection | `src/04-classes-injection/exemple.ts` | A4 `depot-notes.ts`, `notes.service.ts`, `notes.module.ts` |
-| Unions et narrowing | `src/05-unions-narrowing/exemple.ts` | B12 `role.ts`, `depot-materiel.ts`, `utilisateurs.service.ts`, `session.ts` |
-| Types utilitaires | `src/06-types-utilitaires/exemple.ts` | B12 `utilisateurs.controller.ts`, `utilisateur-reponse.ts`, `filtre-exceptions-http.ts` |
-| Mode strict | `src/07-strict/exemple.ts` | B12 `tsconfig.json`, `utilisateurs.service.ts`, `session.ts` |
-| DTO et `class-validator` | `src/08-dto-validation/exemple.ts` | B12 `creer-utilisateur.dto.ts`, `creer-materiel.dto.ts`, `pagination.dto.ts` |
+| Types and interfaces | `src/01-types-interfaces/exemple.ts` | A4 `note.interface.ts`, B12 `depot-utilisateur.ts`, `depot-materiel.ts` |
+| Generics | `src/02-generiques/exemple.ts` | B12 `resultat-pagine.ts`, `enveloppe-reponse.interceptor.ts` |
+| Decorators and metadata | `src/03-decorateurs/exemple.ts` | A1 `sante.controller.ts`, B12 `roles.decorator.ts`, `garde-roles.ts` |
+| Classes and injection | `src/04-classes-injection/exemple.ts` | A4 `depot-notes.ts`, `notes.service.ts`, `notes.module.ts` |
+| Unions and narrowing | `src/05-unions-narrowing/exemple.ts` | B12 `role.ts`, `depot-materiel.ts`, `utilisateurs.service.ts`, `session.ts` |
+| Utility types | `src/06-types-utilitaires/exemple.ts` | B12 `utilisateurs.controller.ts`, `utilisateur-reponse.ts`, `filtre-exceptions-http.ts` |
+| Strict mode | `src/07-strict/exemple.ts` | B12 `tsconfig.json`, `utilisateurs.service.ts`, `session.ts` |
+| DTOs and `class-validator` | `src/08-dto-validation/exemple.ts` | B12 `creer-utilisateur.dto.ts`, `creer-materiel.dto.ts`, `pagination.dto.ts` |
 
-## Les quatre exercices
+## The four exercises
 
-| # | Exercice | Notion | Corrigé |
+| # | Exercise | Concept | Solution |
 |---|---|---|---|
-| 1 | Compter les matériels par état | unions, `Record`, prédicat de type | `src/exercices/01-compter-par-etat.ts` |
-| 2 | Construire une page générique | génériques, `ResultatPagine<T>` | `src/exercices/02-page-generique.ts` |
-| 3 | Recréer `@Roles` et lire la métadonnée | décorateurs, `Reflect` | `src/exercices/03-roles-metadonnees.ts` |
-| 4 | Écrire le DTO de recherche | DTO, `class-validator` | `src/exercices/04-dto-recherche.ts` |
+| 1 | Count equipment by state | unions, `Record`, type predicate | `src/exercices/01-compter-par-etat.ts` |
+| 2 | Build a generic page | generics, `ResultatPagine<T>` | `src/exercices/02-page-generique.ts` |
+| 3 | Recreate `@Roles` and read the metadata | decorators, `Reflect` | `src/exercices/03-roles-metadonnees.ts` |
+| 4 | Write the search DTO | DTOs, `class-validator` | `src/exercices/04-dto-recherche.ts` |
 
-Les énoncés, contraintes et indices sont dans [`EXERCISES.md`](EXERCISES.md).
-Les tests des quatre corrections sont exécutés par `npm test`.
+The statements, constraints and hints are in [`EXERCISES.md`](EXERCISES.md). The
+tests for the four solutions are run by `npm test`.
 
-## Commandes utiles
+## Useful commands
 
-| Commande | Ce qu'elle fait |
+| Command | What it does |
 |---|---|
-| `npm run typecheck` | vérifie les types avec `tsc --noEmit` |
-| `npm run lint` | analyse `src/` avec oxlint |
-| `npm test` | lance les 12 fichiers de tests |
-| `npm run test:unit` | alias de `npm test` |
-| `npm run test:cov` | tests et couverture avec seuils |
-| `npm run build` | compile `src/` dans `dist/` |
-| `npm run start` | exécute la démonstration compilée |
-| `npm run demo` | identique à `npm run start` |
-| `npm run format` | formate `src/` avec Prettier |
+| `npm run typecheck` | checks the types with `tsc --noEmit` |
+| `npm run lint` | analyzes `src/` with oxlint |
+| `npm test` | runs the 12 test files |
+| `npm run test:unit` | alias for `npm test` |
+| `npm run test:cov` | tests and coverage with thresholds |
+| `npm run build` | compiles `src/` into `dist/` |
+| `npm run start` | runs the compiled demo |
+| `npm run demo` | same as `npm run start` |
+| `npm run format` | formats `src/` with Prettier |
 
 ## Structure
 
 ```text
 C1-typescript-pour-nestjs/
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  tsconfig.json                         strict, décorateurs, NodeNext
-  tsconfig.build.json                   compilation sans les specs
-  vitest.config.ts                      tests et couverture
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  tsconfig.json                         strict, decorators, NodeNext
+  tsconfig.build.json                   compilation without the specs
+  vitest.config.ts                      tests and coverage
   src/
-    demo.ts                             démonstration exécutable
+    demo.ts                             runnable demo
     01-types-interfaces/
-      exemple.ts                        interfaces réelles de A4 et B12
-      exemple.spec.ts                   tests et vérifications de types
+      exemple.ts                        real interfaces from A4 and B12
+      exemple.spec.ts                   tests and type checks
     02-generiques/
       exemple.ts                        ResultatPagine<T>, EnveloppeReponse<T>
       exemple.spec.ts
@@ -163,8 +160,8 @@ C1-typescript-pour-nestjs/
       exemple.ts                        @Roles, SetMetadata, @Controller
       exemple.spec.ts
     04-classes-injection/
-      exemple.ts                        jeton Symbol, @Inject, Module
-      exemple.spec.ts                   Test.createTestingModule et doublure
+      exemple.ts                        Symbol token, @Inject, Module
+      exemple.spec.ts                   Test.createTestingModule and a stub
     05-unions-narrowing/
       exemple.ts                        as const, type predicate, never
       exemple.spec.ts
@@ -172,36 +169,35 @@ C1-typescript-pour-nestjs/
       exemple.ts                        Partial, Pick, Omit, Record, Awaited
       exemple.spec.ts
     07-strict/
-      exemple.ts                        unknown, null, champ défini plus tard
+      exemple.ts                        unknown, null, field set later
       exemple.spec.ts
     08-dto-validation/
-      exemple.ts                        DTO réels de B12
+      exemple.ts                        real DTOs from B12
       exemple.spec.ts
     exercices/
-      01-compter-par-etat.ts            corrigé 1
+      01-compter-par-etat.ts            solution 1
       01-compter-par-etat.spec.ts
-      02-page-generique.ts              corrigé 2
+      02-page-generique.ts              solution 2
       02-page-generique.spec.ts
-      03-roles-metadonnees.ts           corrigé 3
+      03-roles-metadonnees.ts           solution 3
       03-roles-metadonnees.spec.ts
-      04-dto-recherche.ts               corrigé 4
+      04-dto-recherche.ts               solution 4
       04-dto-recherche.spec.ts
   docs/
-    00-golden-thread.md                     notion -> fichier -> chapitre
-  EXERCISES.md                          énoncés et indices
-  README.md                             ce fichier
-  GUIDE.md                              le cours pas à pas
-  LICENSE                               licence MIT
+    00-golden-thread.md                     concept -> file -> chapter
+  EXERCISES.md                          statements and hints
+  README.md                             this file
+  GUIDE.md                              the step-by-step course
+  LICENSE                               MIT license
 ```
 
 ## Versions
 
-Les versions sont figées et vérifiées. C1 n'ajoute aucun paquet au socle de
-B12.
+The versions are pinned and verified. C1 adds no package to the B12 base.
 
-| Outil ou paquet | Version |
+| Tool or package | Version |
 |---|---|
-| Node.js utilisé pour la vérification | `24.22.1` |
+| Node.js used for verification | `24.22.1` |
 | TypeScript | `6.0.3` |
 | Vitest | `5.1.2` |
 | `@nestjs/common` | `12.6.3` |
@@ -215,12 +211,12 @@ B12.
 | `oxlint-tsgolint` | `7.0.2009` |
 | `prettier` | `3.10.2` |
 
-La liste complète est dans [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
+The complete list is in [`../docs/VERSIONS.md`](../docs/VERSIONS.md).
 
-## Vérification
+## Verification
 
-Commandes rejouées dans ce dossier le **7 décembre 2026**, avec Node
-**24.22.1** :
+Commands replayed in this folder on **December 7, 2026**, with Node
+**24.22.1**:
 
 ```text
 npm ci               : 83 paquets ajoutés, 0 vulnérabilité
@@ -233,9 +229,9 @@ npm run build        : OK
 npm run start        : démonstration exécutée, sortie réelle ci-dessous
 ```
 
-Seuils de `vitest.config.ts` : `85 / 80 / 85 / 85`. Ils sont respectés.
+Thresholds in `vitest.config.ts`: `85 / 80 / 85 / 85`. They are met.
 
-Sortie réelle de `npm run start` :
+Actual output of `npm run start`:
 
 ```text
 Page : {"page":1,"taille":2,"total":3,"nombre_pages":2}
@@ -247,70 +243,69 @@ DTO : 3 champ(s) initialisé(s)
 Compteur : {"neuf":0,"bon":1,"use":0}
 ```
 
-Les tests couvrent :
+The tests cover:
 
-- la lecture d'interfaces et l'absence de hash dans la vue publique ;
-- la pagination et l'enveloppe génériques ;
-- les métadonnées de `@Roles`, avec priorité de la méthode sur la classe ;
-- l'injection d'un dépôt par jeton `Symbol` et son remplacement dans un test ;
-- les unions, le `switch` exhaustif et le narrowing de `unknown` ;
-- `Partial`, `Pick`, `Omit`, `Readonly`, `Record`, `ReturnType`, `Awaited` et
-  `Parameters` ;
-- le mode strict, y compris deux erreurs de compilation volontairement
-  attendues par `@ts-expect-error` ;
-- les DTO `class-validator` réels de B12 et leurs erreurs en français ;
-- les quatre exercices.
+- reading interfaces and the absence of the hash in the public view;
+- generic pagination and envelope;
+- the metadata of `@Roles`, with the method taking priority over the class;
+- injecting a repository through a `Symbol` token and replacing it in a test;
+- unions, exhaustive `switch` and narrowing of `unknown`;
+- `Partial`, `Pick`, `Omit`, `Readonly`, `Record`, `ReturnType`, `Awaited` and
+  `Parameters`;
+- strict mode, including two compile errors deliberately expected by
+  `@ts-expect-error`;
+- the real `class-validator` DTOs from B12 and their French errors;
+- the four exercises.
 
 ## Sources
 
-Consultées le 7 décembre 2026.
+Consulted on December 7, 2026.
 
-- TypeScript — Everyday Types :
+- TypeScript — Everyday Types:
   <https://www.typescriptlang.org/docs/handbook/2/everyday-types.html>
-- TypeScript — Generics :
+- TypeScript — Generics:
   <https://www.typescriptlang.org/docs/handbook/2/generics.html>
-- TypeScript — Decorators :
+- TypeScript — Decorators:
   <https://www.typescriptlang.org/docs/handbook/decorators.html>
-- TypeScript — Narrowing :
+- TypeScript — Narrowing:
   <https://www.typescriptlang.org/docs/handbook/2/narrowing.html>
-- TypeScript — Utility Types :
+- TypeScript — Utility Types:
   <https://www.typescriptlang.org/docs/handbook/utility-types.html>
-- TypeScript — Classes :
+- TypeScript — Classes:
   <https://www.typescriptlang.org/docs/handbook/2/classes.html>
-- TypeScript — TSConfig `strict` :
+- TypeScript — TSConfig `strict`:
   <https://www.typescriptlang.org/tsconfig/strict.html>
-- NestJS — Providers : <https://docs.nestjs.com/providers>
-- NestJS — Custom decorators :
+- NestJS — Providers: <https://docs.nestjs.com/providers>
+- NestJS — Custom decorators:
   <https://docs.nestjs.com/custom-decorators>
-- class-validator — README :
+- class-validator — README:
   <https://github.com/typestack/class-validator>
-- Vitest — `expectTypeOf` : <https://vitest.dev/api/expect-typeof>
+- Vitest — `expectTypeOf`: <https://vitest.dev/api/expect-typeof>
 
-Les explications et le code sont originaux. Aucun cours payant n'est utilisé.
+The explanations and code are original. No paid course is used.
 
-## Décisions
+## Decisions
 
-- C1 part du code final de B12 et réutilise ses versions exactes.
-- C1 ne dépend ni de PostgreSQL, ni de Docker, ni d'un serveur HTTP.
-- Les extraits de A1 à B12 sont recopiés dans `src/`, avec leur origine en
-  commentaire : le dossier reste autonome.
-- `strict: true` est conservé ; `strictPropertyInitialization` reste à `false`
-  comme en B12, parce que les DTO sont remplis à l'exécution.
-- Les tests de types utilisent `expectTypeOf` et sont aussi vérifiés par
-  `tsc --noEmit`.
-- Les décisions du 06/12 restent inchangées : Argon2id, session de 8 heures,
-  cookie `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes, RFC 9457,
-  TypeORM `1.1.4`, TypeScript `6.0.3` et `synchronize: false`.
+- C1 starts from the final code of B12 and reuses its exact versions.
+- C1 depends on neither PostgreSQL, nor Docker, nor an HTTP server.
+- The excerpts from A1 to B12 are copied into `src/`, with their origin in a
+  comment: the folder stays self-contained.
+- `strict: true` is kept; `strictPropertyInitialization` stays `false` as in
+  B12, because the DTOs are filled at runtime.
+- The type tests use `expectTypeOf` and are also checked by `tsc --noEmit`.
+- The decisions from 06/12 remain unchanged: Argon2id, 8-hour session,
+  `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes, RFC 9457,
+  TypeORM `1.1.4`, TypeScript `6.0.3` and `synchronize: false`.
 
-## Ce que C1 ne fait pas
+## What C1 does not do
 
-- Aucun front-end.
-- Aucune route HTTP à lancer.
-- Aucune base de données.
-- Aucun type conditionnel avancé, mapped type ou template literal type.
-- Aucun passage à TypeScript 7.
-- Aucune modification des chapitres A1 à B12.
+- No front end.
+- No HTTP route to start.
+- No database.
+- No advanced conditional type, mapped type or template literal type.
+- No move to TypeScript 7.
+- No change to chapters A1 to B12.
 
-## Licence
+## License
 
-MIT. Voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

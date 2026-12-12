@@ -1,8 +1,8 @@
-# API — Raccourcisseur d'URL
+# API — URL shortener
 
-API NestJS du projet 1. Elle crée des liens courts, redirige et compte les clics.
+NestJS API of project 1. It creates short links, redirects and counts clicks.
 
-## Démarrage
+## Getting started
 
 ```bash
 npm ci
@@ -11,11 +11,11 @@ psql "$DATABASE_URL" -f migrations/0001-init.sql
 npm run start:dev
 ```
 
-L'API écoute sur `http://localhost:3000`.
+The API listens on `http://localhost:3000`.
 
-- Documentation Swagger : `http://localhost:3000/docs`
-- Document JSON : `http://localhost:3000/docs-json`
-- Document YAML : `http://localhost:3000/docs-yaml`
+- Swagger documentation: `http://localhost:3000/docs`
+- JSON document: `http://localhost:3000/docs-json`
+- YAML document: `http://localhost:3000/docs-yaml`
 
 ## Tests
 
@@ -23,50 +23,50 @@ L'API écoute sur `http://localhost:3000`.
 npm test
 ```
 
-`npm test` exécute les tests unitaires puis les tests e2e. Les tests utilisent PGlite, un PostgreSQL embarqué : aucun Docker et aucun serveur PostgreSQL ne sont nécessaires.
+`npm test` runs the unit tests then the e2e tests. The tests use PGlite, an embedded PostgreSQL: no Docker and no PostgreSQL server are needed.
 
 ```bash
 npm run test:unit
 npm run test:e2e
 ```
 
-## Build et production
+## Build and production
 
 ```bash
 npm run build
 DATABASE_URL="postgres://user:pass@localhost:5432/raccourcisseur" npm run start:prod
 ```
 
-Appliquer la migration avant le premier démarrage :
+Apply the migration before the first start:
 
 ```bash
 psql "$DATABASE_URL" -f migrations/0001-init.sql
 ```
 
-## Variables d'environnement
+## Environment variables
 
-| Variable | Rôle | Obligatoire | Défaut |
+| Variable | Role | Required | Default |
 |---|---|---|---|
-| `DATABASE_URL` | Connexion PostgreSQL | oui en production | — |
-| `PORT` | Port HTTP | non | `3000` |
-| `PUBLIC_BASE_URL` | Base des en-têtes `Location` | non | `http://localhost:3000` |
-| `PUBLIC_SHORT_BASE_URL` | Base de `url_courte` | non | `https://sho.rt` |
-| `BODY_LIMIT` | Limite du corps JSON | non | `8kb` |
+| `DATABASE_URL` | PostgreSQL connection | yes in production | — |
+| `PORT` | HTTP port | no | `3000` |
+| `PUBLIC_BASE_URL` | Base for the `Location` headers | no | `http://localhost:3000` |
+| `PUBLIC_SHORT_BASE_URL` | Base for `url_courte` | no | `https://sho.rt` |
+| `BODY_LIMIT` | JSON body limit | no | `8kb` |
 
-L'application lit les variables d'environnement du processus. Elle ne charge pas automatiquement un fichier `.env`.
+The application reads environment variables from the process. It does not automatically load a `.env` file.
 
 ## Routes
 
-| Méthode | Route | Rôle |
+| Method | Route | Role |
 |---|---|---|
-| `GET` | `/liens` | Lister, paginer et filtrer |
-| `POST` | `/liens` | Créer un lien |
-| `GET` | `/liens/{id}` | Lire les statistiques |
-| `DELETE` | `/liens/{id}` | Désactiver un lien |
-| `GET` | `/{code}` | Rediriger en `302` |
+| `GET` | `/liens` | List, paginate and filter |
+| `POST` | `/liens` | Create a link |
+| `GET` | `/liens/{id}` | Read the statistics |
+| `DELETE` | `/liens/{id}` | Disable a link |
+| `GET` | `/{code}` | Redirect with `302` |
 
-Les erreurs sont en `application/problem+json` (RFC 9457). Le contrat complet est dans [`../openapi.yaml`](../openapi.yaml), la conception dans [`../docs/`](../docs/00-project.md).
+Errors are in `application/problem+json` (RFC 9457). The full contract is in [`../openapi.yaml`](../openapi.yaml), the design in [`../docs/`](../docs/00-project.md).
 
-## Avertissement
+## Warning
 
-La v1 n'a ni authentification ni quota. Elle ne doit pas être exposée sur Internet. Voir l'[ADR-0006](../docs/adr/0006-no-authentication-v1.md).
+v1 has neither authentication nor quota. It must not be exposed on the Internet. See [ADR-0006](../docs/adr/0006-no-authentication-v1.md).

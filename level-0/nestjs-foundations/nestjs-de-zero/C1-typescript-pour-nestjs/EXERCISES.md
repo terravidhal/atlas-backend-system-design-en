@@ -1,119 +1,119 @@
-# Exercices de C1
+# C1 Exercises
 
-> Quatre exercices courts, chacun sur une notion du chapitre. Les corrections
-> sont dans `src/exercices/` et leurs tests passent avec `npm test`.
-> Essaie d'abord sans ouvrir le fichier de correction.
+> Four short exercises, each on one concept from the chapter. The solutions
+> are in `src/exercices/` and their tests pass with `npm test`.
+> Try first without opening the solution file.
 
-## Exercice 1 — compter les matériels par état
+## Exercise 1 — count equipment by state
 
-**Énoncé.** Écris `compterParEtat(materiels: readonly MaterielVue[]):
-Record<EtatMateriel, number>`. La fonction compte les matériels visibles par
-état (`neuf`, `bon`, `use`) et ignore un état inconnu au lieu de planter.
+**Statement.** Write `compterParEtat(materiels: readonly MaterielVue[]):
+Record<EtatMateriel, number>`. The function counts the visible equipment by
+state (`neuf`, `bon`, `use`) and ignores an unknown state instead of crashing.
 
-**Contraintes.**
+**Constraints.**
 
-- [ ] utiliser `EtatMateriel` et `ETATS_MATERIEL` de la notion 5 ;
-- [ ] ne pas écrire `any` ;
-- [ ] renvoyer les trois clés, même quand le total vaut zéro ;
-- [ ] ajouter un prédicat de type `estEtatMateriel`.
+- [ ] use `EtatMateriel` and `ETATS_MATERIEL` from concept 5;
+- [ ] do not write `any`;
+- [ ] return all three keys, even when the total is zero;
+- [ ] add a type predicate `estEtatMateriel`.
 
-**Indice.** Un `Record<EtatMateriel, number>` se construit avec les trois clés
-initialisées à `0`. Un prédicat de type ressemble à `valeur is EtatMateriel`.
+**Hint.** A `Record<EtatMateriel, number>` is built with the three keys
+initialized to `0`. A type predicate looks like `valeur is EtatMateriel`.
 
-**Corrigé.** [`src/exercices/01-compter-par-etat.ts`](src/exercices/01-compter-par-etat.ts)
+**Solution.** [`src/exercices/01-compter-par-etat.ts`](src/exercices/01-compter-par-etat.ts)
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/exercices/01-compter-par-etat.spec.ts
 ```
 
-## Exercice 2 — une page générique
+## Exercise 2 — a generic page
 
-**Énoncé.** Écris `pageDe<T>(elements, page, taille, total)` qui renvoie un
-`ResultatPagine<T>`. Le nombre de pages est arrondi au-dessus et les valeurs
-invalides lèvent une erreur claire.
+**Statement.** Write `pageDe<T>(elements, page, taille, total)` that returns a
+`ResultatPagine<T>`. The page count is rounded up and invalid values throw a
+clear error.
 
-**Contraintes.**
+**Constraints.**
 
-- [ ] réutiliser `ResultatPagine<T>` et `Pagination` de la notion 2 ;
-- [ ] refuser `page < 1` et `taille < 1` ;
-- [ ] le type des éléments doit être conservé : `pageDe<string>` renvoie
-      `ResultatPagine<string>` ;
-- [ ] aucun `any`.
+- [ ] reuse `ResultatPagine<T>` and `Pagination` from concept 2;
+- [ ] reject `page < 1` and `taille < 1`;
+- [ ] the element type must be preserved: `pageDe<string>` returns
+      `ResultatPagine<string>`;
+- [ ] no `any`.
 
-**Indice.** `Math.ceil(total / taille)` donne le nombre de pages. Le tableau
-d'éléments n'est pas modifié.
+**Hint.** `Math.ceil(total / taille)` gives the page count. The array of
+elements is not modified.
 
-**Corrigé.** [`src/exercices/02-page-generique.ts`](src/exercices/02-page-generique.ts)
+**Solution.** [`src/exercices/02-page-generique.ts`](src/exercices/02-page-generique.ts)
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/exercices/02-page-generique.spec.ts
 ```
 
-## Exercice 3 — rôles et métadonnées
+## Exercise 3 — roles and metadata
 
-**Énoncé.** Recrée le décorateur `@Roles` de B10/B12 et deux fonctions
-`rolesDeMethode(prototype, nom)` et `rolesDeClasse(classe)` qui lisent la
-métadonnée. Sans règle, elles renvoient un tableau vide.
+**Statement.** Recreate the `@Roles` decorator from B10/B12 and two functions
+`rolesDeMethode(prototype, nom)` and `rolesDeClasse(classe)` that read the
+metadata. With no rule set, they return an empty array.
 
-**Contraintes.**
+**Constraints.**
 
-- [ ] utiliser `SetMetadata` de `@nestjs/common` ;
-- [ ] la clé `ROLES_KEY` est exportée ;
-- [ ] importer `reflect-metadata` avant les décorateurs ;
-- [ ] une méthode inconnue renvoie `[]` sans planter.
+- [ ] use `SetMetadata` from `@nestjs/common`;
+- [ ] export the `ROLES_KEY` key;
+- [ ] import `reflect-metadata` before the decorators;
+- [ ] an unknown method returns `[]` without crashing.
 
-**Indice.** `Reflect.getMetadata(ROLES_KEY, cible)` renvoie la valeur posée par
-`SetMetadata`. Vérifie que la valeur est bien un tableau avant de la typer.
+**Hint.** `Reflect.getMetadata(ROLES_KEY, cible)` returns the value set by
+`SetMetadata`. Check that the value is indeed an array before typing it.
 
-**Corrigé.** [`src/exercices/03-roles-metadonnees.ts`](src/exercices/03-roles-metadonnees.ts)
+**Solution.** [`src/exercices/03-roles-metadonnees.ts`](src/exercices/03-roles-metadonnees.ts)
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/exercices/03-roles-metadonnees.spec.ts
 ```
 
-## Exercice 4 — le DTO de recherche
+## Exercise 4 — the search DTO
 
-**Énoncé.** Écris `RechercheMaterielsDto`, qui étend `PaginationDto` et ajoute
-`q` (facultatif, 2 à 80 caractères), `etat` (facultatif, `neuf`, `bon` ou `use`)
-et `tri` (`recent` par défaut, ou `nom`).
+**Statement.** Write `RechercheMaterielsDto`, which extends `PaginationDto` and
+adds `q` (optional, 2 to 80 characters), `etat` (optional, `neuf`, `bon` or
+`use`) and `tri` (`recent` by default, or `nom`).
 
-**Contraintes.**
+**Constraints.**
 
-- [ ] normaliser `q`, `etat` et `tri` en minuscules sans espaces ;
-- [ ] utiliser `@IsOptional`, `@IsString`, `@MinLength`, `@MaxLength`,
-      `@IsIn` et `@Transform` ;
-- [ ] les valeurs autorisées viennent de `ETATS_MATERIEL` et `TRIS_MATERIEL` ;
-- [ ] un état ou un tri inconnu produit un message en français.
+- [ ] normalize `q`, `etat` and `tri` to lowercase without spaces;
+- [ ] use `@IsOptional`, `@IsString`, `@MinLength`, `@MaxLength`,
+      `@IsIn` and `@Transform`;
+- [ ] the allowed values come from `ETATS_MATERIEL` and `TRIS_MATERIEL`;
+- [ ] an unknown state or sort produces a French message.
 
-**Indice.** `ListerMaterielsDto` de B11/B12 fait exactement cela. Ici, tu
-l'écris depuis les constantes de la notion 5.
+**Hint.** `ListerMaterielsDto` from B11/B12 does exactly this. Here, you write
+it from the constants of concept 5.
 
-**Corrigé.** [`src/exercices/04-dto-recherche.ts`](src/exercices/04-dto-recherche.ts)
+**Solution.** [`src/exercices/04-dto-recherche.ts`](src/exercices/04-dto-recherche.ts)
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npx vitest run src/exercices/04-dto-recherche.spec.ts
 ```
 
-## Vérifier les quatre exercices d'un coup
+## Verify all four exercises at once
 
 ```bash
 npm test
 ```
 
-Résultat réel du dossier : **12 fichiers, 56 tests**.
+Actual result for the folder: **12 files, 56 tests**.
 
-## Ce que les exercices apprennent
+## What the exercises teach
 
-1. Un type littéral et un prédicat de type rendent un compteur sûr.
-2. Un générique évite de dupliquer une forme de page.
-3. Un décorateur pose une donnée, une garde la relit : les deux sont séparés.
-4. Un DTO est une classe : ses décorateurs survivent à la compilation et
-   protègent réellement l'API.
+1. A literal type and a type predicate make a counter safe.
+2. A generic avoids duplicating a page shape.
+3. A decorator sets data, a guard reads it back: the two are separate.
+4. A DTO is a class: its decorators survive compilation and actually protect
+   the API.

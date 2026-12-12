@@ -1,101 +1,101 @@
-# Exigences — Raccourcisseur d'URL
+# Requirements — URL shortener
 
-## 1. Contexte
+## 1. Context
 
-- **Problème** : une URL longue est difficile à partager, à retenir et à suivre. On veut une API qui rend une URL courte, redirige vers l'original et donne un compteur de clics.
-- **Utilisateurs** :
-  - le client API, qui crée et gère les liens ;
-  - le visiteur, qui ouvre un lien court dans un navigateur ;
-  - l'exploitant, qui surveille les erreurs et les performances.
-- **Périmètre inclus** : création, alias personnalisé, expiration, redirection, comptage, statistiques, liste paginée, désactivation.
-- **Hors périmètre** : authentification, quota par client, cache, file de messages, broker, front-end, modération, domaine personnalisé.
-- **Contraintes** :
-  - une seule développeuse ou un seul développeur, à temps partiel ;
-  - une seule API NestJS et une seule base PostgreSQL ;
-  - pas de dépendance payante pour la version locale ;
-  - on teste uniquement les API, sans interface graphique.
+- **Problem**: a long URL is hard to share, remember and track. We want an API that turns a URL into a short one, redirects to the original and gives a click counter.
+- **Users**:
+  - the API client, which creates and manages links;
+  - the visitor, who opens a short link in a browser;
+  - the operator, who monitors errors and performance.
+- **In scope**: creation, custom alias, expiration, redirect, counting, statistics, paginated list, deactivation.
+- **Out of scope**: authentication, per-client quota, cache, message queue, broker, front-end, moderation, custom domain.
+- **Constraints**:
+  - a single developer, part-time;
+  - a single NestJS API and a single PostgreSQL database;
+  - no paid dependency for the local version;
+  - we test only the APIs, with no graphical interface.
 
-## 2. Acteurs
+## 2. Actors
 
-| Acteur | Ce qu'il veut faire | Droits |
+| Actor | What they want to do | Permissions |
 |---|---|---|
-| Client API | Créer un lien, lire ses statistiques, le désactiver | Toutes les routes `/liens` en v1 |
-| Visiteur | Ouvrir un lien court et arriver sur la page d'origine | `GET /{code}` uniquement |
-| Exploitant | Voir les erreurs, la latence et l'état de la base | Logs et métriques, pas de route métier |
+| API client | Create a link, read its statistics, disable it | All `/liens` routes in v1 |
+| Visitor | Open a short link and land on the original page | `GET /{code}` only |
+| Operator | See errors, latency and database status | Logs and metrics, no business route |
 
-En v1, il n'y a ni compte ni rôle. Cette limite est volontaire et décrite dans l'ADR-0006.
+In v1, there is no account and no role. This limit is deliberate and described in ADR-0006.
 
-## 3. Exigences fonctionnelles
+## 3. Functional requirements
 
-| ID | Exigence | Acteur | Règle métier | Priorité |
+| ID | Requirement | Actor | Business rule | Priority |
 |---|---|---|---|---|
-| F1 | Créer un lien court | Client API | `POST /liens` avec `url_originale` obligatoire ; renvoie `201`, `Location` et le lien créé | Must |
-| F2 | Générer un code court | Système | Si aucun `code` n'est fourni, générer 8 caractères Base36 (`0-9a-z`) | Must |
-| F3 | Accepter un alias personnalisé | Client API | `code` facultatif, 4 à 12 caractères `0-9a-z`, non réservé, unique | Should |
-| F4 | Refuser une URL invalide | Système | Seules les URL absolues `http://` ou `https://` de 1 à 2048 caractères sont acceptées ; pas d'identifiants dans l'URL | Must |
-| F5 | Rediriger un code connu | Visiteur | `GET /{code}` renvoie `302` avec `Location: url_originale` | Must |
-| F6 | Compter un clic | Système | Chaque redirection réussie ajoute une ligne dans `clics` ; un échec de comptage ne bloque pas la redirection | Must |
-| F7 | Lire les statistiques | Client API | `GET /liens/{id}` renvoie le lien, son statut, le total de clics, le premier et le dernier clic | Must |
-| F8 | Lister les liens | Client API | `GET /liens` paginé par `page` et `limit`, trié par date de création | Should |
-| F9 | Désactiver un lien | Client API | `DELETE /liens/{id}` remplit `supprime_le` ; le code renvoie ensuite `410` | Should |
-| F10 | Faire expirer un lien | Client API | `expire_le` facultatif, dans le futur ; après la date, le code renvoie `410` | Should |
-| F11 | Réserver certains codes | Système | `liens`, `sante`, `docs`, `api` sont refusés comme alias | Must |
-| F12 | Garder un historique | Système | La suppression est logique : les statistiques restent lisibles pour l'exploitant | Should |
+| F1 | Create a short link | API client | `POST /liens` with mandatory `url_originale`; returns `201`, `Location` and the created link | Must |
+| F2 | Generate a short code | System | If no `code` is provided, generate 8 Base36 characters (`0-9a-z`) | Must |
+| F3 | Accept a custom alias | API client | optional `code`, 4 to 12 `0-9a-z` characters, not reserved, unique | Should |
+| F4 | Reject an invalid URL | System | Only absolute `http://` or `https://` URLs of 1 to 2048 characters are accepted; no credentials in the URL | Must |
+| F5 | Redirect a known code | Visitor | `GET /{code}` returns `302` with `Location: url_originale` | Must |
+| F6 | Count a click | System | Every successful redirect adds a row in `clics`; a counting failure does not block the redirect | Must |
+| F7 | Read the statistics | API client | `GET /liens/{id}` returns the link, its status, the total number of clicks, the first and the last click | Must |
+| F8 | List the links | API client | `GET /liens` paginated by `page` and `limit`, sorted by creation date | Should |
+| F9 | Disable a link | API client | `DELETE /liens/{id}` fills `supprime_le`; the code then returns `410` | Should |
+| F10 | Make a link expire | API client | optional `expire_le`, in the future; after the date, the code returns `410` | Should |
+| F11 | Reserve some codes | System | `liens`, `sante`, `docs`, `api` are refused as aliases | Must |
+| F12 | Keep a history | System | Deletion is logical: the statistics remain readable for the operator | Should |
 
-## 4. Cas d'erreur attendus
+## 4. Expected error cases
 
-Toutes les erreurs utilisent `application/problem+json` (RFC 9457).
+All errors use `application/problem+json` (RFC 9457).
 
-| ID | Situation | Réponse attendue |
+| ID | Situation | Expected response |
 |---|---|---|
-| E1 | Corps JSON absent ou mal formé | `400` + `type`, `title`, `detail` |
-| E2 | `url_originale` absente, vide ou trop longue | `400` + extension `errors` avec le champ fautif |
-| E3 | Schéma autre que `http` ou `https` (`javascript:`, `data:`, `ftp:`) | `400` |
-| E4 | URL contenant des identifiants (`https://user:pass@hote`) | `400` |
-| E5 | `code` hors format (moins de 4, plus de 12, majuscules, symbole) | `400` |
-| E6 | `code` réservé (`liens`, `sante`, `docs`, `api`) | `400` |
-| E7 | `code` déjà utilisé | `409` |
-| E8 | `expire_le` dans le passé | `400` |
-| E9 | `GET /liens/{id}` avec un UUID inconnu | `404` |
-| E10 | `DELETE /liens/{id}` avec un UUID inconnu | `404` |
-| E11 | `GET /{code}` avec un code inconnu | `404` |
-| E12 | Lien expiré | `410` |
-| E13 | Lien désactivé | `410` |
-| E14 | Corps supérieur à 8 Ko | `413` |
-| E15 | Panne de la base pendant la création | `503` + `Retry-After` |
-| E16 | Panne de la base pendant la redirection | `503` + `Retry-After` |
-| E17 | Insertion du clic en échec | La redirection reste `302` ; l'échec est loggé et compté en métrique |
+| E1 | Missing or malformed JSON body | `400` + `type`, `title`, `detail` |
+| E2 | `url_originale` missing, empty or too long | `400` + `errors` extension with the offending field |
+| E3 | Scheme other than `http` or `https` (`javascript:`, `data:`, `ftp:`) | `400` |
+| E4 | URL containing credentials (`https://user:pass@host`) | `400` |
+| E5 | `code` out of format (fewer than 4, more than 12, uppercase, symbol) | `400` |
+| E6 | reserved `code` (`liens`, `sante`, `docs`, `api`) | `400` |
+| E7 | `code` already used | `409` |
+| E8 | `expire_le` in the past | `400` |
+| E9 | `GET /liens/{id}` with an unknown UUID | `404` |
+| E10 | `DELETE /liens/{id}` with an unknown UUID | `404` |
+| E11 | `GET /{code}` with an unknown code | `404` |
+| E12 | Expired link | `410` |
+| E13 | Disabled link | `410` |
+| E14 | Body larger than 8 KB | `413` |
+| E15 | Database failure during creation | `503` + `Retry-After` |
+| E16 | Database failure during the redirect | `503` + `Retry-After` |
+| E17 | Click insertion failure | The redirect remains `302`; the failure is logged and counted in a metric |
 
-## 5. Exigences non fonctionnelles
+## 5. Non-functional requirements
 
-| ID | Exigence | Cible | Comment on mesure | Priorité |
+| ID | Requirement | Target | How we measure | Priority |
 |---|---|---|---|---|
-| N1 | Latence de redirection | `p95 < 100 ms`, `p99 < 200 ms` à 15 req/s | k6, scénario `redirect` | Must |
-| N2 | Latence de création | `p95 < 200 ms`, `p99 < 400 ms` à 2 req/s | k6, scénario `create` | Must |
-| N3 | Débit au pic | 20 req/s soutenus pendant 5 min | k6, charge mélangée 20:1 | Must |
-| N4 | Taux d'erreur | Moins de 1 % de `5xx` au débit cible | k6 + métriques | Must |
-| N5 | Disponibilité | 99,5 % par mois, soit environ 3 h 36 min d'indisponibilité | métriques et incidents | Should |
-| N6 | Sécurité des redirections | Aucun schéma exécutable, aucune redirection vers un hôte non stocké, pas d'identifiants dans l'URL | tests e2e + revue | Must |
-| N7 | Confidentialité des clics | Aucune IP, aucun `en-tête de navigateur`, aucun cookie stocké | revue du schéma | Must |
-| N8 | Durabilité | Un lien créé survit à un redémarrage ; sauvegarde quotidienne, RPO 24 h, RTO 4 h | test de restauration | Should |
-| N9 | Coût | Moins de 25 USD par mois en hébergement local ou petit cloud | facture | Could |
-| N10 | Observabilité | Chaque requête a un `request_id`, une durée, une route et un statut | logs structurés | Must |
-| N11 | Maintenabilité | Contrat OpenAPI valide, domaine testable sans base, contrôleur sans règle métier | lint + tests | Must |
+| N1 | Redirect latency | `p95 < 100 ms`, `p99 < 200 ms` at 15 req/s | k6, `redirect` scenario | Must |
+| N2 | Creation latency | `p95 < 200 ms`, `p99 < 400 ms` at 2 req/s | k6, `create` scenario | Must |
+| N3 | Peak throughput | 20 req/s sustained for 5 min | k6, mixed load 20:1 | Must |
+| N4 | Error rate | Less than 1% of `5xx` at the target throughput | k6 + metrics | Must |
+| N5 | Availability | 99.5% per month, i.e. about 3 h 36 min of downtime | metrics and incidents | Should |
+| N6 | Redirect safety | No executable scheme, no redirect to an unstored host, no credentials in the URL | e2e tests + review | Must |
+| N7 | Click privacy | No IP, no `browser header`, no cookie stored | schema review | Must |
+| N8 | Durability | A created link survives a restart; daily backup, RPO 24 h, RTO 4 h | restore test | Should |
+| N9 | Cost | Less than 25 USD per month in local hosting or small cloud | invoice | Could |
+| N10 | Observability | Every request has a `request_id`, a duration, a route and a status | structured logs | Must |
+| N11 | Maintainability | Valid OpenAPI contract, domain testable without a database, controller without business rules | lint + tests | Must |
 
-## 6. Hypothèses
+## 6. Assumptions
 
-- Le domaine public est `https://sho.rt` ; il sert d'exemple et n'est pas réservé.
-- Les codes sont sensibles à la casse par construction, mais l'API n'accepte que des minuscules pour éviter les ambiguïtés.
-- Un lien expiré ou désactivé n'est jamais supprimé physiquement dans la v1.
-- Les statistiques sont des compteurs globaux, pas une analyse par pays, appareil ou référent.
-- Une perte ponctuelle de clic est acceptable si la base est en difficulté : la redirection passe avant l'analytique.
-- Le système reste petit : 5 000 créations et 100 000 redirections par jour (voir `02-estimates.md`).
-- La v1 n'est pas exposée publiquement sans authentification ni quota.
+- The public domain is `https://sho.rt`; it serves as an example and is not reserved.
+- Codes are case-sensitive by construction, but the API accepts only lowercase to avoid ambiguity.
+- An expired or disabled link is never physically deleted in v1.
+- The statistics are global counters, not an analysis by country, device or referrer.
+- Occasional click loss is acceptable if the database is struggling: the redirect takes precedence over analytics.
+- The system stays small: 5,000 creations and 100,000 redirects per day (see `02-estimates.md`).
+- v1 is not exposed publicly without authentication or quota.
 
-## 7. Questions ouvertes
+## 7. Open questions
 
-- Faut-il une authentification dès le projet 1 ou attendre le palier 1 ? Décision v1 : attendre, mais ne pas déployer publiquement.
-- Combien de temps garder les clics ? Proposition : 24 mois, puis agrégat quotidien dans un projet ultérieur.
-- Faut-il normaliser l'URL (minuscule sur l'hôte, suppression du port par défaut) ? Proposition : valider sans réécrire, pour ne pas changer la destination.
-- Faut-il rendre la liste `/liens` publique ? En v1 oui, en local uniquement. Une authentification changera cette réponse.
-- Quand ajouter un cache ? Après le test de charge du projet 1, et seulement si le `p95` dépasse la cible.
+- Should there be authentication from project 1 or wait for level 1? v1 decision: wait, but do not deploy publicly.
+- How long should clicks be kept? Proposal: 24 months, then a daily aggregate in a later project.
+- Should the URL be normalized (lowercase on the host, removal of the default port)? Proposal: validate without rewriting, so as not to change the destination.
+- Should the `/liens` list be made public? In v1 yes, locally only. Authentication will change this answer.
+- When to add a cache? After the load test of project 1, and only if the `p95` exceeds the target.

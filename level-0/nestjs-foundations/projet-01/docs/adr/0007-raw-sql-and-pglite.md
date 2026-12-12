@@ -1,49 +1,49 @@
-# ADR-0007 — SQL direct en production, PGlite dans les tests
+# ADR-0007 — Raw SQL in production, PGlite in the tests
 
-- **Statut** : accepté
-- **Date** : 2026-11-29
-- **Décideurs** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-11-29
+- **Deciders**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Le projet 1 a deux tables, cinq routes et des requêtes simples. Il faut malgré tout tester les vraies contraintes PostgreSQL : unicité du code, format de l'URL, expiration et clé étrangère des clics.
+Project 1 has two tables, five routes and simple queries. It must still test the real PostgreSQL constraints: code uniqueness, URL format, expiration and the click foreign key.
 
-La contrainte de test est explicite : pas de Docker. Testcontainers et une base PostgreSQL dédiée ne sont donc pas les options par défaut. Le choix de persistance avait été laissé ouvert à l'étape 7 dans `docs/05-architecture.md`.
+The testing constraint is explicit: no Docker. Testcontainers and a dedicated PostgreSQL database are therefore not the default options. The persistence choice had been left open in step 7 in `docs/05-architecture.md`.
 
-## Décision
+## Decision
 
-- Utiliser le pilote **`pg`** avec un pool de connexions en production, via `DATABASE_URL`.
-- Utiliser **PGlite** dans les tests : un PostgreSQL embarqué en WebAssembly, exécuté dans le processus Node.
-- Cacher les deux derrière une interface `SqlClient` minimale (`query`, `end`).
-- Écrire les requêtes en SQL direct, sans ORM.
-- Utiliser la même migration SQL en production et dans les tests.
+- Use the **`pg`** driver with a connection pool in production, via `DATABASE_URL`.
+- Use **PGlite** in the tests: a PostgreSQL embedded in WebAssembly, run in the Node process.
+- Hide both behind a minimal `SqlClient` interface (`query`, `end`).
+- Write the queries in raw SQL, without an ORM.
+- Use the same SQL migration in production and in the tests.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **TypeORM ou Prisma** — refusé pour ce projet : l'ORM ajoute une couche d'apprentissage, des fichiers générés et parfois des requêtes moins lisibles pour deux tables. Le SQL direct montre exactement ce que la base reçoit.
-2. **Drizzle ORM** — plus proche du SQL et compatible avec PGlite, mais il ajoute un schéma TypeScript et des outils de migration dont ce petit projet n'a pas besoin.
-3. **pg-mem** — refusé : ce n'est pas un vrai PostgreSQL. Les regex, les contraintes et certains types peuvent diverger du comportement de production.
-4. **Testcontainers ou PostgreSQL de test** — refusé : la consigne impose une base de test sans Docker. PGlite garde un vrai moteur PostgreSQL sans conteneur.
-5. **SQLite** — refusé : types, dates, regex et contraintes différents de PostgreSQL. Les tests ne prouveraient pas le comportement de production.
+1. **TypeORM or Prisma** — rejected for this project: the ORM adds a learning layer, generated files and sometimes less readable queries for two tables. Raw SQL shows exactly what the database receives.
+2. **Drizzle ORM** — closer to SQL and compatible with PGlite, but it adds a TypeScript schema and migration tools that this small project does not need.
+3. **pg-mem** — rejected: it is not a real PostgreSQL. Regexes, constraints and some types can diverge from the production behavior.
+4. **Testcontainers or a test PostgreSQL** — rejected: the instruction requires a test database without Docker. PGlite keeps a real PostgreSQL engine without a container.
+5. **SQLite** — rejected: types, dates, regexes and constraints differ from PostgreSQL. The tests would not prove the production behavior.
 
-## Conséquences
+## Consequences
 
-- **Positives** :
-  - les tests tournent sans Docker, sans serveur et sans réseau ;
-  - les contraintes SQL réelles sont testées ;
-  - le SQL reste visible et facile à optimiser à l'étape 10 ;
-  - le passage à un ORM reste possible derrière le repository.
-- **Négatives** :
-  - les requêtes sont écrites à la main et doivent être relues ;
-  - PGlite n'est pas identique à un PostgreSQL serveur pour la concurrence, les verrous et certaines extensions ;
-  - le mapping lignes → objets est explicite.
-- **Actions** :
-  - garder la migration unique `migrations/0001-init.sql` ;
-  - mesurer les requêtes à l'étape 10 avant d'ajouter un index ou un cache ;
-  - si un ORM devient utile, il remplace l'implémentation du repository sans toucher au domaine.
+- **Positive**:
+  - the tests run without Docker, without a server and without a network;
+  - the real SQL constraints are tested;
+  - the SQL stays visible and easy to optimize in step 10;
+  - switching to an ORM remains possible behind the repository.
+- **Negative**:
+  - the queries are hand-written and must be reviewed;
+  - PGlite is not identical to a PostgreSQL server for concurrency, locks and some extensions;
+  - the row → object mapping is explicit.
+- **Actions**:
+  - keep the single migration `migrations/0001-init.sql`;
+  - measure the queries in step 10 before adding an index or a cache;
+  - if an ORM becomes useful, it replaces the repository implementation without touching the domain.
 
-## Références
+## References
 
 - [`../04-data-model.md`](../04-data-model.md)
 - [`../05-architecture.md`](../05-architecture.md)

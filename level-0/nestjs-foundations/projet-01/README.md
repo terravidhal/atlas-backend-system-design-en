@@ -1,33 +1,33 @@
-# Projet 1 — Raccourcisseur d'URL
+# Project 1 — URL shortener
 
-> Pour toi. Premier projet du parcours : une API qui crée un lien court, redirige et compte les clics.
-> Pas de front-end. On conçoit d'abord, on code ensuite, et on teste uniquement les API.
+> For you. The first project of the path: an API that creates a short link, redirects and counts clicks.
+> No front-end. We design first, code next, and test only the APIs.
 
-## En une phrase
+## In one sentence
 
-`POST /liens` crée un lien, `GET /{code}` redirige vers l'URL d'origine et `GET /liens/{id}` renvoie les statistiques. Une seule API NestJS, une seule base PostgreSQL.
+`POST /liens` creates a link, `GET /{code}` redirects to the original URL and `GET /liens/{id}` returns the statistics. A single NestJS API, a single PostgreSQL database.
 
-## État
+## Status
 
-**Étapes 1 à 8 terminées.** Le dossier contient la conception complète et l'API NestJS dans [`api/`](api/README.md), avec PostgreSQL en production via `DATABASE_URL`, PGlite pour les tests, validation, erreurs RFC 9457, Swagger et tests unitaires et e2e.
+**Steps 1 to 8 done.** The folder contains the complete design and the NestJS API in [`api/`](api/README.md), with PostgreSQL in production via `DATABASE_URL`, PGlite for the tests, validation, RFC 9457 errors, Swagger and unit and e2e tests.
 
-Les étapes 9 et 10 (observabilité, montée en charge) restent à faire.
+Steps 9 and 10 (observability, scaling) remain to be done.
 
-## Livrables
+## Deliverables
 
-| Étape | Livrable | Contenu |
+| Step | Deliverable | Content |
 |---|---|---|
-| 0 | [`docs/00-project.md`](docs/00-project.md) | But, périmètre, critères, risques |
-| 1 | [`docs/01-requirements.md`](docs/01-requirements.md) | Acteurs, exigences fonctionnelles et non fonctionnelles, erreurs |
-| 2 | [`docs/02-estimates.md`](docs/02-estimates.md) | Charge, débit, stockage, CPU, connexions, conclusion |
-| 3 | [`openapi.yaml`](openapi.yaml) | Contrat OpenAPI 3.1, erreurs RFC 9457, exemples |
-| 4 | [`docs/04-data-model.md`](docs/04-data-model.md) + [`migrations/0001-init.sql`](migrations/0001-init.sql) | Entités, ER, contraintes, index, requêtes, migration |
-| 5 | [`docs/05-architecture.md`](docs/05-architecture.md) | C4 contexte, conteneurs, composants, trois séquences |
-| 6 | [`docs/adr/`](docs/adr/README.md) | Sept décisions structurantes |
-| 7 | [`docs/07-implementation.md`](docs/07-implementation.md) + [`api/`](api/README.md) | API NestJS, modules, couches, configuration, Swagger |
-| 8 | [`docs/08-tests.md`](docs/08-tests.md) + [`api/test/`](api/test) | Tests unitaires, e2e, contrat OpenAPI, PGlite |
+| 0 | [`docs/00-project.md`](docs/00-project.md) | Goal, scope, criteria, risks |
+| 1 | [`docs/01-requirements.md`](docs/01-requirements.md) | Actors, functional and non-functional requirements, errors |
+| 2 | [`docs/02-estimates.md`](docs/02-estimates.md) | Load, throughput, storage, CPU, connections, conclusion |
+| 3 | [`openapi.yaml`](openapi.yaml) | OpenAPI 3.1 contract, RFC 9457 errors, examples |
+| 4 | [`docs/04-data-model.md`](docs/04-data-model.md) + [`migrations/0001-init.sql`](migrations/0001-init.sql) | Entities, ER, constraints, indexes, queries, migration |
+| 5 | [`docs/05-architecture.md`](docs/05-architecture.md) | C4 context, containers, components, three sequences |
+| 6 | [`docs/adr/`](docs/adr/README.md) | Seven structural decisions |
+| 7 | [`docs/07-implementation.md`](docs/07-implementation.md) + [`api/`](api/README.md) | NestJS API, modules, layers, configuration, Swagger |
+| 8 | [`docs/08-tests.md`](docs/08-tests.md) + [`api/test/`](api/test) | Unit tests, e2e, OpenAPI contract, PGlite |
 
-## Démarrage rapide
+## Quick start
 
 ```bash
 cd api
@@ -36,76 +36,76 @@ npm run build
 npm test
 ```
 
-Les tests ne demandent ni Docker ni PostgreSQL. Pour lancer l'API en production, voir [`api/README.md`](api/README.md).
+The tests require neither Docker nor PostgreSQL. To run the API in production, see [`api/README.md`](api/README.md).
 
-## Les routes
+## The routes
 
-| Méthode | Route | Rôle | Succès | Erreurs |
+| Method | Route | Role | Success | Errors |
 |---|---|---|---|---|
-| `GET` | `/liens` | Lister les liens, paginé | `200` | `400`, `503` |
-| `POST` | `/liens` | Créer un lien | `201` + `Location` | `400`, `409`, `413`, `503` |
-| `GET` | `/liens/{id}` | Lire les statistiques | `200` | `404`, `503` |
-| `DELETE` | `/liens/{id}` | Désactiver un lien | `204` | `404`, `503` |
-| `GET` | `/{code}` | Rediriger vers l'URL d'origine | `302` + `Location` | `404`, `410`, `503` |
+| `GET` | `/liens` | List links, paginated | `200` | `400`, `503` |
+| `POST` | `/liens` | Create a link | `201` + `Location` | `400`, `409`, `413`, `503` |
+| `GET` | `/liens/{id}` | Read the statistics | `200` | `404`, `503` |
+| `DELETE` | `/liens/{id}` | Disable a link | `204` | `404`, `503` |
+| `GET` | `/{code}` | Redirect to the original URL | `302` + `Location` | `404`, `410`, `503` |
 
-Toutes les erreurs sont en `application/problem+json`. La redirection renvoie `Cache-Control: no-store` pour que chaque clic passe par l'API.
+All errors are in `application/problem+json`. The redirect returns `Cache-Control: no-store` so that every click goes through the API.
 
-## Chiffres clés
+## Key figures
 
-- 5 000 créations et 100 000 redirections par jour.
-- Environ **13 req/s au pic**.
-- Environ **6 Go par an**, index compris.
-- `p95 < 100 ms` pour la redirection, `p95 < 200 ms` pour la création.
-- Une API, une base, **aucun cache, aucune file, aucun broker, aucun microservice**.
+- 5,000 creations and 100,000 redirects per day.
+- About **13 req/s at peak**.
+- About **6 GB per year**, indexes included.
+- `p95 < 100 ms` for the redirect, `p95 < 200 ms` for creation.
+- One API, one database, **no cache, no queue, no broker, no microservice**.
 
-## Décisions structurantes
+## Structural decisions
 
-| ADR | Décision |
+| ADR | Decision |
 |---|---|
-| [0001](docs/adr/0001-nestjs-postgresql-monolith.md) | Monolithe NestJS et PostgreSQL, pas de brique prématurée |
-| [0002](docs/adr/0002-short-codes-base36.md) | Codes Base36 de 8 caractères, alias de 4 à 12 |
-| [0003](docs/adr/0003-302-redirect.md) | `302` et `no-store`, jamais `301` |
-| [0004](docs/adr/0004-openapi-3-1-and-rfc-9457.md) | Contrat OpenAPI 3.1 et erreurs RFC 9457 |
-| [0005](docs/adr/0005-best-effort-click-counting.md) | Comptage en ajout seul, best-effort, sans compteur dénormalisé |
-| [0006](docs/adr/0006-no-authentication-v1.md) | Pas d'authentification ni de quota en v1, API locale uniquement |
-| [0007](docs/adr/0007-raw-sql-and-pglite.md) | SQL direct avec `pg`, PGlite pour les tests sans Docker |
+| [0001](docs/adr/0001-nestjs-postgresql-monolith.md) | NestJS monolith and PostgreSQL, no premature building block |
+| [0002](docs/adr/0002-short-codes-base36.md) | Base36 codes of 8 characters, aliases of 4 to 12 |
+| [0003](docs/adr/0003-302-redirect.md) | `302` and `no-store`, never `301` |
+| [0004](docs/adr/0004-openapi-3-1-and-rfc-9457.md) | OpenAPI 3.1 contract and RFC 9457 errors |
+| [0005](docs/adr/0005-best-effort-click-counting.md) | Append-only, best-effort counting, with no denormalized counter |
+| [0006](docs/adr/0006-no-authentication-v1.md) | No authentication or quota in v1, local API only |
+| [0007](docs/adr/0007-raw-sql-and-pglite.md) | Raw SQL with `pg`, PGlite for the tests without Docker |
 
-## Comment lire ce dossier
+## How to read this folder
 
-1. [`docs/00-project.md`](docs/00-project.md) pour le cadre.
-2. [`docs/01-requirements.md`](docs/01-requirements.md) puis [`docs/02-estimates.md`](docs/02-estimates.md) pour les cibles.
-3. [`openapi.yaml`](openapi.yaml) pour le contrat.
-4. [`docs/04-data-model.md`](docs/04-data-model.md) pour la persistance.
-5. [`docs/05-architecture.md`](docs/05-architecture.md) pour les flux.
-6. [`docs/adr/README.md`](docs/adr/README.md) pour les raisons des choix.
+1. [`docs/00-project.md`](docs/00-project.md) for the framework.
+2. [`docs/01-requirements.md`](docs/01-requirements.md) then [`docs/02-estimates.md`](docs/02-estimates.md) for the targets.
+3. [`openapi.yaml`](openapi.yaml) for the contract.
+4. [`docs/04-data-model.md`](docs/04-data-model.md) for persistence.
+5. [`docs/05-architecture.md`](docs/05-architecture.md) for the flows.
+6. [`docs/adr/README.md`](docs/adr/README.md) for the reasons behind the choices.
 
-## Validation du contrat
+## Contract validation
 
-`openapi.yaml` a été validé avec Redocly CLI le 29 novembre 2026. Résultat : **valide**, avec trois avertissements attendus :
+`openapi.yaml` was validated with Redocly CLI on 29 November 2026. Result: **valid**, with three expected warnings:
 
-- pas de champ `license` dans `info` ;
-- serveur `localhost` en développement ;
-- route de redirection sans réponse `2XX`, ce qui est normal pour un `302`.
+- no `license` field in `info`;
+- a `localhost` server in development;
+- a redirect route with no `2XX` response, which is normal for a `302`.
 
-## Ressources vérifiées
+## Verified resources
 
-Liens ouverts le **29 novembre 2026**. Les numéros renvoient à [`../../../curriculum/SOURCES.md`](../../../curriculum/SOURCES.md).
+Links opened on **29 November 2026**. The numbers refer to [`../../../curriculum/SOURCES.md`](../../../curriculum/SOURCES.md).
 
-| N° | Ressource | Vérification |
+| No. | Resource | Check |
 |---|---|---|
-| 1 | [NestJS — First steps](https://docs.nestjs.com/first-steps) | Documentation vivante, consultée le 29/11/2026 |
-| 2 | [The NestJS Handbook](https://www.freecodecamp.org/news/the-nestjs-handbook-learn-to-use-nest-with-code-examples/) | 13 juin 2025, German Cocca |
-| 3 | [nestjs/nest](https://github.com/nestjs/nest) | 77 170 étoiles, dernier push le 28/11/2026 (API GitHub) |
-| 7 | [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer) | 379 735 étoiles, dernier push le 15/09/2026 (API GitHub) |
+| 1 | [NestJS — First steps](https://docs.nestjs.com/first-steps) | Living documentation, consulted on 29/11/2026 |
+| 2 | [The NestJS Handbook](https://www.freecodecamp.org/news/the-nestjs-handbook-learn-to-use-nest-with-code-examples/) | 13 June 2025, German Cocca |
+| 3 | [nestjs/nest](https://github.com/nestjs/nest) | 77,170 stars, last push on 28/11/2026 (GitHub API) |
+| 7 | [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer) | 379,735 stars, last push on 15/09/2026 (GitHub API) |
 | 10 | [System Design Interview, volume 1](https://books.google.com/books/about/System_Design_Interview.html?id=TZWmzQEACAAJ) | Alex Xu, Byte Code LLC, 2020, 309 pages |
-| 30 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) | Juillet 2023, Nottingham, Wilde et Dalal |
-| 31 | [Zalando RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/) | Document vivant, consulté le 29/11/2026 ; encourage OpenAPI 3.1 |
+| 30 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) | July 2023, Nottingham, Wilde and Dalal |
+| 31 | [Zalando RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/) | Living document, consulted on 29/11/2026; encourages OpenAPI 3.1 |
 
-## Prochaines étapes
+## Next steps
 
-1. **Étape 9 — Observabilité** : `request_id`, logs JSON, métriques HTTP et base, traces OpenTelemetry.
-2. **Étape 10 — Montée en charge** : mesurer avec k6, puis décider si un index, une agrégation de clics ou un cache est nécessaire.
+1. **Step 9 — Observability**: `request_id`, JSON logs, HTTP and database metrics, OpenTelemetry traces.
+2. **Step 10 — Scaling**: measure with k6, then decide whether an index, a click aggregation or a cache is needed.
 
-## Avertissement
+## Warning
 
-Cette v1 n'a ni authentification ni quota. Elle ne doit pas être exposée sur Internet. L'authentification arrive au palier 1 et la limitation de débit au projet 2. Voir l'[ADR-0006](docs/adr/0006-no-authentication-v1.md).
+This v1 has neither authentication nor quota. It must not be exposed on the Internet. Authentication comes in level 1 and rate limiting in project 2. See [ADR-0006](docs/adr/0006-no-authentication-v1.md).

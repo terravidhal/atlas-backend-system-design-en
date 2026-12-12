@@ -1,41 +1,41 @@
-# ADR-0002 — Codes courts Base36 générés par le serveur
+# ADR-0002 — Server-generated Base36 short codes
 
-- **Statut** : accepté
-- **Date** : 2026-11-29
-- **Décideurs** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-11-29
+- **Deciders**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Un lien court doit avoir un code difficile à deviner, assez court pour être partagé, et unique. Il faut aussi accepter un alias choisi par le client. Le volume prévu est de 5 000 créations par jour, soit environ 1,8 million de liens par an.
+A short link must have a code that is hard to guess, short enough to be shared, and unique. It must also accept an alias chosen by the client. The planned volume is 5,000 creations per day, i.e. about 1.8 million links per year.
 
-Les codes doivent éviter les ambiguïtés de casse : `Promo` et `promo` ne doivent pas désigner deux liens différents. Les routes de l'API occupent déjà `/liens`, `/sante` et `/docs`.
+Codes must avoid case ambiguity: `Promo` and `promo` must not designate two different links. The API routes already occupy `/liens`, `/sante` and `/docs`.
 
-## Décision
+## Decision
 
-- Les codes générés font **8 caractères** dans l'alphabet **Base36 minuscule** (`0-9a-z`), soit `36^8 = 2 821 109 907 456` combinaisons.
-- Les alias personnalisés font **4 à 12 caractères**, même alphabet, et sont refusés s'ils sont réservés (`liens`, `sante`, `docs`, `api`).
-- La génération utilise une source aléatoire cryptographique, pas `Math.random`.
-- L'unicité est garantie par la contrainte `UNIQUE (code)` en base. En cas de collision, le serveur régénère au plus 5 fois, puis renvoie `503`.
+- Generated codes are **8 characters** in the **lowercase Base36** alphabet (`0-9a-z`), i.e. `36^8 = 2,821,109,907,456` combinations.
+- Custom aliases are **4 to 12 characters**, same alphabet, and are refused if they are reserved (`liens`, `sante`, `docs`, `api`).
+- Generation uses a cryptographic random source, not `Math.random`.
+- Uniqueness is guaranteed by the `UNIQUE (code)` constraint in the database. On a collision, the server regenerates at most 5 times, then returns `503`.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Identifiant séquentiel encodé** — refusé : les codes seraient énumérables (`000001`, `000002`) et révéleraient le volume du service.
-2. **Hash MD5 de l'URL en Base62** — refusé : il faut gérer les collisions, le code est plus long, et la même URL donnerait le même code, ce qui empêche de compter séparément deux campagnes.
-3. **UUID tronqué** — refusé : la troncature augmente le risque de collision et produit des codes moins lisibles.
-4. **Base62 sensible à la casse** — refusé : plus de combinaisons, mais des liens difficiles à dicter et des doublons visuels.
+1. **Encoded sequential identifier** — rejected: the codes would be enumerable (`000001`, `000002`) and would reveal the volume of the service.
+2. **MD5 hash of the URL in Base62** — rejected: collisions must be handled, the code is longer, and the same URL would give the same code, which prevents counting two campaigns separately.
+3. **Truncated UUID** — rejected: truncation increases the collision risk and produces less readable codes.
+4. **Case-sensitive Base62** — rejected: more combinations, but links that are hard to dictate and visual duplicates.
 
-## Conséquences
+## Consequences
 
-- **Positives** :
-  - 8 caractères restent courts et faciles à copier ;
-  - l'alphabet minuscule évite les confusions de casse ;
-  - l'espace de codes supporte des années de croissance avec une probabilité de collision faible et un retry invisible.
-- **Négatives** :
-  - un alias personnalisé comme `promo2026` est devinable ;
-  - 41 bits d'entropie environ pour un code généré : suffisant contre l'énumération naïve, pas contre un attaquant déterminé sans limite de débit ;
-  - les codes réservés doivent être mis à jour à chaque nouvelle route racine.
-- **Actions** :
-  - ajouter la limite de débit au projet 2 ;
-  - documenter les codes réservés dans le contrat OpenAPI et dans la migration ;
-  - mesurer le taux de collisions en production, même s'il doit rester proche de zéro.
+- **Positive**:
+  - 8 characters stay short and easy to copy;
+  - the lowercase alphabet avoids case confusion;
+  - the code space supports years of growth with a low collision probability and an invisible retry.
+- **Negative**:
+  - a custom alias like `promo2026` is guessable;
+  - about 41 bits of entropy for a generated code: enough against naive enumeration, not against a determined attacker without rate limiting;
+  - reserved codes must be updated with each new root route.
+- **Actions**:
+  - add rate limiting in project 2;
+  - document the reserved codes in the OpenAPI contract and in the migration;
+  - measure the collision rate in production, even if it should stay close to zero.

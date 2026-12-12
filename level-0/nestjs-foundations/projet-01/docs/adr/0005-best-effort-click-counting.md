@@ -1,45 +1,45 @@
-# ADR-0005 — Comptage des clics synchrone, en ajout seul et best-effort
+# ADR-0005 — Synchronous, append-only, best-effort click counting
 
-- **Statut** : accepté
-- **Date** : 2026-11-29
-- **Décideurs** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-11-29
+- **Deciders**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Le système reçoit environ 100 000 redirections par jour. Les statistiques doivent donner le total de clics, le premier et le dernier clic. Un lien peut devenir viral et concentrer beaucoup d'écritures.
+The system receives about 100,000 redirects per day. The statistics must give the total number of clicks, the first and the last click. A link can become viral and concentrate a lot of writes.
 
-La redirection est l'action la plus importante : elle doit rester rapide et disponible. Le comptage est une analyse, pas la raison d'être du service. Il ne doit pas transformer une panne d'écriture analytique en panne de redirection.
+The redirect is the most important action: it must stay fast and available. Counting is analytics, not the reason for the service to exist. It must not turn an analytics write failure into a redirect failure.
 
-Le projet 1 n'a ni file de messages ni cache. Ces briques arriveront plus tard, seulement si une mesure le justifie.
+Project 1 has no message queue and no cache. These building blocks will come later, only if a measurement justifies them.
 
-## Décision
+## Decision
 
-- Chaque redirection réussie insère **une ligne dans `clics`** (`lien_id`, `clique_le`).
-- L'insertion se fait **pendant la requête**, après la lecture du lien et avant la réponse `302`.
-- Le comptage est **best-effort** : si l'insertion échoue, la redirection reste `302`. L'échec est loggé et compté dans une métrique.
-- Il n'y a **pas de colonne `total_clics`** dans `liens`. Les statistiques se calculent avec `COUNT(*)`, `MIN` et `MAX` sur `clics`.
-- Les clics sont **en ajout seul** : aucune mise à jour, aucun verrou sur la ligne du lien.
+- Every successful redirect inserts **a row in `clics`** (`lien_id`, `clique_le`).
+- The insertion happens **during the request**, after reading the link and before the `302` response.
+- Counting is **best-effort**: if the insertion fails, the redirect remains `302`. The failure is logged and counted in a metric.
+- There is **no `total_clics` column** in `liens`. The statistics are computed with `COUNT(*)`, `MIN` and `MAX` on `clics`.
+- Clicks are **append-only**: no update, no lock on the link row.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Compteur `total_clics` dans `liens`** — refusé : chaque clic ferait un `UPDATE` sur la même ligne. Un lien viral créerait un point chaud et des verrous, et le compteur pourrait diverger des lignes de clics.
-2. **File de messages pour compter en asynchrone** — refusé en v1 : c'est une brique supplémentaire, prévue au projet 3. Le volume actuel ne la justifie pas encore.
-3. **Compteur Redis** — refusé en v1 : Redis arrive au projet 2. Le compteur devrait aussi être réconcilié avec la base.
-4. **Compter uniquement dans les logs** — refusé : les statistiques ne seraient pas interrogeables avec l'API et dépendraient de l'outil de logs.
+1. **`total_clics` counter in `liens`** — rejected: each click would do an `UPDATE` on the same row. A viral link would create a hotspot and locks, and the counter could diverge from the click rows.
+2. **Message queue to count asynchronously** — rejected in v1: it is an extra building block, planned for project 3. The current volume does not justify it yet.
+3. **Redis counter** — rejected in v1: Redis comes in project 2. The counter would also have to be reconciled with the database.
+4. **Count only in the logs** — rejected: the statistics would not be queryable with the API and would depend on the logging tool.
 
-## Conséquences
+## Consequences
 
-- **Positives** :
-  - pas de contention sur la ligne du lien ;
-  - la redirection survit à une panne du comptage ;
-  - l'historique est complet et rejouable pour recalculer des statistiques.
-- **Négatives** :
-  - une panne de la base au moment de l'insertion perd des clics ;
-  - `COUNT(*)` peut devenir lent sur un lien à plusieurs millions de clics ;
-  - la table `clics` grossit d'environ 36,5 millions de lignes par an et demande une purge ou une agrégation.
-- **Actions** :
-  - indexer `clics (lien_id, clique_le)` et surveiller le plan de la requête de statistiques ;
-  - ajouter une métrique `click_insert_failed` à l'étape 9 ;
-  - prévoir une agrégation quotidienne ou un cache au projet 7, après mesure ;
-  - conserver 24 mois de clics, puis agréger.
+- **Positive**:
+  - no contention on the link row;
+  - the redirect survives a counting failure;
+  - the history is complete and replayable to recompute statistics.
+- **Negative**:
+  - a database failure at insertion time loses clicks;
+  - `COUNT(*)` can become slow on a link with several million clicks;
+  - the `clics` table grows by about 36.5 million rows per year and needs a purge or an aggregation.
+- **Actions**:
+  - index `clics (lien_id, clique_le)` and monitor the query plan of the statistics query;
+  - add a `click_insert_failed` metric in step 9;
+  - plan a daily aggregation or a cache in project 7, after measurement;
+  - keep 24 months of clicks, then aggregate.

@@ -1,21 +1,21 @@
-# Modèle de données
+# Data model
 
-## 1. Entités
+## 1. Entities
 
-| Entité | Rôle | Invariants |
+| Entity | Purpose | Invariants |
 |---|---|---|
-| `utilisateur` | Un compte | email unique (insensible à la casse), rôle `utilisateur` ou `admin`, statut `actif` ou `suspendu` |
-| `lien` | Un code court et son URL | code unique au format `^[0-9a-z]{4,12}$`, non réservé ; URL absolue `http`/`https` sans identifiants ; expiration future |
-| `clic` | Une redirection réussie | référence toujours un lien existant, jamais modifié, aucune donnée personnelle |
-| `etiquette` | Un rangement | nom et slug uniques |
-| `lien_etiquette` | Liaison plusieurs-à-plusieurs | clé primaire composite `(lien_id, etiquette_id)` |
-| `session_utilisateur` | Session serveur | seule l'empreinte SHA-256 du jeton est stockée |
-| `tentative_connexion` | Échec de connexion | seule une empreinte de l'email est stockée |
+| `utilisateur` | An account | unique email (case-insensitive), role `utilisateur` or `admin`, status `actif` or `suspendu` |
+| `lien` | A short code and its URL | unique code in the format `^[0-9a-z]{4,12}$`, not reserved; absolute `http`/`https` URL without credentials; future expiration |
+| `clic` | A successful redirect | always references an existing link, never modified, no personal data |
+| `etiquette` | A tag | unique name and slug |
+| `lien_etiquette` | Many-to-many join | composite primary key `(lien_id, etiquette_id)` |
+| `session_utilisateur` | Server-side session | only the token's SHA-256 hash is stored |
+| `tentative_connexion` | Failed login | only a hash of the email is stored |
 
-Le statut d'un lien (`ACTIF`, `EXPIRE`, `SUPPRIME`) n'est pas stocké : il est
-calculé à la lecture depuis `expire_le` et `supprime_le`.
+The status of a link (`ACTIF`, `EXPIRE`, `SUPPRIME`) is not stored: it is
+computed on read from `expire_le` and `supprime_le`.
 
-## 2. Diagramme
+## 2. Diagram
 
 ```mermaid
 erDiagram
@@ -55,44 +55,44 @@ erDiagram
     }
 ```
 
-## 3. Contraintes principales
+## 3. Main constraints
 
-| Table | Contrainte | Raison |
+| Table | Constraint | Reason |
 |---|---|---|
-| `lien` | `code UNIQUE` | deux liens ne partagent pas un code |
-| `lien` | `code ~ '^[0-9a-z]{4,12}$'` | format stable et non ambigu |
-| `lien` | `code NOT IN (...)` | ne pas masquer une route de l'API |
-| `lien` | `char_length(url_originale) BETWEEN 1 AND 2048` | borner le stockage |
-| `lien` | `url_originale ~* '^https?://'` | refuser `javascript:`, `data:`, `ftp:` |
-| `lien` | `url_originale !~* '^[a-z]+://[^/?#]*@'` | refuser les identifiants dans l'URL |
-| `lien` | `expire_le IS NULL OR expire_le > cree_le` | une expiration passée à la création est refusée |
-| `clic` | `lien_id REFERENCES lien(id) ON DELETE CASCADE` | aucun clic orphelin |
-| `session_utilisateur` | `jeton_hash UNIQUE` | un jeton, une session |
-| `utilisateur` | index unique `lower(email)` | un email = un compte |
+| `lien` | `code UNIQUE` | two links do not share a code |
+| `lien` | `code ~ '^[0-9a-z]{4,12}$'` | stable, unambiguous format |
+| `lien` | `code NOT IN (...)` | do not hide an API route |
+| `lien` | `char_length(url_originale) BETWEEN 1 AND 2048` | bound the storage |
+| `lien` | `url_originale ~* '^https?://'` | reject `javascript:`, `data:`, `ftp:` |
+| `lien` | `url_originale !~* '^[a-z]+://[^/?#]*@'` | reject credentials in the URL |
+| `lien` | `expire_le IS NULL OR expire_le > cree_le` | a past expiration at creation is rejected |
+| `clic` | `lien_id REFERENCES lien(id) ON DELETE CASCADE` | no orphaned click |
+| `session_utilisateur` | `jeton_hash UNIQUE` | one token, one session |
+| `utilisateur` | unique index `lower(email)` | one email = one account |
 
-## 4. Index et requêtes visées
+## 4. Indexes and targeted queries
 
-| Index | Requête visée |
+| Index | Targeted query |
 |---|---|
-| `lien_visible_cree_idx` (partiel `supprime_le IS NULL`) | liste par date décroissante |
-| `lien_supprime_cree_idx` (partiel `supprime_le IS NOT NULL`) | historique des suppressions |
-| `lien_code_recherche_trgm_idx` (GIN `lower(code)`) | recherche `%mot%` dans le code |
-| `lien_url_recherche_trgm_idx` (GIN `lower(url_originale)`) | recherche `%mot%` dans l'URL |
-| `lien_etiquette_etiquette_id_idx` | tous les liens d'une étiquette |
-| `clic_lien_date_idx` | statistiques d'un lien et comptage |
-| `utilisateur_email_normalise_cle` | unicité insensible à la casse |
+| `lien_visible_cree_idx` (partial `supprime_le IS NULL`) | list by descending date |
+| `lien_supprime_cree_idx` (partial `supprime_le IS NOT NULL`) | deletion history |
+| `lien_code_recherche_trgm_idx` (GIN `lower(code)`) | `%word%` search in the code |
+| `lien_url_recherche_trgm_idx` (GIN `lower(url_originale)`) | `%word%` search in the URL |
+| `lien_etiquette_etiquette_id_idx` | all links of a tag |
+| `clic_lien_date_idx` | statistics for a link and counting |
+| `utilisateur_email_normalise_cle` | case-insensitive uniqueness |
 
-Les index trigrammes utilisent l'extension `pg_trgm`, fournie avec PostgreSQL 18.
+The trigram indexes use the `pg_trgm` extension, provided with PostgreSQL 18.
 
 ## 5. Migrations
 
-| Numéro | Description | Réversible |
+| Number | Description | Reversible |
 |---|---|---|
-| `1765000000000` | schéma initial : utilisateur, lien, clic et index de base | oui |
-| `1765000100000` | index unique `lower(email)` | oui |
-| `1765000200000` | sessions et tentatives de connexion | oui |
-| `1765000300000` | étiquettes et table de liaison | oui |
-| `1765000400000` | rôles `utilisateur` et `admin` | oui |
-| `1765000500000` | `pg_trgm`, index de recherche et de liste | oui |
+| `1765000000000` | initial schema: utilisateur, lien, clic and base indexes | yes |
+| `1765000100000` | unique index `lower(email)` | yes |
+| `1765000200000` | sessions and login attempts | yes |
+| `1765000300000` | tags and join table | yes |
+| `1765000400000` | `utilisateur` and `admin` roles | yes |
+| `1765000500000` | `pg_trgm`, search and list indexes | yes |
 
-`synchronize: false` : le schéma ne change que par migration.
+`synchronize: false`: the schema changes only through migration.

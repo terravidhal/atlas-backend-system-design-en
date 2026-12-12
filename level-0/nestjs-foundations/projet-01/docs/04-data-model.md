@@ -1,20 +1,20 @@
-# Modèle de données — Raccourcisseur d'URL
+# Data model — URL shortener
 
-## 1. Entités
+## 1. Entities
 
-| Entité | Rôle | Agrégat | Invariants |
+| Entity | Role | Aggregate | Invariants |
 |---|---|---|---|
-| `LIEN` | Un code court et son URL d'origine | `Lien` | Le code est unique, au format `0-9a-z`, long de 4 à 12, non réservé ; l'URL est absolue en `http` ou `https`, sans identifiants ; l'expiration est dans le futur |
-| `CLIC` | Une redirection réussie vers un lien | `Lien` | Un clic référence toujours un lien existant ; il n'est jamais modifié ; il ne contient aucune donnée personnelle |
-| `LIEN` + `CLIC` | L'historique de lecture d'un lien | `Lien` | La suppression d'un lien est logique ; les clics restent lisibles |
+| `LIEN` | A short code and its original URL | `Lien` | The code is unique, in the `0-9a-z` format, 4 to 12 long, not reserved; the URL is absolute in `http` or `https`, without credentials; the expiration is in the future |
+| `CLIC` | A successful redirect to a link | `Lien` | A click always references an existing link; it is never modified; it contains no personal data |
+| `LIEN` + `CLIC` | The read history of a link | `Lien` | Link deletion is logical; clicks remain readable |
 
-Le statut (`ACTIF`, `EXPIRE`, `SUPPRIME`) n'est pas stocké : il est calculé à la lecture à partir de `expire_le` et `supprime_le`. Cela évite une tâche de mise à jour et garantit que l'expiration est toujours juste.
+The status (`ACTIF`, `EXPIRE`, `SUPPRIME`) is not stored: it is computed at read time from `expire_le` and `supprime_le`. This avoids an update job and guarantees that expiration is always correct.
 
-## 2. Diagramme ER
+## 2. ER diagram
 
 ```mermaid
 erDiagram
-    LIEN ||--o{ CLIC : "reçoit"
+    LIEN ||--o{ CLIC : "receives"
 
     LIEN {
         uuid id PK
@@ -32,36 +32,36 @@ erDiagram
     }
 ```
 
-## 3. Contraintes
+## 3. Constraints
 
-| Table | Contrainte | Raison |
+| Table | Constraint | Reason |
 |---|---|---|
-| `liens` | `code` `UNIQUE` | Deux liens ne peuvent pas partager le même code court |
-| `liens` | `code ~ '^[0-9a-z]{4,12}$'` | Évite les caractères ambigus, les majuscules et les codes trop courts |
-| `liens` | `code NOT IN ('liens', 'sante', 'docs', 'api')` | Évite les collisions avec les routes de l'API |
-| `liens` | `char_length(url_originale) BETWEEN 1 AND 2048` | Borne la taille et le coût de stockage |
-| `liens` | `url_originale ~* '^https?://'` | Interdit `javascript:`, `data:`, `ftp:` et les URL relatives |
-| `liens` | `url_originale !~* '^[a-z]+://[^/?#]*@'` | Interdit les identifiants dans l'URL |
-| `liens` | `expire_le IS NULL OR expire_le > cree_le` | Une expiration passée à la création est refusée |
-| `clics` | `lien_id REFERENCES liens(id) ON DELETE CASCADE` | Aucun clic orphelin |
-| `clics` | `clique_le NOT NULL DEFAULT now()` | Un clic a toujours une date |
+| `liens` | `code` `UNIQUE` | Two links cannot share the same short code |
+| `liens` | `code ~ '^[0-9a-z]{4,12}$'` | Avoids ambiguous characters, uppercase and too-short codes |
+| `liens` | `code NOT IN ('liens', 'sante', 'docs', 'api')` | Avoids collisions with the API routes |
+| `liens` | `char_length(url_originale) BETWEEN 1 AND 2048` | Bounds the size and storage cost |
+| `liens` | `url_originale ~* '^https?://'` | Forbids `javascript:`, `data:`, `ftp:` and relative URLs |
+| `liens` | `url_originale !~* '^[a-z]+://[^/?#]*@'` | Forbids credentials in the URL |
+| `liens` | `expire_le IS NULL OR expire_le > cree_le` | An expiration in the past at creation is refused |
+| `clics` | `lien_id REFERENCES liens(id) ON DELETE CASCADE` | No orphan click |
+| `clics` | `clique_le NOT NULL DEFAULT now()` | A click always has a date |
 
-Les contraintes de format et de schéma sont aussi vérifiées par les DTO NestJS. La base reste la dernière protection : une écriture directe ou un bug applicatif ne peut pas casser ces règles.
+The format and scheme constraints are also checked by the NestJS DTOs. The database remains the last protection: a direct write or an application bug cannot break these rules.
 
-## 4. Index
+## 4. Indexes
 
-| Table | Colonnes | Type | Requête visée |
+| Table | Columns | Type | Target query |
 |---|---|---|---|
-| `liens` | `code` | B-tree unique (via `UNIQUE`) | `SELECT ... WHERE code = $1` pour la redirection et la détection de doublon |
-| `liens` | `(cree_le DESC, id DESC)` | B-tree | `GET /liens` avec tri par date et pagination |
-| `clics` | `(lien_id, clique_le DESC)` | B-tree | Statistiques d'un lien : `COUNT(*)`, `MIN`, `MAX` |
-| `clics` | `(clique_le)` | B-tree | Purge ou agrégation des clics par date |
+| `liens` | `code` | unique B-tree (via `UNIQUE`) | `SELECT ... WHERE code = $1` for the redirect and duplicate detection |
+| `liens` | `(cree_le DESC, id DESC)` | B-tree | `GET /liens` with date sort and pagination |
+| `clics` | `(lien_id, clique_le DESC)` | B-tree | Statistics of a link: `COUNT(*)`, `MIN`, `MAX` |
+| `clics` | `(clique_le)` | B-tree | Purge or aggregation of clicks by date |
 
-La redirection est le chemin le plus fréquent : elle tient dans un seul accès par index unique. Le comptage lit un index couvrant pour le lien.
+The redirect is the most frequent path: it fits in a single access by unique index. The counting reads a covering index for the link.
 
-## 5. Requêtes cibles
+## 5. Target queries
 
-### Redirection
+### Redirect
 
 ```sql
 SELECT id, url_originale, expire_le, supprime_le
@@ -69,13 +69,13 @@ FROM liens
 WHERE code = $1;
 ```
 
-Puis, si le lien est actif :
+Then, if the link is active:
 
 ```sql
 INSERT INTO clics (lien_id) VALUES ($1);
 ```
 
-### Statistiques
+### Statistics
 
 ```sql
 SELECT
@@ -86,9 +86,9 @@ FROM clics
 WHERE lien_id = $1;
 ```
 
-À 36,5 millions de clics par an, cette requête reste bornée par l'index `(lien_id, clique_le)`. Pour un lien viral à plusieurs millions de lignes, une agrégation quotidienne ou un compteur dénormalisé sera étudié au projet 7, avec une mesure avant/après.
+At 36.5 million clicks per year, this query remains bounded by the `(lien_id, clique_le)` index. For a viral link with several million rows, a daily aggregation or a denormalized counter will be studied in project 7, with a before/after measurement.
 
-### Liste paginée
+### Paginated list
 
 ```sql
 SELECT id, code, url_originale, cree_le, expire_le, supprime_le
@@ -98,27 +98,27 @@ ORDER BY cree_le DESC, id DESC
 LIMIT $1 OFFSET $2;
 ```
 
-La pagination par `OFFSET` est acceptable pour de petits volumes. Une pagination par curseur sera introduite au projet 7, quand le fil grandira.
+Pagination by `OFFSET` is acceptable for small volumes. Cursor-based pagination will be introduced in project 7, when the volume grows.
 
 ## 6. Migrations
 
-| Numéro | Description | Réversible ? |
+| Number | Description | Reversible? |
 |---|---|---|
-| `0001` | Création des tables `liens` et `clics`, des contraintes et des index | Oui, avec perte de données |
+| `0001` | Creation of the `liens` and `clics` tables, the constraints and the indexes | Yes, with data loss |
 
-Le fichier [`../migrations/0001-init.sql`](../migrations/0001-init.sql) correspond exactement à ce document.
+The file [`../migrations/0001-init.sql`](../migrations/0001-init.sql) matches this document exactly.
 
-## 7. Suppression et historique
+## 7. Deletion and history
 
-- **Suppression réelle ou logique** : logique. `DELETE /liens/{id}` remplit `supprime_le`. Le lien et ses clics restent en base.
-- **Données à conserver** : le lien, son code, son URL d'origine, sa date de création, sa date d'expiration, sa date de suppression et les clics.
-- **Données à ne pas conserver** : l'adresse IP, le `en-tête de navigateur`, les cookies et tout identifiant de visiteur. Aucune donnée personnelle n'est nécessaire au comptage.
-- **Durée de conservation** : liens indéfiniment, clics 24 mois dans la v1. Une purge ou une agrégation quotidienne viendra quand le volume le justifiera.
-- **Droits** : un code supprimé renvoie `410 Gone`, pas `404`, pour indiquer que le lien a existé. Le code reste réservé et ne peut pas être réutilisé.
+- **Real or logical deletion**: logical. `DELETE /liens/{id}` fills `supprime_le`. The link and its clicks remain in the database.
+- **Data to keep**: the link, its code, its original URL, its creation date, its expiration date, its deletion date and the clicks.
+- **Data not to keep**: the IP address, the `browser header`, cookies and any visitor identifier. No personal data is needed for counting.
+- **Retention period**: links indefinitely, clicks 24 months in v1. A purge or a daily aggregation will come when the volume justifies it.
+- **Permissions**: a deleted code returns `410 Gone`, not `404`, to indicate that the link existed. The code stays reserved and cannot be reused.
 
-## 8. Ce que le modèle refuse volontairement
+## 8. What the model deliberately refuses
 
-- Pas de table `utilisateurs` en v1 : pas d'authentification.
-- Pas de colonne `total_clics` dans `liens` : elle créerait un point chaud et un risque d'incohérence. Le comptage se fait à la lecture.
-- Pas de table d'événements générique : les clics sont le seul événement du projet.
-- Pas de partitionnement : 36,5 millions de lignes par an tiennent dans une table PostgreSQL normale avec un bon index.
+- No `utilisateurs` (users) table in v1: no authentication.
+- No `total_clics` column in `liens`: it would create a hotspot and a risk of inconsistency. Counting is done at read time.
+- No generic event table: clicks are the only event of the project.
+- No partitioning: 36.5 million rows per year fit in a normal PostgreSQL table with a good index.

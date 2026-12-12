@@ -1,37 +1,37 @@
-# ADR-0001 — Un monolithe NestJS et une base PostgreSQL
+# ADR-0001 — A NestJS monolith and a PostgreSQL database
 
-- **Statut** : accepté
-- **Date** : 2026-11-29
-- **Décideurs** : toi
-- **Remplacé par** : —
+- **Status**: accepted
+- **Date**: 2026-11-29
+- **Deciders**: you
+- **Superseded by**: —
 
-## Contexte
+## Context
 
-Le projet 1 doit créer des liens courts, rediriger et compter les clics. Les estimations donnent environ 13 requêtes par seconde au pic, 6 Go de données par an et moins de 2 connexions simultanées à la base. Une seule personne développe le projet, à temps partiel.
+Project 1 must create short links, redirect and count clicks. The estimates give about 13 requests per second at peak, 6 GB of data per year and fewer than 2 concurrent database connections. A single person develops the project, part-time.
 
-Aucune mesure ne montre encore un besoin de cache, de file de messages, de broker ou de découpage en services. Ajouter ces briques maintenant rendrait le système plus difficile à comprendre sans résoudre un problème observé.
+No measurement yet shows a need for a cache, a message queue, a broker or splitting into services. Adding these building blocks now would make the system harder to understand without solving an observed problem.
 
-## Décision
+## Decision
 
-Construire **une seule application NestJS** et **une seule base PostgreSQL**. L'application expose toutes les routes ; la base stocke les liens et les clics. Les repositories sont derrière des interfaces pour préparer la suite, mais il n'y a ni cache, ni file, ni broker, ni microservice.
+Build **a single NestJS application** and **a single PostgreSQL database**. The application exposes all the routes; the database stores the links and the clicks. The repositories are behind interfaces to prepare for what comes next, but there is no cache, no queue, no broker and no microservice.
 
-## Alternatives considérées
+## Alternatives considered
 
-1. **Microservices dès le départ** — refusé : plusieurs services ajouteraient des appels réseau, des traces distribuées et des transactions distribuées pour un volume que deux conteneurs suffisent à porter.
-2. **Serverless et base clé-valeur** — refusé pour ce projet : le modèle relationnel aide à garantir l'unicité du code, les contraintes d'URL et les statistiques avec des requêtes simples. Le coût d'apprentissage serait déplacé vers l'infrastructure.
-3. **Cache Redis immédiat** — refusé : aucune mesure ne montre que PostgreSQL est trop lent. Le cache sera étudié au projet 2 (limiteur de débit) puis au projet 7 (fil d'actualité).
+1. **Microservices from the start** — rejected: several services would add network calls, distributed traces and distributed transactions for a volume that two containers are enough to carry.
+2. **Serverless and a key-value store** — rejected for this project: the relational model helps guarantee the uniqueness of the code, the URL constraints and the statistics with simple queries. The learning cost would be shifted to the infrastructure.
+3. **Immediate Redis cache** — rejected: no measurement shows that PostgreSQL is too slow. The cache will be studied in project 2 (rate limiter) then in project 7 (activity feed).
 
-## Conséquences
+## Consequences
 
-- **Positives** :
-  - un seul déploiement, un seul journal, un seul modèle de données ;
-  - les tests e2e peuvent couvrir l'API et la vraie base sans réseau entre services ;
-  - le système reste assez petit pour être compris en une semaine.
-- **Négatives** :
-  - l'API et la base sont des points de défaillance uniques ;
-  - les stats de clics sur un lien viral peuvent devenir lentes ;
-  - le découpage futur demandera de déplacer des frontières, pas seulement d'ajouter des machines.
-- **Actions** :
-  - mesurer avant d'ajouter une brique (étape 10) ;
-  - garder le domaine indépendant de NestJS et de PostgreSQL ;
-  - réviser cet ADR si une mesure, une équipe ou un cycle de déploiement justifie un découpage.
+- **Positive**:
+  - a single deployment, a single log, a single data model;
+  - the e2e tests can cover the API and the real database without network between services;
+  - the system stays small enough to be understood in a week.
+- **Negative**:
+  - the API and the database are single points of failure;
+  - click statistics on a viral link can become slow;
+  - future splitting will require moving boundaries, not just adding machines.
+- **Actions**:
+  - measure before adding a building block (step 10);
+  - keep the domain independent of NestJS and PostgreSQL;
+  - revise this ADR if a measurement, a team or a deployment cycle justifies splitting.

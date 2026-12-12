@@ -1,50 +1,50 @@
-# Décisions d'architecture (ADR)
+# Architecture decisions (ADR)
 
-Un ADR (Architecture Decision Record) est une fiche courte qui garde la trace
-d'une décision structurante : le contexte, le choix, les alternatives et les
-conséquences. On ne supprime jamais un ADR accepté : on le remplace par un
-nouvel ADR qui le référence.
+An ADR (Architecture Decision Record) is a short sheet that keeps track of a
+structuring decision: the context, the choice, the alternatives and the
+consequences. We never delete an accepted ADR: we replace it with a new ADR that
+references it.
 
 ## Index
 
-| Numéro | Titre | Statut | Date |
+| Number | Title | Status | Date |
 |---|---|---|---|
-| [0001](0001-orm.md) | ORM du projet B : TypeORM | accepté | 2026-12-04 |
+| [0001](0001-orm.md) | Project B ORM: TypeORM | accepted | 2026-12-04 |
 
-## Modèle
+## Template
 
 ```markdown
-# ADR-000N — Titre court
+# ADR-000N — Short title
 
-- **Statut** : proposé | accepté | remplacé | abandonné
-- **Date** : AAAA-MM-JJ
-- **Décideurs** : ...
-- **Remplacé par** : ADR-XXXX (si applicable)
+- **Status**: proposed | accepted | superseded | abandoned
+- **Date**: YYYY-MM-DD
+- **Deciders**: ...
+- **Superseded by**: ADR-XXXX (if applicable)
 
-## Contexte
-[Le problème, les contraintes, les faits. Pas d'opinion ici.]
+## Context
+[The problem, the constraints, the facts. No opinion here.]
 
-## Décision
-[Ce qu'on a choisi, en une ou deux phrases.]
+## Decision
+[What we chose, in one or two sentences.]
 
-## Alternatives considérées
-1. [Alternative] — pourquoi elle n'a pas été retenue.
-2. [Alternative] — pourquoi elle n'a pas été retenue.
+## Alternatives considered
+1. [Alternative] — why it was not retained.
+2. [Alternative] — why it was not retained.
 
-## Conséquences
-- **Positives** :
-- **Négatives** :
-- **Actions** :
+## Consequences
+- **Positive**:
+- **Negative**:
+- **Actions**:
 
-## Références
-- [Source officielle](https://...)
+## References
+- [Official source](https://...)
 ```
 
-## Règles
+## Rules
 
-- Un ADR par décision qui coûte cher à changer : base de données, ORM,
-  authentification, découpage en modules, file de messages, cache.
-- Une page suffit. On écrit des faits et des compromis, pas un discours.
-- Une alternative doit avoir une raison de refus vérifiable.
-- Les conséquences négatives sont obligatoires : une décision sans coût est
-  suspecte.
+- One ADR per decision that is expensive to change: database, ORM,
+  authentication, splitting into modules, message queue, cache.
+- One page is enough. We write facts and trade-offs, not a speech.
+- An alternative must have a verifiable reason for rejection.
+- Negative consequences are mandatory: a decision without a cost is
+  suspicious.

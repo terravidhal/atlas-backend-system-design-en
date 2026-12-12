@@ -1,84 +1,79 @@
-# Sujet — révision finale : le raccourcisseur d'URL
+# Brief — final review: the URL shortener
 
-## 1. Pourquoi ce chapitre
+## 1. Why this chapter
 
-Les chapitres A et B ont appris chaque brique séparément. C2 ne présente aucune
-notion nouvelle : il demande de **tout remettre ensemble**, seul, à partir du
-dossier [`projet-01`](../../../projet-01/README.md) du parcours.
+Chapters A and B taught each building block separately. C2 introduces no new
+concept: it asks you to **put everything back together**, alone, starting from
+the course's [`projet-01`](../../../projet-01/README.md) folder.
 
-Le projet 1 contient déjà une conception complète et une API NestJS en SQL
-direct. C2 reprend son cahier des charges, mais impose les choix techniques de
-la formation :
+Project 1 already contains a complete design and a NestJS API in raw SQL. C2
+takes up its specifications, but imposes the course's technical choices:
 
-- modules NestJS et DTO ;
-- TypeORM `1.1.4` avec `synchronize: false` et migrations versionnées ;
-- authentification de B5 (Argon2id, session serveur de 8 heures, cookie
-  `HttpOnly`/`SameSite=Lax`, 5 essais par 15 minutes) ;
-- droits de B10 (`utilisateur`, `admin`, propriété d'une ressource, refus `403`
-  RFC 9457) ;
-- requêtes avancées de B11 (recherche, filtres, tri, pagination, statistiques
-  SQL, index justifiés) ;
-- mise en production de B12 (Docker multi-étapes, Compose, migrations au
-  démarrage, sondes, logs) ;
-- tests unitaires, d'intégration et e2e.
+- NestJS modules and DTOs;
+- TypeORM `1.1.4` with `synchronize: false` and versioned migrations;
+- authentication from B5 (Argon2id, 8-hour server-side session, `HttpOnly`/`SameSite=Lax` cookie, 5 attempts per 15 minutes);
+- permissions from B10 (`utilisateur`, `admin`, resource ownership, `403` RFC 9457 rejection);
+- advanced queries from B11 (search, filters, sorting, pagination, SQL statistics, justified indexes);
+- going to production from B12 (multi-stage Docker, Compose, migrations at startup, probes, logs);
+- unit, integration, and e2e tests.
 
-## 2. Périmètre fonctionnel
+## 2. Functional scope
 
-| Méthode | Route | Accès | Rôle |
+| Method | Route | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/utilisateurs` | public | créer un compte |
-| `POST` | `/sessions` | public | se connecter |
-| `GET` | `/sessions/moi` | session | lire la session courante |
-| `DELETE` | `/sessions` | session | se déconnecter |
-| `GET` | `/liens` | public | lister, rechercher, filtrer, trier, paginer |
-| `GET` | `/liens/etiquettes` | public | lister les étiquettes |
-| `POST` | `/liens` | session | créer un lien au nom de la session |
-| `GET` | `/liens/{id}` | public | lire un lien et ses statistiques |
-| `PATCH` | `/liens/{id}` | propriétaire ou admin | modifier un lien |
-| `DELETE` | `/liens/{id}` | propriétaire ou admin | suppression logique |
-| `GET` | `/{code}` | public | redirection `302` et comptage |
-| `GET` | `/statistiques/liens` | public | agrégats du raccourcisseur |
-| `GET` | `/sante` | public | sonde de vie |
-| `GET` | `/sante/pret` | public | sonde de disponibilité |
-| `GET` | `/utilisateurs` | admin | lister les comptes |
+| `POST` | `/utilisateurs` | public | create an account |
+| `POST` | `/sessions` | public | log in |
+| `GET` | `/sessions/moi` | session | read the current session |
+| `DELETE` | `/sessions` | session | log out |
+| `GET` | `/liens` | public | list, search, filter, sort, paginate |
+| `GET` | `/liens/etiquettes` | public | list tags |
+| `POST` | `/liens` | session | create a link on behalf of the session |
+| `GET` | `/liens/{id}` | public | read a link and its statistics |
+| `PATCH` | `/liens/{id}` | owner or admin | update a link |
+| `DELETE` | `/liens/{id}` | owner or admin | soft delete |
+| `GET` | `/{code}` | public | `302` redirect and counting |
+| `GET` | `/statistiques/liens` | public | URL shortener aggregates |
+| `GET` | `/sante` | public | liveness probe |
+| `GET` | `/sante/pret` | public | readiness probe |
+| `GET` | `/utilisateurs` | admin | list accounts |
 
-## 3. Règles métier
+## 3. Business rules
 
-- Un code court fait 4 à 12 caractères parmi `0-9` et `a-z`. Les codes réservés
+- A short code is 4 to 12 characters among `0-9` and `a-z`. Reserved codes
   (`api`, `docs`, `etiquettes`, `liens`, `sante`, `sessions`, `statistiques`,
-  `utilisateurs`) sont refusés.
-- Sans alias, le serveur génère 8 caractères Base36 et réessaie en cas de
+  `utilisateurs`) are rejected.
+- Without an alias, the server generates 8 Base36 characters and retries on
   collision.
-- L'URL d'origine est absolue, en `http` ou `https`, sans identifiants, et fait
-  1 à 2048 caractères.
-- Une expiration facultative doit être strictement future.
-- La suppression est logique : le code reste réservé et renvoie ensuite `410`.
-- Un lien expiré ou supprimé renvoie `410 Gone`; un code inconnu renvoie `404`.
-- Le comptage d'un clic est best-effort : une panne d'écriture du clic ne bloque
-  pas la redirection.
-- Toutes les erreurs utilisent `application/problem+json` (RFC 9457).
+- The original URL is absolute, in `http` or `https`, without credentials, and is
+  1 to 2048 characters long.
+- An optional expiration must be strictly in the future.
+- Deletion is soft: the code stays reserved and afterwards returns `410`.
+- An expired or deleted link returns `410 Gone`; an unknown code returns `404`.
+- Click counting is best-effort: a failure to write the click does not block the
+  redirection.
+- All errors use `application/problem+json` (RFC 9457).
 
-## 4. Données
+## 4. Data
 
-Trois entités métier, plus les tables d'authentification de B5 :
+Three business entities, plus the B5 authentication tables:
 
-- `utilisateur` : compte, rôle, statut, hash Argon2id ;
-- `lien` : code, URL, dates, propriétaire ;
-- `clic` : une ligne par redirection réussie ;
-- `etiquette` et `lien_etiquette` : plusieurs-à-plusieurs ;
-- `session_utilisateur` et `tentative_connexion` : sessions et limitation.
+- `utilisateur`: account, role, status, Argon2id hash;
+- `lien`: code, URL, dates, owner;
+- `clic`: one row per successful redirect;
+- `etiquette` and `lien_etiquette`: many-to-many;
+- `session_utilisateur` and `tentative_connexion`: sessions and rate limiting.
 
-## 5. Différence avec `projet-01/api`
+## 5. Difference from `projet-01/api`
 
-| Sujet | `projet-01/api` | C2 |
+| Topic | `projet-01/api` | C2 |
 |---|---|---|
-| Persistance | SQL direct avec `pg` / PGlite | TypeORM + migrations |
-| Comptes | aucun (ADR-0006) | comptes, sessions, rôles |
-| Propriété | aucune | propriétaire vérifié, admin |
-| Recherche | filtre `code` exact | `q`, `statut`, `etiquette`, tri |
-| Statistiques | par lien | par lien et globales |
-| Déploiement | `start:prod` seulement | Docker, Compose, sondes |
-| Tests | unitaires + e2e | unitaires + intégration + e2e |
+| Persistence | Raw SQL with `pg` / PGlite | TypeORM + migrations |
+| Accounts | none (ADR-0006) | accounts, sessions, roles |
+| Ownership | none | verified owner, admin |
+| Search | exact `code` filter | `q`, `statut`, `etiquette`, sorting |
+| Statistics | per link | per link and global |
+| Deployment | `start:prod` only | Docker, Compose, probes |
+| Tests | unit + e2e | unit + integration + e2e |
 
-Le dossier `projet-01` reste la référence de conception. C2 est le corrigé
-technique demandé par la formation.
+The `projet-01` folder remains the design reference. C2 is the technical worked
+solution required by the course.

@@ -1,8 +1,8 @@
-# API, erreurs et sécurité
+# API, errors, and security
 
-## 1. Réponses
+## 1. Responses
 
-Toutes les réponses réussies passent par l'enveloppe commune de B4 :
+All successful responses go through the common envelope from B4:
 
 ```json
 {
@@ -15,7 +15,7 @@ Toutes les réponses réussies passent par l'enveloppe commune de B4 :
 }
 ```
 
-Les erreurs utilisent `application/problem+json` (RFC 9457) :
+Errors use `application/problem+json` (RFC 9457):
 
 ```json
 {
@@ -27,63 +27,63 @@ Les erreurs utilisent `application/problem+json` (RFC 9457) :
 }
 ```
 
-## 2. Codes de statut
+## 2. Status codes
 
-| Code | Quand |
+| Code | When |
 |---|---|
-| `200` | lecture, liste, modification, statistiques |
-| `201` | création d'un compte, d'un lien ou d'une session |
-| `204` | déconnexion, suppression logique |
-| `302` | redirection vers l'URL d'origine |
-| `400` | corps ou paramètres invalides, URL ou expiration refusée |
-| `401` | session absente ou invalide |
-| `403` | session valide mais droit insuffisant |
-| `404` | lien, code ou compte inconnu |
-| `409` | alias ou email déjà utilisé |
-| `410` | lien expiré ou supprimé |
-| `429` | plus de 5 essais de connexion en 15 minutes |
-| `503` | base indisponible ou génération de code impossible |
+| `200` | read, list, update, statistics |
+| `201` | creation of an account, a link, or a session |
+| `204` | logout, soft delete |
+| `302` | redirect to the original URL |
+| `400` | invalid body or parameters, rejected URL or expiration |
+| `401` | missing or invalid session |
+| `403` | valid session but insufficient permission |
+| `404` | unknown link, code, or account |
+| `409` | alias or email already in use |
+| `410` | expired or deleted link |
+| `429` | more than 5 login attempts in 15 minutes |
+| `503` | database unavailable or code generation impossible |
 
-## 3. Authentification et session
+## 3. Authentication and session
 
-- Le mot de passe est haché avec Argon2id (`memoryCost` 19 456, `timeCost` 2,
-  `parallelism` 1), comme en B3.
-- Une connexion crée une session serveur de 8 heures. Le jeton aléatoire part
-  dans un cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production.
-- Seule l'empreinte SHA-256 du jeton est stockée en base.
-- Cinq échecs dans une fenêtre de 15 minutes renvoient `429`.
-- Le message d'échec est le même pour un email inconnu, un mauvais mot de passe
-  ou un compte suspendu.
+- The password is hashed with Argon2id (`memoryCost` 19 456, `timeCost` 2,
+  `parallelism` 1), as in B3.
+- A login creates an 8-hour server-side session. The random token goes into an
+  `HttpOnly`, `SameSite=Lax` cookie, `Secure` in production.
+- Only the token's SHA-256 hash is stored in the database.
+- Five failures within a 15-minute window return `429`.
+- The failure message is the same for an unknown email, a wrong password, or a
+  suspended account.
 
-## 4. Droits
+## 4. Permissions
 
-| Action | Qui |
+| Action | Who |
 |---|---|
-| Créer un lien | toute session ; le propriétaire vient de la session |
-| Lire un lien | tout le monde |
-| Modifier ou supprimer | le propriétaire ou un `admin` |
-| Lister les comptes | `admin` seulement |
+| Create a link | any session; the owner comes from the session |
+| Read a link | everyone |
+| Update or delete | the owner or an `admin` |
+| List accounts | `admin` only |
 
-Le service vérifie la propriété avant de modifier. Un autre utilisateur reçoit
-`403`, pas `401` : se reconnecter ne changerait rien. Le refus ne révèle pas si
-la ressource existe.
+The service checks ownership before updating. Another user receives `403`, not
+`401`: logging in again would change nothing. The rejection does not reveal
+whether the resource exists.
 
 ## 5. Redirection
 
-- `302` et `Cache-Control: no-store`, jamais `301` : chaque clic doit repasser
-  par l'API pour être compté.
-- Le clic est écrit après la résolution du lien. Une erreur d'écriture est
-  journalisée mais ne bloque pas la redirection.
-- Aucune adresse IP, aucun `en-tête de navigateur`, aucun cookie n'est stocké.
+- `302` and `Cache-Control: no-store`, never `301`: every click must go back
+  through the API to be counted.
+- The click is written after the link is resolved. A write error is logged but
+  does not block the redirection.
+- No IP address, no `browser header`, no cookie is stored.
 
-## 6. Déploiement
+## 6. Deployment
 
-- `Dockerfile` en deux étapes : construction avec les dépendances de
-  développement, exécution avec `npm ci --omit=dev` et `USER node`.
-- `docker compose` attend PostgreSQL (`service_healthy`) puis applique les
-  migrations compilées avant de démarrer Node.
-- `GET /sante` ne touche à rien ; `GET /sante/pret` exécute `SELECT 1` et renvoie
-  `503` RFC 9457 si la base ne répond pas.
-- Les logs d'accès sortent sur la sortie standard et ne contiennent ni corps, ni
-  cookie, ni query string.
-- Aucun secret réel n'est versionné ; seul `.env.example` est commité.
+- Two-stage `Dockerfile`: build with the development dependencies, run with
+  `npm ci --omit=dev` and `USER node`.
+- `docker compose` waits for PostgreSQL (`service_healthy`) then applies the
+  compiled migrations before starting Node.
+- `GET /sante` touches nothing; `GET /sante/pret` runs `SELECT 1` and returns
+  `503` RFC 9457 if the database does not respond.
+- Access logs go to standard output and contain no body, no cookie, no query
+  string.
+- No real secret is versioned; only `.env.example` is committed.

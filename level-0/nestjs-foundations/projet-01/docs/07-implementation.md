@@ -1,114 +1,114 @@
-# Réalisation — Raccourcisseur d'URL
+# Implementation — URL shortener
 
-## 1. État
+## 1. Status
 
-L'étape 7 est terminée. L'API NestJS est dans [`../api/`](../api/README.md). Elle implémente les cinq routes du contrat [`../openapi.yaml`](../openapi.yaml) et se connecte à PostgreSQL en production avec `DATABASE_URL`.
+Step 7 is finished. The NestJS API is in [`../api/`](../api/README.md). It implements the five routes of the [`../openapi.yaml`](../openapi.yaml) contract and connects to PostgreSQL in production with `DATABASE_URL`.
 
-Les tests utilisent PGlite, un PostgreSQL embarqué en WebAssembly, sans Docker et sans serveur à lancer. La même migration SQL sert en production et dans les tests.
+The tests use PGlite, a PostgreSQL embedded in WebAssembly, without Docker and without a server to start. The same SQL migration serves in production and in the tests.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 api/
   src/
-    main.ts                     point d'entrée
-    app.module.ts               module racine
-    app.setup.ts                validation, erreurs, Swagger, limite de corps
-    config.ts                   variables d'environnement
+    main.ts                     entry point
+    app.module.ts               root module
+    app.setup.ts                validation, errors, Swagger, body limit
+    config.ts                   environment variables
     common/
-      application-error.ts      erreur applicative avec statut et code
-      problem.ts                types RFC 9457
-      problem.filter.ts         filtre global application/problem+json
-      problem-response.dto.ts   schémas Swagger des erreurs
-      validation.ts             ValidationPipe global
+      application-error.ts      application error with status and code
+      problem.ts                RFC 9457 types
+      problem.filter.ts         global application/problem+json filter
+      problem-response.dto.ts   Swagger schemas for errors
+      validation.ts             global ValidationPipe
     database/
-      database.module.ts        pool PostgreSQL ou client de test
-      pg-sql.client.ts          pilote pg en production
-      sql-client.ts             interface SQL minimale
+      database.module.ts        PostgreSQL pool or test client
+      pg-sql.client.ts          pg driver in production
+      sql-client.ts             minimal SQL interface
     liens/
       liens.module.ts
-      liens.controller.ts       routes /liens
-      redirect.controller.ts    route /{code}
-      liens.service.ts          cas d'usage
+      liens.controller.ts       /liens routes
+      redirect.controller.ts    /{code} route
+      liens.service.ts          use cases
       domain/
-        code-court.ts           format, codes réservés, génération Base36
-        expiration.ts           date future
-        url-originale.ts        http/https, taille, identifiants
-        lien.ts                 statut calculé
-        lien.repository.ts      interface du repository
-      dto/                      entrées et sorties Swagger
+        code-court.ts           format, reserved codes, Base36 generation
+        expiration.ts           future date
+        url-originale.ts        http/https, size, credentials
+        lien.ts                 computed status
+        lien.repository.ts      repository interface
+      dto/                      Swagger inputs and outputs
       infrastructure/
-        postgres-lien.repository.ts   requêtes SQL
-  migrations/0001-init.sql      même migration que ../migrations
+        postgres-lien.repository.ts   SQL queries
+  migrations/0001-init.sql      same migration as ../migrations
   test/
-    support/                    PGlite et application de test
-    liens.e2e-spec.ts           routes, erreurs, pagination, clics
-    contrat.e2e-spec.ts         Swagger et conformité au contrat
+    support/                    PGlite and test application
+    liens.e2e-spec.ts           routes, errors, pagination, clicks
+    contrat.e2e-spec.ts         Swagger and contract compliance
 ```
 
-## 3. Modules et couches
+## 3. Modules and layers
 
-| Élément | Responsabilité | Dépend de |
+| Element | Responsibility | Depends on |
 |---|---|---|
-| `LiensController` | HTTP, codes de statut, en-tête `Location` | `LiensService` |
-| `RedirectController` | Route `/{code}`, `302`, `Cache-Control` | `LiensService` |
-| `LiensService` | Cas d'usage, orchestration, erreurs métier | `LienRepository` et domaine |
-| Domaine | Code, URL, expiration, statut | aucune dépendance NestJS ou SQL |
-| `PostgresLienRepository` | SQL PostgreSQL | interface `SqlClient` |
-| `ProblemFilter` | Format d'erreur unique RFC 9457 | `ApplicationError` et exceptions NestJS |
+| `LiensController` | HTTP, status codes, `Location` header | `LiensService` |
+| `RedirectController` | `/{code}` route, `302`, `Cache-Control` | `LiensService` |
+| `LiensService` | Use cases, orchestration, business errors | `LienRepository` and the domain |
+| Domain | Code, URL, expiration, status | no NestJS or SQL dependency |
+| `PostgresLienRepository` | PostgreSQL SQL | `SqlClient` interface |
+| `ProblemFilter` | Single RFC 9457 error format | `ApplicationError` and NestJS exceptions |
 
-Le contrôleur ne contient aucune règle métier. Le domaine ne connaît ni NestJS ni PostgreSQL. Le repository est derrière l'interface `LienRepository`.
+The controller contains no business rule. The domain knows neither NestJS nor PostgreSQL. The repository is behind the `LienRepository` interface.
 
-## 4. Contrat interne
+## 4. Internal contract
 
-- **Entrée de création** : `url_originale` obligatoire, `code` et `expire_le` facultatifs.
-- **Sortie** : le schéma `Lien` du contrat, avec `url_courte`, `statut` et les compteurs de clics.
-- **Erreurs** : `400`, `404`, `409`, `410`, `413` et `503` en `application/problem+json`.
-- **Redirection** : `302` avec `Location` et `Cache-Control: no-store`. Le clic est enregistré en best-effort : un échec de comptage ne bloque pas la redirection.
+- **Creation input**: mandatory `url_originale`, optional `code` and `expire_le`.
+- **Output**: the `Lien` schema of the contract, with `url_courte`, `statut` and the click counters.
+- **Errors**: `400`, `404`, `409`, `410`, `413` and `503` in `application/problem+json`.
+- **Redirect**: `302` with `Location` and `Cache-Control: no-store`. The click is recorded best-effort: a counting failure does not block the redirect.
 
 ## 5. Configuration
 
-| Variable | Rôle | Obligatoire | Valeur par défaut |
+| Variable | Role | Required | Default value |
 |---|---|---|---|
-| `DATABASE_URL` | Chaîne de connexion PostgreSQL | oui en production | — |
-| `PORT` | Port HTTP | non | `3000` |
-| `PUBLIC_BASE_URL` | Base des en-têtes `Location` | non | `http://localhost:3000` |
-| `PUBLIC_SHORT_BASE_URL` | Base de `url_courte` | non | `https://sho.rt` |
-| `BODY_LIMIT` | Taille maximale du corps JSON | non | `8kb` |
+| `DATABASE_URL` | PostgreSQL connection string | yes in production | — |
+| `PORT` | HTTP port | no | `3000` |
+| `PUBLIC_BASE_URL` | Base for the `Location` headers | no | `http://localhost:3000` |
+| `PUBLIC_SHORT_BASE_URL` | Base for `url_courte` | no | `https://sho.rt` |
+| `BODY_LIMIT` | Maximum JSON body size | no | `8kb` |
 
-En production, appliquer la migration une fois avant de démarrer :
+In production, apply the migration once before starting:
 
 ```bash
 psql "$DATABASE_URL" -f migrations/0001-init.sql
 ```
 
-## 6. Persistance
+## 6. Persistence
 
-- Le pilote de production est `pg` avec un pool de 10 connexions.
-- Les tests injectent un client PGlite derrière la même interface `SqlClient`.
-- La création s'appuie sur la contrainte `UNIQUE (code)`. Un alias en conflit renvoie `409` ; un code généré en collision est retiré au sort, jusqu'à cinq essais.
-- La désactivation est logique : `supprime_le = COALESCE(supprime_le, now())`. Le lien et ses clics restent en base.
-- La liste utilise `LIMIT`/`OFFSET`, un tri `cree_le` et `id`, et des statistiques calculées par `LATERAL`.
+- The production driver is `pg` with a pool of 10 connections.
+- The tests inject a PGlite client behind the same `SqlClient` interface.
+- Creation relies on the `UNIQUE (code)` constraint. A conflicting alias returns `409`; a generated code in collision is redrawn, for up to five attempts.
+- Deactivation is logical: `supprime_le = COALESCE(supprime_le, now())`. The link and its clicks remain in the database.
+- The list uses `LIMIT`/`OFFSET`, a sort on `cree_le` and `id`, and statistics computed by `LATERAL`.
 
-## 7. Erreurs et validation
+## 7. Errors and validation
 
-- `ValidationPipe` refuse les champs inconnus (`whitelist` et `forbidNonWhitelisted`).
-- Les erreurs de validation renvoient un tableau `errors` avec un pointeur JSON, par exemple `#/url_originale`.
-- `ProblemFilter` transforme aussi les erreurs du parseur JSON et les pannes de connexion PostgreSQL.
-- Une panne de base renvoie `503` avec `Retry-After: 5`.
-- Les erreurs internes ne renvoient ni pile ni détail technique.
+- `ValidationPipe` rejects unknown fields (`whitelist` and `forbidNonWhitelisted`).
+- Validation errors return an `errors` array with a JSON pointer, for example `#/url_originale`.
+- `ProblemFilter` also transforms JSON parser errors and PostgreSQL connection failures.
+- A database failure returns `503` with `Retry-After: 5`.
+- Internal errors return neither a stack nor technical detail.
 
 ## 8. Swagger
 
-`configurerApplication` construit le document Swagger à partir des décorateurs et des DTO.
+`configurerApplication` builds the Swagger document from the decorators and the DTOs.
 
-- Interface : `http://localhost:3000/docs`
-- JSON : `http://localhost:3000/docs-json`
-- YAML : `http://localhost:3000/docs-yaml`
+- UI: `http://localhost:3000/docs`
+- JSON: `http://localhost:3000/docs-json`
+- YAML: `http://localhost:3000/docs-yaml`
 
-Le test `contrat.e2e-spec.ts` vérifie que les chemins et les `operationId` générés correspondent à [`../openapi.yaml`](../openapi.yaml).
+The `contrat.e2e-spec.ts` test checks that the generated paths and `operationId`s match [`../openapi.yaml`](../openapi.yaml).
 
-## 9. Commandes
+## 9. Commands
 
 ```bash
 cd projet-01/api
@@ -118,4 +118,4 @@ npm test
 DATABASE_URL="postgres://user:pass@localhost:5432/raccourcisseur" npm run start:prod
 ```
 
-`npm test` exécute les tests unitaires puis les tests e2e. Aucun Docker, aucun PostgreSQL externe n'est nécessaire pour les tests.
+`npm test` runs the unit tests then the e2e tests. No Docker, no external PostgreSQL is needed for the tests.

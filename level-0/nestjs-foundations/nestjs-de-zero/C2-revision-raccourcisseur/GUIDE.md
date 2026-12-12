@@ -1,44 +1,41 @@
-# C2 — Révision finale : le raccourcisseur d'URL
+# C2 — Final review: the URL shortener
 
-> **Durée** : 12 à 18 h (c'est un projet de révision, pas un chapitre de
-> découverte) · **Prérequis** : A1 à A5, B1 à B12, C1, et la lecture de
+> **Duration**: 12 to 18 h (this is a review project, not a discovery chapter) ·
+> **Prerequisites**: A1 to A5, B1 to B12, C1, and reading
 > [`projet-01`](../../projet-01/README.md) ·
-> **Livrable** : une API NestJS complète de raccourcisseur d'URL, avec comptes,
-> sessions, droits, recherche, migrations, Docker et trois niveaux de tests.
+> **Deliverable**: a complete NestJS URL shortener API, with accounts, sessions,
+> permissions, search, migrations, Docker, and three levels of tests.
 
-## 1. Objectif
+## 1. Objective
 
-À la fin de ce chapitre, tu sais, **seul** :
+By the end of this chapter, you know how to, **on your own**:
 
-- [ ] repartir d'un cahier des charges déjà écrit (`projet-01`) et en déduire
-      les modules, les DTO et le modèle de données ;
-- [ ] créer un projet NestJS qui se lance avec `npm ci` ;
-- [ ] écrire des entités TypeORM, des relations un-à-plusieurs et
-      plusieurs-à-plusieurs, et six migrations versionnées ;
-- [ ] implémenter l'inscription avec Argon2id et la connexion avec une session
-      serveur de 8 heures ;
-- [ ] protéger une route par session et une route par rôle ;
-- [ ] vérifier la propriété d'une ressource et renvoyer `403` au format
-      RFC 9457 ;
-- [ ] écrire une recherche `LIKE` paramétrée, des filtres combinables, un tri,
-      une pagination et des statistiques SQL ;
-- [ ] justifier des index par un plan `EXPLAIN` ;
-- [ ] construire une image Docker multi-étapes et un `docker compose` avec
-      PostgreSQL ;
-- [ ] compiler et appliquer les migrations au déploiement ;
-- [ ] exposer une sonde de vie et une sonde de disponibilité ;
-- [ ] écrire des tests unitaires, d'intégration et e2e, et les faire passer.
+- [ ] start from already-written specifications (`projet-01`) and derive the
+      modules, the DTOs, and the data model;
+- [ ] create a NestJS project that starts with `npm ci`;
+- [ ] write TypeORM entities, one-to-many and many-to-many relations, and six
+      versioned migrations;
+- [ ] implement registration with Argon2id and login with an 8-hour server-side
+      session;
+- [ ] protect a route by session and a route by role;
+- [ ] verify ownership of a resource and return `403` in RFC 9457 format;
+- [ ] write a parameterized `LIKE` search, combinable filters, sorting,
+      pagination, and SQL statistics;
+- [ ] justify indexes with an `EXPLAIN` plan;
+- [ ] build a multi-stage Docker image and a `docker compose` with PostgreSQL;
+- [ ] compile and apply the migrations at deployment;
+- [ ] expose a liveness probe and a readiness probe;
+- [ ] write unit, integration, and e2e tests, and make them pass.
 
-**Pourquoi ce chapitre existe.** Les chapitres A et B ont appris chaque brique
-séparément. Savoir réciter une brique ne suffit pas : il faut savoir choisir,
-assembler et vérifier. C2 est la répétition générale avant l'atlas. Le sujet est
-volontairement le même que le projet 1, déjà conçu, pour que l'effort porte sur
-la **construction** et non sur la découverte du besoin.
+**Why this chapter exists.** Chapters A and B taught each building block
+separately. Reciting a building block is not enough: you have to know how to
+choose, assemble, and verify. C2 is the dress rehearsal before the atlas. The
+subject is deliberately the same as project 1, already designed, so that the
+effort goes into **building** rather than discovering the need.
 
-**Ce que l'on ne fait pas encore.** Pas de front-end, pas de cache, pas de file
-de messages, pas de broker, pas de Kubernetes, pas de TLS, pas de gestionnaire
-de secrets, pas de sauvegarde PostgreSQL. C2 ne change aucune décision du
-6 décembre 2026.
+**What we do not do yet.** No front-end, no cache, no message queue, no broker,
+no Kubernetes, no TLS, no secrets manager, no PostgreSQL backup. C2 changes none
+of the December 6, 2026 decisions.
 
 ```mermaid
 flowchart LR
@@ -48,185 +45,185 @@ flowchart LR
     C2 --> A0["Atlas N0<br/>mesure"]
 ```
 
-**Décisions validées le 6 décembre 2026, conservées sans changement.**
+**Decisions validated on December 6, 2026, kept unchanged.**
 
-| Sujet | Décision |
+| Topic | Decision |
 |---|---|
-| Hachage | Argon2id, paramètres OWASP de B3 |
-| Session | session serveur de 8 heures |
-| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` en production |
-| Limitation | 5 essais par fenêtre de 15 minutes |
-| Erreurs | RFC 9457, `application/problem+json` |
+| Hashing | Argon2id, OWASP parameters from B3 |
+| Session | 8-hour server-side session |
+| Cookie | `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Rate limiting | 5 attempts per 15-minute window |
+| Errors | RFC 9457, `application/problem+json` |
 | ORM | TypeORM `1.1.4` |
-| Compilateur | TypeScript `6.0.3` |
-| Schéma | `synchronize: false`, migrations versionnées |
+| Compiler | TypeScript `6.0.3` |
+| Schema | `synchronize: false`, versioned migrations |
 
-**Comment lire ce chapitre.** Le dossier est le **corrigé complet** : il se lance
-seul. Lis d'abord l'objectif, le sujet et l'arborescence. Ensuite, essaie de
-refaire les étapes **sans regarder** `src/` : ouvre seulement les fichiers quand
-tu es bloqué. La section 6 donne la grille d'auto-évaluation et explique où
-trouver chaque réponse.
+**How to read this chapter.** The folder is the **complete worked solution**: it
+runs on its own. First read the objective, the brief, and the tree. Then try to
+redo the steps **without looking at** `src/`: open the files only when you are
+stuck. Section 6 gives the self-assessment grid and explains where to find each
+answer.
 
-> **Point de départ particulier.** C1 est un atelier TypeScript sans
-> application : il ne peut pas servir de base à une API. Pour C2, le point de
-> départ est donc le dossier [`projet-01`](../../projet-01/README.md) : sa
-> conception, son contrat et son API en SQL direct. Tu ne recopies pas son code :
-> tu réécris le même besoin avec TypeORM, l'authentification et les droits.
-> C'est la seule exception au « code de départ = code final du chapitre
-> précédent », et elle est imposée par le sujet de révision.
+> **A particular starting point.** C1 is a TypeScript workshop with no
+> application: it cannot serve as the base for an API. For C2, the starting
+> point is therefore the [`projet-01`](../../projet-01/README.md) folder: its
+> design, its contract, and its API in raw SQL. You do not copy its code: you
+> rewrite the same need with TypeORM, authentication, and permissions. This is
+> the only exception to "starting code = final code of the previous chapter",
+> and it is imposed by the review brief.
 
-## 2. Arborescence
+## 2. Tree
 
 ```text
 C2-revision-raccourcisseur/
-  Dockerfile                            image multi-étapes, non privilégié, healthcheck
-  .dockerignore                         exclut node_modules, dist, .env, données
-  docker-compose.yml                    PostgreSQL + API, ordre et durcissement
+  Dockerfile                            multi-stage image, non-privileged, healthcheck
+  .dockerignore                         excludes node_modules, dist, .env, data
+  docker-compose.yml                    PostgreSQL + API, ordering and hardening
   docker/
-    entrypoint.sh                       applique les migrations puis lance Node
-    healthcheck.mjs                     sonde /sante/pret avec fetch
-  tsconfig.migrations.json              compile migrations/ dans dist/migrations
+    entrypoint.sh                       applies migrations then starts Node
+    healthcheck.mjs                     /sante/pret probe with fetch
+  tsconfig.migrations.json              compiles migrations/ into dist/migrations
   migrations/
-    1765000000000-CreerSchemaInitial.ts utilisateur, lien, clic, contraintes
-    1765000100000-AjouterEmailNormaliseUtilisateur.ts  unicité lower(email)
-    1765000200000-AjouterSessionsEtTentatives.ts       sessions, tentatives
+    1765000000000-CreerSchemaInitial.ts utilisateur, lien, clic, constraints
+    1765000100000-AjouterEmailNormaliseUtilisateur.ts  lower(email) uniqueness
+    1765000200000-AjouterSessionsEtTentatives.ts       sessions, attempts
     1765000300000-AjouterEtiquettesEtLiaisons.ts       many-to-many
-    1765000400000-AjouterRolesAdminEtUtilisateur.ts    deux rôles
-    1765000500000-AjouterIndexRechercheEtStatistiques.ts pg_trgm, index
+    1765000400000-AjouterRolesAdminEtUtilisateur.ts    two roles
+    1765000500000-AjouterIndexRechercheEtStatistiques.ts pg_trgm, indexes
   src/
-    main.ts                             démarrage et arrêt propre
-    app.module.ts                       module racine, ordre des routes
+    main.ts                             startup and graceful shutdown
+    app.module.ts                       root module, route order
     config/
-      application.ts                    pipes, intercepteurs, filtre, journal
-      configuration.ts                  configuration typée
-      database.config.ts                entités et chemins de migrations
-      data-source.ts                    DataSource pour la CLI et le seed
-      environnement.ts                  validation des variables B8
-      validation.ts                     pipe de validation commun
+      application.ts                    pipes, interceptors, filter, log
+      configuration.ts                  typed configuration
+      database.config.ts                entities and migration paths
+      data-source.ts                    DataSource for the CLI and the seed
+      environnement.ts                  B8 variable validation
+      validation.ts                     shared validation pipe
     common/
       erreurs/
         acces-refuse.ts                 403 RFC 9457
-        erreur-champ.ts                 400 RFC 9457 avec pointeur
-      filtres/filtre-exceptions-http.ts RFC 9457, dont 410 et 503
-      interception/                     enveloppe et temps de réponse
-      journalisation/                   journal d'accès sur stdout
-      serialisation/                    jamais de hash dans une réponse
+        erreur-champ.ts                 400 RFC 9457 with pointer
+      filtres/filtre-exceptions-http.ts RFC 9457, including 410 and 503
+      interception/                     response envelope and response time
+      journalisation/                   access log on stdout
+      serialisation/                    never a hash in a response
     base-de-donnees/
-      base-de-donnees.module.ts         connexion TypeORM
+      base-de-donnees.module.ts         TypeORM connection
       entites/
-        utilisateur.entity.ts           compte, rôle, liens
-        lien.entity.ts                  lien, propriétaire, clics, étiquettes
-        clic.entity.ts                  une redirection
-        etiquette.entity.ts             étiquette et retour many-to-many
-        session-utilisateur.entity.ts   session serveur
-        tentative-connexion.entity.ts   échec de connexion
-    utilisateurs/                       inscription, Argon2id, liste admin
-    auth/                               connexion, session, gardes, cookies
+        utilisateur.entity.ts           account, role, links
+        lien.entity.ts                  link, owner, clicks, tags
+        clic.entity.ts                  one redirect
+        etiquette.entity.ts             tag and many-to-many back-reference
+        session-utilisateur.entity.ts   server-side session
+        tentative-connexion.entity.ts   failed login
+    utilisateurs/                       registration, Argon2id, admin list
+    auth/                               login, session, guards, cookies
     liens/
-      liens.module.ts                   module métier
+      liens.module.ts                   business module
       liens.controller.ts               /liens
       redirection.controller.ts         /{code}
-      liens.service.ts                  cas d'usage et droits
+      liens.service.ts                  use cases and permissions
       domain/
-        code-court.ts                   format, codes réservés, génération
-        url-originale.ts                validation d'URL
-        expiration.ts                   date future
-        lien.ts                         statut calculé
-        depot-lien.ts                   contrat du dépôt
-        url-courte.ts                   base publique
-        resultat-pagine.ts              page et total
-      dto/                              création, modification, liste
+        code-court.ts                   format, reserved codes, generation
+        url-originale.ts                URL validation
+        expiration.ts                   future date
+        lien.ts                         computed status
+        depot-lien.ts                   repository contract
+        url-courte.ts                   public base
+        resultat-pagine.ts              page and total
+      dto/                              creation, update, list
       infrastructure/
         depot-lien.typeorm.ts           SQL via TypeORM
-    statistiques/                       agrégats SQL
-    sante/                              vie et disponibilité
-    seed/                               données de démonstration
+    statistiques/                       SQL aggregates
+    sante/                              liveness and readiness
+    seed/                               demo data
   test/
-    liens.e2e-spec.ts                   parcours HTTP complet
-    auth.e2e-spec.ts                    session et limitation
-    utilisateurs.e2e-spec.ts            comptes et sérialisation
+    liens.e2e-spec.ts                   full HTTP journey
+    auth.e2e-spec.ts                    session and rate limiting
+    utilisateurs.e2e-spec.ts            accounts and serialization
     integration/
-      parcours.integration-spec.ts      inscription, lien, redirection
-      droits.integration-spec.ts        propriétaire, admin, 403
-      recherche-statistiques.integration-spec.ts  recherche, index, stats
-    support/                            PostgreSQL jetable
-  docs/                                 sujet, modèle, API, ADR
-  package.json                          versions exactes et scripts
-  package-lock.json                     verrou des dépendances
-  README.md                             démarrage rapide
-  GUIDE.md                              ce cours
-  LICENSE                               licence MIT
+      parcours.integration-spec.ts      registration, link, redirect
+      droits.integration-spec.ts        owner, admin, 403
+      recherche-statistiques.integration-spec.ts  search, index, stats
+    support/                            disposable PostgreSQL
+  docs/                                 brief, model, API, ADR
+  package.json                          exact versions and scripts
+  package-lock.json                     dependency lock
+  README.md                             quick start
+  GUIDE.md                              this course
+  LICENSE                               MIT license
 ```
 
-Chaque ligne est commentée. Les fichiers marqués dans `docs/` ne sont pas du
-code : ils expliquent les choix.
+Each line is commented. The files marked in `docs/` are not code: they explain
+the choices.
 
-## 3. Les étapes — 1 commit = 1 étape
+## 3. The steps — 1 commit = 1 step
 
-### Préparation
+### Preparation
 
-Le socle accepte Node `^22.22.3`, `^24.15.0` ou `>=26.0.0`. La vérification de
-ce chapitre a utilisé Node **24.22.1**.
+The baseline accepts Node `^22.22.3`, `^24.15.0`, or `>=26.0.0`. The verification
+of this chapter used Node **24.22.1**.
 
 ```bash
 node --version
 npm --version
 ```
 
-Lis d'abord ces documents de `projet-01` :
+First read these `projet-01` documents:
 
-- `docs/00-project.md` : le but et le périmètre ;
-- `docs/01-requirements.md` : les routes et les erreurs attendues ;
-- `docs/04-data-model.md` : les entités, contraintes et index ;
-- `docs/05-architecture.md` : les flux de création, redirection et statistiques.
+- `docs/00-project.md`: the goal and the scope;
+- `docs/01-requirements.md`: the routes and the expected errors;
+- `docs/04-data-model.md`: the entities, constraints, and indexes;
+- `docs/05-architecture.md`: the creation, redirect, and statistics flows.
 
-Le corrigé est déjà complet. Les étapes ci-dessous montrent comment le rejouer
-proprement, avec un commit par étape. Si tu suis le dossier tel quel, passe à la
-lecture des fichiers et à la grille d'auto-évaluation.
+The worked solution is already complete. The steps below show how to replay it
+cleanly, with one commit per step. If you follow the folder as is, move on to
+reading the files and the self-assessment grid.
 
-### Tableau des étapes
+### Steps table
 
-| # | Étape | Fichiers | Commande de vérification | Commit (anglais) |
+| # | Step | Files | Verification command | Commit (English) |
 |---|---|---|---|---|
-| 1 | Lire le sujet et créer le squelette | `package.json`, `tsconfig.json`, `nest-cli.json` | `npm ci` | `chore(c2): initialize revision project` |
-| 2 | Brancher PostgreSQL et TypeORM | `config/`, `base-de-donnees/`, migration 0001 | `npm run migration:run` | `feat(c2): add typeorm and initial schema` |
-| 3 | Inscrire un compte | `utilisateurs/`, migration 0002 | `npm run test:unit` | `feat(c2): add argon2 user registration` |
-| 4 | Connecter et protéger | `auth/`, migration 0003, garde session | `npm run test:integration` | `feat(c2): add server session authentication` |
-| 5 | Ajouter les droits | rôles, `GardeRoles`, migration 0005 | `npm run test:integration` | `feat(c2): add roles and ownership checks` |
-| 6 | Créer le module liens | `liens/`, `/{code}`, DTO | `npm run test:e2e` | `feat(c2): add short link creation and redirect` |
-| 7 | Ajouter les étiquettes | entités, migration 0004, many-to-many | `npm run test:integration` | `feat(c2): add many-to-many tags` |
-| 8 | Rechercher, filtrer, trier | DTO de liste, dépôt, statistiques, migration 0006 | `npm run test:integration` | `feat(c2): add search filters and statistics` |
-| 9 | Tester unitairement | `src/**/*.spec.ts` | `npm run test:cov` | `test(c2): cover services and controllers` |
-| 10 | Tester l'intégration | `test/integration/` | `npm run test:integration` | `test(c2): cover database workflows` |
-| 11 | Tester de bout en bout | `test/*.e2e-spec.ts` | `npm run test:e2e` | `test(c2): cover http journeys` |
-| 12 | Préparer le déploiement | `Dockerfile`, `docker/`, Compose | `npm run build` | `feat(c2): add production image and probes` |
-| 13 | Documenter et vérifier | `README.md`, `GUIDE.md`, `docs/` | `npm run lint && npm test && npm run build` | `docs(c2): write revision chapter` |
+| 1 | Read the brief and create the skeleton | `package.json`, `tsconfig.json`, `nest-cli.json` | `npm ci` | `chore(c2): initialize revision project` |
+| 2 | Wire up PostgreSQL and TypeORM | `config/`, `base-de-donnees/`, migration 0001 | `npm run migration:run` | `feat(c2): add typeorm and initial schema` |
+| 3 | Register an account | `utilisateurs/`, migration 0002 | `npm run test:unit` | `feat(c2): add argon2 user registration` |
+| 4 | Log in and protect | `auth/`, migration 0003, session guard | `npm run test:integration` | `feat(c2): add server session authentication` |
+| 5 | Add permissions | roles, `GardeRoles`, migration 0005 | `npm run test:integration` | `feat(c2): add roles and ownership checks` |
+| 6 | Create the links module | `liens/`, `/{code}`, DTO | `npm run test:e2e` | `feat(c2): add short link creation and redirect` |
+| 7 | Add tags | entities, migration 0004, many-to-many | `npm run test:integration` | `feat(c2): add many-to-many tags` |
+| 8 | Search, filter, sort | list DTO, repository, statistics, migration 0006 | `npm run test:integration` | `feat(c2): add search filters and statistics` |
+| 9 | Test with unit tests | `src/**/*.spec.ts` | `npm run test:cov` | `test(c2): cover services and controllers` |
+| 10 | Test the integration | `test/integration/` | `npm run test:integration` | `test(c2): cover database workflows` |
+| 11 | Test end to end | `test/*.e2e-spec.ts` | `npm run test:e2e` | `test(c2): cover http journeys` |
+| 12 | Prepare the deployment | `Dockerfile`, `docker/`, Compose | `npm run build` | `feat(c2): add production image and probes` |
+| 13 | Document and verify | `README.md`, `GUIDE.md`, `docs/` | `npm run lint && npm test && npm run build` | `docs(c2): write revision chapter` |
 
-Règles pour le tableau :
+Rules for the table:
 
-- une étape = un changement compréhensible ;
-- une commande de vérification = un résultat observable ;
-- un commit = une étape, avec un message en anglais ;
-- si une étape casse le projet, elle est découpée en deux.
+- one step = one understandable change;
+- one verification command = one observable result;
+- one commit = one step, with an English message;
+- if a step breaks the project, split it in two.
 
-### Détail de chaque étape
+### Detail of each step
 
-#### Étape 1 — Lire le sujet et créer le squelette
+#### Step 1 — Read the brief and create the skeleton
 
-**But.** Obtenir un projet NestJS qui s'installe seul, sans règle métier.
+**Goal.** Get a NestJS project that installs on its own, without business rules.
 
-**Commande.**
+**Command.**
 
 ```bash
 npm ci
 ```
 
-**Ce qui change.** `package.json` fige NestJS 12, TypeORM 1.1.4, TypeScript
-6.0.3, Vitest 5.1.2 et les outils de test. `tsconfig.json` active
-`experimentalDecorators`, `emitDecoratorMetadata`, `strict` et le mode ESM
+**What changes.** `package.json` pins NestJS 12, TypeORM 1.1.4, TypeScript
+6.0.3, Vitest 5.1.2, and the test tools. `tsconfig.json` enables
+`experimentalDecorators`, `emitDecoratorMetadata`, `strict`, and ESM mode
 (`nodenext`).
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run typecheck
@@ -239,22 +236,22 @@ git add package.json package-lock.json tsconfig.json nest-cli.json
 git commit -m "chore(c2): initialize revision project"
 ```
 
-#### Étape 2 — Brancher PostgreSQL et TypeORM
+#### Step 2 — Wire up PostgreSQL and TypeORM
 
-**But.** Lire la configuration validée, connecter TypeORM et créer le schéma par
-migration.
+**Goal.** Read the validated configuration, connect TypeORM, and create the
+schema through migration.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/config/environnement.ts` valide `NODE_ENV`, `PORT`, `DATABASE_URL` et
-  `DATABASE_LOGGING` ;
-- `src/config/database.config.ts` déclare les entités et
-  `synchronize: false` ;
-- `migrations/1765000000000-CreerSchemaInitial.ts` crée `utilisateur`, `lien`
-  et `clic` avec leurs contraintes ;
-- `src/base-de-donnees/entites/` décrit les trois tables.
+- `src/config/environnement.ts` validates `NODE_ENV`, `PORT`, `DATABASE_URL`,
+  and `DATABASE_LOGGING`;
+- `src/config/database.config.ts` declares the entities and
+  `synchronize: false`;
+- `migrations/1765000000000-CreerSchemaInitial.ts` creates `utilisateur`, `lien`,
+  and `clic` with their constraints;
+- `src/base-de-donnees/entites/` describes the three tables.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 cp .env.example .env
@@ -270,21 +267,21 @@ git add src/config src/base-de-donnees migrations
 git commit -m "feat(c2): add typeorm and initial schema"
 ```
 
-#### Étape 3 — Inscrire un compte
+#### Step 3 — Register an account
 
-**But.** Créer un compte avec un email unique et un mot de passe haché par
+**Goal.** Create an account with a unique email and a password hashed by
 Argon2id.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/utilisateurs/dto/creer-utilisateur.dto.ts` valide l'email, le nom et le
-  mot de passe (12 caractères minimum) ;
-- `src/utilisateurs/utilisateurs.service.ts` normalise l'email et hache le mot
-  de passe ;
-- `migrations/1765000100000-AjouterEmailNormaliseUtilisateur.ts` ajoute
-  l'index unique `lower(email)`.
+- `src/utilisateurs/dto/creer-utilisateur.dto.ts` validates the email, the name,
+  and the password (minimum 12 characters);
+- `src/utilisateurs/utilisateurs.service.ts` normalizes the email and hashes the
+  password;
+- `migrations/1765000100000-AjouterEmailNormaliseUtilisateur.ts` adds the unique
+  `lower(email)` index.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:unit
@@ -297,22 +294,22 @@ git add src/utilisateurs migrations
 git commit -m "feat(c2): add argon2 user registration"
 ```
 
-#### Étape 4 — Connecter et protéger
+#### Step 4 — Log in and protect
 
-**But.** Ouvrir une session serveur, poser un cookie et refuser une route sans
+**Goal.** Open a server-side session, set a cookie, and reject a route without a
 session.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/auth/auth.service.ts` vérifie Argon2id, crée un jeton aléatoire et
-  enregistre seulement son empreinte SHA-256 ;
-- `src/auth/infrastructure/cookies.ts` applique `HttpOnly`, `SameSite=Lax` et
-  `Secure` en production ;
-- `src/auth/garde-session.ts` lit le cookie et remplit `requete.sessionActive` ;
-- `migrations/1765000200000-AjouterSessionsEtTentatives.ts` crée les tables de
-  session et de limitation.
+- `src/auth/auth.service.ts` verifies Argon2id, creates a random token, and
+  stores only its SHA-256 hash;
+- `src/auth/infrastructure/cookies.ts` applies `HttpOnly`, `SameSite=Lax`, and
+  `Secure` in production;
+- `src/auth/garde-session.ts` reads the cookie and fills `requete.sessionActive`;
+- `migrations/1765000200000-AjouterSessionsEtTentatives.ts` creates the session
+  and rate-limiting tables.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -325,21 +322,20 @@ git add src/auth migrations
 git commit -m "feat(c2): add server session authentication"
 ```
 
-#### Étape 5 — Ajouter les droits
+#### Step 5 — Add permissions
 
-**But.** Distinguer `utilisateur` et `admin`, et vérifier le propriétaire d'un
-lien.
+**Goal.** Distinguish `utilisateur` and `admin`, and check the owner of a link.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/utilisateurs/domain/role.ts` ferme la liste des rôles ;
-- `src/auth/decorators/roles.decorator.ts` et `src/auth/garde-roles.ts`
-  composent la règle de rôle ;
-- `migrations/1765000400000-AjouterRolesAdminEtUtilisateur.ts` convertit les
-  anciens rôles ;
-- `src/liens/liens.service.ts` refuse un autre propriétaire avec `403`.
+- `src/utilisateurs/domain/role.ts` closes the list of roles;
+- `src/auth/decorators/roles.decorator.ts` and `src/auth/garde-roles.ts`
+  compose the role rule;
+- `migrations/1765000400000-AjouterRolesAdminEtUtilisateur.ts` converts the old
+  roles;
+- `src/liens/liens.service.ts` rejects another owner with `403`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -352,20 +348,20 @@ git add src/auth src/utilisateurs src/liens migrations
 git commit -m "feat(c2): add roles and ownership checks"
 ```
 
-#### Étape 6 — Créer le module liens
+#### Step 6 — Create the links module
 
-**But.** Créer un lien court, rediriger et compter un clic.
+**Goal.** Create a short link, redirect, and count a click.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/liens/domain/code-court.ts` valide le format, refuse les codes réservés
-  et génère huit caractères Base36 ;
-- `src/liens/domain/url-originale.ts` et `expiration.ts` appliquent les règles ;
-- `src/liens/liens.service.ts` réessaie en cas de collision de code et compte
-  le clic en best-effort ;
-- `src/liens/redirection.controller.ts` répond `302` avec `no-store`.
+- `src/liens/domain/code-court.ts` validates the format, rejects reserved codes,
+  and generates eight Base36 characters;
+- `src/liens/domain/url-originale.ts` and `expiration.ts` apply the rules;
+- `src/liens/liens.service.ts` retries on a code collision and counts the click
+  on a best-effort basis;
+- `src/liens/redirection.controller.ts` responds `302` with `no-store`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:e2e
@@ -378,19 +374,18 @@ git add src/liens
 git commit -m "feat(c2): add short link creation and redirect"
 ```
 
-#### Étape 7 — Ajouter les étiquettes
+#### Step 7 — Add tags
 
-**But.** Relier plusieurs étiquettes à plusieurs liens sans `eager`.
+**Goal.** Link several tags to several links without `eager`.
 
-**Ce qui change.**
+**What changes.**
 
-- `etiquette.entity.ts` et `lien.entity.ts` décrivent la relation ;
-- `migrations/1765000300000-AjouterEtiquettesEtLiaisons.ts` crée la table de
-  liaison ;
-- `depot-lien.typeorm.ts` charge les étiquettes explicitement et crée celles
-  qui manquent.
+- `etiquette.entity.ts` and `lien.entity.ts` describe the relation;
+- `migrations/1765000300000-AjouterEtiquettesEtLiaisons.ts` creates the join
+  table;
+- `depot-lien.typeorm.ts` loads the tags explicitly and creates the missing ones.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -403,21 +398,21 @@ git add src/base-de-donnees src/liens migrations
 git commit -m "feat(c2): add many-to-many tags"
 ```
 
-#### Étape 8 — Rechercher, filtrer, trier
+#### Step 8 — Search, filter, sort
 
-**But.** Répondre à une page filtrée et à des statistiques sans charger toute la
-table.
+**Goal.** Answer a filtered page and statistics without loading the whole table.
 
-**Ce qui change.**
+**What changes.**
 
-- `src/liens/dto/lister-liens.dto.ts` valide `q`, `statut`, `etiquette` et
-  `tri` ;
-- `depot-lien.typeorm.ts` combine `LIKE` paramétré, filtres, tri et pagination ;
-- `src/statistiques/` agrège en SQL ;
-- `migrations/1765000500000-AjouterIndexRechercheEtStatistiques.ts` active
-  `pg_trgm` et crée les index partiels.
+- `src/liens/dto/lister-liens.dto.ts` validates `q`, `statut`, `etiquette`, and
+  `tri`;
+- `depot-lien.typeorm.ts` combines a parameterized `LIKE`, filters, sorting, and
+  pagination;
+- `src/statistiques/` aggregates in SQL;
+- `migrations/1765000500000-AjouterIndexRechercheEtStatistiques.ts` enables
+  `pg_trgm` and creates the partial indexes.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -430,13 +425,13 @@ git add src/liens src/statistiques migrations
 git commit -m "feat(c2): add search filters and statistics"
 ```
 
-#### Étape 9 — Tester unitairement
+#### Step 9 — Test with unit tests
 
-**But.** Couvrir services, contrôleurs, DTO et domaine sans base de données.
+**Goal.** Cover services, controllers, DTOs, and domain without a database.
 
-**Ce qui change.** Ajout de `src/**/*.spec.ts`.
+**What changes.** Addition of `src/**/*.spec.ts`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:cov
@@ -449,15 +444,15 @@ git add src
 git commit -m "test(c2): cover services and controllers"
 ```
 
-#### Étape 10 — Tester l'intégration
+#### Step 10 — Test the integration
 
-**But.** Prouver les migrations, les relations, les droits et les index contre
-un vrai PostgreSQL.
+**Goal.** Prove the migrations, relations, permissions, and indexes against a
+real PostgreSQL.
 
-**Ce qui change.** Ajout de `test/integration/` et du support
-`embedded-postgres`.
+**What changes.** Addition of `test/integration/` and the `embedded-postgres`
+support.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:integration
@@ -470,15 +465,14 @@ git add test
 git commit -m "test(c2): cover database workflows"
 ```
 
-#### Étape 11 — Tester de bout en bout
+#### Step 11 — Test end to end
 
-**But.** Parcourir les routes HTTP réelles, y compris les cookies et les
-redirections.
+**Goal.** Walk through the real HTTP routes, including cookies and redirects.
 
-**Ce qui change.** Ajout de `test/liens.e2e-spec.ts`, en plus des tests e2e de
-B5 et B4 repris.
+**What changes.** Addition of `test/liens.e2e-spec.ts`, in addition to the e2e
+tests from B5 and B4 that are reused.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run test:e2e
@@ -491,26 +485,26 @@ git add test
 git commit -m "test(c2): cover http journeys"
 ```
 
-#### Étape 12 — Préparer le déploiement
+#### Step 12 — Prepare the deployment
 
-**But.** Construire une image reproductible et démarrer PostgreSQL avec l'API.
+**Goal.** Build a reproducible image and start PostgreSQL with the API.
 
-**Ce qui change.**
+**What changes.**
 
-- `Dockerfile` : étapes `construction` et `production`, `USER node` ;
-- `docker/entrypoint.sh` : migrations compilées puis `exec node dist/main.js` ;
-- `docker/healthcheck.mjs` : sonde `/sante/pret` avec `fetch` ;
-- `docker-compose.yml` : `db` puis `api`, `service_healthy`, lecture seule ;
-- `src/sante/sante.service.ts` : `SELECT 1` et `503` RFC 9457.
+- `Dockerfile`: `construction` and `production` stages, `USER node`;
+- `docker/entrypoint.sh`: compiled migrations then `exec node dist/main.js`;
+- `docker/healthcheck.mjs`: `/sante/pret` probe with `fetch`;
+- `docker-compose.yml`: `db` then `api`, `service_healthy`, read-only;
+- `src/sante/sante.service.ts`: `SELECT 1` and `503` RFC 9457.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run build
 npm run typecheck
 ```
 
-Avec Docker sur une machine équipée :
+With Docker on an equipped machine:
 
 ```bash
 docker build -t raccourcisseur:local .
@@ -526,14 +520,14 @@ git add Dockerfile .dockerignore docker-compose.yml docker src/sante
 git commit -m "feat(c2): add production image and probes"
 ```
 
-#### Étape 13 — Documenter et vérifier
+#### Step 13 — Document and verify
 
-**But.** Rendre le chapitre utilisable par une personne qui n'a pas suivi les
-chapitres précédents.
+**Goal.** Make the chapter usable by someone who has not followed the previous
+chapters.
 
-**Ce qui change.** `README.md`, `GUIDE.md`, `docs/`.
+**What changes.** `README.md`, `GUIDE.md`, `docs/`.
 
-**Vérification.**
+**Verification.**
 
 ```bash
 npm run lint
@@ -549,354 +543,345 @@ git add README.md GUIDE.md docs
 git commit -m "docs(c2): write revision chapter"
 ```
 
-## 4. Explication fichier par fichier
+## 4. File-by-file explanation
 
 ### `src/liens/liens.service.ts`
 
-**Rôle.** Orchestrer création, lecture, modification, suppression et
-redirection.
+**Role.** Orchestrate creation, read, update, delete, and redirect.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `creer` valide l'URL et l'expiration **avant** de toucher la base.
-2. Un alias fourni n'a qu'une tentative ; un code généré en a cinq.
-3. `estViolationUnicite` distingue une collision de code d'une vraie panne.
-4. `verifierProprietaire` laisse passer le propriétaire et l'`admin`, refuse
-   les autres en `403`.
-5. `rediriger` calcule le statut à la lecture, refuse `EXPIRE`/`SUPPRIME` en
-   `410`, puis compte le clic dans un `try/catch`.
+1. `creer` validates the URL and the expiration **before** touching the database.
+2. A supplied alias gets only one attempt; a generated code gets five.
+3. `estViolationUnicite` distinguishes a code collision from a real failure.
+4. `verifierProprietaire` lets the owner and the `admin` through, and rejects the
+   others with `403`.
+5. `rediriger` computes the status on read, rejects `EXPIRE`/`SUPPRIME` with
+   `410`, then counts the click in a `try/catch`.
 
-**À retenir.** Le contrôleur ne décide de rien : les droits et les règles sont
-dans le service, donc testables sans HTTP.
+**To remember.** The controller decides nothing: the permissions and rules are in
+the service, and therefore testable without HTTP.
 
-**Piège.** Mettre le propriétaire dans le corps de la requête permettrait à un
-client de créer un lien au nom d'un autre. Il vient toujours de la session.
+**Trap.** Putting the owner in the request body would let a client create a link
+on someone else's behalf. It always comes from the session.
 
 ### `src/liens/infrastructure/depot-lien.typeorm.ts`
 
-**Rôle.** Traduire le contrat du domaine en requêtes TypeORM.
+**Role.** Translate the domain contract into TypeORM queries.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `lister` charge `proprietaire` et `etiquettes` avec `leftJoinAndSelect` :
-   pas de `eager`, pas de N+1.
-2. Le filtre par étiquette utilise une jointure séparée
-   (`etiquette_filtre`) : la réponse garde toutes les étiquettes du lien.
-3. La recherche échappe `%`, `_` et l'antislash, puis utilise `ESCAPE`.
-4. `skip`/`take` paginent **après** les filtres.
-5. `getManyAndCount` renvoie la page et le total en une seule opération.
+1. `lister` loads `proprietaire` and `etiquettes` with `leftJoinAndSelect`: no
+   `eager`, no N+1.
+2. The tag filter uses a separate join (`etiquette_filtre`): the response keeps
+   all the link's tags.
+3. The search escapes `%`, `_`, and the backslash, then uses `ESCAPE`.
+4. `skip`/`take` paginate **after** the filters.
+5. `getManyAndCount` returns the page and the total in a single operation.
 
-**À retenir.** Un index ne sert à rien si la requête ne peut pas l'utiliser :
-`lower(code)` doit correspondre à l'index `lower(code)`.
+**To remember.** An index is useless if the query cannot use it: `lower(code)`
+must match the `lower(code)` index.
 
-**Piège.** Concaténer `q` dans la chaîne SQL ouvre une injection. Le motif est
-toujours un paramètre.
+**Trap.** Concatenating `q` into the SQL string opens an injection. The pattern
+is always a parameter.
 
 ### `src/auth/auth.service.ts`
 
-**Rôle.** Vérifier le mot de passe, limiter les essais et créer la session.
+**Role.** Verify the password, limit attempts, and create the session.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. La limite de 5 essais est vérifiée avant le hachage Argon2id.
-2. Un email inconnu dépense quand même le temps d'une vérification factice.
-3. Le message d'échec ne distingue jamais email inconnu, mot de passe faux ou
-   compte suspendu.
-4. Le jeton aléatoire est remis au navigateur ; seule son empreinte SHA-256 est
-   enregistrée.
-5. La session expire au bout de 8 heures.
+1. The limit of 5 attempts is checked before Argon2id hashing.
+2. An unknown email still spends the time of a dummy verification.
+3. The failure message never distinguishes an unknown email, a wrong password, or
+   a suspended account.
+4. The random token is given back to the browser; only its SHA-256 hash is
+   stored.
+5. The session expires after 8 hours.
 
-**À retenir.** Une session serveur se révoque : supprimer la ligne suffit, même
-si le cookie a été copié.
+**To remember.** A server-side session can be revoked: deleting the row is
+enough, even if the cookie was copied.
 
-**Piège.** Stocker le jeton en clair dans la base transforme une fuite de base
-en vol de sessions.
+**Trap.** Storing the token in clear text in the database turns a database leak
+into session theft.
 
-### `src/auth/garde-session.ts` et `src/auth/garde-roles.ts`
+### `src/auth/garde-session.ts` and `src/auth/garde-roles.ts`
 
-**Rôle.** Décider si une route peut s'exécuter.
+**Role.** Decide whether a route can run.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `GardeSession` lit le cookie, valide la session en base et pose
-   `requete.sessionActive`.
-2. `GardeRoles` lit la métadonnée `@Roles`, d'abord sur la méthode puis sur la
-   classe.
-3. Une route sans `@Roles` n'est pas concernée.
-4. Les deux gardes sont ordonnées : session, puis rôle.
+1. `GardeSession` reads the cookie, validates the session in the database, and
+   sets `requete.sessionActive`.
+2. `GardeRoles` reads the `@Roles` metadata, first on the method then on the
+   class.
+3. A route without `@Roles` is not affected.
+4. The two guards are ordered: session, then role.
 
-**À retenir.** `401` signifie « je ne sais pas qui tu es » ; `403` signifie « je
-sais qui tu es, mais tu n'as pas le droit ».
+**To remember.** `401` means "I don't know who you are"; `403` means "I know who
+you are, but you don't have permission".
 
-**Piège.** Inverser les gardes fait renvoyer `403` à une requête sans session,
-ce qui est faux et difficile à diagnostiquer.
+**Trap.** Swapping the guards makes a request without a session return `403`,
+which is wrong and hard to diagnose.
 
 ### `src/base-de-donnees/entites/lien.entity.ts`
 
-**Rôle.** Décrire la table `lien` et ses relations.
+**Role.** Describe the `lien` table and its relations.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `@PrimaryGeneratedColumn('uuid')` rend l'identifiant non devinable.
-2. `@ManyToOne` possède la clé `proprietaire_id`.
-3. `@OneToMany` décrit les clics sans les charger par défaut.
-4. `@ManyToMany` et `@JoinTable` décrivent `lien_etiquette`.
-5. Les dates `expire_le` et `supprime_le` restent nullable.
+1. `@PrimaryGeneratedColumn('uuid')` makes the identifier unguessable.
+2. `@ManyToOne` owns the `proprietaire_id` key.
+3. `@OneToMany` describes the clicks without loading them by default.
+4. `@ManyToMany` and `@JoinTable` describe `lien_etiquette`.
+5. The `expire_le` and `supprime_le` dates remain nullable.
 
-**À retenir.** Une entité décrit la persistance, pas la réponse HTTP. Le
-contrôleur choisit les champs publics.
+**To remember.** An entity describes persistence, not the HTTP response. The
+controller chooses the public fields.
 
-**Piège.** Mettre `eager: true` pour éviter d'écrire les jointures charge des
-relations inutiles et peut recréer un N+1.
+**Trap.** Using `eager: true` to avoid writing the joins loads useless relations
+and can recreate an N+1.
 
 ### `src/statistiques/infrastructure/depot-statistiques.typeorm.ts`
 
-**Rôle.** Calculer les agrégats en SQL.
+**Role.** Compute the aggregates in SQL.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. `COUNT(*)`, `MIN` et `MAX` restent dans la base.
-2. `leftJoin` garde une étiquette vide avec un total de zéro.
-3. La condition de visibilité est dans la jointure, pas dans le `where`.
-4. Les sept derniers jours sont calculés avec une date paramétrée.
+1. `COUNT(*)`, `MIN`, and `MAX` stay in the database.
+2. `leftJoin` keeps an empty tag with a total of zero.
+3. The visibility condition is in the join, not in the `where`.
+4. The last seven days are computed with a parameterized date.
 
-**À retenir.** On ne rapatrie jamais toutes les lignes pour compter en
-JavaScript.
+**To remember.** We never fetch all the rows to count in JavaScript.
 
-**Piège.** Mettre `lien.supprimeLe IS NULL` dans le `where` transforme la
-jointure externe en jointure interne et fait disparaître les étiquettes vides.
+**Trap.** Putting `lien.supprimeLe IS NULL` in the `where` turns the outer join
+into an inner join and makes the empty tags disappear.
 
-### `Dockerfile` et `docker/entrypoint.sh`
+### `Dockerfile` and `docker/entrypoint.sh`
 
-**Rôle.** Construire l'image de production et appliquer les migrations.
+**Role.** Build the production image and apply the migrations.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. La construction installe toutes les dépendances et compile `src/` et
-   `migrations/`.
-2. L'image finale installe seulement les dépendances de production.
-3. `USER node` abandonne les privilèges ; `HEALTHCHECK` appelle `/sante/pret`.
-4. L'entrypoint applique les migrations compilées, puis `exec node dist/main.js`.
-5. `MIGRATIONS_AU_DEMARRAGE=false` permet de confier les migrations à une tâche
-   séparée.
+1. The build installs all dependencies and compiles `src/` and `migrations/`.
+2. The final image installs only the production dependencies.
+3. `USER node` drops privileges; `HEALTHCHECK` calls `/sante/pret`.
+4. The entrypoint applies the compiled migrations, then `exec node dist/main.js`.
+5. `MIGRATIONS_AU_DEMARRAGE=false` allows the migrations to be delegated to a
+   separate job.
 
-**À retenir.** L'image finale ne contient ni TypeScript, ni la CLI NestJS, ni les
-outils de test.
+**To remember.** The final image contains neither TypeScript, nor the NestJS CLI,
+nor the test tools.
 
-**Piège.** Sans `exec`, `docker stop` envoie le signal au shell, pas à Node :
-Nest ne ferme pas proprement ses connexions.
+**Trap.** Without `exec`, `docker stop` sends the signal to the shell, not to
+Node: Nest does not close its connections gracefully.
 
 ### `test/integration/recherche-statistiques.integration-spec.ts`
 
-**Rôle.** Prouver les requêtes avancées et les index contre un vrai PostgreSQL.
+**Role.** Prove the advanced queries and the indexes against a real PostgreSQL.
 
-**Les lignes importantes.**
+**The important lines.**
 
-1. Le décor couvre actifs, expiré, supprimé, étiquettes vides et jokers.
-2. Les tests vérifient la recherche, les filtres, le tri et la pagination.
-3. Les statistiques sont vérifiées valeur par valeur.
-4. 20 000 lignes sont insérées, puis `VACUUM (ANALYZE)`.
-5. `SET LOCAL enable_seqscan = off` force le planificateur à montrer les index.
+1. The fixture covers active, expired, deleted, empty tags, and wildcards.
+2. The tests check the search, the filters, the sorting, and the pagination.
+3. The statistics are checked value by value.
+4. 20,000 rows are inserted, then `VACUUM (ANALYZE)`.
+5. `SET LOCAL enable_seqscan = off` forces the planner to show the indexes.
 
-**À retenir.** Un index se justifie par un plan, pas par une intuition.
+**To remember.** An index is justified by a plan, not by intuition.
 
-**Piège.** Lire un `EXPLAIN` sans données réalistes ne prouve rien : le
-planificateur choisit un parcours séquentiel sur une table minuscule.
+**Trap.** Reading an `EXPLAIN` without realistic data proves nothing: the
+planner chooses a sequential scan on a tiny table.
 
-## 5. Erreurs fréquentes
+## 5. Common errors
 
-| Symptôme | Cause probable | Correction |
+| Symptom | Probable cause | Fix |
 |---|---|---|
-| `Nest can't resolve dependencies of the GardeSession` | `LiensModule` n'importe pas `AuthModule` | ajouter `AuthModule` dans `imports` |
-| `new row violates check constraint "lien_expire_apres_creation"` | date de création postérieure à l'expiration | fournir une date de création antérieure ou une expiration future |
-| `value too long for type character varying(12)` | code de plus de 12 caractères | utiliser un code de 4 à 12 caractères |
-| `GET /liens` renvoie `200` au lieu du `404` attendu sur `liens` | la route de liste existe avant la redirection | tester un code réservé sans route, comme `docs` |
-| `Cannot set headers after they are sent` sur une redirection | les intercepteurs écrivent après `redirect` | utiliser `passthrough` et ignorer l'enveloppe sur `302` |
-| `relation "lien" does not exist` | migrations non appliquées | `npm run migration:run` ou `MIGRATIONS_AU_DEMARRAGE=true` |
-| `password authentication failed` | URL de base mal formée | vérifier `DATABASE_URL`, encoder les caractères spéciaux |
-| `api` reste `unhealthy` | `/sante/pret` échoue | `docker compose logs api` et état de `db` |
-| `ECONNREFUSED db:5432` | l'API démarre avant PostgreSQL | garder `condition: service_healthy` |
-| `extension "pg_trgm" is not available` | extension absente | installer `postgresql-contrib` ou utiliser `embedded-postgres` |
-| `expected 200 to be 409` sur un second `POST` | l'alias a été supprimé logiquement et reste réservé | utiliser un autre code ou vérifier le statut |
-| `0 migrations are already loaded` | base neuve | normal : les six migrations vont être appliquées |
+| `Nest can't resolve dependencies of the GardeSession` | `LiensModule` does not import `AuthModule` | add `AuthModule` to `imports` |
+| `new row violates check constraint "lien_expire_apres_creation"` | creation date later than the expiration | provide an earlier creation date or a future expiration |
+| `value too long for type character varying(12)` | code longer than 12 characters | use a code of 4 to 12 characters |
+| `GET /liens` returns `200` instead of the expected `404` on `liens` | the list route exists before the redirect | test a reserved code without a route, such as `docs` |
+| `Cannot set headers after they are sent` on a redirect | the interceptors write after `redirect` | use `passthrough` and ignore the envelope on `302` |
+| `relation "lien" does not exist` | migrations not applied | `npm run migration:run` or `MIGRATIONS_AU_DEMARRAGE=true` |
+| `password authentication failed` | malformed database URL | check `DATABASE_URL`, encode the special characters |
+| `api` stays `unhealthy` | `/sante/pret` fails | `docker compose logs api` and status of `db` |
+| `ECONNREFUSED db:5432` | the API starts before PostgreSQL | keep `condition: service_healthy` |
+| `extension "pg_trgm" is not available` | extension missing | install `postgresql-contrib` or use `embedded-postgres` |
+| `expected 200 to be 409` on a second `POST` | the alias was soft-deleted and stays reserved | use another code or check the status |
+| `0 migrations are already loaded` | new database | normal: the six migrations will be applied |
 
-### Le vrai piège de la contrainte de date
+### The real trap of the date constraint
 
-La contrainte SQL est :
+The SQL constraint is:
 
 ```sql
 CHECK (expire_le IS NULL OR expire_le > cree_le)
 ```
 
-Si tu insères une expiration passée alors que `cree_le` vaut `now()`,
-PostgreSQL refuse la ligne. Le seed crée donc le lien expiré avec une date de
-création **antérieure** :
+If you insert a past expiration while `cree_le` is `now()`, PostgreSQL rejects
+the row. The seed therefore creates the expired link with an **earlier** creation
+date:
 
 ```ts
 creeLe: new Date('2025-12-01T00:00:00Z'),
 expireLe: new Date('2026-01-01T00:00:00Z'),
 ```
 
-C'est une vraie erreur rencontrée pendant l'écriture de ce chapitre.
+This is a real error encountered while writing this chapter.
 
-### Le vrai piège de la route `/:code`
+### The real trap of the `/:code` route
 
-`GET /liens` est une route de liste. Un code court nommé `liens` ne peut pas
-être réservé par la redirection, puisque la liste gagne. Les codes réservés
-servent surtout à `api`, `docs`, `sante`, `sessions`, `utilisateurs`,
-`etiquettes` et `statistiques`. Le test e2e vérifie `docs` comme code réservé
-sans route.
+`GET /liens` is a list route. A short code named `liens` cannot be reserved by
+the redirect, since the list wins. The reserved codes are mainly used for `api`,
+`docs`, `sante`, `sessions`, `utilisateurs`, `etiquettes`, and `statistiques`.
+The e2e test checks `docs` as a reserved code without a route.
 
-### Le vrai piège des intercepteurs sur `302`
+### The real trap of interceptors on `302`
 
-Un contrôleur qui appelle `reponse.redirect()` en mode direct envoie la réponse
-immédiatement. Les intercepteurs globaux s'exécutent ensuite et essaient encore
-d'ajouter un en-tête : Node lève `Cannot set headers after they are sent`. Le
-corrigé utilise `@Res({ passthrough: true })` et l'enveloppe ignore les
-réponses `302`.
+A controller that calls `reponse.redirect()` in direct mode sends the response
+immediately. The global interceptors then run and still try to add a header:
+Node raises `Cannot set headers after they are sent`. The worked solution uses
+`@Res({ passthrough: true })` and the envelope ignores `302` responses.
 
-## 6. Exercice final — énoncé, grille et corrigé
+## 6. Final exercise — prompt, grid, and solution
 
-### 6.1 Énoncé
+### 6.1 Prompt
 
-En partant de la conception de [`projet-01`](../../projet-01/README.md), écris
-seul une API NestJS complète de raccourcisseur d'URL. Tu dois :
+Starting from the design of [`projet-01`](../../projet-01/README.md), write a
+complete NestJS URL shortener API on your own. You must:
 
-1. créer un projet qui s'installe avec `npm ci` et se lance avec
-   `npm run start:dev` ;
-2. valider la configuration au démarrage et refuser une variable absente ;
-3. créer les entités `utilisateur`, `lien`, `clic`, `etiquette`,
-   `session_utilisateur` et `tentative_connexion` ;
-4. écrire six migrations versionnées avec `synchronize: false` ;
-5. implémenter l'inscription avec Argon2id et un email unique insensible à la
-   casse ;
-6. implémenter la connexion, la session de 8 heures, le cookie
-   `HttpOnly`/`SameSite=Lax`, la déconnexion et la limite de 5 essais par
-   15 minutes ;
-7. protéger la création, la modification et la suppression d'un lien ;
-8. vérifier la propriété et autoriser un administrateur ;
-9. réserver la liste des comptes aux administrateurs ;
-10. créer `POST /liens`, `GET /liens`, `GET /liens/{id}`, `PATCH /liens/{id}`,
-    `DELETE /liens/{id}` et `GET /{code}` ;
-11. ajouter les étiquettes en plusieurs-à-plusieurs ;
-12. ajouter la recherche `q`, les filtres `statut` et `etiquette`, le tri
-    `recent`/`ancien`/`code`, la pagination et les statistiques SQL ;
-13. ajouter des index justifiés par un `EXPLAIN` ;
-14. renvoyer toutes les erreurs en `application/problem+json` ;
-15. écrire des tests unitaires, d'intégration et e2e ;
-16. écrire un `Dockerfile` multi-étapes, un `docker compose` et une sonde
-    `/sante/pret`.
+1. create a project that installs with `npm ci` and starts with
+   `npm run start:dev`;
+2. validate the configuration at startup and reject a missing variable;
+3. create the `utilisateur`, `lien`, `clic`, `etiquette`, `session_utilisateur`,
+   and `tentative_connexion` entities;
+4. write six versioned migrations with `synchronize: false`;
+5. implement registration with Argon2id and a case-insensitive unique email;
+6. implement login, the 8-hour session, the `HttpOnly`/`SameSite=Lax` cookie,
+   logout, and the limit of 5 attempts per 15 minutes;
+7. protect the creation, update, and deletion of a link;
+8. verify ownership and allow an administrator;
+9. reserve the account list for administrators;
+10. create `POST /liens`, `GET /liens`, `GET /liens/{id}`, `PATCH /liens/{id}`,
+    `DELETE /liens/{id}`, and `GET /{code}`;
+11. add many-to-many tags;
+12. add the `q` search, the `statut` and `etiquette` filters, the
+    `recent`/`ancien`/`code` sorting, pagination, and SQL statistics;
+13. add indexes justified by an `EXPLAIN`;
+14. return all errors in `application/problem+json`;
+15. write unit, integration, and e2e tests;
+16. write a multi-stage `Dockerfile`, a `docker compose`, and a `/sante/pret`
+    probe.
 
-### 6.2 Contraintes
+### 6.2 Constraints
 
-- [ ] Aucune nouvelle dépendance npm au-delà de celles de B12.
-- [ ] `npm run lint`, `npm run build`, `npm run typecheck` et `npm test`
-      passent.
-- [ ] Aucun secret réel, aucun `.env` versionné.
-- [ ] Aucune décision du 6 décembre 2026 n'est changée.
-- [ ] Le contrôleur reste mince ; les règles sont dans le service ou le
-      domaine.
-- [ ] Le domaine se teste sans NestJS ni base.
-- [ ] Les tests d'intégration et e2e démarrent un PostgreSQL jetable, sans
+- [ ] No new npm dependency beyond those of B12.
+- [ ] `npm run lint`, `npm run build`, `npm run typecheck`, and `npm test` pass.
+- [ ] No real secret, no versioned `.env`.
+- [ ] No decision of December 6, 2026 is changed.
+- [ ] The controller stays thin; the rules are in the service or the domain.
+- [ ] The domain is tested without NestJS or a database.
+- [ ] The integration and e2e tests start a disposable PostgreSQL, without
       Docker.
 
-### 6.3 Indices
+### 6.3 Hints
 
-- Pour la session, relis B5 : le jeton part dans le cookie, l'empreinte reste en
-  base.
-- Pour les droits, relis B10 : la garde vérifie le rôle, le service vérifie la
-  propriété.
-- Pour la recherche, relis B11 : `LIKE` paramétré, échappement de `%`, index
-  trigramme.
-- Pour Docker, relis B12 : deux étapes, `USER node`, `exec`, `service_healthy`.
+- For the session, reread B5: the token goes into the cookie, the hash stays in
+  the database.
+- For permissions, reread B10: the guard checks the role, the service checks
+  ownership.
+- For the search, reread B11: parameterized `LIKE`, escaping of `%`, trigram
+  index.
+- For Docker, reread B12: two stages, `USER node`, `exec`, `service_healthy`.
 
-### 6.4 Grille d'auto-évaluation
+### 6.4 Self-assessment grid
 
-Compte 1 point par case cochée. Le total est sur 20.
+Count 1 point per checked box. The total is out of 20.
 
-| # | Critère | Points |
+| # | Criterion | Points |
 |---|---|---|
-| 1 | `npm ci` puis `npm run start:dev` démarre sans erreur | 1 |
-| 2 | La configuration refuse une variable absente | 1 |
-| 3 | Six migrations s'appliquent sur une base neuve | 1 |
-| 4 | `synchronize: false` est présent | 1 |
-| 5 | Un compte est créé avec un hash Argon2id | 1 |
-| 6 | L'email est unique à la casse près | 1 |
-| 7 | La connexion pose un cookie `HttpOnly`/`SameSite=Lax` | 1 |
-| 8 | La session dure 8 heures | 1 |
-| 9 | 5 échecs renvoient `429` | 1 |
-| 10 | La création d'un lien exige une session | 1 |
-| 11 | Un autre utilisateur reçoit `403` en modification | 1 |
-| 12 | Un administrateur peut modifier le lien d'un autre | 1 |
-| 13 | Un lien expiré ou supprimé renvoie `410` | 1 |
-| 14 | La redirection renvoie `302` et `no-store` | 1 |
-| 15 | La recherche et les filtres se combinent | 1 |
-| 16 | La pagination est calculée après les filtres | 1 |
-| 17 | Les statistiques sont agrégées en SQL | 1 |
-| 18 | Un test `EXPLAIN` montre au moins un index | 1 |
-| 19 | Les tests unitaires, d'intégration et e2e passent | 1 |
-| 20 | Le `Dockerfile` a deux étapes et tourne avec `USER node` | 1 |
+| 1 | `npm ci` then `npm run start:dev` starts without error | 1 |
+| 2 | The configuration rejects a missing variable | 1 |
+| 3 | Six migrations apply on a new database | 1 |
+| 4 | `synchronize: false` is present | 1 |
+| 5 | An account is created with an Argon2id hash | 1 |
+| 6 | The email is unique ignoring case | 1 |
+| 7 | Login sets an `HttpOnly`/`SameSite=Lax` cookie | 1 |
+| 8 | The session lasts 8 hours | 1 |
+| 9 | 5 failures return `429` | 1 |
+| 10 | Creating a link requires a session | 1 |
+| 11 | Another user receives `403` on update | 1 |
+| 12 | An administrator can update another user's link | 1 |
+| 13 | An expired or deleted link returns `410` | 1 |
+| 14 | The redirect returns `302` and `no-store` | 1 |
+| 15 | The search and filters combine | 1 |
+| 16 | Pagination is computed after the filters | 1 |
+| 17 | The statistics are aggregated in SQL | 1 |
+| 18 | An `EXPLAIN` test shows at least one index | 1 |
+| 19 | The unit, integration, and e2e tests pass | 1 |
+| 20 | The `Dockerfile` has two stages and runs with `USER node` | 1 |
 
-**Lecture du score.**
+**Reading the score.**
 
-- **18 à 20** : tu es prêt pour l'atlas.
-- **14 à 17** : relis les chapitres des points manqués, puis refais seulement
-  ces parties.
-- **Moins de 14** : refais C2 en suivant les étapes dans l'ordre, sans copier
+- **18 to 20**: you are ready for the atlas.
+- **14 to 17**: reread the chapters for the missed points, then redo only those
+  parts.
+- **Less than 14**: redo C2 by following the steps in order, without copying
   `src/`.
 
-### 6.5 Corrigé
+### 6.5 Solution
 
-Le corrigé complet est **ce dossier**. Il se lance avec :
+The complete worked solution is **this folder**. It starts with:
 
 ```bash
 cp .env.example .env
 npm ci
-npm run db:start          # ou docker compose up -d db
+npm run db:start          # or docker compose up -d db
 npm run migration:run
 npm run seed
 npm run start:dev
 ```
 
-Les réponses sont dans :
+The answers are in:
 
-| Sujet | Fichier |
+| Topic | File |
 |---|---|
-| Squelette et configuration | `package.json`, `src/config/` |
-| Entités et relations | `src/base-de-donnees/entites/` |
+| Skeleton and configuration | `package.json`, `src/config/` |
+| Entities and relations | `src/base-de-donnees/entites/` |
 | Migrations | `migrations/` |
-| Inscription et Argon2id | `src/utilisateurs/` |
-| Session et cookies | `src/auth/` |
-| Droits et propriété | `src/auth/garde-roles.ts`, `src/liens/liens.service.ts` |
-| Module liens | `src/liens/` |
-| Recherche et index | `src/liens/infrastructure/depot-lien.typeorm.ts`, migration `0006` |
-| Statistiques | `src/statistiques/` |
-| Docker et sondes | `Dockerfile`, `docker/`, `src/sante/` |
+| Registration and Argon2id | `src/utilisateurs/` |
+| Session and cookies | `src/auth/` |
+| Permissions and ownership | `src/auth/garde-roles.ts`, `src/liens/liens.service.ts` |
+| Links module | `src/liens/` |
+| Search and indexes | `src/liens/infrastructure/depot-lien.typeorm.ts`, migration `0006` |
+| Statistics | `src/statistiques/` |
+| Docker and probes | `Dockerfile`, `docker/`, `src/sante/` |
 | Tests | `src/**/*.spec.ts`, `test/` |
 
-Exemple de vérification manuelle :
+Manual verification example:
 
 ```bash
-# Créer un compte
+# Create an account
 curl -s -X POST http://localhost:3000/utilisateurs \
   -H 'Content-Type: application/json' \
   -d '{"email":"camille@exemple.test","nom":"Camille","mot_de_passe":"un-mot-de-passe-solide-2026"}'
 
-# Se connecter et garder le cookie
+# Log in and keep the cookie
 curl -s -c /tmp/cookies.txt -X POST http://localhost:3000/sessions \
   -H 'Content-Type: application/json' \
   -d '{"email":"camille@exemple.test","mot_de_passe":"un-mot-de-passe-solide-2026"}'
 
-# Créer un lien
+# Create a link
 curl -s -b /tmp/cookies.txt -X POST http://localhost:3000/liens \
   -H 'Content-Type: application/json' \
   -d '{"url_originale":"https://example.com/article","code":"monlien1","etiquettes":["equipe"]}'
 
-# Rediriger
+# Redirect
 curl -sI http://localhost:3000/monlien1
 ```
 
-### 6.6 Vérification
+### 6.6 Verification
 
 ```bash
 npm run lint
@@ -906,7 +891,7 @@ npm test
 npm run test:cov
 ```
 
-Résultats réels de ce dossier, le 7 décembre 2026, avec Node 24.22.1 :
+Actual results of this folder, on December 7, 2026, with Node 24.22.1:
 
 ```text
 npm ci              : 339 paquets, 2 vulnérabilités de sévérité basse
@@ -924,56 +909,56 @@ npm run migration:run:prod : 6 migrations trouvées, 6 appliquées
                               (PostgreSQL 18.7 jetable)
 ```
 
-**Docker n'est pas disponible dans cet environnement.** `docker build` et
-`docker compose up` restent à rejouer sur une machine équipée ; aucune sortie
-Docker n'est inventée. Les tests d'intégration et e2e utilisent un PostgreSQL
-18.7 jetable sur le port `55432`.
+**Docker is not available in this environment.** `docker build` and
+`docker compose up` remain to be replayed on an equipped machine; no Docker
+output is invented. The integration and e2e tests use a disposable PostgreSQL
+18.7 on port `55432`.
 
-### 6.7 Ce que l'exercice apprend
+### 6.7 What the exercise teaches
 
-Réaliser une API ne consiste pas à empiler des chapitres. Il faut choisir un
-ordre, garder les décisions, vérifier chaque couche et savoir ce qui reste non
-testé. C'est exactement le travail demandé par l'atlas.
+Building an API is not about stacking chapters. You have to choose an order, keep
+the decisions, verify each layer, and know what remains untested. This is exactly
+the work the atlas asks for.
 
-## 7. Pour aller plus loin
+## 7. Going further
 
 - **Relations | TypeORM** — <https://typeorm.io/docs/relations/relations> —
-  options des relations, `@JoinColumn`, `@JoinTable` et `eager`.
+  relation options, `@JoinColumn`, `@JoinTable`, and `eager`.
 - **PostgreSQL: Documentation: 18: Chapter 11. Indexes** —
-  <https://www.postgresql.org/docs/18/indexes.html> — types d'index, index
-  partiels et index sur expressions.
+  <https://www.postgresql.org/docs/18/indexes.html> — index types, partial
+  indexes, and expression indexes.
 - **Multi-stage builds** — <https://docs.docker.com/build/building/multi-stage/>
-  — séparer construction et exécution, et ne copier que l'artefact utile.
+  — separate build and run, and copy only the useful artifact.
 
-## 8. Checklist de sortie
+## 8. Exit checklist
 
-- [ ] Le dossier se lance seul avec `npm ci && npm run start:dev`.
-- [ ] `cp .env.example .env` suffit à préparer une machine de développement.
-- [ ] Les six migrations sont appliquées et `synchronize: false` reste vrai.
-- [ ] `npm run build` compile `dist/` et `dist/migrations/`.
-- [ ] `GET /sante` répond `200` sans dépendre de la base.
-- [ ] `GET /sante/pret` répond `200` quand PostgreSQL répond.
-- [ ] `GET /sante/pret` répond `503` RFC 9457 quand PostgreSQL est absent.
-- [ ] Le `Dockerfile` a deux étapes et se termine par `USER node`.
-- [ ] `.dockerignore` exclut `node_modules`, `dist` et les fichiers `.env`.
-- [ ] `docker-compose.yml` attend `service_healthy` avant de démarrer l'API.
-- [ ] L'API tourne en lecture seule, sans capacités et sans nouveaux privilèges.
-- [ ] Les logs sortent sur stdout et ne contiennent ni cookie ni corps.
-- [ ] Aucun secret réel dans le dépôt ; seul `.env.example` est versionné.
-- [ ] `npm run lint` passe.
-- [ ] `npm run test:unit` passe (37 fichiers, 250 tests).
-- [ ] `npm run test:cov` respecte les seuils `95 / 90 / 95 / 95` :
-      statements 100 %, branches 92,47 %, functions 100 %, lines 100 %.
-- [ ] `npm run test:integration` passe (3 fichiers, 23 tests).
-- [ ] `npm run test:e2e` passe (3 fichiers, 34 tests).
-- [ ] `npm test` passe (250 unitaires, 23 intégration, 34 e2e).
-- [ ] `npm run build` passe.
-- [ ] `npm run typecheck` passe.
-- [ ] Chaque étape a son commit en anglais si tu rejoues le chapitre.
-- [ ] Chaque fichier important est expliqué.
-- [ ] Les erreurs fréquentes ont un symptôme, une cause et une correction.
-- [ ] L'exercice a un énoncé, un indice, une correction et une vérification.
-- [ ] Les versions sont exactes et le `package-lock.json` est commité.
-- [ ] Aucun secret, aucun fichier `.env` réel.
-- [ ] Les sources sont citées et libres.
-- [ ] Les décisions validées de B5, B8, B9, B10, B11 et B12 sont conservées.
+- [ ] The folder starts on its own with `npm ci && npm run start:dev`.
+- [ ] `cp .env.example .env` is enough to prepare a development machine.
+- [ ] The six migrations are applied and `synchronize: false` remains true.
+- [ ] `npm run build` compiles `dist/` and `dist/migrations/`.
+- [ ] `GET /sante` returns `200` without depending on the database.
+- [ ] `GET /sante/pret` returns `200` when PostgreSQL responds.
+- [ ] `GET /sante/pret` returns `503` RFC 9457 when PostgreSQL is absent.
+- [ ] The `Dockerfile` has two stages and ends with `USER node`.
+- [ ] `.dockerignore` excludes `node_modules`, `dist`, and `.env` files.
+- [ ] `docker-compose.yml` waits for `service_healthy` before starting the API.
+- [ ] The API runs read-only, without capabilities and without new privileges.
+- [ ] The logs go to stdout and contain neither cookie nor body.
+- [ ] No real secret in the repository; only `.env.example` is versioned.
+- [ ] `npm run lint` passes.
+- [ ] `npm run test:unit` passes (37 files, 250 tests).
+- [ ] `npm run test:cov` meets the `95 / 90 / 95 / 95` thresholds:
+      statements 100%, branches 92.47%, functions 100%, lines 100%.
+- [ ] `npm run test:integration` passes (3 files, 23 tests).
+- [ ] `npm run test:e2e` passes (3 files, 34 tests).
+- [ ] `npm test` passes (250 unit, 23 integration, 34 e2e).
+- [ ] `npm run build` passes.
+- [ ] `npm run typecheck` passes.
+- [ ] Each step has its English commit if you replay the chapter.
+- [ ] Each important file is explained.
+- [ ] The common errors have a symptom, a cause, and a fix.
+- [ ] The exercise has a prompt, a hint, a correction, and a verification.
+- [ ] The versions are exact and `package-lock.json` is committed.
+- [ ] No secret, no real `.env` file.
+- [ ] The sources are cited and free.
+- [ ] The validated decisions of B5, B8, B9, B10, B11, and B12 are kept.

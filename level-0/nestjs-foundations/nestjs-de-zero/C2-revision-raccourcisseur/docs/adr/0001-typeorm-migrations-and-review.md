@@ -1,52 +1,52 @@
-# ADR-0001 — TypeORM, migrations et révision du projet 1
+# ADR-0001 — TypeORM, migrations, and review of project 1
 
-## Statut
+## Status
 
-Accepté pour le bonus C2, le 7 décembre 2026.
+Accepted for bonus C2, on December 7, 2026.
 
-## Contexte
+## Context
 
-Le dossier `projet-01` a été écrit au début du parcours avec du SQL direct,
-`pg` en production et PGlite dans les tests (ADR-0007 du projet 1). Il n'a ni
-compte, ni rôle, ni TypeORM.
+The `projet-01` folder was written at the start of the course with raw SQL, `pg`
+in production and PGlite in tests (ADR-0007 of project 1). It has neither an
+account, nor a role, nor TypeORM.
 
-La formation a ensuite figé, le 6 décembre 2026 :
+The course then locked in, on December 6, 2026:
 
-- TypeORM `1.1.4` et `synchronize: false` ;
-- Argon2id, session serveur de 8 heures, cookie `HttpOnly`/`SameSite=Lax` ;
-- 5 essais par 15 minutes ;
-- erreurs RFC 9457 ;
+- TypeORM `1.1.4` and `synchronize: false`;
+- Argon2id, 8-hour server-side session, `HttpOnly`/`SameSite=Lax` cookie;
+- 5 attempts per 15 minutes;
+- RFC 9457 errors;
 - TypeScript `6.0.3`.
 
-C2 est l'exercice de révision. Il doit montrer une API complète construite avec
-ces choix, pas une nouvelle variante du projet 1.
+C2 is the review exercise. It must show a complete API built with these choices,
+not a new variant of project 1.
 
-## Décision
+## Decision
 
-C2 réimplémente le raccourcisseur avec :
+C2 reimplements the URL shortener with:
 
-1. les mêmes routes métier que `projet-01` (`/liens`, `/{code}`) ;
-2. des entités TypeORM et six migrations versionnées ;
-3. l'authentification et les rôles de B5 et B10 ;
-4. la recherche, les filtres, le tri et les statistiques de B11 ;
-5. l'image Docker et Compose de B12 ;
-6. des tests unitaires, d'intégration et e2e.
+1. the same business routes as `projet-01` (`/liens`, `/{code}`);
+2. TypeORM entities and six versioned migrations;
+3. the authentication and roles from B5 and B10;
+4. the search, filters, sorting, and statistics from B11;
+5. the Docker image and the Compose setup from B12;
+6. unit, integration, and e2e tests.
 
-Le dossier `projet-01` reste la référence de conception. C2 ne le modifie pas.
+The `projet-01` folder remains the design reference. C2 does not modify it.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Garder le SQL direct du projet 1** : cela n'exercerait ni TypeORM, ni les
-  migrations, ni les relations demandées par la révision.
-- **Réutiliser tel quel le code de B12** : le domaine « prêt de matériel »
-  n'est pas le sujet du projet 1. La révision doit repartir du raccourcisseur.
-- **Ajouter un front-end** : hors périmètre de la formation backend.
-- **Ajouter un cache ou une file** : aucune mesure ne le justifie à cette
-  échelle, et B12 ne les traite pas.
+- **Keeping the raw SQL from project 1**: this would exercise neither TypeORM,
+  nor migrations, nor the relations required by the review.
+- **Reusing the B12 code as is**: the "hardware loan" domain is not the subject
+  of project 1. The review must start again from the URL shortener.
+- **Adding a front-end**: outside the scope of the backend course.
+- **Adding a cache or a queue**: no measurement justifies it at this scale, and
+  B12 does not cover them.
 
-## Conséquences
+## Consequences
 
-- Le corrigé est autonome et se lance avec `npm ci`.
-- Les tests ne demandent pas Docker : `embedded-postgres` fournit PostgreSQL.
-- Docker reste nécessaire pour rejouer l'image et Compose.
-- Aucune décision du 06/12 n'est rouverte.
+- The worked solution is self-contained and starts with `npm ci`.
+- The tests do not require Docker: `embedded-postgres` provides PostgreSQL.
+- Docker remains necessary to replay the image and Compose.
+- No decision from December 6 is reopened.

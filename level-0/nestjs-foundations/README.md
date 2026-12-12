@@ -1,59 +1,56 @@
-# Fondations NestJS
+# NestJS Foundations
 
-Cette partie du niveau 0 rassemble le socle pratique : un cours progressif
-NestJS, des exercices de system design et un projet de synthèse. Le but n'est
-pas de tout lire d'un coup, mais d'écrire du code, de le tester et de le
-mesurer.
+This part of level 0 brings together the practical base: a progressive NestJS
+course, system design exercises and a capstone project. The goal is not to read
+everything at once, but to write code, test it and measure it.
 
-## Le cours NestJS de zéro
+## The NestJS from scratch course
 
-Le dossier [`nestjs-de-zero/`](nestjs-de-zero/README.md) contient des chapitres
-autonomes. Chaque chapitre est un projet complet : tu peux entrer dans le
-dossier, lancer `npm ci`, lire `README.md` puis `GUIDE.md`, et exécuter
-`npm test`.
+The [`nestjs-de-zero/`](nestjs-de-zero/README.md) folder contains self-contained
+chapters. Each chapter is a complete project: you can enter the folder, run
+`npm ci`, read `README.md` then `GUIDE.md`, and run `npm test`.
 
-L'ordre conseillé :
+The recommended order:
 
-| Série | Chapitres | Ce que tu apprends |
+| Series | Chapters | What you learn |
 |---|---|---|
-| A | `A1` à `A5` | premier contrôleur, routes, validation, services, découpage en modules |
-| B | `B1` à `B12` | conception, PostgreSQL, utilisateurs, réponses, authentification, tests, configuration, relations, droits, requêtes, production |
-| C | `C1` et `C2` | TypeScript avancé, puis révision complète avec un raccourcisseur d'URL |
+| A | `A1` to `A5` | first controller, routes, validation, services, splitting into modules |
+| B | `B1` to `B12` | design, PostgreSQL, users, responses, authentication, tests, configuration, relations, permissions, queries, production |
+| C | `C1` and `C2` | advanced TypeScript, then a full review with a URL shortener |
 
-Chaque chapitre possède sa propre CI et ses propres tests. Tu peux comparer ta
-version avec le code fourni, puis casser quelque chose exprès pour voir un test
-échouer.
+Each chapter has its own CI and its own tests. You can compare your version with
+the provided code, then break something on purpose to see a test fail.
 
-## Les exercices de system design
+## The system design exercises
 
-Le dossier [`exercices/`](exercices/README.md) propose dix exercices courts et
-progressifs : raccourcisseur d'URL, limiteur de requêtes, cache distribué,
-système de connexion, notifications, file de tâches planifiées, paiement,
-recherche, fil d'actualité, réservation et billetterie.
+The [`exercices/`](exercices/README.md) folder offers ten short, progressive
+exercises: URL shortener, rate limiter, distributed cache, login system,
+notifications, scheduled job queue, payment, search, activity feed, reservation
+and ticketing.
 
-Pour chacun, commence par écrire les exigences, les volumes et les invariants
-avant de choisir une architecture. Les exercices ne demandent pas de déployer
-une infrastructure réelle : ils demandent de **justifier** un choix avec des
-chiffres et de nommer le goulot.
+For each one, start by writing the requirements, the volumes and the invariants
+before choosing an architecture. The exercises do not ask you to deploy a real
+infrastructure: they ask you to **justify** a choice with numbers and to name the
+bottleneck.
 
-## Le projet de synthèse
+## The capstone project
 
-Le dossier [`projet-01/`](projet-01/README.md) contient un raccourcisseur d'URL
-complet, avec PostgreSQL, migrations, tests et choix d'architecture expliqués.
-C'est le projet de sortie de la série A : lis d'abord sa documentation, puis le
-code, puis refais-le sans regarder.
+The [`projet-01/`](projet-01/README.md) folder contains a complete URL shortener,
+with PostgreSQL, migrations, tests and explained architecture choices. It is the
+exit project for series A: read its documentation first, then the code, then
+redo it without looking.
 
-## Règles locales
+## Local rules
 
-- Tous les identifiants présents dans les `.env.example` sont des **valeurs de
-  test locales**. Ne les réutilise jamais ailleurs.
-- Un fichier `.env` réel reste ignoré par Git. Seul `.env.example` est versionné.
-- Les tests d'intégration utilisent une vraie base PostgreSQL, pas un mock.
-- Aucune dépendance à un service externe n'est nécessaire pour suivre le cours.
+- All the identifiers present in the `.env.example` files are **local test
+  values**. Never reuse them elsewhere.
+- A real `.env` file stays ignored by Git. Only `.env.example` is versioned.
+- The integration tests use a real PostgreSQL database, not a mock.
+- No dependency on an external service is needed to follow the course.
 
-## Vérifier un chapitre
+## Verify a chapter
 
-Depuis le dossier du chapitre :
+From the chapter folder:
 
 ```bash
 npm ci
@@ -62,5 +59,5 @@ npm run typecheck
 npm test
 ```
 
-Si un chapitre fournit un `docker-compose.yml`, tu peux démarrer sa base locale
-avec `docker compose up -d`, puis l'arrêter avec `docker compose down -v`.
+If a chapter provides a `docker-compose.yml`, you can start its local database
+with `docker compose up -d`, then stop it with `docker compose down -v`.
