@@ -9,7 +9,7 @@
 
 This is the English edition. The original course is written in French.
 
-[![Language: English](https://img.shields.io/badge/language-English-0055A4)](README.md) [![Version française](https://img.shields.io/badge/version-fran%C3%A7aise-available-lightgrey)](https://github.com/terravidhal/atlas-backend-system-design-fr) [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE) [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-blue)](LICENSE-docs)
+[![Language: English](https://img.shields.io/badge/language-English-0055A4)](README.md) [![French version](https://img.shields.io/badge/French%20version-available-lightgrey)](https://github.com/terravidhal/atlas-backend-system-design-fr) [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE) [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-blue)](LICENSE-docs)
 
 > 🇫🇷 *A French version is also available: [atlas-backend-system-design-fr](https://github.com/terravidhal/atlas-backend-system-design-fr).*
 
