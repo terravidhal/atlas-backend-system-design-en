@@ -24,6 +24,10 @@ and each building block only comes in if a measurement shows it is necessary.
 > block → measure again. A building block without a measurement is debt, not
 > architecture.
 
+> **Just starting out and want to begin?** Open [LEARNING-PATH.md](LEARNING-PATH.md).
+> It gives the first step and the exact file to open. If you do not know what to
+> install, read [docs/BEFORE-YOU-START.md](docs/BEFORE-YOU-START.md) first.
+
 The repository is written for junior developers who already know how to program
 and want to become senior in backend architecture.
 
@@ -42,13 +46,23 @@ pass, and every numerical claim is dated and reproducible.
 
 ## Level 0 in five blocks
 
-| Block | Path | `.md` volume | Role |
-|---|---|---:|---|
-| Golden thread | [level-0/golden-thread/GUIDE.md](level-0/golden-thread/GUIDE.md) | about 10,000 words | six chapters that build and measure `atlas-core` |
-| NestJS course | [level-0/nestjs/](level-0/nestjs/README.md) | about 275,000 words | progressive course A01 to C02 |
-| Design | [level-0/design/GUIDE.md](level-0/design/GUIDE.md) | about 81,000 words | ten sheets and ten templates |
-| Exercises | [level-0/exercices/GUIDE.md](level-0/exercices/GUIDE.md) | about 47,000 words | ten timed design exercises |
-| Projet 01 | [level-0/projet-01/GUIDE.md](level-0/projet-01/GUIDE.md) | about 10,000 words | first complete project |
+| Block | Path | File to open | Difficulty | `.md` volume | Role |
+|---|---|---|---|---:|---|
+| Golden thread | [level-0/golden-thread/](level-0/golden-thread) | [GUIDE.md](level-0/golden-thread/GUIDE.md) | heavy | about 10,000 words | six chapters that build and measure `atlas-core` |
+| NestJS course | [level-0/nestjs/](level-0/nestjs/README.md) | [README.md](level-0/nestjs/README.md) | light to medium | about 275,000 words | progressive course A01 to C02 |
+| Design | [level-0/design/](level-0/design/README.md) | [GUIDE.md](level-0/design/GUIDE.md) | light | about 81,000 words | ten sheets and ten templates |
+| Exercises | [level-0/exercices/](level-0/exercices/README.md) | [GUIDE.md](level-0/exercices/GUIDE.md) | light | about 47,000 words | ten timed design exercises |
+| Projet 01 | [level-0/projet-01/](level-0/projet-01/README.md) | [GUIDE.md](level-0/projet-01/GUIDE.md) | medium | about 10,000 words | first complete project |
+
+The **difficulty** is about the machine, not the intellectual level: **light** =
+Node only or read-only; **medium** = database or Docker; **heavy** = powerful
+machine or load measurement.
+
+Always open the **file to open**: it is the single entry point of the block, and
+it tells you what to read next, in order. A heavy part needs more than Node
+(PostgreSQL, Docker, or 4 cores and 8 GB); the alternative is GitHub Codespaces.
+Details are in [LEARNING-PATH.md](LEARNING-PATH.md) and
+[docs/BEFORE-YOU-START.md](docs/BEFORE-YOU-START.md).
 
 Level 0 is about **425,000 words**: the six golden-thread chapters account for
 about 2.4 % of the total. The NestJS course, the design method, the exercises and

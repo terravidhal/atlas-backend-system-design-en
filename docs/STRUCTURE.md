@@ -19,6 +19,7 @@ before.
 │   └── ci.yml                       # atlas-core, chapters, projet-01 and links
 ├── scripts/
 │   ├── check-links.mjs              # Markdown link verification
+│   ├── verifier-parcours.mjs        # learning-path order verification
 │   └── lister-chapitres.mjs         # chapter discovery
 ├── docs/
 │   ├── BEFORE-YOU-START.md          # install, machine and project retrieval

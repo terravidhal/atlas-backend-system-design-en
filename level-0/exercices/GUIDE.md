@@ -1,7 +1,7 @@
 # Exercises block guide
 
 <!-- parcours-nav:start -->
-> **You are here: step 16 of 47 in the path.** Entry to the Exercises block (steps 16 to 25).
+> **You are here: step 16 of 47 in the path.** Entry to the Exercises block (steps 16 to 25). Step 16 of 47 is exercise 01, just after.
 > **Difficulty: light** — read-only, with a timer.
 <!-- parcours-nav:end -->
 
@@ -12,11 +12,12 @@ Do them in order, one per week if you can.
 
 For each exercise:
 
-1. open only the exercise file, not the solution;
+1. open the file given; read the statement and the questions, and stop before
+   the "Solution" section;
 2. start a 45-minute timer;
 3. write your answer on paper or in an empty file;
-4. read the solution only after the 45 minutes;
-5. compare with the self-assessment grid;
+4. read the "Solution" section of the file only after the 45 minutes;
+5. compare with the [self-assessment grid](README.md);
 6. move to the next exercise.
 
 The complete protocol is in [README.md](README.md). You have nothing to install.

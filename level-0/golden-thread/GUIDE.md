@@ -1,7 +1,7 @@
 # Golden thread block guide
 
 <!-- parcours-nav:start -->
-> **You are here: step 41 of 47 in the path.** Entry to the Golden thread block (steps 41 to 46).
+> **You are here: step 41 of 47 in the path.** Entry to the Golden thread block (steps 41 to 46). Step 41 of 47 is chapter 01, just after.
 > **Difficulty: heavy** — load measurement and a powerful machine.
 <!-- parcours-nav:end -->
 

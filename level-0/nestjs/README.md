@@ -1,7 +1,7 @@
 # NestJS from scratch — backend training
 
 <!-- parcours-nav:start -->
-> **You are here: step 1 of 47 in the path.** Entry to the NestJS course (steps 1 to 5 and 26 to 39).
+> **You are here: step 1 of 47 in the path.** Entry to the NestJS course (steps 1 to 5 and 26 to 39). Step 1 of 47 is chapter A01, just after.
 > **Difficulty: light to medium** — Node, then a database from B02.
 <!-- parcours-nav:end -->
 

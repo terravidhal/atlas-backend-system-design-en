@@ -90,16 +90,23 @@ grep -rInE --include='*.md' --exclude-dir=node_modules \
 Reminder: no secret, no real IP address, no city or country. Test credentials
 stay only in `.env.example`.
 
-## 6. Check the links
+## 6. Check the links and the learning-path order
 
 ```bash
 node scripts/check-links.mjs
+node scripts/verifier-parcours.mjs
 ```
 
 The output must end with:
 
 ```text
 All relative links resolve; no pure anchor links.
+```
+
+and:
+
+```text
+Every next step follows LEARNING-PATH.md; no step is orphaned.
 ```
 
 A link reduced to an anchor alone (`#…`) is refused: link the whole file.

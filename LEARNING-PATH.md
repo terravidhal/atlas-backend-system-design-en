@@ -6,14 +6,20 @@ which step it belongs to; it does not propose another path.
 ## How to use this repository
 
 1. Read this page in full, once.
-2. In each folder, open **the file given** in the "File to open" column. Do not
+2. For a beginner, follow the "All files, in order" table: it is the complete
+   list, line by line. The other tables show the same order, grouped by block.
+3. In each folder, open **the file given** in the "File to open" column. Do not
    guess: the exact path is given.
-3. Follow that file to the end. At the top you see "You are here: step X of 47".
+4. Follow that file to the end. At the top you see "You are here: step X of 47".
    At the bottom you find "Next step" and "Previous step".
-4. Move to the next step only when the exit checklist is checked.
-5. If you do not know what to install, or if you are lost, read
+5. Sometimes the link first goes through a short block `GUIDE.md`. It is the
+   entry door of the block, not an extra step: it carries the same number as
+   the first sheet, then leads you there. Keep going, you are not lost.
+6. Move to the next step only when the exit checklist is checked (or, for an
+   exercise, when the self-assessment grid is filled in).
+7. If you do not know what to install, or if you are lost, read
    [docs/BEFORE-YOU-START.md](docs/BEFORE-YOU-START.md).
-6. Reading steps (design, exercises) need no installation. Code starts at step 1.
+8. Reading steps (design, exercises) need no installation. Code starts at step 1.
 
 > **Simple rule.** A folder can contain many files. You do not have to open them
 > all. Open the file given, then follow the links it provides.

@@ -13,6 +13,12 @@ at their English path but their prose has not been translated yet; files marked
 `GLOSSARY.md` and this status file are new in the English edition and have no
 French source counterpart.
 
+The beginner guidance is now synced with the French edition: `LEARNING-PATH.md`,
+`README.md`, the block guides, the "You are here" markers, the difficulty
+markers and the warnings before heavy parts follow the same order and the same
+text. `scripts/verifier-parcours.mjs` is an English-only navigation checker and
+has no French source counterpart.
+
 | # | Source (FR) | English path | Status |
 |---:|---|---|---|
 | 1 | `CHANGELOG.md` | `CHANGELOG.md` | done |

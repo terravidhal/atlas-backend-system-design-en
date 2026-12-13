@@ -51,5 +51,5 @@ Go to step 7, the [Golden thread block](../golden-thread/GUIDE.md).
 <!-- parcours-nav-footer:start -->
 ---
 
-**Previous step:** [C02 — Final review: the URL shortener](../nestjs/C02-revision-raccourcisseur/GUIDE.md) · **Next step:** [01 — Foundations: the skeleton of `atlas-core`](../golden-thread/01-nestjs-foundations.md)
+**Previous step:** [C02 — Final review: the URL shortener](../nestjs/C02-revision-raccourcisseur/GUIDE.md) · **Next step:** [Golden thread block guide](../golden-thread/GUIDE.md)
 <!-- parcours-nav-footer:end -->

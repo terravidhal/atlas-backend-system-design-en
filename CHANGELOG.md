@@ -24,9 +24,23 @@ published tag remains `v0`.
   advanced profiles.
 - `level-1/`: level 1 in preparation, with its eleven steps (0 to 10) and the
   already measured document for step 0.
+- `docs/BEFORE-YOU-START.md`: what to install per block and per level, which
+  machine to choose (Node, PostgreSQL, Docker, memory), and three ways to fetch
+  the project (clone everything, `git sparse-checkout`, GitHub Codespaces), with
+  the free Codespaces limits verified at the source.
+- "You are here: step X of 47" markers at the top of every guide, and
+  "Previous step" / "Next step" links at the bottom, following the single order
+  of `LEARNING-PATH.md`.
+- An entry `GUIDE.md` for the design, exercises, golden-thread and projet-01
+  blocks: it says what to read and in which order.
+- A difficulty marker per block and per chapter: light (Node only or reading),
+  medium (database or Docker), heavy (powerful machine or load measurement), with
+  a warning before each heavy part.
 - A `chapters` matrix job in `.github/workflows/ci.yml`: it discovers the
   chapters, reads each one's Node version from its `.node-version`, then runs
   `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`.
+- `scripts/verifier-parcours.mjs`: verifies that every "Next step" follows the
+  order of `LEARNING-PATH.md` and that no step is orphaned.
 
 ### Changed
 
@@ -49,6 +63,12 @@ published tag remains `v0`.
 
 ### Fixed
 
+- The path is clearer for a very young beginner: a start callout at the top of
+  `README.md`, the instruction to follow the complete table in
+  `LEARNING-PATH.md`, and an explanation of the block guides (same step number,
+  not an extra step).
+- The exercises guide says where the solution is (in the file, "Solution"
+  section) and points to the self-assessment grid in `README.md`.
 - The curriculum no longer presents the ten exercises as an isolated collection:
   it cites them together with the design method, the NestJS course and
   `projet-01`.
