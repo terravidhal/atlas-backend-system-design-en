@@ -5,6 +5,10 @@
 > **Difficulty: heavy** — powerful machine or load measurement.
 <!-- parcours-nav:end -->
 
+<!-- parcours-warning -->
+> **Careful — heavy part.** This folder runs the full API with PostgreSQL and serves the load measurements. It needs Node 24.22.1, PostgreSQL 18, Docker, and headroom: 4 cores and 8 GB of memory are recommended. The free GitHub Codespaces machine (2 cores, 8 GB) is enough to read and code, not for reliable measurements. Details: [docs/BEFORE-YOU-START.md](../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 `atlas-core` is the **golden thread** of Atlas: a multi-tenant task-management
 SaaS built with NestJS and PostgreSQL. It is the same application that grows
 level after level. This repository publishes the state that serves as the
