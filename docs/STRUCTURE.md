@@ -21,6 +21,7 @@ before.
 │   ├── check-links.mjs              # Markdown link verification
 │   └── lister-chapitres.mjs         # chapter discovery
 ├── docs/
+│   ├── BEFORE-YOU-START.md          # install, machine and project retrieval
 │   ├── PUBLISHING-A-LEVEL.md        # publication checklist for a level
 │   └── STRUCTURE.md                 # this file
 ├── curriculum/                      # the complete curriculum, stable across levels

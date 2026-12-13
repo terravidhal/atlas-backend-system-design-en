@@ -1,5 +1,14 @@
 # B12 — Going to production
 
+<!-- parcours-nav:start -->
+> **You are here: step 37 of 47 in the path.** Block: Project B « Equipment lending », chapter B12.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavier part.** This chapter uses Docker and PostgreSQL 18. Allow about 4 GB of free memory. On a weak machine, use GitHub Codespaces, or read without running Docker. Details: [docs/BEFORE-YOU-START.md](../../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B11 completed ·
 > **Deliverable**: an API shipped as a multi-stage Docker image, started with
 > PostgreSQL by `docker compose`, with migrations at deployment, two health
@@ -930,3 +939,9 @@ must never contain a secret or an internal identifier.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The validated decisions of B05, B08, B09, B10 and B11 are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B11 — Advanced queries](../B11-requetes-avancees/GUIDE.md) · **Next step:** [C01 — TypeScript useful for NestJS](../C01-typescript-pour-nestjs/GUIDE.md)
+<!-- parcours-nav-footer:end -->

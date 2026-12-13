@@ -1,5 +1,10 @@
 # C01 — TypeScript useful for NestJS
 
+<!-- parcours-nav:start -->
+> **You are here: step 38 of 47 in the path.** Block: TypeScript and review, chapter C01.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B12 completed ·
 > **Deliverable**: a self-contained TypeScript workshop, in strict mode, tested
 > with Vitest, linking each concept to a real file from A01 to B12.
@@ -1385,3 +1390,9 @@ Actual result: **12 files, 56 tests**.
 - [ ] No front end, no database, no Docker.
 - [ ] The sources are cited and free.
 - [ ] The validated decisions of 06/12 are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B12 — Going to production](../B12-mise-en-production/GUIDE.md) · **Next step:** [C02 — Final review: the URL shortener](../C02-revision-raccourcisseur/GUIDE.md)
+<!-- parcours-nav-footer:end -->

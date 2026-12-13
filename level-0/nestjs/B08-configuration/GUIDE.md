@@ -1,5 +1,10 @@
 # B08 — Configuration by environment
 
+<!-- parcours-nav:start -->
+> **You are here: step 33 of 47 in the path.** Block: Project B « Equipment lending », chapter B08.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 to 6 h · **Prerequisites**: B07 completed ·
 > **Deliverable**: an API that reads its settings from the environment, refuses to
 > start if a required variable is missing, and stores no secret in
@@ -947,3 +952,9 @@ an unfulfilled promise.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The validated B05 decisions are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B07 — Integration tests with a real database](../B07-tests-integration/GUIDE.md) · **Next step:** [B09 — Relations between entities](../B09-relations/GUIDE.md)
+<!-- parcours-nav-footer:end -->

@@ -1,5 +1,10 @@
 # 09 — Activity feed
 
+<!-- parcours-nav:start -->
+> **You are here: step 24 of 47 in the path.** Block: Exercises, exercise 09.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: difficult.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -723,3 +728,9 @@ is not enough either: we need both the filter and the cleanup.
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
 | System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary and estimates |
 | System Design 101 | <https://github.com/ByteByteGoHq/system-design-101> | mental models |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [08 — Search and autocomplete](08-search-autocomplete.md) · **Next step:** [10 — Reservation and ticketing](10-ticketing-reservation.md)
+<!-- parcours-nav-footer:end -->

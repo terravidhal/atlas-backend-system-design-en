@@ -1,5 +1,10 @@
 # B07 — Integration tests with a real database
 
+<!-- parcours-nav:start -->
+> **You are here: step 32 of 47 in the path.** Block: Project B « Equipment lending », chapter B07.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B06 completed ·
 > **Deliverable**: an integration test suite that starts a real
 > PostgreSQL, applies the migrations, isolates each test and proves the
@@ -823,3 +828,9 @@ prove with a fake repository that stores only a single token in memory per user.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The validated B05 decisions are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B06 — In-depth unit tests](../B06-tests-unitaires/GUIDE.md) · **Next step:** [B08 — Configuration by environment](../B08-configuration/GUIDE.md)
+<!-- parcours-nav-footer:end -->

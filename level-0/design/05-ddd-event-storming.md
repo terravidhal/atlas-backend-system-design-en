@@ -1,5 +1,10 @@
 # 05 — Business modeling: DDD, event storming, contexts
 
+<!-- parcours-nav:start -->
+> **You are here: step 10 of 47 in the path.** Block: Design, sheet 05.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: 02, 03, 04 · **Deliverable**: a filled
 > business modeling dossier, copied from
 > `modeles/05-ddd-event-storming.md`.
@@ -579,3 +584,9 @@ aggregate that is too big makes everything slow and fragile.
 
 All the explanations in this module are original. The sources are used to verify
 the concepts, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [04 — UML and C4: drawing the system before coding it](04-uml-c4.md) · **Next step:** [06 — Choosing your database: relational, document, key-value, columns, graph, time series, vectors](06-choosing-your-database.md)
+<!-- parcours-nav-footer:end -->

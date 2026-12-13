@@ -1,5 +1,10 @@
 # 10 — The complete design dossier (example "Equipment lending between neighbors")
 
+<!-- parcours-nav:start -->
+> **You are here: step 15 of 47 in the path.** Block: Design, sheet 10.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 6 to 8 h · **Prerequisites**: 01 to 09 · **Deliverable**: a complete
 > design dossier, copied from
 > `modeles/10-complete-design-dossier.md`, then filled in.
@@ -1799,3 +1804,9 @@ The full links and the verification dates are in
 
 All the explanations in this module are original. The sources are used to verify
 the notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [09 — Organization: agile, splitting work, estimation, test strategy, definition of "done"](09-test-organization.md) · **Next step:** [Exercises block guide](../exercices/GUIDE.md)
+<!-- parcours-nav-footer:end -->

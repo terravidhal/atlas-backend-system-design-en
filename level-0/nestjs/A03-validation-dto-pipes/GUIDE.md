@@ -1,5 +1,10 @@
 # A03 — Validation with DTOs and pipes
 
+<!-- parcours-nav:start -->
+> **You are here: step 3 of 47 in the path.** Block: Project A « Notebook », chapter A03.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 3 h · **Prerequisites**: chapter A02 · **Deliverable**: a notes CRUD
 > that rejects invalid bodies with a readable and tested `400`.
 
@@ -962,3 +967,9 @@ default value when the field is missing.
 - [ ] The versions are exact and the `package-lock.json` is committed.
 - [ ] No secret, no real `.env` file.
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [A02 — Routes, parameters and request body](../A02-routes-parametres-corps/GUIDE.md) · **Next step:** [A04 — Services, repository and dependency injection](../A04-services-depot-injection/GUIDE.md)
+<!-- parcours-nav-footer:end -->

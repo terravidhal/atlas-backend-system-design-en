@@ -1,5 +1,10 @@
 # A04 — Services, repository and dependency injection
 
+<!-- parcours-nav:start -->
+> **You are here: step 4 of 47 in the path.** Block: Project A « Notebook », chapter A04.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: chapter A03 · **Deliverable**: a notes CRUD
 > whose service depends on a repository interface, tested with a fake repository.
 
@@ -954,3 +959,9 @@ parameterized route with the same prefix.
 - [ ] The versions are exact and the `package-lock.json` is committed.
 - [ ] No secret, no real `.env` file.
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [A03 — Validation with DTOs and pipes](../A03-validation-dto-pipes/GUIDE.md) · **Next step:** [A05 — Modules: splitting notes and labels](../A05-modules-decoupage/GUIDE.md)
+<!-- parcours-nav-footer:end -->

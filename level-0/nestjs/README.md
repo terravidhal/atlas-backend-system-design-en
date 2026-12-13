@@ -1,5 +1,10 @@
 # NestJS from scratch — backend training
 
+<!-- parcours-nav:start -->
+> **You are here: entry to the NestJS course — steps 1 to 5 and 26 to 39 of 47.**
+> **Difficulty: light to medium** — Node, then a database from B02.
+<!-- parcours-nav:end -->
+
 > Progressive training to learn the backend with NestJS, then design systems
 > that hold up under load. Everything is original, under the MIT license, and
 > built only from official documentation and free resources.
@@ -348,3 +353,9 @@ is used.
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Start of the path.** · **Next step:** [A01 — Install NestJS and write a first controller](A01-premier-controleur/GUIDE.md)
+<!-- parcours-nav-footer:end -->

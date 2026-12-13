@@ -1,5 +1,10 @@
 # atlas-core
 
+<!-- parcours-nav:start -->
+> **You are here: step 47 of 47 in the path.** Block: Golden thread, code to run.
+> **Difficulty: heavy** — powerful machine or load measurement.
+<!-- parcours-nav:end -->
+
 `atlas-core` is the **golden thread** of Atlas: a multi-tenant task-management
 SaaS built with NestJS and PostgreSQL. It is the same application that grows
 level after level. This repository publishes the state that serves as the
@@ -164,3 +169,9 @@ The corresponding course is in [../level-0/](../level-0/README.md).
 
 Code under the MIT license. See [../LICENSE](../LICENSE). The texts in the
 repository are under CC BY 4.0; see [../LICENSE-docs](../LICENSE-docs).
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [06 — Containerized measurement: closing the gap](../level-0/golden-thread/06-containerized-measurement.md) · **End of the path.**
+<!-- parcours-nav-footer:end -->

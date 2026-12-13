@@ -1,5 +1,10 @@
 # 02 — Rate limiter
 
+<!-- parcours-nav:start -->
+> **You are here: step 17 of 47 in the path.** Block: Exercises, exercise 02.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: easy.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -541,3 +546,9 @@ it is already down. I test this degraded mode, otherwise it exists only on paper
 | OWASP — Denial of Service | <https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html> | availability threats |
 | OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | unrestricted consumption |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [01 — URL shortener](01-url-shortener.md) · **Next step:** [03 — Distributed cache](03-distributed-cache.md)
+<!-- parcours-nav-footer:end -->

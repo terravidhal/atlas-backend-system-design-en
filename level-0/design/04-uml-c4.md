@@ -1,5 +1,10 @@
 # 04 — UML and C4: drawing the system before coding it
 
+<!-- parcours-nav:start -->
+> **You are here: step 9 of 47 in the path.** Block: Design, sheet 04.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: 02 and 03 · **Deliverable**: a filled
 > diagram dossier, copied from `modeles/04-uml-c4.md`.
 >
@@ -775,3 +780,9 @@ model is not ready.
 
 All the explanations in this module are original. The sources are used to verify
 the notations and definitions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [03 — Merise: CDM, LDM, PDM, business rules, data dictionary](03-merise.md) · **Next step:** [05 — Business modeling: DDD, event storming, contexts](05-ddd-event-storming.md)
+<!-- parcours-nav-footer:end -->

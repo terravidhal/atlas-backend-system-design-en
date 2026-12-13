@@ -1,5 +1,10 @@
 # 08 — Choosing your architecture and hosting: monolith, modules, services, costs
 
+<!-- parcours-nav:start -->
+> **You are here: step 13 of 47 in the path.** Block: Design, sheet 08.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: 02, 04, 05, 06, 07 · **Deliverable**: an
 > architecture decision and a hosting budget, copied from
 > `modeles/08-hosting-architecture.md`.
@@ -659,3 +664,9 @@ options. The renewal price and the commitment are part of the cost, not decorati
 
 All the explanations in this module are original. The sources are used to verify
 the notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [07 — Security by design: STRIDE, OWASP Top 10, ASVS, personal data, secrets](07-security-by-design.md) · **Next step:** [09 — Organization: agile, splitting work, estimation, test strategy, definition of "done"](09-test-organization.md)
+<!-- parcours-nav-footer:end -->

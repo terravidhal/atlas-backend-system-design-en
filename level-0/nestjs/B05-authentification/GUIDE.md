@@ -1,5 +1,10 @@
 # B05 — Authentication from scratch
 
+<!-- parcours-nav:start -->
+> **You are here: step 30 of 47 in the path.** Block: Project B « Equipment lending », chapter B05.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B04 completed ·
 > **Deliverable**: an API where you log in with a password, where a server-side
 > session protects routes, where you log out, and where login attempts are
@@ -915,3 +920,9 @@ having separated the storage, the service and the route.
 - [ ] No secret, no real `.env` file.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and freely available.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B04 — Responses, serialization and errors](../B04-reponses-serialisation/GUIDE.md) · **Next step:** [B06 — In-depth unit tests](../B06-tests-unitaires/GUIDE.md)
+<!-- parcours-nav-footer:end -->

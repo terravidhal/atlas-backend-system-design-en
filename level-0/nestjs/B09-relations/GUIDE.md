@@ -1,5 +1,10 @@
 # B09 — Relations between entities
 
+<!-- parcours-nav:start -->
+> **You are here: step 34 of 47 in the path.** Block: Project B « Equipment lending », chapter B09.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B08 completed ·
 > **Deliverable**: a catalogue that returns the owner and the categories of
 > each item, with explicit loading and an N+1 problem measured then fixed.
@@ -1006,3 +1011,9 @@ right place.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The validated B05 and B08 decisions are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B08 — Configuration by environment](../B08-configuration/GUIDE.md) · **Next step:** [B10 — Permissions: admin and user](../B10-droits/GUIDE.md)
+<!-- parcours-nav-footer:end -->

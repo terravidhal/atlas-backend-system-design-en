@@ -44,11 +44,11 @@ pass, and every numerical claim is dated and reproducible.
 
 | Block | Path | `.md` volume | Role |
 |---|---|---:|---|
-| Golden thread | [level-0/golden-thread/](level-0/golden-thread) | about 10,000 words | six chapters that build and measure `atlas-core` |
+| Golden thread | [level-0/golden-thread/GUIDE.md](level-0/golden-thread/GUIDE.md) | about 10,000 words | six chapters that build and measure `atlas-core` |
 | NestJS course | [level-0/nestjs/](level-0/nestjs/README.md) | about 275,000 words | progressive course A01 to C02 |
-| Design | [level-0/design/](level-0/design/README.md) | about 81,000 words | ten sheets and ten templates |
-| Exercises | [level-0/exercices/](level-0/exercices/README.md) | about 47,000 words | ten timed design exercises |
-| Projet 01 | [level-0/projet-01/](level-0/projet-01/README.md) | about 10,000 words | first complete project |
+| Design | [level-0/design/GUIDE.md](level-0/design/GUIDE.md) | about 81,000 words | ten sheets and ten templates |
+| Exercises | [level-0/exercices/GUIDE.md](level-0/exercices/GUIDE.md) | about 47,000 words | ten timed design exercises |
+| Projet 01 | [level-0/projet-01/GUIDE.md](level-0/projet-01/GUIDE.md) | about 10,000 words | first complete project |
 
 Level 0 is about **425,000 words**: the six golden-thread chapters account for
 about 2.4 % of the total. The NestJS course, the design method, the exercises and
@@ -65,7 +65,13 @@ with TypeORM, auth and Docker).
 ## Where to start
 
 The official path is [LEARNING-PATH.md](LEARNING-PATH.md). It is **the single
-reading order**; the block READMEs only say which step they belong to.
+reading order**; the block READMEs only say which step they belong to. Each step
+gives the **exact file to open**. At the top of each file you see "You are here:
+step X of 47"; at the bottom, the link to the next step.
+
+Before you install anything, read
+[docs/BEFORE-YOU-START.md](docs/BEFORE-YOU-START.md): it says what to install per
+block, which machine to choose, and how to fetch only the folder you need.
 
 It gives a linear path for a NestJS beginner — A01 to A05, then design 01 to 10,
 exercises 01 to 10, B01 to B12, C01/C02, `projet-01`, and finally golden-thread
@@ -154,6 +160,7 @@ LICENSE                MIT license for the code
 LICENSE-docs           CC BY 4.0 license for the text
 docs/STRUCTURE.md      how the following levels will be added
 docs/PUBLISHING-A-LEVEL.md  the publication checklist for a level, FR then EN
+docs/BEFORE-YOU-START.md  what to install, which machine, how to fetch the project
 curriculum/            the curriculum, patterns, real-world cases, lab, sources
 level-0/               level 0, in five blocks
   golden-thread/       six chapters that build and measure atlas-core

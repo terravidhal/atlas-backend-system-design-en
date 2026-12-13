@@ -1,5 +1,14 @@
 # 04 — Authentication, sessions and multi-tenant isolation
 
+<!-- parcours-nav:start -->
+> **You are here: step 44 of 47 in the path.** Block: Golden thread, chapter 04.
+> **Difficulty: heavy** — powerful machine or load measurement.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavy part.** This chapter runs load measurements. It needs Node 24.22.1, PostgreSQL 18, and headroom: 4 cores and 8 GB of memory are recommended. The free GitHub Codespaces machine (2 cores, 8 GB) is enough to read and code, not for reliable measurements. Details: [docs/BEFORE-YOU-START.md](../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Week 5.** The previous chapters built and measured an API without accounts.
 > It responds quickly, but **anyone** can read everyone's tasks. This chapter
 > adds **accounts**, **sessions** and **workspaces** with per-resource access
@@ -335,3 +344,9 @@ curl -s -X POST http://127.0.0.1:3000/auth/login \
 The API is safe, but it has no explicit contract for its clients, and the
 deployment has not been replayed. Chapter 05 adds OpenAPI, CI and a verified
 end-to-end deployment.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [03 — Measuring by load steps and finding the knee](03-measuring-by-load-steps.md) · **Next step:** [05 — Contract, CI and verified deployment](05-contract-ci-deployment.md)
+<!-- parcours-nav-footer:end -->

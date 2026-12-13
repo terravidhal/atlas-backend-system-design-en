@@ -1,5 +1,10 @@
 # 08 — Search and autocomplete
 
+<!-- parcours-nav:start -->
+> **You are here: step 23 of 47 in the path.** Block: Exercises, exercise 08.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: difficult.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -703,3 +708,9 @@ necessary. The database remains the source of truth.
 | OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | resource and access abuse |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
 | System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary and estimates |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [07 — Payment](07-payment.md) · **Next step:** [09 — Activity feed](09-activity-feed.md)
+<!-- parcours-nav-footer:end -->

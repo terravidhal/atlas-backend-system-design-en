@@ -1,5 +1,14 @@
 # 02 — Observability and first baseline
 
+<!-- parcours-nav:start -->
+> **You are here: step 42 of 47 in the path.** Block: Golden thread, chapter 02.
+> **Difficulty: heavy** — powerful machine or load measurement.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavy part.** This chapter runs load measurements. It needs Node 24.22.1, PostgreSQL 18, and headroom: 4 cores and 8 GB of memory are recommended. The free GitHub Codespaces machine (2 cores, 8 GB) is enough to read and code, not for reliable measurements. Details: [docs/BEFORE-YOU-START.md](../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Week 3.** This week adds no business rule. It answers a single question:
 > *what is the API worth, and how do you prove it without guessing?* We
 > containerize, expose metrics and traces, write a reproducible load scenario,
@@ -151,3 +160,9 @@ real signal. Hypotheses to check by measurement, in this order:
 A single plateau at 20 req/s does not show where the p95 breaks. Chapter 03 steps
 up through 40 / 80 / 160 req/s and separates the latency seen by the client from
 the latency seen by the server.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [01 — Foundations: the skeleton of `atlas-core`](01-nestjs-foundations.md) · **Next step:** [03 — Measuring by load steps and finding the knee](03-measuring-by-load-steps.md)
+<!-- parcours-nav-footer:end -->

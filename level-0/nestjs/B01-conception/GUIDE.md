@@ -1,5 +1,10 @@
 # B01 — Designing the « Equipment lending between neighbours » project
 
+<!-- parcours-nav:start -->
+> **You are here: step 26 of 47 in the path.** Block: Project B « Equipment lending », chapter B01.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 6 to 8 h · **Prerequisites**: A01 to A05, then 01 to 10 ·
 > **Deliverable**: a design dossier applied to project B, and a NestJS skeleton
 > that responds on `GET /sante`.
@@ -1117,3 +1122,9 @@ The traceability matrix is what makes these impacts visible before the code.
 - [ ] No city or country name in the examples.
 - [ ] All decisions are « proposed, to be validated by the decision-maker ».
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [10 — Reservation and ticketing](../../exercices/10-ticketing-reservation.md) · **Next step:** [B02 — Database, ORM, and migrations](../B02-base-de-donnees-orm/GUIDE.md)
+<!-- parcours-nav-footer:end -->

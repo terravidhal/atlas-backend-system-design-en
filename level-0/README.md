@@ -28,11 +28,11 @@ You pass level 0 when you can show:
 
 | Block | Path | `.md` volume | Role |
 |---|---|---:|---|
-| Golden thread | [golden-thread/](golden-thread) | about 10,000 words | six chapters that build `atlas-core` |
+| Golden thread | [golden-thread/GUIDE.md](golden-thread/GUIDE.md) | about 10,000 words | six chapters that build `atlas-core` |
 | NestJS course | [nestjs/](nestjs/README.md) | about 275,000 words | progressive course A01 to C02 |
-| Design | [design/](design/README.md) | about 81,000 words | ten sheets and ten templates |
-| Exercises | [exercices/](exercices/README.md) | about 47,000 words | ten design exercises |
-| Projet 01 | [projet-01/](projet-01/README.md) | about 10,000 words | first complete project |
+| Design | [design/GUIDE.md](design/GUIDE.md) | about 81,000 words | ten sheets and ten templates |
+| Exercises | [exercices/GUIDE.md](exercices/GUIDE.md) | about 47,000 words | ten design exercises |
+| Projet 01 | [projet-01/GUIDE.md](projet-01/GUIDE.md) | about 10,000 words | first complete project |
 
 These volumes are orders of magnitude for the Markdown files, excluding
 `node_modules`. They show the real size of the level: the golden thread is not the
@@ -46,6 +46,8 @@ whole level.
 | `level-0/design/` and `level-0/exercices/` | none | read-only |
 | `level-0/projet-01/` | 24.22.1, aligned with `atlas-core` | npm; PGlite for the tests |
 | `level-0/golden-thread/` and `atlas-core/` | 24.22.1; minimum 24.7 | PostgreSQL 18, optional Docker, optional k6 |
+
+Before installing anything, read [../docs/BEFORE-YOU-START.md](../docs/BEFORE-YOU-START.md).
 
 ## The golden thread, chapter by chapter
 

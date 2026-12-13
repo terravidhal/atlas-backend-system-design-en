@@ -1,5 +1,10 @@
 # 02 — Specifications: functional, technical, constraints, acceptance criteria, user stories
 
+<!-- parcours-nav:start -->
+> **You are here: step 7 of 47 in the path.** Block: Design, sheet 02.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 3 h · **Prerequisites**: 01 (preliminary study) · **Deliverable**: a filled
 > specifications document, copied from `modeles/02-specifications.md`.
 >
@@ -620,3 +625,9 @@ identifier, each story has a test, and each rule has a planned protection.
 
 All the explanations of this module are original. The sources serve to verify the
 notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [01 — Preliminary study: need, current situation, competitors, feasibility, risks](01-preliminary-study.md) · **Next step:** [03 — Merise: CDM, LDM, PDM, business rules, data dictionary](03-merise.md)
+<!-- parcours-nav-footer:end -->

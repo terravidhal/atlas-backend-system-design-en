@@ -1,5 +1,10 @@
 # 06 — Choosing your database: relational, document, key-value, columns, graph, time series, vectors
 
+<!-- parcours-nav:start -->
+> **You are here: step 11 of 47 in the path.** Block: Design, sheet 06.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: 03, 04, 05 · **Deliverable**: a filled
 > decision grid, copied from `modeles/06-choosing-your-database.md`.
 >
@@ -704,3 +709,9 @@ database is one more system to back up, monitor and understand.
 
 All the explanations in this module are original. The sources are used to verify
 the notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [05 — Business modeling: DDD, event storming, contexts](05-ddd-event-storming.md) · **Next step:** [07 — Security by design: STRIDE, OWASP Top 10, ASVS, personal data, secrets](07-security-by-design.md)
+<!-- parcours-nav-footer:end -->

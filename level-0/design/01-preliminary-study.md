@@ -1,5 +1,10 @@
 # 01 — Preliminary study: need, current situation, competitors, feasibility, risks
 
+<!-- parcours-nav:start -->
+> **You are here: step 6 of 47 in the path.** Block: Design, sheet 01.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 2 h 30 · **Prerequisites**: have read `README.md` · **Deliverable**: a filled
 > preliminary study, copied from `modeles/01-preliminary-study.md`.
 >
@@ -545,3 +550,9 @@ could make it change.
 
 All the explanations of this module are original. The sources serve to verify the
 notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [Design block guide](GUIDE.md) · **Next step:** [02 — Specifications: functional, technical, constraints, acceptance criteria, user stories](02-specifications.md)
+<!-- parcours-nav-footer:end -->

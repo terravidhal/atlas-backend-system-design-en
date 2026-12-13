@@ -1,5 +1,10 @@
 # 03 — Distributed cache
 
+<!-- parcours-nav:start -->
+> **You are here: step 18 of 47 in the path.** Block: Exercises, exercise 03.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -682,3 +687,9 @@ works.
 | OWASP ASVS | <https://asvs.owasp.org/> | security verification |
 | OWASP API Security Top 10 2023 | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> | API risks |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [02 — Rate limiter](02-rate-limiter.md) · **Next step:** [04 — Login system](04-login-system.md)
+<!-- parcours-nav-footer:end -->

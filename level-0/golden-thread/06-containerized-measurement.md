@@ -1,5 +1,14 @@
 # 06 — Containerized measurement: closing the gap
 
+<!-- parcours-nav:start -->
+> **You are here: step 46 of 47 in the path.** Block: Golden thread, chapter 06.
+> **Difficulty: heavy** — powerful machine or load measurement.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavy part.** This chapter runs load measurements. It needs Node 24.22.1, PostgreSQL 18, and headroom: 4 cores and 8 GB of memory are recommended. The free GitHub Codespaces machine (2 cores, 8 GB) is enough to read and code, not for reliable measurements. Details: [docs/BEFORE-YOU-START.md](../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Addendum.** The first publication of level 0 did not include the
 > containerized measurement: the build, the deployment and the measurement
 > within the real limits (`cpus: 2`, `mem_limit: 2g`) were written but not yet
@@ -115,3 +124,9 @@ removes containers and volume in a `trap`.
 Level 0 is finished. Level 1 takes the same application and makes it grow: SQL
 and pool instrumentation, reducing the authorization cost, then load balancer and
 stateless service. Each step starts from a measurement.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [05 — Contract, CI and verified deployment](05-contract-ci-deployment.md) · **Next step:** [atlas-core](../../atlas-core/README.md)
+<!-- parcours-nav-footer:end -->

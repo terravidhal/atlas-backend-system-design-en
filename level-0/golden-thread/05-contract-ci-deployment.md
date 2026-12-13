@@ -1,5 +1,14 @@
 # 05 — Contract, CI and verified deployment
 
+<!-- parcours-nav:start -->
+> **You are here: step 45 of 47 in the path.** Block: Golden thread, chapter 05.
+> **Difficulty: heavy** — powerful machine or load measurement.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavy part.** This chapter runs load measurements. It needs Node 24.22.1, PostgreSQL 18, and headroom: 4 cores and 8 GB of memory are recommended. The free GitHub Codespaces machine (2 cores, 8 GB) is enough to read and code, not for reliable measurements. Details: [docs/BEFORE-YOU-START.md](../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Week 6.** The previous weeks built an API that works, is tested and is
 > measured. Three things were missing to pass the level 0 gate: an **explicit
 > contract** for clients, an **integration chain** that verifies everything
@@ -330,3 +339,9 @@ POSTGRES_PORT_LOCAL=55445 PORT_LOCAL=3100 \
 The level 0 gate is passed on the code, the tests, the contract, the deployment
 and the measurement on the host. The measurement within the container's real
 limits remains. Chapter 06 recounts how this gap was closed.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [04 — Authentication, sessions and multi-tenant isolation](04-auth-and-isolation.md) · **Next step:** [06 — Containerized measurement: closing the gap](06-containerized-measurement.md)
+<!-- parcours-nav-footer:end -->

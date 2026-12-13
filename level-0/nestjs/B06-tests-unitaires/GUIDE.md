@@ -1,5 +1,10 @@
 # B06 — In-depth unit tests
 
+<!-- parcours-nav:start -->
+> **You are here: step 31 of 47 in the path.** Block: Project B « Equipment lending », chapter B06.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B05 completed ·
 > **Deliverable**: readable unit tests for services, guards, pipes and
 > interceptors, coverage measured with a threshold, and a full suite that
@@ -844,3 +849,9 @@ must stop before writing when a mandatory step fails. Both tests check a
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The validated decisions of B05 are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B05 — Authentication from scratch](../B05-authentification/GUIDE.md) · **Next step:** [B07 — Integration tests with a real database](../B07-tests-integration/GUIDE.md)
+<!-- parcours-nav-footer:end -->

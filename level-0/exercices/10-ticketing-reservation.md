@@ -1,5 +1,10 @@
 # 10 — Reservation and ticketing
 
+<!-- parcours-nav:start -->
+> **You are here: step 25 of 47 in the path.** Block: Exercises, exercise 10.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: difficult.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -877,3 +882,9 @@ detail. I never trust the browser response alone.
 | Booking.com Tech Blog | <https://blog.booking.com/> | reservation and concurrency |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
 | System Design Primer | <https://github.com/donnemartin/system-design-primer> | vocabulary and estimates |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [09 — Activity feed](09-activity-feed.md) · **Next step:** [B01 — Designing the « Equipment lending between neighbours » project](../nestjs/B01-conception/GUIDE.md)
+<!-- parcours-nav-footer:end -->

@@ -1,5 +1,10 @@
 # B03 — User accounts, validation and hashing
 
+<!-- parcours-nav:start -->
+> **You are here: step 28 of 47 in the path.** Block: Project B « Equipment lending », chapter B03.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 to 6 h · **Prerequisites**: B02 completed ·
 > **Deliverable**: a `POST /utilisateurs` route that creates an account, rejects
 > an email that is already taken and never stores the password in plaintext.
@@ -1007,3 +1012,9 @@ code evolves.
 - [ ] No secret, no real `.env` file.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and open.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B02 — Database, ORM, and migrations](../B02-base-de-donnees-orm/GUIDE.md) · **Next step:** [B04 — Responses, serialization and errors](../B04-reponses-serialisation/GUIDE.md)
+<!-- parcours-nav-footer:end -->

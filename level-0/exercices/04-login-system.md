@@ -1,5 +1,10 @@
 # 04 — Login system
 
+<!-- parcours-nav:start -->
+> **You are here: step 19 of 47 in the path.** Block: Exercises, exercise 04.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -710,3 +715,9 @@ all my sessions" route and a notification to the user. The `HttpOnly` and
 | CWE-307 | <https://cwe.mitre.org/data/definitions/307.html> | excessive authentication attempts |
 | PostgreSQL — Transaction Isolation | <https://www.postgresql.org/docs/current/transaction-iso.html> | two simultaneous creations |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [03 — Distributed cache](03-distributed-cache.md) · **Next step:** [05 — Notification service](05-notification-service.md)
+<!-- parcours-nav-footer:end -->

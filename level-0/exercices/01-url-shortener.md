@@ -1,5 +1,10 @@
 # 01 — URL shortener
 
+<!-- parcours-nav:start -->
+> **You are here: step 16 of 47 in the path.** Block: Exercises, exercise 01.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: easy.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -613,3 +618,9 @@ measurement: it adds consistency to manage and costs.
 | Redis — Strings | <https://redis.io/docs/latest/develop/data-types/strings/> | caching simple values |
 | RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | error format |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [Exercises block guide](GUIDE.md) · **Next step:** [02 — Rate limiter](02-rate-limiter.md)
+<!-- parcours-nav-footer:end -->

@@ -1,5 +1,10 @@
 # B10 — Permissions: admin and user
 
+<!-- parcours-nav:start -->
+> **You are here: step 35 of 47 in the path.** Block: Project B « Equipment lending », chapter B10.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B09 completed ·
 > **Deliverable**: an API with two roles, a role guard, materials
 > editable by their owner or an administrator, and `403` refusals
@@ -1075,3 +1080,9 @@ to avoid a misleading `400`.
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The approved decisions of B05, B08, and B09 are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B09 — Relations between entities](../B09-relations/GUIDE.md) · **Next step:** [B11 — Advanced queries](../B11-requetes-avancees/GUIDE.md)
+<!-- parcours-nav-footer:end -->

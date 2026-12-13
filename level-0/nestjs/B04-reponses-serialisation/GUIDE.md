@@ -1,5 +1,10 @@
 # B04 — Responses, serialization and errors
 
+<!-- parcours-nav:start -->
+> **You are here: step 29 of 47 in the path.** Block: Project B « Equipment lending », chapter B04.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 to 6 h · **Prerequisites**: B03 completed ·
 > **Deliverable**: an API where all responses have the same shape, whose
 > password hash never leaves, and whose lists are paginated.
@@ -854,3 +859,9 @@ rules.
 - [ ] No secret, no real `.env` file.
 - [ ] No city or country name in the examples.
 - [ ] Sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B03 — User accounts, validation and hashing](../B03-utilisateurs/GUIDE.md) · **Next step:** [B05 — Authentication from scratch](../B05-authentification/GUIDE.md)
+<!-- parcours-nav-footer:end -->

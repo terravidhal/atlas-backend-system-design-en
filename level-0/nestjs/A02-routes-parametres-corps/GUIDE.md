@@ -1,5 +1,10 @@
 # A02 — Routes, parameters and request body
 
+<!-- parcours-nav:start -->
+> **You are here: step 2 of 47 in the path.** Block: Project A « Notebook », chapter A02.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 3 h · **Prerequisites**: chapter A01 · **Deliverable**: a notes CRUD
 > in memory, with unit and e2e tests.
 
@@ -924,3 +929,9 @@ logic on the other.
 - [ ] The versions are exact and the `package-lock.json` is committed.
 - [ ] No secret, no real `.env` file.
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [A01 — Install NestJS and write a first controller](../A01-premier-controleur/GUIDE.md) · **Next step:** [A03 — Validation with DTOs and pipes](../A03-validation-dto-pipes/GUIDE.md)
+<!-- parcours-nav-footer:end -->

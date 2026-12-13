@@ -1,5 +1,10 @@
 # 05 — Notification service
 
+<!-- parcours-nav:start -->
+> **You are here: step 20 of 47 in the path.** Block: Exercises, exercise 05.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -780,3 +785,9 @@ priorities may be enough; I reassess with the measurements.
 | Amazon SNS — overview | <https://docs.aws.amazon.com/sns/latest/dg/welcome.html> | multi-channel broadcast |
 | BullMQ | <https://docs.bullmq.io/> | queue and workers |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [04 — Login system](04-login-system.md) · **Next step:** [06 — Scheduled job queue](06-scheduled-job-queue.md)
+<!-- parcours-nav-footer:end -->

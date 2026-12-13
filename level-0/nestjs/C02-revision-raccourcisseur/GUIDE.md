@@ -1,5 +1,14 @@
 # C02 — Final review: the URL shortener
 
+<!-- parcours-nav:start -->
+> **You are here: step 39 of 47 in the path.** Block: TypeScript and review, chapter C02.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavier part.** This chapter uses Docker and PostgreSQL 18. Allow about 4 GB of free memory. On a weak machine, use GitHub Codespaces, or read without running Docker. Details: [docs/BEFORE-YOU-START.md](../../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Duration**: 12 to 18 h (this is a review project, not a discovery chapter) ·
 > **Prerequisites**: A01 to A05, B01 to B12, C01, and reading
 > [`projet-01`](../../projet-01/README.md) ·
@@ -962,3 +971,9 @@ the work the atlas asks for.
 - [ ] No secret, no real `.env` file.
 - [ ] The sources are cited and free.
 - [ ] The validated decisions of B05, B08, B09, B10, B11, and B12 are kept.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [C01 — TypeScript useful for NestJS](../C01-typescript-pour-nestjs/GUIDE.md) · **Next step:** [Project 01 guide](../../projet-01/GUIDE.md)
+<!-- parcours-nav-footer:end -->

@@ -1,5 +1,10 @@
 # 03 — Merise: CDM, LDM, PDM, business rules, data dictionary
 
+<!-- parcours-nav:start -->
+> **You are here: step 8 of 47 in the path.** Block: Design, sheet 03.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 3 h 30 · **Prerequisites**: 01 and 02 · **Deliverable**: a filled Merise
 > dossier, copied from `modeles/03-merise.md`.
 >
@@ -646,3 +651,9 @@ know whether the constraints are really protected.
 
 All the explanations of this module are original. The sources serve to verify the
 notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [02 — Specifications: functional, technical, constraints, acceptance criteria, user stories](02-specifications.md) · **Next step:** [04 — UML and C4: drawing the system before coding it](04-uml-c4.md)
+<!-- parcours-nav-footer:end -->

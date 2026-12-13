@@ -1,5 +1,10 @@
 # 07 — Security by design: STRIDE, OWASP Top 10, ASVS, personal data, secrets
 
+<!-- parcours-nav:start -->
+> **You are here: step 12 of 47 in the path.** Block: Design, sheet 07.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: 01, 02, 04, 05 · **Deliverable**: a threat
 > model and a list of security requirements, copied from
 > `modeles/07-security-by-design.md`.
@@ -737,3 +742,9 @@ and reviews, not by intentions.
 
 All the explanations in this module are original. The sources are used to verify
 the notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [06 — Choosing your database: relational, document, key-value, columns, graph, time series, vectors](06-choosing-your-database.md) · **Next step:** [08 — Choosing your architecture and hosting: monolith, modules, services, costs](08-hosting-architecture.md)
+<!-- parcours-nav-footer:end -->

@@ -1,5 +1,10 @@
 # A01 — Install NestJS and write a first controller
 
+<!-- parcours-nav:start -->
+> **You are here: step 1 of 47 in the path.** Block: Project A « Notebook », chapter A01.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 2 h · **Prerequisites**: none · **Deliverable**: an API that answers on
 > `GET /sante` with `{"statut":"ok"}`.
 
@@ -947,3 +952,9 @@ test checks the HTTP contract, not only the method.
 - [ ] The versions are exact and the `package-lock.json` is committed.
 - [ ] No secret, no real `.env` file.
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [NestJS from scratch — backend training](../README.md) · **Next step:** [A02 — Routes, parameters and request body](../A02-routes-parametres-corps/GUIDE.md)
+<!-- parcours-nav-footer:end -->

@@ -1,5 +1,10 @@
 # 06 — Scheduled job queue
 
+<!-- parcours-nav:start -->
+> **You are here: step 21 of 47 in the path.** Block: Exercises, exercise 06.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -766,3 +771,9 @@ exactly-once promise that the system cannot keep.
 | RFC 3339 — Date and Time | <https://www.rfc-editor.org/rfc/rfc3339.html> | timestamp format |
 | Google SRE — Handling overload | <https://sre.google/sre-book/handling-overload/> | overload and rejection |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [05 — Notification service](05-notification-service.md) · **Next step:** [07 — Payment](07-payment.md)
+<!-- parcours-nav-footer:end -->

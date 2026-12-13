@@ -1,5 +1,10 @@
 # 07 — Payment
 
+<!-- parcours-nav:start -->
+> **You are here: step 22 of 47 in the path.** Block: Exercises, exercise 07.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
@@ -805,3 +810,9 @@ only source of truth.
 | OWASP ASVS | <https://asvs.owasp.org/> | security verification |
 | RFC 9457 — Problem Details | <https://www.rfc-editor.org/rfc/rfc9457.html> | error format |
 | Awesome System Design Resources | <https://github.com/ashishps1/awesome-system-design-resources> | index of ideas, no copying |
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [06 — Scheduled job queue](06-scheduled-job-queue.md) · **Next step:** [08 — Search and autocomplete](08-search-autocomplete.md)
+<!-- parcours-nav-footer:end -->

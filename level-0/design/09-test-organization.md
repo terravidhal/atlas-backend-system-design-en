@@ -1,5 +1,10 @@
 # 09 — Organization: agile, splitting work, estimation, test strategy, definition of "done"
 
+<!-- parcours-nav:start -->
+> **You are here: step 14 of 47 in the path.** Block: Design, sheet 09.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: 02, 07, 08 · **Deliverable**: a work
 > plan and a test strategy, copied from
 > `modeles/09-test-organization.md`.
@@ -707,3 +712,9 @@ with itself.
 
 All the explanations in this module are original. The sources are used to verify
 the notions, not to copy passages.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [08 — Choosing your architecture and hosting: monolith, modules, services, costs](08-hosting-architecture.md) · **Next step:** [10 — The complete design dossier (example "Equipment lending between neighbors")](10-complete-design-dossier.md)
+<!-- parcours-nav-footer:end -->

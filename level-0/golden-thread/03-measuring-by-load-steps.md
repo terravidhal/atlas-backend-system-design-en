@@ -1,5 +1,14 @@
 # 03 — Measuring by load steps and finding the knee
 
+<!-- parcours-nav:start -->
+> **You are here: step 43 of 47 in the path.** Block: Golden thread, chapter 03.
+> **Difficulty: heavy** — powerful machine or load measurement.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavy part.** This chapter runs load measurements. It needs Node 24.22.1, PostgreSQL 18, and headroom: 4 cores and 8 GB of memory are recommended. The free GitHub Codespaces machine (2 cores, 8 GB) is enough to read and code, not for reliable measurements. Details: [docs/BEFORE-YOU-START.md](../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Week 4.** The baseline gave an honest starting number at 20 req/s. Three
 > questions remained open: *at what throughput does the p95 break?*, *what is the
 > bottleneck?* and *why is the p99 twenty times larger than the p50?* This
@@ -166,3 +175,9 @@ up at the end. Chapter 06 gives the numbers obtained in the container.
 
 The API responds quickly, but it is public: anyone can read everyone's tasks.
 Chapter 04 adds accounts, sessions and workspaces, and measures what they cost.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [02 — Observability and first baseline](02-observability-and-first-baseline.md) · **Next step:** [04 — Authentication, sessions and multi-tenant isolation](04-auth-and-isolation.md)
+<!-- parcours-nav-footer:end -->

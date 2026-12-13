@@ -1,5 +1,10 @@
 # B11 — Advanced queries
 
+<!-- parcours-nav:start -->
+> **You are here: step 36 of 47 in the path.** Block: Project B « Equipment lending », chapter B11.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
 > **Duration**: 6 to 8 h · **Prerequisites**: B10 completed ·
 > **Deliverable**: a catalogue that searches, filters, sorts, paginates and
 > computes statistics in a single SQL query, with indexes proven by `EXPLAIN`.
@@ -915,3 +920,9 @@ A statistic is an aggregation query, not a JavaScript loop. The join to
 - [ ] No city or country name in the examples.
 - [ ] The sources are cited and free.
 - [ ] The approved decisions of B05, B08, B09 and B10 are kept unchanged.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B10 — Permissions: admin and user](../B10-droits/GUIDE.md) · **Next step:** [B12 — Going to production](../B12-mise-en-production/GUIDE.md)
+<!-- parcours-nav-footer:end -->

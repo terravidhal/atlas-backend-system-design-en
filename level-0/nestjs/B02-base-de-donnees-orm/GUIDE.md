@@ -1,5 +1,14 @@
 # B02 — Database, ORM, and migrations
 
+<!-- parcours-nav:start -->
+> **You are here: step 27 of 47 in the path.** Block: Project B « Equipment lending », chapter B02.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavier part.** This chapter needs PostgreSQL 18, or Docker, or the embedded PostgreSQL provided. Allow 8 GB of memory to be comfortable. On a weak machine, use GitHub Codespaces (2 cores, 8 GB by default). Details and limits: [docs/BEFORE-YOU-START.md](../../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Duration**: 5 to 7 h · **Prerequisites**: B01 completed ·
 > **Deliverable**: a NestJS API connected to PostgreSQL, with two migrations,
 > a seed, and e2e tests against a real database.
@@ -976,3 +985,9 @@ forgotten, the filter does not work or lets an invalid value through.
 - [ ] No city or country name in the examples.
 - [ ] All decisions are "proposed, to be validated by the decision-maker".
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [B01 — Designing the « Equipment lending between neighbours » project](../B01-conception/GUIDE.md) · **Next step:** [B03 — User accounts, validation and hashing](../B03-utilisateurs/GUIDE.md)
+<!-- parcours-nav-footer:end -->

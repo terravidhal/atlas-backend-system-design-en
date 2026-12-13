@@ -1,5 +1,14 @@
 # 01 — Foundations: the skeleton of `atlas-core`
 
+<!-- parcours-nav:start -->
+> **You are here: step 41 of 47 in the path.** Block: Golden thread, chapter 01.
+> **Difficulty: medium** — database or Docker.
+<!-- parcours-nav:end -->
+
+<!-- parcours-warning -->
+> **Careful — heavier part.** This chapter needs PostgreSQL 18, or Docker, or the embedded PostgreSQL provided. Allow 8 GB of memory to be comfortable. On a weak machine, use GitHub Codespaces (2 cores, 8 GB by default). Details and limits: [docs/BEFORE-YOU-START.md](../../docs/BEFORE-YOU-START.md).
+<!-- /parcours-warning -->
+
 > **Weeks 1 and 2.** This chapter builds the foundation: a NestJS application
 > split into modules, a validated configuration, a single error format,
 > correlated logs, PostgreSQL and a first business domain. No load measurement
@@ -278,3 +287,9 @@ Answer with numbers or file names, not impressions.
 
 The foundation responds quickly, but we do not know **how quickly**. Chapter 02
 adds metrics, traces and the first baseline.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [Golden thread block guide](GUIDE.md) · **Next step:** [02 — Observability and first baseline](02-observability-and-first-baseline.md)
+<!-- parcours-nav-footer:end -->

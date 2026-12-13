@@ -1,5 +1,10 @@
 # A05 — Modules: splitting notes and labels
 
+<!-- parcours-nav:start -->
+> **You are here: step 5 of 47 in the path.** Block: Project A « Notebook », chapter A05.
+> **Difficulty: light** — Node only or read-only.
+<!-- parcours-nav:end -->
+
 > **Duration**: 4 h · **Prerequisites**: chapter A04 · **Deliverable**: an API with
 > two business modules and a shared module, whose boundaries are tested.
 
@@ -1017,3 +1022,9 @@ through its public service.
 - [ ] The versions are exact and the `package-lock.json` is committed.
 - [ ] No secret, no real `.env` file.
 - [ ] The sources are cited and free.
+
+<!-- parcours-nav-footer:start -->
+---
+
+**Previous step:** [A04 — Services, repository and dependency injection](../A04-services-depot-injection/GUIDE.md) · **Next step:** [Design block guide](../../design/GUIDE.md)
+<!-- parcours-nav-footer:end -->
