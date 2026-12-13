@@ -23,22 +23,23 @@ You pass level 0 when you can show:
 
 | Chapter | Content |
 |---|---|
-| [01 — Foundations](01-nestjs-foundations.md) | NestJS modules, validated configuration, DTOs, RFC 9457 errors, JSON logs, health probes, PostgreSQL, migrations, `tasks` domain, tests |
-| [02 — Observability and first baseline](02-observability-and-first-baseline.md) | `/metrics` metrics, `traceparent` traces, first load scenario, reproducibility |
-| [03 — Measuring by load steps](03-measuring-by-load-steps.md) | 40/80/160 req/s load steps, client latency versus server latency, finding the knee |
-| [04 — Authentication and isolation](04-auth-and-isolation.md) | Argon2id, short JWT, opaque refresh with rotation, workspaces, guards, `401`/`403`/`404` denials |
-| [05 — Contract, CI and deployment](05-contract-ci-deployment.md) | OpenAPI 3.1, contract tests, CI, compose deployment, rollback, final measurement |
-| [06 — Containerized measurement](06-containerized-measurement.md) | Measurement within real limits (`cpus: 2`, `mem_limit: 2g`) and what it confirmed |
+| [01 — Foundations](golden-thread/01-nestjs-foundations.md) | NestJS modules, validated configuration, DTOs, RFC 9457 errors, JSON logs, health probes, PostgreSQL, migrations, `tasks` domain, tests |
+| [02 — Observability and first baseline](golden-thread/02-observability-and-first-baseline.md) | `/metrics` metrics, `traceparent` traces, first load scenario, reproducibility |
+| [03 — Measuring by load steps](golden-thread/03-measuring-by-load-steps.md) | 40/80/160 req/s load steps, client latency versus server latency, finding the knee |
+| [04 — Authentication and isolation](golden-thread/04-auth-and-isolation.md) | Argon2id, short JWT, opaque refresh with rotation, workspaces, guards, `401`/`403`/`404` denials |
+| [05 — Contract, CI and deployment](golden-thread/05-contract-ci-deployment.md) | OpenAPI 3.1, contract tests, CI, compose deployment, rollback, final measurement |
+| [06 — Containerized measurement](golden-thread/06-containerized-measurement.md) | Measurement within real limits (`cpus: 2`, `mem_limit: 2g`) and what it confirmed |
 
-Two folders accompany these chapters:
+The chapters above live in [golden-thread/](golden-thread/). Four blocks
+accompany them:
 
-- [design/](design/README.md) — the design method in ten sheets (C-1 to C-10) and
+- [design/](design/README.md) — the design method in ten sheets (01 to 10) and
   their fill-in templates: preliminary study, specifications, relational model,
   UML/C4, DDD, database choice, security, hosting, tests and the complete
   dossier;
-- [nestjs-foundations/](nestjs-foundations/README.md) — the progressive NestJS
-  course (`nestjs-de-zero`), the ten system design exercises and the capstone
-  project `projet-01`.
+- [nestjs/](nestjs/README.md) — the progressive NestJS course, from A01 to C02;
+- [exercices/](exercices/README.md) — the ten system design exercises;
+- [projet-01/](projet-01/README.md) — the capstone project: a URL shortener.
 
 ## The results in brief
 
@@ -66,7 +67,7 @@ virtual users.
 You can read the chapters in order, then choose your entry point:
 
 - you are starting with NestJS: begin with
-  [nestjs-foundations/nestjs-de-zero/](nestjs-foundations/nestjs-de-zero/README.md);
+  [nestjs/](nestjs/README.md);
 - you want to learn design before coding: begin with
   [design/](design/README.md);
 - you want to measure right away: read chapters 01 to 06 and run

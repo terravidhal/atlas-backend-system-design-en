@@ -49,7 +49,7 @@ in prose, headings and file names.
 | événement | event | |
 | exercice | exercise | Folder `exercices/` is kept as a project name. |
 | exigences | requirements | |
-| fiche | sheet | As in the ten design sheets C-1 to C-10. |
+| fiche | sheet | As in the ten design sheets 01 to 10. |
 | fil d'actualité | activity feed | |
 | fil rouge | golden thread | |
 | file d'attente | queue | |

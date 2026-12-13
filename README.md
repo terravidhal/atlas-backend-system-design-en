@@ -118,8 +118,11 @@ LICENSE-docs         CC BY 4.0 license for the text
 docs/STRUCTURE.md    how future levels will be added
 curriculum/          the curriculum, patterns, real-world cases, lab, sources
 level-0/             the level 0 course, chapter by chapter
-  design/            the design method (C-1 to C-10) and its templates
-  nestjs-foundations/ the NestJS course, the exercises and the capstone project
+  golden-thread/     the six chapters that follow atlas-core
+  design/            the design method (01 to 10) and its templates
+  nestjs/            the NestJS course, chapters A01 to C02
+  exercices/         the ten system design exercises
+  projet-01/         the capstone project (URL shortener)
 atlas-core/          the golden thread code (NestJS + PostgreSQL)
 scripts/             verification tools (Markdown links)
 .github/workflows/   CI (lint, typecheck, tests, build, image, compose, links)

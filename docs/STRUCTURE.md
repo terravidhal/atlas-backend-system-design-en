@@ -26,12 +26,11 @@ directory and an annotated `vN` tag appear at publication time, not before.
 │   └── METHOD.md
 ├── level-0/
 │   ├── README.md
-│   ├── 01-...md ... 06-...md   # the six level 0 chapters
-│   ├── design/                # the C-1 to C-10 design method and its templates
-│   └── nestjs-foundations/    # the NestJS course, exercises and capstone project
-│       ├── nestjs-de-zero/    # chapters A1–A5, B1–B12, C1–C2
-│       ├── exercices/         # ten system design exercises
-│       └── projet-01/         # capstone: URL shortener
+│   ├── golden-thread/         # the six level 0 chapters (01 to 06)
+│   ├── design/                # the 01 to 10 design method and its templates
+│   ├── nestjs/                # the NestJS course: A01–A05, B01–B12, C01–C02
+│   ├── exercices/             # ten system design exercises
+│   └── projet-01/             # capstone: URL shortener
 └── atlas-core/          # the NestJS + PostgreSQL golden thread
     ├── src/             # the API code (auth, users, workspaces, tasks, …)
     ├── test/            # unit, integration, end-to-end, contract

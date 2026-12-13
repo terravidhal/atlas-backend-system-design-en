@@ -40,7 +40,7 @@
 - The salt is random (16 bytes) and unique per hash. The password is **never**
   logged, returned by the API or stored in clear text.
 - The cost is measured and summarized in
-  [`level-0/04-auth-and-isolation.md`](../../level-0/04-auth-and-isolation.md).
+  [`level-0/04-auth-and-isolation.md`](../../level-0/golden-thread/04-auth-and-isolation.md).
   On this machine, an Argon2id hash takes about **41 ms in the median**.
 
 ### 2.2 Password policy
@@ -208,7 +208,7 @@ None is presented as resolved.
 - Unit tests: `src/auth/password.spec.ts`, `src/auth/jwt.spec.ts`,
   `src/auth/refresh-token.spec.ts`.
 - Cost measurement:
-  [`level-0/04-auth-and-isolation.md`](../../level-0/04-auth-and-isolation.md)
+  [`level-0/04-auth-and-isolation.md`](../../level-0/golden-thread/04-auth-and-isolation.md)
   (figure summary).
 
 A statement in this document without a corresponding test is an intention, not a

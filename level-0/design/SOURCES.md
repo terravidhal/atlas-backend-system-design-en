@@ -6,7 +6,7 @@
 > was opened or found through its official page, its library record or its publisher. When a
 > page blocked verification, this is written.
 >
-> **Use**: guides C-1 to C-10 cite these sources. The links are gathered here to be
+> **Use**: guides 01 to 10 cite these sources. The links are gathered here to be
 > re-verified before publication.
 
 ---
@@ -34,7 +34,7 @@ that the page still responds.
 - **Edition**: 2nd edition, November 2018. Confirmed in 2024; revision in progress.
 - **Link**: <https://www.iso.org/standard/72089.html>
 - **Status**: verified (metadata of the official ISO page read on 4 December 2026).
-- **Used for**: C-1 (need, stakeholders, requirements) and C-2 (characteristics of a
+- **Used for**: 01 (need, stakeholders, requirements) and 02 (characteristics of a
   requirement, requirements management).
 - **What it provides**: a common framework for turning a need into verifiable
   requirements, with quality criteria and information to produce.
@@ -46,7 +46,7 @@ that the page still responds.
 - **Link**: <https://www.iso.org/standard/31000>
 - **Status**: verified indirectly (official page blocked to robots, HTTP 403; metadata
   confirmed through the ISO/TC 262 committee page and the search engine).
-- **Used for**: C-1, risk register.
+- **Used for**: 01, risk register.
 - **What it provides**: the principles and the process of risk management:
   identification, analysis, evaluation, treatment, monitoring.
 
@@ -57,7 +57,7 @@ that the page still responds.
 - **Edition**: 2nd edition, November 2023.
 - **Link**: <https://www.iso.org/standard/78176.html>
 - **Status**: verified (metadata of the official ISO page read on 4 December 2026).
-- **Used for**: C-2, non-functional requirements.
+- **Used for**: 02, non-functional requirements.
 - **What it provides**: a reference model for describing, measuring and evaluating the
   quality of a software product.
 
@@ -68,7 +68,7 @@ that the page still responds.
 - **Publisher**: International Institute of Business Analysis (IIBA).
 - **Link**: <https://www.iiba.org/knowledgehub/business-analysis-body-of-knowledge-babok-guide/>
 - **Status**: verified (official IIBA page).
-- **Used for**: C-1 and C-2.
+- **Used for**: 01 and 02.
 - **What it provides**: the techniques for analyzing the current state, evaluating
   risks, comparing options, acceptance criteria, user stories, data dictionary and role
   matrix.
@@ -79,7 +79,7 @@ that the page still responds.
 - **Version**: 5.0.0, published on 30 May 2025.
 - **Link**: <https://asvs.owasp.org/>
 - **Status**: verified (official OWASP ASVS site).
-- **Used for**: C-1 (security feasibility) and C-2 (security requirements).
+- **Used for**: 01 (security feasibility) and 02 (security requirements).
 - **What it provides**: a list of classified security verifications, usable
   to formulate requirements and acceptance criteria.
 
@@ -89,7 +89,7 @@ that the page still responds.
 - **Version**: 2025 (the 2021 version is replaced).
 - **Link**: <https://owasp.org/Top10/>
 - **Status**: verified (official OWASP site, 2025 version consulted on 4 December 2026).
-- **Used for**: C-1 (security feasibility), C-2 (security requirements) and C-7
+- **Used for**: 01 (security feasibility), 02 (security requirements) and 07
   (awareness of web risks).
 - **What it provides**: the ten major security risk families of web applications. It is
   not a complete audit method. The 2025 version adds the software supply chain and the
@@ -101,7 +101,7 @@ that the page still responds.
 - **Date**: July 2023.
 - **Link**: <https://www.rfc-editor.org/rfc/rfc9457.html>
 - **Status**: verified (RFC Editor).
-- **Used for**: C-2, when an acceptance criterion touches an error response.
+- **Used for**: 02, when an acceptance criterion touches an error response.
 - **What it provides**: a stable format for API errors (`type`, `title`,
   `status`, `detail`, `instance`).
 
@@ -112,7 +112,7 @@ that the page still responds.
 - **Date**: 15 February 2021.
 - **Link**: <https://spec.openapis.org/oas/v3.1.0.html>
 - **Status**: verified (official page of the specification).
-- **Used for**: C-2, technical requirement T-01 (API contract).
+- **Used for**: 02, technical requirement T-01 (API contract).
 - **What it provides**: the standard for describing an HTTP API, independent of the
   language and the tools.
 
@@ -123,7 +123,7 @@ that the page still responds.
 - **Date**: December 2017 (formal document `formal/17-12-05`).
 - **Link**: <https://www.omg.org/spec/UML/2.5.1/>
 - **Status**: verified (official OMG page opened on 4 December 2026).
-- **Used for**: C-4 (use cases, classes, sequence, activity, states,
+- **Used for**: 04 (use cases, classes, sequence, activity, states,
   deployment).
 - **What it provides**: the official specification of UML diagrams and their
   notation.
@@ -139,7 +139,7 @@ that the page still responds.
 - **Edition**: 3rd edition, Microsoft Press, 2013. ISBN 978-0-7356-7966-5.
 - **Link**: <https://www.microsoftpressstore.com/store/software-requirements-9780735679665>
 - **Status**: verified (Microsoft Press publisher page).
-- **Used for**: C-1 and C-2.
+- **Used for**: 01 and 02.
 - **What it provides**: the good practices of requirements development and management:
   business requirements, elicitation, writing, prioritization, validation, change and risk
   management.
@@ -151,7 +151,7 @@ that the page still responds.
 - **Edition**: Addison-Wesley Professional, 2004. ISBN 978-0-321-20568-1.
 - **Link**: <https://www.pearson.com/en-us/subject-catalog/p/user-stories-applied-for-agile-software-development/P200000009116/9780321205681>
 - **Status**: verified (Pearson publisher page).
-- **Used for**: C-2, user stories.
+- **Used for**: 02, user stories.
 - **What it provides**: the format, the uses and the limits of user stories in agile
   development.
 
@@ -162,7 +162,7 @@ that the page still responds.
 - **Edition**: Éditions d'Organisation, 1983. ISBN 2-7081-0551-5.
 - **Link**: <https://www.sudoc.fr/01849692X>
 - **Status**: verified (Sudoc record, university bibliographic catalog).
-- **Used for**: C-3.
+- **Used for**: 03.
 - **What it provides**: the founding work of the Merise method, with the conceptual,
   logical and physical levels.
 
@@ -175,7 +175,7 @@ that the page still responds.
 - **Link**: <https://pageperso.lis-lab.fr/bernard.espinasse/index.php/livre-merise/>
 - **Free PDF**: <https://pageperso.lis-lab.fr/bernard.espinasse/wp-content/uploads/2021/12/LivreMerisePDF-total-12sept14.pdf>
 - **Status**: verified (author and LIS laboratory page).
-- **Used for**: C-3.
+- **Used for**: 03.
 - **What it provides**: a complete and updated presentation of Merise, with conceptual,
   logical and physical data modeling. The authors have recovered their rights and offer
   the free download.
@@ -187,7 +187,7 @@ that the page still responds.
 - **Publication**: *Communications of the ACM*, vol. 13, no. 6, June 1970, p. 377-387.
 - **DOI**: <https://doi.org/10.1145/362384.362685>
 - **Status**: verified (DOI and ACM record).
-- **Used for**: C-3, origin of the relational model.
+- **Used for**: 03, origin of the relational model.
 - **What it provides**: the definition of the relational model, of relations and of
   normalization at the origin of relational databases.
 
@@ -200,7 +200,7 @@ that the page still responds.
 - **Link**: <https://www.informit.com/store/uml-distilled-a-brief-guide-to-the-standard-object-9780321193681>
   and author's page: <https://martinfowler.com/books/uml.html>
 - **Status**: verified (InformIT publisher page and author's page).
-- **Used for**: C-4.
+- **Used for**: 04.
 - **What it provides**: a short and practical presentation of the main UML diagrams and
   their uses.
 
@@ -211,7 +211,7 @@ that the page still responds.
 - **Edition**: Addison-Wesley, 2003. ISBN 978-0-321-12521-7.
 - **Link**: <https://openlibrary.org/isbn/9780321125217>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: the founding work of DDD: ubiquitous language, entities,
   value objects, aggregates, repositories, contexts and context map.
 
@@ -222,7 +222,7 @@ that the page still responds.
 - **Edition**: Addison-Wesley, 2013. ISBN 978-0-321-83457-7.
 - **Link**: <https://www.google.com/books/edition/Implementing_Domain_driven_Design/aVJsAQAAQBAJ>
 - **Status**: verified (Google Books record and Pearson publisher excerpt).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: putting DDD into practice: subdomains, contexts,
   aggregates, domain events, hexagonal architectures.
 
@@ -233,7 +233,7 @@ that the page still responds.
 - **Edition**: O'Reilly Media, 2021. ISBN 978-1-0981-0013-1.
 - **Link**: <https://openlibrary.org/isbn/9781098100131>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: a modern entry point to DDD, with the cases where it must not
   be applied.
 
@@ -245,7 +245,7 @@ that the page still responds.
 - **Edition**: Addison-Wesley Professional, 2012. ISBN 978-0-321-82662-6.
 - **Link**: <https://www.informit.com/store/nosql-distilled-a-brief-guide-to-the-emerging-world-9780321826626>
 - **Status**: verified (InformIT publisher page).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: the NoSQL models, the CAP theorem and the notion of polyglot
   persistence.
 
@@ -256,7 +256,7 @@ that the page still responds.
 - **Edition**: O'Reilly Media, March 2026. ISBN 978-1-0981-1906-5 (paperback).
 - **Link**: <https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html>
 - **Status**: verified (official author's page, taken from `atlas/SOURCES.md`).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: the trade-offs of data systems: models, replication,
   partitioning, transactions, consistency.
 
@@ -267,7 +267,7 @@ that the page still responds.
 - **Edition**: O'Reilly Media, 2019. ISBN 978-1-4920-4034-7.
 - **Link**: <https://openlibrary.org/isbn/9781492040347>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: the internal operation of databases: storage, indexes,
   logs, replication, consensus.
 
@@ -282,7 +282,7 @@ that the page still responds.
 - **Date**: 17 August 2003.
 - **Link**: <https://xp123.com/invest-in-good-stories-and-smart-tasks/>
 - **Status**: verified (author's article).
-- **Used for**: C-2, quality of a user story.
+- **Used for**: 02, quality of a user story.
 - **What it provides**: the six INVEST criteria: Independent, Negotiable, Valuable,
   Estimable, Small, Testable.
 
@@ -292,7 +292,7 @@ that the page still responds.
 - **Author**: Ron Jeffries.
 - **Link**: <https://ronjeffries.com/xprog/articles/expcardconversationconfirmation/>
 - **Status**: verified (author's article).
-- **Used for**: C-2, the three components of a story.
+- **Used for**: 02, the three components of a story.
 - **What it provides**: a story is not a complete document; it is a card,
   a conversation and a confirmation through examples or tests.
 
@@ -302,7 +302,7 @@ that the page still responds.
 - **Publisher**: Cucumber.
 - **Link**: <https://cucumber.io/docs/gherkin/reference/>
 - **Status**: verified (official documentation).
-- **Used for**: C-2, acceptance criteria.
+- **Used for**: 02, acceptance criteria.
 - **What it provides**: the `Feature`, `Scenario`, `Given`, `When`, `Then`,
   `And`, `But` syntax, and the executable examples.
 
@@ -312,7 +312,7 @@ that the page still responds.
 - **Publisher**: Agile Business Consortium.
 - **Link**: <https://www.agilebusiness.org/resource/what-is-moscow-prioritization/>
 - **Status**: verified (official page).
-- **Used for**: C-2, prioritization.
+- **Used for**: 02, prioritization.
 - **What it provides**: the definition of the Must, Should, Could, Won't levels and the
   prioritization rules.
 
@@ -323,7 +323,7 @@ that the page still responds.
 - **Date**: November 2020.
 - **Link**: <https://scrumguides.org/scrum-guide.html>
 - **Status**: verified (official site).
-- **Used for**: C-2, Definition of Done and the notion of increment.
+- **Used for**: 02, Definition of Done and the notion of increment.
 - **What it provides**: a formal definition of "done" and of the increment, usable by a
   team.
 
@@ -334,7 +334,7 @@ that the page still responds.
   - *CREATE TABLE*: <https://www.postgresql.org/docs/current/sql-createtable.html>
   - *Partial Indexes*: <https://www.postgresql.org/docs/current/indexes-partial.html>
 - **Status**: verified (official PostgreSQL documentation).
-- **Used for**: C-3, PDM and constraints.
+- **Used for**: 03, PDM and constraints.
 - **What it provides**: the syntax and behavior of `CHECK`,
   `NOT NULL`, `UNIQUE` constraints, primary keys, foreign keys and partial indexes.
 
@@ -344,7 +344,7 @@ that the page still responds.
 - **Link**: <https://fr.wikipedia.org/wiki/Merise_(informatique)>
 - **Status**: verified (page consulted), but the article itself flags a lack of
   sources.
-- **Used for**: C-3, overview of the conceptual, logical and physical levels.
+- **Used for**: 03, overview of the conceptual, logical and physical levels.
 - **What it provides**: a quick entry point. The works of Tardieu and of
   Nanci/Espinasse remain the main references.
 
@@ -354,7 +354,7 @@ that the page still responds.
 - **Author**: Simon Brown.
 - **Link**: <https://c4model.com/>
 - **Status**: verified (official site opened on 4 December 2026).
-- **Used for**: C-4, context, container, component and code levels.
+- **Used for**: 04, context, container, component and code levels.
 - **What it provides**: the definition of the four levels, the deployment and dynamic
   diagrams, and notation advice.
 
@@ -365,7 +365,7 @@ that the page still responds.
 - **Date**: 25 June 2018.
 - **Link**: <https://www.infoq.com/articles/C4-architecture-model/>
 - **Status**: verified (article opened on 4 December 2026).
-- **Used for**: C-4.
+- **Used for**: 04.
 - **What it provides**: a synthetic presentation of the four levels and the C4
   notation.
 
@@ -376,7 +376,7 @@ that the page still responds.
 - **Links**: <https://mermaid.js.org/syntax/classDiagram.html> and neighboring pages
   (sequence, states, flow, C4, entity-relationship).
 - **Status**: verified (official documentation opened on 4 December 2026).
-- **Used for**: C-4 and all the Mermaid diagrams of the dossier.
+- **Used for**: 04 and all the Mermaid diagrams of the dossier.
 - **What it provides**: the exact syntax of the diagrams rendered in the guides.
 
 ### PlantUML — language reference
@@ -385,7 +385,7 @@ that the page still responds.
 - **Publisher**: PlantUML.
 - **Link**: <https://plantuml.com/>
 - **Status**: verified (official site).
-- **Used for**: C-4, full UML notation (use cases, deployment).
+- **Used for**: 04, full UML notation (use cases, deployment).
 - **What it provides**: the syntax of the UML diagrams that Mermaid does not cover
   entirely.
 
@@ -395,7 +395,7 @@ that the page still responds.
 - **Publisher**: Avanscoperta / Alberto Brandolini.
 - **Link**: <https://www.eventstorming.com/>
 - **Status**: verified (official site opened on 4 December 2026).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: the presentation of the workshop formats and the resources.
 
 ### Introducing EventStorming — Alberto Brandolini
@@ -405,7 +405,7 @@ that the page still responds.
 - **Edition**: Leanpub, version of 26 August 2021 (book in progress).
 - **Link**: <https://leanpub.com/introducing_eventstorming>
 - **Status**: verified (Leanpub page and author's page).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: the workshop method, the building blocks and the running order.
 
 ### Martin Fowler — Ubiquitous Language
@@ -415,7 +415,7 @@ that the page still responds.
 - **Date**: 31 October 2006.
 - **Link**: <https://martinfowler.com/bliki/UbiquitousLanguage.html>
 - **Status**: verified (author's article).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: the definition of the ubiquitous language and its link with the
   domain model.
 
@@ -426,7 +426,7 @@ that the page still responds.
 - **Date**: 15 January 2014.
 - **Link**: <https://martinfowler.com/bliki/BoundedContext.html>
 - **Status**: verified (author's article).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: a short and precise explanation of the most
   important boundary of DDD.
 
@@ -437,7 +437,7 @@ that the page still responds.
 - **Date**: updated on 30 May 2026.
 - **Link**: <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis>
 - **Status**: verified (page opened on 4 December 2026).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: core, supporting and generic subdomains, contexts and context
   map, relations between contexts.
 
@@ -447,7 +447,7 @@ that the page still responds.
 - **Publisher**: Microsoft Learn (Azure Architecture Center).
 - **Link**: <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-domain-driven-design>
 - **Status**: verified (page opened on 4 December 2026).
-- **Used for**: C-5.
+- **Used for**: 05.
 - **What it provides**: entities, aggregates and domain services.
 
 ### Microsoft Learn — Understand Data Models
@@ -457,7 +457,7 @@ that the page still responds.
 - **Date**: updated on 25 November 2026.
 - **Link**: <https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview>
 - **Status**: verified (page opened on 4 December 2026).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: definitions and comparison of the relational, document,
   key-value, columns, graph, time series and vector models, with choice heuristics.
 
@@ -466,7 +466,7 @@ that the page still responds.
 - **Title**: *Documentation: JSON Types*.
 - **Link**: <https://www.postgresql.org/docs/current/datatype-json.html>
 - **Status**: verified (official PostgreSQL documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: the `json` and `jsonb` types, GIN index, document design.
 
 ### PostgreSQL — Index Types
@@ -474,7 +474,7 @@ that the page still responds.
 - **Title**: *Documentation: Index Types*.
 - **Link**: <https://www.postgresql.org/docs/current/indexes-types.html>
 - **Status**: verified (official PostgreSQL documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: B-tree, GIN, GiST indexes and their uses.
 
 ### PostgreSQL — Full Text Search
@@ -482,7 +482,7 @@ that the page still responds.
 - **Title**: *Documentation: Full Text Search*.
 - **Link**: <https://www.postgresql.org/docs/current/textsearch.html>
 - **Status**: verified (official PostgreSQL documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: native text search with `tsvector` and `tsquery`, without a
   separate engine.
 
@@ -491,7 +491,7 @@ that the page still responds.
 - **Title**: *PostGIS Documentation*.
 - **Link**: <https://postgis.net/docs/>
 - **Status**: verified (official PostGIS documentation, taken from `atlas/SOURCES.md`).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: geographic types, spatial indexes and distance queries
   in PostgreSQL.
 
@@ -500,7 +500,7 @@ that the page still responds.
 - **Title**: *redis/redis*.
 - **Link**: <https://github.com/redis/redis>
 - **Status**: verified (official GitHub repository, taken from `atlas/SOURCES.md`).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: example of an in-memory key-value database, used for cache
   and sessions.
 
@@ -509,7 +509,7 @@ that the page still responds.
 - **Title**: *Data Modeling in MongoDB*.
 - **Link**: <https://www.mongodb.com/docs/manual/data-modeling/>
 - **Status**: verified (official MongoDB documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: document model, embedding, referencing, the "data
   accessed together is stored together" principle.
 
@@ -518,7 +518,7 @@ that the page still responds.
 - **Title**: *Cassandra Documentation*.
 - **Link**: <https://cassandra.apache.org/doc/latest/>
 - **Status**: verified (official Apache Cassandra documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: column model, query-driven modeling, distributed
   architecture.
 
@@ -527,7 +527,7 @@ that the page still responds.
 - **Title**: *Graph database concepts*.
 - **Link**: <https://neo4j.com/docs/getting-started/appendix/graphdb-concepts/>
 - **Status**: verified (official Neo4j documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: nodes, relations, properties, traversal.
 
 ### TimescaleDB — Documentation
@@ -535,7 +535,7 @@ that the page still responds.
 - **Title**: *TimescaleDB Documentation*.
 - **Link**: <https://docs.timescale.com/>
 - **Status**: verified (official documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: PostgreSQL extension for time series: hypertables, continuous
   aggregates, compression, retention.
 
@@ -544,7 +544,7 @@ that the page still responds.
 - **Title**: *Open-source vector similarity search for Postgres*.
 - **Link**: <https://github.com/pgvector/pgvector>
 - **Status**: verified (official repository).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: exact and approximate search, HNSW and IVFFlat indexes.
 
 ### Milvus — What is Milvus
@@ -552,7 +552,7 @@ that the page still responds.
 - **Title**: *What is Milvus*.
 - **Link**: <https://milvus.io/docs/overview.md>
 - **Status**: verified (official Milvus documentation).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: vector database, ANN search, filtering and hybrid search.
 
 ### Gilbert and Lynch — Brewer's conjecture (CAP)
@@ -563,12 +563,12 @@ that the page still responds.
 - **Publication**: *ACM SIGACT News*, vol. 33, no. 2, June 2002, p. 51-59.
 - **DOI**: <https://doi.org/10.1145/564585.564601>
 - **Status**: verified (DOI and ACM record).
-- **Used for**: C-6.
+- **Used for**: 06.
 - **What it provides**: the formal statement of the CAP theorem and its consequences.
 
 ---
 
-## 3 bis. Sources added for C-7, C-8 and C-9
+## 3 bis. Sources added for 07, 08 and 09
 
 ### NIST SP 800-63B-4 — Authentication and authenticator management
 
@@ -576,7 +576,7 @@ that the page still responds.
 - **Edition**: NIST Special Publication 800-63B-4, July 2025.
 - **Link**: <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b-4.pdf>
 - **Status**: verified (official NIST page, PDF consulted on 4 December 2026).
-- **Used for**: C-7, authentication and passwords.
+- **Used for**: 07, authentication and passwords.
 - **What it provides**: minimum password length, blocking of compromised passwords,
   removal of composition rules and periodic change, MFA, session management.
 
@@ -587,7 +587,7 @@ that the page still responds.
 - **Edition**: NIST Special Publication 800-218, February 2022.
 - **Link**: <https://csrc.nist.gov/pubs/sp/800/218/final>
 - **Status**: verified (official NIST CSRC page).
-- **Used for**: C-7 and C-9, secure development practices.
+- **Used for**: 07 and 09, secure development practices.
 - **What it provides**: four groups of practices (prepare the organization, protect
   the software, produce well-secured software, respond to vulnerabilities) usable with
   any life cycle.
@@ -600,7 +600,7 @@ that the page still responds.
 - **Date**: 27 April 2016; applicable since 25 May 2018.
 - **Link**: <https://eur-lex.europa.eu/eli/reg/2016/679/oj>
 - **Status**: verified (EUR-Lex, official text).
-- **Used for**: C-7, personal data.
+- **Used for**: 07, personal data.
 - **What it provides**: the principles of article 5, protection by design and by
   default (article 25), security of processing (article 32), data breach
   (articles 33 and 34), impact assessment (article 35).
@@ -611,7 +611,7 @@ that the page still responds.
 - **Publisher**: CNIL.
 - **Link**: <https://www.cnil.fr/fr/comprendre-le-rgpd/les-six-grands-principes-du-rgpd>
 - **Status**: verified (official CNIL page, consulted on 4 December 2026).
-- **Used for**: C-7, teaching of the principles.
+- **Used for**: 07, teaching of the principles.
 - **What it provides**: purpose, minimization, rights of individuals, retention
   period, security and accountability, explained simply.
 
@@ -621,7 +621,7 @@ that the page still responds.
 - **Publisher**: CNIL.
 - **Link**: <https://www.cnil.fr/fr/les-durees-de-conservation-des-donnees>
 - **Status**: verified (official CNIL page, updated on 2 April 2026).
-- **Used for**: C-7, lifecycle and purge.
+- **Used for**: 07, lifecycle and purge.
 - **What it provides**: active base, intermediate archiving, definitive archiving,
   methods for setting a duration and erasing or anonymizing.
 
@@ -631,7 +631,7 @@ that the page still responds.
 - **Publisher**: OWASP Cheat Sheet Series.
 - **Link**: <https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html>
 - **Status**: verified (official OWASP documentation, consulted on 4 December 2026).
-- **Used for**: C-7, threat modeling method.
+- **Used for**: 07, threat modeling method.
 - **What it provides**: the four questions, data flow modeling, the
   choice of a technique, STRIDE, the responses and the validation.
 
@@ -641,7 +641,7 @@ that the page still responds.
 - **Publisher**: OWASP Cheat Sheet Series.
 - **Link**: <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html>
 - **Status**: verified (official OWASP documentation, consulted on 4 December 2026).
-- **Used for**: C-7, secrets.
+- **Used for**: 07, secrets.
 - **What it provides**: lifecycle, centralization, least privilege, rotation,
   audit, CI/CD integration and encrypted storage.
 
@@ -651,7 +651,7 @@ that the page still responds.
 - **Publisher**: OWASP Cheat Sheet Series.
 - **Link**: <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
 - **Status**: verified (official OWASP documentation, consulted on 4 December 2026).
-- **Used for**: C-7, password storage.
+- **Used for**: 07, password storage.
 - **What it provides**: Argon2id as the first choice, scrypt, bcrypt for existing
   systems, PBKDF2 if necessary, a unique salt and minimal parameters.
 
@@ -661,7 +661,7 @@ that the page still responds.
 - **Publisher**: Microsoft Learn.
 - **Link**: <https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats>
 - **Status**: verified (official Microsoft page, updated on 25 August 2022).
-- **Used for**: C-7, STRIDE.
+- **Used for**: 07, STRIDE.
 - **What it provides**: the official description of the six STRIDE categories and their
   link with the security properties.
 
@@ -674,7 +674,7 @@ that the page still responds.
 - **DOI**: <https://doi.org/10.1109/PROC.1975.9939>
 - **Readable version**: <https://web.mit.edu/Saltzer/www/publications/protection>
 - **Status**: verified (IEEE DOI and author's page at MIT).
-- **Used for**: C-7, secure design principles.
+- **Used for**: 07, secure design principles.
 - **What it provides**: least privilege, defense in depth, fail safe, complete
   mediation, economy of mechanism, separation of privileges and open design.
 
@@ -685,7 +685,7 @@ that the page still responds.
 - **Date**: 3 June 2015.
 - **Link**: <https://martinfowler.com/bliki/MonolithFirst.html>
 - **Status**: verified (author's article).
-- **Used for**: C-8, choice of the monolith at the start.
+- **Used for**: 08, choice of the monolith at the start.
 - **What it provides**: the observation that successful microservices often start
   from a monolith, and the argument for progressive splitting.
 
@@ -696,7 +696,7 @@ that the page still responds.
 - **Date**: 13 May 2015.
 - **Link**: <https://martinfowler.com/bliki/MicroservicePremium.html>
 - **Status**: verified (author's article).
-- **Used for**: C-8, cost of services.
+- **Used for**: 08, cost of services.
 - **What it provides**: the productivity cost of microservices and the rule "do not
   consider them without a system too complex for a monolith".
 
@@ -707,7 +707,7 @@ that the page still responds.
 - **Date**: 1 July 2015.
 - **Link**: <https://martinfowler.com/articles/microservice-trade-offs.html>
 - **Status**: verified (author's article).
-- **Used for**: C-8, trade-offs.
+- **Used for**: 08, trade-offs.
 - **What it provides**: benefits, costs and conditions of a split into services.
 
 ### Microsoft Learn — Architecture Styles
@@ -716,7 +716,7 @@ that the page still responds.
 - **Publisher**: Microsoft Learn (Azure Architecture Center).
 - **Link**: <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/>
 - **Status**: verified (official page, consulted on 4 December 2026).
-- **Used for**: C-8, comparison of the styles.
+- **Used for**: 08, comparison of the styles.
 - **What it provides**: N-tier, web-queue-worker, microservices, event-driven, big
   data and big compute, with dependencies and suited domains.
 
@@ -726,7 +726,7 @@ that the page still responds.
 - **Publisher**: Microsoft Learn (Azure Architecture Center).
 - **Link**: <https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices>
 - **Status**: verified (official page, updated on 30 June 2025).
-- **Used for**: C-8, components and challenges of microservices.
+- **Used for**: 08, components and challenges of microservices.
 - **What it provides**: autonomous services, bounded context, orchestration,
   observability, anti-patterns.
 
@@ -736,7 +736,7 @@ that the page still responds.
 - **Publisher**: Microsoft Learn (Azure Well-Architected Framework).
 - **Link**: <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/checklist>
 - **Status**: verified (official page, consulted on 4 December 2026).
-- **Used for**: C-8, cost model.
+- **Used for**: 08, cost model.
 - **What it provides**: a culture of financial responsibility, cost model, cost
   collection, alerts, optimization of components and environments.
 
@@ -746,7 +746,7 @@ that the page still responds.
 - **Publisher**: Microsoft Learn (Azure Well-Architected Framework).
 - **Link**: <https://learn.microsoft.com/en-us/azure/well-architected/cost-optimization/get-best-rates>
 - **Status**: verified (official page, consulted on 4 December 2026).
-- **Used for**: C-8, commitment and billing models.
+- **Used for**: 08, commitment and billing models.
 - **What it provides**: consumption, commitment, reservations, licenses and discounts.
 
 ### AWS — Savings Plans
@@ -755,7 +755,7 @@ that the page still responds.
 - **Publisher**: Amazon Web Services.
 - **Link**: <https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html>
 - **Status**: verified (official documentation, consulted on 4 December 2026).
-- **Used for**: C-8, commitment.
+- **Used for**: 08, commitment.
 - **What it provides**: 1- or 3-year commitment, discounts, payment options,
   no cancellation during the duration.
 
@@ -765,7 +765,7 @@ that the page still responds.
 - **Publisher**: Amazon Web Services.
 - **Link**: <https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html>
 - **Status**: verified (official documentation, consulted on 4 December 2026).
-- **Used for**: C-8, renewal and expiry.
+- **Used for**: 08, renewal and expiry.
 - **What it provides**: 1- or 3-year commitment, no automatic renewal,
   return to the pay-as-you-go price on expiry.
 
@@ -775,7 +775,7 @@ that the page still responds.
 - **Publisher**: Amazon Web Services.
 - **Link**: <https://aws.amazon.com/ec2/pricing/on-demand/>
 - **Status**: verified (official page, consulted on 4 December 2026).
-- **Used for**: C-8, hidden costs.
+- **Used for**: 08, hidden costs.
 - **What it provides**: free inbound traffic, billed outbound traffic, transfers
   between zones and regions, monthly allowance.
 
@@ -785,7 +785,7 @@ that the page still responds.
 - **Publisher**: OVHcloud.
 - **Link**: <https://www.ovhcloud.com/en/domains/>
 - **Status**: verified (official page, consulted on 4 December 2026).
-- **Used for**: C-8, introductory price and renewal price.
+- **Used for**: 08, introductory price and renewal price.
 - **What it provides**: display of the creation price, the renewal price and the
   restoration fees depending on the extension.
 
@@ -795,7 +795,7 @@ that the page still responds.
 - **Publisher**: Hetzner.
 - **Link**: <https://www.hetzner.com/cloud/prices/>
 - **Status**: verified (official page, consulted on 4 December 2026).
-- **Used for**: C-8, hourly billing and monthly ceiling.
+- **Used for**: 08, hourly billing and monthly ceiling.
 - **What it provides**: hourly price, monthly ceiling price, included traffic, no
   minimum duration, billing of stopped servers.
 
@@ -805,7 +805,7 @@ that the page still responds.
 - **Publisher**: HashiCorp.
 - **Link**: <https://developer.hashicorp.com/vault/docs>
 - **Status**: verified (official documentation, consulted on 4 December 2026).
-- **Used for**: C-7 and C-8, secret management.
+- **Used for**: 07 and 08, secret management.
 - **What it provides**: centralized storage, access control, rotation, audit,
   on-demand credential generation.
 
@@ -816,7 +816,7 @@ that the page still responds.
 - **Last update**: 2017.
 - **Link**: <https://12factor.net/>
 - **Status**: verified (official site, consulted on 4 December 2026).
-- **Used for**: C-8, configuration, stateless processes, dev/prod parity.
+- **Used for**: 08, configuration, stateless processes, dev/prod parity.
 - **What it provides**: twelve factors for a deployable and scalable application.
 
 ### Agile Alliance — Agile manifesto and principles
@@ -827,7 +827,7 @@ that the page still responds.
 - **Links**: <https://agilealliance.org/agile101/the-agile-manifesto/> and
   <https://agilealliance.org/agile101/12-principles-behind-the-agile-manifesto>
 - **Status**: verified (official pages, consulted on 4 December 2026).
-- **Used for**: C-9, values and principles.
+- **Used for**: 09, values and principles.
 - **What it provides**: the four values and the twelve principles.
 
 ### Martin Fowler — Test Pyramid
@@ -837,7 +837,7 @@ that the page still responds.
 - **Date**: 1 May 2012.
 - **Link**: <https://martinfowler.com/bliki/TestPyramid.html>
 - **Status**: verified (author's article).
-- **Used for**: C-9, test strategy.
+- **Used for**: 09, test strategy.
 - **What it provides**: many unit tests, some service tests, few interface tests, and
   the notion of subcutaneous tests.
 
@@ -848,7 +848,7 @@ that the page still responds.
 - **Date**: 26 February 2018.
 - **Link**: <https://martinfowler.com/articles/practical-test-pyramid.html>
 - **Status**: verified (article published on martinfowler.com).
-- **Used for**: C-9, putting it into practice.
+- **Used for**: 09, putting it into practice.
 - **What it provides**: test levels, contract tests, the "ice-cream" anti-pattern,
   balance between speed and trust.
 
@@ -859,7 +859,7 @@ that the page still responds.
 - **Date**: 2 June 2021.
 - **Link**: <https://martinfowler.com/articles/2021-test-shapes.html>
 - **Status**: verified (author's article).
-- **Used for**: C-9, limits of the pyramid.
+- **Used for**: 09, limits of the pyramid.
 - **What it provides**: comparison of pyramid, honeycomb and trophy, and critique of
   blurred categories.
 
@@ -870,7 +870,7 @@ that the page still responds.
 - **Edition**: 2nd edition, January 2022.
 - **Link**: <https://www.iso.org/standard/81291.html>
 - **Status**: verified (official ISO page, consulted on 4 December 2026).
-- **Used for**: C-9, testing concepts.
+- **Used for**: 09, testing concepts.
 - **What it provides**: common vocabulary and concepts of the 29119 series.
 
 ### ISO/IEC/IEEE 29119-2:2021 — Test processes
@@ -880,7 +880,7 @@ that the page still responds.
 - **Edition**: 2nd edition, October 2021.
 - **Link**: <https://www.iso.org/standard/79428.html>
 - **Status**: verified (official ISO page, consulted on 4 December 2026).
-- **Used for**: C-9, process and risk-based approach.
+- **Used for**: 09, process and risk-based approach.
 - **What it provides**: governance, management and dynamic test processes,
   usable with any life cycle.
 
@@ -891,7 +891,7 @@ that the page still responds.
 - **Edition**: 2nd edition, October 2021.
 - **Link**: <https://www.iso.org/standard/79429.html>
 - **Status**: verified (official ISO page, consulted on 4 December 2026).
-- **Used for**: C-9, test documents.
+- **Used for**: 09, test documents.
 - **What it provides**: documentation templates produced by the test processes.
 
 ### Adam Shostack — Threat Modeling: Designing for Security
@@ -901,7 +901,7 @@ that the page still responds.
 - **Edition**: Wiley, 2014. ISBN 978-1-118-80999-0.
 - **Link**: <https://openlibrary.org/isbn/9781118809990>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-7.
+- **Used for**: 07.
 - **What it provides**: a concrete threat modeling method, STRIDE, attack trees,
   prioritization and remediation.
 
@@ -912,7 +912,7 @@ that the page still responds.
 - **Edition**: 3rd edition, Wiley, 2020. ISBN 978-1-119-64278-7.
 - **Link**: <https://openlibrary.org/isbn/9781119642787>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-7.
+- **Used for**: 07.
 - **What it provides**: threat models, access control, cryptography, network and system
   security, the human factor.
 
@@ -923,7 +923,7 @@ that the page still responds.
 - **Edition**: 2nd edition, O'Reilly Media, 2021. ISBN 978-1-4920-3402-5.
 - **Link**: <https://samnewman.io/books/building_microservices_2nd_edition>
 - **Status**: verified (author's page, taken from `atlas/SOURCES.md`).
-- **Used for**: C-8.
+- **Used for**: 08.
 - **What it provides**: splitting, communication, workflows, tests, deployment,
   observability, security, resilience.
 
@@ -934,7 +934,7 @@ that the page still responds.
 - **Edition**: O'Reilly Media, 2019. ISBN 978-1-4920-4784-1.
 - **Link**: <https://openlibrary.org/isbn/9781492047841>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-8.
+- **Used for**: 08.
 - **What it provides**: progressive migration, seams, strangler fig, data migration
   and stop signals.
 
@@ -945,13 +945,13 @@ that the page still responds.
 - **Edition**: O'Reilly Media, 2021. ISBN 978-1-4920-8689-5.
 - **Link**: <https://openlibrary.org/isbn/9781492086895>
 - **Status**: verified (Open Library record, taken from `atlas/SOURCES.md`).
-- **Used for**: C-8.
+- **Used for**: 08.
 - **What it provides**: splitting trade-offs, data ownership, contracts,
   workflows and distributed transactions.
 
 ---
 
-## 3 ter. Sources added for C-10
+## 3 ter. Sources added for 10
 
 These references complete the previous sections for the complete dossier: date format,
 HTTP semantics, PostgreSQL constraints and risks specific to APIs.
@@ -964,7 +964,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Link**: <https://www.rfc-editor.org/rfc/rfc3339.html>
 - **Status**: verified (RFC Editor, page opened on 4 December 2026; publication date
   24 July 2002).
-- **Used for**: C-10, `date-time` format of the OpenAPI contract and timestamps of
+- **Used for**: 10, `date-time` format of the OpenAPI contract and timestamps of
   the logs.
 - **What it provides**: a profile of ISO 8601 for Internet timestamps, with an
   explicit time zone. JSON Schema and OpenAPI rely on this format for `date-time`.
@@ -977,7 +977,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Link**: <https://www.rfc-editor.org/rfc/rfc9110.html>
 - **Status**: verified (RFC Editor, page opened on 4 December 2026; publication
   6 June 2022).
-- **Used for**: C-10, methods, status codes and response semantics.
+- **Used for**: 10, methods, status codes and response semantics.
 - **What it provides**: the reference definition of HTTP methods, status codes and
   common headers. It replaces several earlier RFCs (7230 to 7235).
 
@@ -988,7 +988,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Edition**: 1st edition, February 2019; confirmed in 2024; amendment 1 in 2022.
 - **Link**: <https://www.iso.org/standard/70907.html>
 - **Status**: verified (metadata of the official ISO page read on 4 December 2026).
-- **Used for**: C-10, choice of the format of dates and timestamps.
+- **Used for**: 10, choice of the format of dates and timestamps.
 - **What it provides**: the basic rules for representing dates, times, durations and
   intervals unambiguously.
 
@@ -998,7 +998,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Edition**: second edition, published in 2023.
 - **Link**: <https://owasp.org/API-Security/editions/2023/en/0x11-t10>
 - **Status**: verified (official OWASP site, page opened on 4 December 2026).
-- **Used for**: C-10, review of the risks specific to APIs.
+- **Used for**: 10, review of the risks specific to APIs.
 - **What it provides**: ten API risk categories, including object-level authorization
   (API1) and uncontrolled consumption of resources (API4). It is an awareness
   document, not a complete audit method; ASVS remains the reference for verifiable
@@ -1010,7 +1010,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Edition**: PostgreSQL 19 documentation, consulted on 4 December 2026.
 - **Link**: <https://www.postgresql.org/docs/current/ddl-constraints.html>
 - **Status**: verified (official PostgreSQL page, section 5.5).
-- **Used for**: C-10, `CHECK`, `UNIQUE` constraints, foreign keys and exclusion
+- **Used for**: 10, `CHECK`, `UNIQUE` constraints, foreign keys and exclusion
   constraints.
 - **What it provides**: the real behavior of PostgreSQL constraints, notably
   the impossibility for a `CHECK` to read another table and the use of exclusion
@@ -1022,7 +1022,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Publisher**: OWASP Foundation.
 - **Link**: <https://cheatsheetseries.owasp.org/>
 - **Status**: verified (official OWASP site, consulted on 4 December 2026).
-- **Used for**: C-10, password, session and secret policies.
+- **Used for**: 10, password, session and secret policies.
 - **What it provides**: the index of the practical sheets, including *Password Storage*,
   *Session Management* and *Secrets Management*, already cited in section 3 bis.
 
@@ -1033,7 +1033,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Edition**: O'Reilly Media / Google, 2016. ISBN 978-1-4919-2912-4.
 - **Link**: <https://sre.google/sre-book/table-of-contents/> (free).
 - **Status**: verified (official Google page, consulted on 4 December 2026).
-- **Used for**: C-10, SLI/SLO, alerting and incident management.
+- **Used for**: 10, SLI/SLO, alerting and incident management.
 - **What it provides**: the vocabulary of reliability and the practices of
   monitoring, on-call and error budget.
 
@@ -1043,7 +1043,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Publisher**: Grafana Labs.
 - **Link**: <https://grafana.com/docs/k6/latest/>.
 - **Status**: verified (official documentation, consulted on 4 December 2026).
-- **Used for**: C-10, load tests and measurement before optimization.
+- **Used for**: 10, load tests and measurement before optimization.
 - **What it provides**: writing scenarios, thresholds and interpretation
   of load results.
 
@@ -1053,7 +1053,7 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Publisher**: OpenTelemetry Authors / CNCF.
 - **Link**: <https://opentelemetry.io/docs/>.
 - **Status**: verified (official documentation, consulted on 4 December 2026).
-- **Used for**: C-10, traces, metrics and logs.
+- **Used for**: 10, traces, metrics and logs.
 - **What it provides**: the concepts of API, SDK, collector and context
   propagation.
 
@@ -1064,23 +1064,23 @@ HTTP semantics, PostgreSQL constraints and risks specific to APIs.
 - **Link**: <https://www.eventstorming.com/book/>.
 - **Status**: verified (official page of the EventStorming site, consulted on
   4 December 2026).
-- **Used for**: C-10, reference of the book in addition to the Leanpub page.
+- **Used for**: 10, reference of the book in addition to the Leanpub page.
 - **What it provides**: the presentation of the book and of the workshop method.
 
 ### Module → main sources mapping
 
 | Module | Main sources |
 |---|---|
-| C-1 | ISO/IEC/IEEE 29148; ISO 31000; IIBA BABOK; Wiegers and Beatty |
-| C-2 | ISO/IEC/IEEE 29148; ISO/IEC 25010; OWASP ASVS; RFC 9457; OpenAPI 3.1; Cohn |
-| C-3 | Codd; Tardieu, Rochfeld and Colletti; Nanci and Espinasse; PostgreSQL |
-| C-4 | OMG UML 2.5.1; Fowler, *UML Distilled*; C4 model; Mermaid; PlantUML |
-| C-5 | Evans; Vernon; Khononov; Brandolini; Fowler (bounded context, ubiquitous language); Microsoft Learn |
-| C-6 | DDIA; *Database Internals*; *NoSQL Distilled*; PostgreSQL, MongoDB, Cassandra, Neo4j, TimescaleDB, pgvector, Milvus documentation |
-| C-7 | OWASP ASVS; OWASP Top 10:2025; OWASP API Security Top 10:2023; OWASP Cheat Sheets; NIST SP 800-63B-4; NIST SP 800-218; GDPR; CNIL; Shostack; Anderson |
-| C-8 | Fowler (*Monolith First*, *Microservice Premium*); Microsoft Learn; *Software Architecture: The Hard Parts*; Newman; AWS; OVHcloud; Hetzner; Twelve-Factor |
-| C-9 | Agile Alliance; Scrum Guide 2020; Cohn; Wake; Jeffries; Cucumber; Fowler (*Test Pyramid*); ISO/IEC/IEEE 29119; NIST SSDF |
-| C-10 | All the previous ones, plus RFC 3339; RFC 9110; ISO 8601-1; PostgreSQL Constraints; SRE Book; OpenTelemetry; k6 |
+| 01 | ISO/IEC/IEEE 29148; ISO 31000; IIBA BABOK; Wiegers and Beatty |
+| 02 | ISO/IEC/IEEE 29148; ISO/IEC 25010; OWASP ASVS; RFC 9457; OpenAPI 3.1; Cohn |
+| 03 | Codd; Tardieu, Rochfeld and Colletti; Nanci and Espinasse; PostgreSQL |
+| 04 | OMG UML 2.5.1; Fowler, *UML Distilled*; C4 model; Mermaid; PlantUML |
+| 05 | Evans; Vernon; Khononov; Brandolini; Fowler (bounded context, ubiquitous language); Microsoft Learn |
+| 06 | DDIA; *Database Internals*; *NoSQL Distilled*; PostgreSQL, MongoDB, Cassandra, Neo4j, TimescaleDB, pgvector, Milvus documentation |
+| 07 | OWASP ASVS; OWASP Top 10:2025; OWASP API Security Top 10:2023; OWASP Cheat Sheets; NIST SP 800-63B-4; NIST SP 800-218; GDPR; CNIL; Shostack; Anderson |
+| 08 | Fowler (*Monolith First*, *Microservice Premium*); Microsoft Learn; *Software Architecture: The Hard Parts*; Newman; AWS; OVHcloud; Hetzner; Twelve-Factor |
+| 09 | Agile Alliance; Scrum Guide 2020; Cohn; Wake; Jeffries; Cucumber; Fowler (*Test Pyramid*); ISO/IEC/IEEE 29119; NIST SSDF |
+| 10 | All the previous ones, plus RFC 3339; RFC 9110; ISO 8601-1; PostgreSQL Constraints; SRE Book; OpenTelemetry; k6 |
 
 ---
 

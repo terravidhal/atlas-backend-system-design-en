@@ -32,8 +32,8 @@ to the sources.
 
 ```mermaid
 flowchart LR
-    A["Project A<br/>Notebook<br/>(NestJS basics)"] --> C["Phase 1 bis<br/>Design before coding<br/>C-1 to C-10"]
-    C --> B["Project B<br/>Tool lending<br/>B1 design, then B2 to B12"]
+    A["Project A<br/>Notebook<br/>(NestJS basics)"] --> C["Phase 1 bis<br/>Design before coding<br/>01 to 10"]
+    C --> B["Project B<br/>Tool lending<br/>B01 design, then B02 to B12"]
     B --> N0["Atlas N0<br/>measuring an API"]
     N0 --> N1["Atlas N1 and beyond<br/>architecture, load, reliability"]
 
@@ -44,45 +44,45 @@ The complete method of the project is in `../../curriculum/METHOD.md`. This doss
 **upstream phase**: steps 1 (requirements) and 4 (data model), plus the decisions
 that precede them.
 
-Chapter **B1** of project B immediately applies this dossier. Modules C-1 to C-10
-are therefore written before B1, so that B1 has a method and an example to follow.
+Chapter **B01** of project B immediately applies this dossier. Modules 01 to 10
+are therefore written before B01, so that B01 has a method and an example to follow.
 
 ---
 
 ## 3. The complete path
 
-The path is proposed, to be validated by you. Modules C-1 to C-10 are written,
+The path is proposed, to be validated by you. Modules 01 to 10 are written,
 in order, without skipping a step.
 
 | Module | Topic | Deliverable | State |
 |---|---|---|---|
-| **C-1** | Preliminary study: need, current situation, competitors, feasibility, risks | `C-1-preliminary-study.md` + template | written |
-| **C-2** | Specifications: functional, technical, constraints, acceptance criteria, user stories | `C-2-specifications.md` + template | written |
-| **C-3** | Merise: CDM, LDM, PDM, business rules, data dictionary | `C-3-merise.md` + template | written |
-| **C-4** | UML: use cases, classes, sequence, activity, states, deployment; and C4 for the architecture | `C-4-uml-c4.md` + template | written |
-| **C-5** | Business modeling: DDD, event storming, contexts | `C-5-ddd-event-storming.md` + template | written |
-| **C-6** | Choosing your database: relational, document, key-value, columns, graph, time series, vectors; decision grid | `C-6-choosing-your-database.md` + template | written |
-| **C-7** | Security by design: threat model (STRIDE), OWASP Top 10 and ASVS, personal data, secrets | `C-7-security-by-design.md` + template | written |
-| **C-8** | Choosing your architecture and hosting: monolith, modules, services; costs | `C-8-hosting-architecture.md` + template | written |
-| **C-9** | Organization: agile, breakdown, estimation, test strategy, definition of "done" | `C-9-test-organization.md` + template | written |
-| **C-10** | The complete design dossier, applied end to end to "Tool lending" | `C-10-complete-design-dossier.md` + template | written |
+| **01** | Preliminary study: need, current situation, competitors, feasibility, risks | `01-preliminary-study.md` + template | written |
+| **02** | Specifications: functional, technical, constraints, acceptance criteria, user stories | `02-specifications.md` + template | written |
+| **03** | Merise: CDM, LDM, PDM, business rules, data dictionary | `03-merise.md` + template | written |
+| **04** | UML: use cases, classes, sequence, activity, states, deployment; and C4 for the architecture | `04-uml-c4.md` + template | written |
+| **05** | Business modeling: DDD, event storming, contexts | `05-ddd-event-storming.md` + template | written |
+| **06** | Choosing your database: relational, document, key-value, columns, graph, time series, vectors; decision grid | `06-choosing-your-database.md` + template | written |
+| **07** | Security by design: threat model (STRIDE), OWASP Top 10 and ASVS, personal data, secrets | `07-security-by-design.md` + template | written |
+| **08** | Choosing your architecture and hosting: monolith, modules, services; costs | `08-hosting-architecture.md` + template | written |
+| **09** | Organization: agile, breakdown, estimation, test strategy, definition of "done" | `09-test-organization.md` + template | written |
+| **10** | The complete design dossier, applied end to end to "Tool lending" | `10-complete-design-dossier.md` + template | written |
 
 ```mermaid
 flowchart TD
-    C1["C-1 Preliminary study"] --> C2["C-2 Specifications"]
-    C2 --> C3["C-3 Merise"]
-    C3 --> C4["C-4 UML and C4"]
-    C4 --> C5["C-5 DDD and event storming"]
-    C5 --> C6["C-6 Database choice"]
-    C6 --> C7["C-7 Security by design"]
-    C7 --> C8["C-8 Architecture and hosting"]
-    C8 --> C9["C-9 Organization and tests"]
-    C9 --> C10["C-10 Complete dossier"]
+    C1["01 Preliminary study"] --> C2["02 Specifications"]
+    C2 --> C3["03 Merise"]
+    C3 --> C4["04 UML and C4"]
+    C4 --> C5["05 DDD and event storming"]
+    C5 --> C6["06 Database choice"]
+    C6 --> C7["07 Security by design"]
+    C7 --> C8["08 Architecture and hosting"]
+    C8 --> C9["09 Organization and tests"]
+    C9 --> C10["10 Complete dossier"]
 ```
 
 The order is not an absolute obligation, but it has a reason: we do not choose a
-database (C-6) before having understood the data (C-3), and we do not choose an architecture
-(C-8) before having understood the need and the risks (C-1, C-2, C-7).
+database (06) before having understood the data (03), and we do not choose an architecture
+(08) before having understood the need and the risks (01, 02, 07).
 
 ---
 
@@ -94,7 +94,7 @@ Each module works the same way. Allow two to four hours per module.
    understand.
 2. **Re-read the "vocabulary" section** and rephrase each word in your own words.
 3. **Copy the template** into the project folder, for example
-   `docs/design/C-1-preliminary-study.md`.
+   `docs/design/01-preliminary-study.md`.
 4. **Fill in the template** with the current project. Do not keep the brackets `[...]`.
 5. **Have it reviewed** by a person who does not know the project. They must understand
    without you explaining.
@@ -107,27 +107,27 @@ Each module works the same way. Allow two to four hours per module.
 design/
   README.md                       this file: path and instructions
   SOURCES.md                      verified sources, with links and dates
-  C-1-preliminary-study.md          guide of module C-1
-  C-2-specifications.md       guide of module C-2
-  C-3-merise.md                   guide of module C-3
-  C-4-uml-c4.md                   guide of module C-4
-  C-5-ddd-event-storming.md       guide of module C-5
-  C-6-choosing-your-database.md          guide of module C-6
-  C-7-security-by-design.md  guide of module C-7
-  C-8-hosting-architecture.md    guide of module C-8
-  C-9-test-organization.md          guide of module C-9
-  C-10-complete-design-dossier.md  guide of module C-10 and filled example
+  01-preliminary-study.md          guide of module 01
+  02-specifications.md       guide of module 02
+  03-merise.md                   guide of module 03
+  04-uml-c4.md                   guide of module 04
+  05-ddd-event-storming.md       guide of module 05
+  06-choosing-your-database.md          guide of module 06
+  07-security-by-design.md  guide of module 07
+  08-hosting-architecture.md    guide of module 08
+  09-test-organization.md          guide of module 09
+  10-complete-design-dossier.md  guide of module 10 and filled example
   modeles/
-    C-1-preliminary-study.md        empty template to copy
-    C-2-specifications.md     empty template to copy
-    C-3-merise.md                 empty template to copy
-    C-4-uml-c4.md                 empty template to copy
-    C-5-ddd-event-storming.md     empty template to copy
-    C-6-choosing-your-database.md        empty template to copy
-    C-7-security-by-design.md  empty template to copy
-    C-8-hosting-architecture.md    empty template to copy
-    C-9-test-organization.md          empty template to copy
-    C-10-complete-design-dossier.md  empty template of the complete dossier
+    01-preliminary-study.md        empty template to copy
+    02-specifications.md     empty template to copy
+    03-merise.md                 empty template to copy
+    04-uml-c4.md                 empty template to copy
+    05-ddd-event-storming.md     empty template to copy
+    06-choosing-your-database.md        empty template to copy
+    07-security-by-design.md  empty template to copy
+    08-hosting-architecture.md    empty template to copy
+    09-test-organization.md          empty template to copy
+    10-complete-design-dossier.md  empty template of the complete dossier
 ```
 
 The guide explains. The template is filled in. Do not confuse the two: a filled template
@@ -158,7 +158,7 @@ These rules are proposed, to be validated by you. They apply to all modules.
 
 ## 6. The golden thread "Tool lending between neighbors"
 
-The examples of modules C-1 to C-3 use the same golden-thread project: a small
+The examples of modules 01 to 03 use the same golden-thread project: a small
 application where neighbors lend and borrow tools (tools, DIY equipment, kitchen
 equipment, etc.). This project is deliberately simple:
 
@@ -168,8 +168,8 @@ equipment, etc.). This project is deliberately simple:
 - it has realistic constraints (personal data, liability, availability);
 - it does not require a city or country name.
 
-Project B "Tool lending between neighbors" will take up this golden thread. Module C-10
-gives a complete and filled design dossier, which serves as a basis for chapter B1.
+Project B "Tool lending between neighbors" will take up this golden thread. Module 10
+gives a complete and filled design dossier, which serves as a basis for chapter B01.
 
 ---
 
@@ -189,10 +189,10 @@ gives a complete and filled design dossier, which serves as a basis for chapter 
 Each module ends with a review. The path proposes these gates, to be validated
 by you:
 
-1. after C-1: are the need and the scope clear?
-2. after C-2: does each requirement have a target and an acceptance criterion?
-3. after C-3: is each business rule protected by a constraint or a test?
-4. after C-10: does the complete dossier stand on its own without the code?
+1. after 01: are the need and the scope clear?
+2. after 02: does each requirement have a target and an acceptance criterion?
+3. after 03: is each business rule protected by a constraint or a test?
+4. after 10: does the complete dossier stand on its own without the code?
 
 A gate is not a formality. If a point does not fit, we fix the module
 before moving to the next, because the following modules reuse the same
@@ -238,12 +238,12 @@ attributed and linked to their source.
 
 ## 10. Next step
 
-Read [`C-1-preliminary-study.md`](C-1-preliminary-study.md), then copy
-[`modeles/C-1-preliminary-study.md`](modeles/C-1-preliminary-study.md) into your project
-folder. When your sheet is filled in and reviewed, move on to C-2.
+Read [`01-preliminary-study.md`](01-preliminary-study.md), then copy
+[`modeles/01-preliminary-study.md`](modeles/01-preliminary-study.md) into your project
+folder. When your sheet is filled in and reviewed, move on to 02.
 
-Modules C-1 to C-10 are written. Module C-10 shows the complete dossier assembled and
+Modules 01 to 10 are written. Module 10 shows the complete dossier assembled and
 filled in for "Tool lending between neighbors". First read
-[`C-10-complete-design-dossier.md`](C-10-complete-design-dossier.md), then
-copy [`modeles/C-10-complete-design-dossier.md`](modeles/C-10-complete-design-dossier.md)
+[`10-complete-design-dossier.md`](10-complete-design-dossier.md), then
+copy [`modeles/10-complete-design-dossier.md`](modeles/10-complete-design-dossier.md)
 for your own project. This path remains a proposal, to be validated by you.

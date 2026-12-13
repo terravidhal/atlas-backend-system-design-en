@@ -125,6 +125,94 @@ jobs:
       - name: Build, migrate, smoke test, revert and re-apply
         run: sh scripts/compose-smoke.sh
 
+  discover-chapters:
+    name: Discover chapters
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      chapters: ${{ steps.list.outputs.chapters }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: level-0/nestjs/.node-version
+
+      - name: List chapter folders
+        id: list
+        run: echo "chapters=$(node scripts/lister-chapitres.mjs level-0/nestjs)" >> "$GITHUB_OUTPUT"
+
+  chapters:
+    name: ${{ matrix.chapter }}
+    needs: discover-chapters
+    if: needs.discover-chapters.outputs.chapters != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter: ${{ fromJSON(needs.discover-chapters.outputs.chapters) }}
+    defaults:
+      run:
+        working-directory: level-0/nestjs/${{ matrix.chapter }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node from the chapter file
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: level-0/nestjs/${{ matrix.chapter }}/.node-version
+          cache: npm
+          cache-dependency-path: level-0/nestjs/${{ matrix.chapter }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  projet-01:
+    name: projet-01/api
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: level-0/projet-01/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+          cache: npm
+          cache-dependency-path: level-0/projet-01/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
   docs:
     name: Markdown links
     runs-on: ubuntu-latest

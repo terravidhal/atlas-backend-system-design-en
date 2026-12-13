@@ -25,11 +25,11 @@ method that will guide the following levels.
   and reproducible load measurement scripts.
 - `level-0/`: six chapters that build, measure and name the bottleneck, with
   quantified summaries and the commands to rerun each campaign.
-- `level-0/design/`: the ten-sheet design method (C-1 to C-10) and their
+- `level-0/design/`: the ten-sheet design method (01 to 10) and their
   fill-in templates, from the preliminary study to the complete dossier.
-- `level-0/nestjs-foundations/`: the progressive NestJS course
-  (`nestjs-de-zero`, series A, B and C), ten system design exercises and the
-  capstone project `projet-01` (URL shortener).
+- `level-0/nestjs/`: the progressive NestJS course (series A, B and C);
+- `level-0/exercices/`: ten system design exercises;
+- `level-0/projet-01/`: the capstone project: a URL shortener.
 - `curriculum/`: full curriculum, pattern catalog, real-world cases, lab
   toolbox, verified sources and learning method.
 - `docs/STRUCTURE.md`: how the following levels will be added.
