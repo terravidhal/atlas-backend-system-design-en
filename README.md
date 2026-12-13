@@ -9,9 +9,11 @@
 
 This is the English edition. The original course is written in French.
 
-[![Language: English](https://img.shields.io/badge/language-English-0055A4)](README.md) [![French version](https://img.shields.io/badge/French%20version-available-lightgrey)](https://github.com/terravidhal/atlas-backend-system-design-fr) [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE) [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-blue)](LICENSE-docs)
+[![Language: English](https://img.shields.io/badge/language-English-0055A4)](README.md) [![French version](https://img.shields.io/badge/French%20version-available-lightgrey)](https://github.com/terravidhal/atlas-backend-system-design-fr) [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE) [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-blue)](LICENSE-docs) [![GitHub stars](https://img.shields.io/github/stars/terravidhal/atlas-backend-system-design-en?style=social)](https://github.com/terravidhal/atlas-backend-system-design-en/stargazers)
 
 > 🇫🇷 *A French version is also available: [atlas-backend-system-design-fr](https://github.com/terravidhal/atlas-backend-system-design-fr).*
+
+> ⭐ **If Atlas helps you, star the repository.** It is free, it keeps us going, and it helps other developers find it.
 
 
 Atlas is a public repository for learning **backend system design** by building
@@ -122,6 +124,14 @@ atlas-core/          the golden thread code (NestJS + PostgreSQL)
 scripts/             verification tools (Markdown links)
 .github/workflows/   CI (lint, typecheck, tests, build, image, compose, links)
 ```
+
+## Support Atlas
+
+Atlas is free and will stay free. To help us keep going:
+
+- ⭐ **star the repository** (the **Star** button at the top right);
+- share it with a developer who wants to grow in backend architecture;
+- report a mistake or suggest a reproducible measurement (see [Contributing](CONTRIBUTING.md)).
 
 ## Contributing
 
