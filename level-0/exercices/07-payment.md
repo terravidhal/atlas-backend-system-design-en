@@ -3,7 +3,7 @@
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
-> **Status**: exercise and proposed solution, to be reviewed by you.
+> **Status**: exercise and worked solution written.
 
 ---
 
@@ -686,9 +686,8 @@ Two existing building blocks are useful to know:
 - the authentication of B05, to protect the administration routes and identify the
   operator who refunds:
   [`../nestjs/B05-authentification/src/auth/auth.service.ts:117`](../nestjs/B05-authentification/src/auth/auth.service.ts) ;
-- the scheduled job of `certifstudio`, which shows a daily reminder protected by
-  a secret:
-  `app/api/cron/rattrapage/route.ts:9` and `vercel.json:3`.
+- the scheduled job described in [exercise 06](06-scheduled-job-queue.md),
+  which shows a daily reminder protected by a secret.
 
 These building blocks do not replace a payment system. A sales webhook is not a
 bank card webhook, and a reminder job is not an accounting reconciliation. The

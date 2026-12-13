@@ -4,7 +4,7 @@
 > business modeling dossier, copied from
 > `modeles/05-ddd-event-storming.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -390,7 +390,7 @@ flowchart LR
 - A module exposes a **contract** (service or API), not its internals.
 - Asynchronous exchanges go through **events**, not hidden calls.
 - A context can become a service later, **if a measurement justifies it**. This
-  choice is **proposed, to be validated by you**; it belongs to 08.
+  choice is **proposed, to be validated by the decision-maker**; it belongs to 08.
 
 ---
 
@@ -469,7 +469,7 @@ Take up the reading club from exercise 01/02 (members lend books). Produce:
 - [ ] Each command is in the infinitive.
 - [ ] Each aggregate has a root and testable invariants.
 - [ ] Each relation of the context map has a direction and a contract.
-- [ ] The splitting choices are marked "proposed, to be validated by you".
+- [ ] The splitting choices are marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -542,7 +542,7 @@ aggregate that is too big makes everything slow and fragile.
 - [ ] Domain events are named in the ubiquitous language.
 - [ ] Each context is connected to a NestJS module or to an ADR decision.
 - [ ] The split into services is not decided without measurement.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears.
 - [ ] The sources are cited and listed in `SOURCES.md`.
 

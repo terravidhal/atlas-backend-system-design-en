@@ -1,6 +1,6 @@
 # Local PostgreSQL — two options
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: December 4, 2026.
 > **Goal**: run a real PostgreSQL database for the migrations, the seed, and the
 > e2e tests of chapter B02.

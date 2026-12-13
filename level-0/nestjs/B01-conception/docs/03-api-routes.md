@@ -1,6 +1,6 @@
 # API routes — Equipment lending between neighbours
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: 4 December 2026.
 > **Contract**: [`openapi.yaml`](../openapi.yaml) (OpenAPI 3.1).
 > **Error format**: RFC 9457, `application/problem+json`.

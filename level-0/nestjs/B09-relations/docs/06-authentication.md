@@ -3,7 +3,7 @@
 > **Date**: December 5, 2026.
 > **Goal**: explain how an API verifies a password, opens a session, protects a
 > route and closes the session, without Passport and without a JWT token. All the
-> decisions are proposals, to be validated by you.
+> decisions are proposals, to be validated by the decision-maker.
 
 ## 1. Authenticating is not authorizing
 

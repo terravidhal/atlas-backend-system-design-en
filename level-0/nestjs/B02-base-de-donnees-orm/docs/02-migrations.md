@@ -1,6 +1,6 @@
 # Migrations — create, run, revert
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: December 4, 2026.
 > **Rule**: `synchronize: false`. The schema changes only through a versioned,
 > reviewed, and committed migration.

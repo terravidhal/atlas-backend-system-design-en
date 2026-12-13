@@ -3,7 +3,7 @@
 > **Duration**: 4 h · **Prerequisites**: 03, 04, 05 · **Deliverable**: a filled
 > decision grid, copied from `modeles/06-choosing-your-database.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -486,10 +486,10 @@ A high score does not save a missed eliminatory criterion.
 
 | Data | Proposed family | Justification | Status |
 |---|---|---|---|
-| Membre, Matériel, Emprunt | relational (PostgreSQL) | strong constraints, transactions, joins | proposed, to be validated by you |
-| Sessions / cache | key-value (Redis) | fast read, ephemeral data | proposed, to be validated by you |
-| Audit | relational first | low volume at the start; time series only after measurement | proposed, to be validated by you |
-| Semantic search | `pgvector` first | avoids one more database; dedicated engine only if measured | proposed, to be validated by you |
+| Membre, Matériel, Emprunt | relational (PostgreSQL) | strong constraints, transactions, joins | proposed, to be validated by the decision-maker |
+| Sessions / cache | key-value (Redis) | fast read, ephemeral data | proposed, to be validated by the decision-maker |
+| Audit | relational first | low volume at the start; time series only after measurement | proposed, to be validated by the decision-maker |
+| Semantic search | `pgvector` first | avoids one more database; dedicated engine only if measured | proposed, to be validated by the decision-maker |
 
 ### 10.3 Target data architecture
 
@@ -568,7 +568,7 @@ Take up the reading club from exercise 01/02 (members lend books). Produce:
 - [ ] No volume figure presented as measured: they are assumptions.
 - [ ] Each decision has a justification linked to an access profile.
 - [ ] The eliminatory criteria are checked.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -601,8 +601,8 @@ database do it without adding a system to operate?" If yes, start with it.
 
 | Data | Family | Status |
 |---|---|---|
-| Membre, Livre, Prêt, Avis | relational (PostgreSQL) | proposed, to be validated by you |
-| Semantic search | pgvector first | proposed, to be validated by you |
+| Membre, Livre, Prêt, Avis | relational (PostgreSQL) | proposed, to be validated by the decision-maker |
+| Semantic search | pgvector first | proposed, to be validated by the decision-maker |
 
 ## Architecture
 
@@ -642,7 +642,7 @@ database is one more system to back up, monitor and understand.
 - [ ] Adding a second database is justified by an access profile.
 - [ ] Backup, restore and monitoring are planned.
 - [ ] The exit (migration) is considered.
-- [ ] The decision is marked "proposed, to be validated by you".
+- [ ] The decision is marked "proposed, to be validated by the decision-maker".
 - [ ] An ADR is planned for the structuring decision.
 - [ ] No city or country name appears.
 - [ ] The sources are cited and listed in `SOURCES.md`.

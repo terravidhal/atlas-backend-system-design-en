@@ -1,6 +1,6 @@
 # Data model — B02 version
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: December 4, 2026.
 > **Origin**: the model was designed in chapter B01. B02 turns it into SQL
 > migrations and TypeORM entities.

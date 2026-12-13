@@ -3,7 +3,7 @@
 > **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
 > **Project**: [short name] · **Version**: [0.1] · **Based on**: [specifications]
 >
-> This document is a proposal, to be validated by you.
+> This document is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -13,7 +13,7 @@
 - Remove the brackets `[...]` and the help lines.
 - No city or country name in the examples.
 - No real personal data in the examples.
-- The choices of types and identifiers are marked "proposed, to be validated by you".
+- The choices of types and identifiers are marked "proposed, to be validated by the decision-maker".
 
 ---
 
@@ -138,7 +138,7 @@ erDiagram
 
 | Table | Chosen identifier | Type | Justification | Status |
 |---|---|---|---|---|
-| [table] | [id / natural key] | [BIGINT / UUID / text] | [stability, readability, uniqueness] | proposed, to be validated by you |
+| [table] | [id / natural key] | [BIGINT / UUID / text] | [stability, readability, uniqueness] | proposed, to be validated by the decision-maker |
 
 ---
 
@@ -252,5 +252,5 @@ Reminder: the sources must be official or recognized, with a verified link. See
 - [ ] Each rule is protected by a constraint or by a test.
 - [ ] The rules that cannot be protected in the database are documented.
 - [ ] The indexes are justified.
-- [ ] The choices of types and identifiers are marked "proposed, to be validated by you".
+- [ ] The choices of types and identifiers are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears in the examples.

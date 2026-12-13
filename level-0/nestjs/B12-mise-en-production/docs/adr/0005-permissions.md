@@ -1,7 +1,7 @@
 # ADR-0005 — Two roles and ownership checked in the service
 
 > **Date**: December 6, 2026.
-> **Status**: proposed, to be validated by you.
+> **Status**: proposed, to be validated by the decision-maker.
 > **Context**: chapter B10, after B09 (relations) and B05 (server session).
 
 ## 1. Context

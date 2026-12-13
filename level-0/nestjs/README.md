@@ -31,7 +31,7 @@ examples, not GitHub workflows.
 
 ## Status
 
-**Phase 0 complete**: the base is in place (index, chapter template, repository
+**The foundation is in place** (index, chapter template, repository
 template, pinned versions, ORM ADR, CI). Chapters **A01** to **A05** are
 available: project A "Notebook" is complete and verified from clean folders. Each
 chapter runs and tests on its own from its folder.

@@ -1,6 +1,6 @@
 # Design before coding — backend design dossier
 
-> **Status**: proposed path, to be validated by you.
+> **Status**: proposed path, to be validated by the decision-maker.
 > **Goal**: learn to design a backend before writing the first line of code.
 > **Audience**: beginner who has already seen the NestJS basics with project A "Notebook".
 > **Deliverable of each module**: a course guide + an empty template to copy.
@@ -22,7 +22,7 @@ If we skip these questions, we quickly code an answer to the wrong question. Thi
 teaches how to ask the questions **in the right order**, then how to write the answers in short,
 reviewed and versioned documents.
 
-This dossier is a **proposed path**, to be validated by you. It replaces neither
+This dossier is a **proposed path**, to be validated by the decision-maker. It replaces neither
 the official documentation nor a reference book: it shows a method and refers
 to the sources.
 
@@ -51,7 +51,7 @@ are therefore written before B01, so that B01 has a method and an example to fol
 
 ## 3. The complete path
 
-The path is proposed, to be validated by you. Modules 01 to 10 are written,
+The path is proposed, to be validated by the decision-maker. Modules 01 to 10 are written,
 in order, without skipping a step.
 
 | Module | Topic | Deliverable | State |
@@ -137,7 +137,7 @@ is not a course, and a guide is not a project document.
 
 ## 5. The writing rules
 
-These rules are proposed, to be validated by you. They apply to all modules.
+These rules are proposed, to be validated by the decision-maker. They apply to all modules.
 
 - **Plain English.** One idea per sentence. We define a word before using it.
 - **Sources cited.** Each important statement refers to an official or
@@ -149,7 +149,7 @@ These rules are proposed, to be validated by you. They apply to all modules.
 - **No city or country name in the examples.** We talk about a neighborhood, an
   association, a workshop, a group of neighbors.
 - **A decision is never presented as already made.** We write
-  "proposed, to be validated by you".
+  "proposed, to be validated by the decision-maker".
 - **A versioned document.** Each structuring decision leaves a trace: date,
   author, reason, alternatives.
 - **No secret.** No password, token or key in a document.
@@ -179,7 +179,7 @@ gives a complete and filled design dossier, which serves as a basis for chapter 
 - It is not a replacement for the official documentation of NestJS, PostgreSQL,
   OWASP or ISO.
 - It is not a single, mandatory method. It is a **proposed** method, to be
-  adapted to the project, to be validated by you.
+  adapted to the project, to be validated by the decision-maker.
 - It is not a place to code. The code comes after the contract and the model.
 
 ---
@@ -246,4 +246,4 @@ Modules 01 to 10 are written. Module 10 shows the complete dossier assembled and
 filled in for "Tool lending between neighbors". First read
 [`10-complete-design-dossier.md`](10-complete-design-dossier.md), then
 copy [`modeles/10-complete-design-dossier.md`](modeles/10-complete-design-dossier.md)
-for your own project. This path remains a proposal, to be validated by you.
+for your own project. This path remains a proposal, to be validated by the decision-maker.

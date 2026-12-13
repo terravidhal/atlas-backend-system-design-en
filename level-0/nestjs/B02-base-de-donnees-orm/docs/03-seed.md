@@ -1,6 +1,6 @@
 # Demonstration data — the seed
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: December 4, 2026.
 > **Goal**: start from an empty database and get enough data to test the routes
 > and the constraints, without inventing it by hand every time.

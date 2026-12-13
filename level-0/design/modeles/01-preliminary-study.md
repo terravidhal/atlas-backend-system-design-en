@@ -3,7 +3,7 @@
 > **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
 > **Project**: [short name] · **Version**: [0.1]
 >
-> This document is a proposal, to be validated by you.
+> This document is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -12,7 +12,7 @@
 - Fill in each section. Remove the brackets `[...]` and the help lines.
 - If information is missing, write "to verify" or "assumption". Do not invent anything.
 - Do not put any city or country name in the examples.
-- Never present a decision as already made: write "proposed, to be validated by you".
+- Never present a decision as already made: write "proposed, to be validated by the decision-maker".
 
 ---
 
@@ -149,7 +149,7 @@
 | Justification | [three to five sentences, linked to the previous sections] |
 | Conditions | [what must be true to continue] |
 | Next step | [specifications / stop / POC] |
-| Status | proposed, to be validated by you |
+| Status | proposed, to be validated by the decision-maker |
 
 ### What could make the recommendation change
 
@@ -181,6 +181,6 @@ Reminder: the sources must be official or recognized, with a verified link. See
 - [ ] Each "yes" has evidence or is marked "assumption".
 - [ ] The register contains at least three risks with a treatment.
 - [ ] The recommendation is GO, NO GO or POC, with conditions.
-- [ ] The mention "proposed, to be validated by you" is present.
+- [ ] The mention "proposed, to be validated by the decision-maker" is present.
 - [ ] No number is presented as a fact without source or measurement.
 - [ ] No city or country name appears in the examples.

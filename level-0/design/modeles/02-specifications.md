@@ -3,7 +3,7 @@
 > **Status**: draft · **Author**: [name] · **Date**: [YYYY-MM-DD]
 > **Project**: [short name] · **Version**: [0.1] · **Based on**: [preliminary study]
 >
-> This document is a proposal, to be validated by you.
+> This document is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -14,7 +14,7 @@
   `AC-xx`.
 - If a target is not measured yet, write `[to be defined]`. Do not invent a number.
 - No city or country name in the examples.
-- Never present a decision as already made: write "proposed, to be validated by you".
+- Never present a decision as already made: write "proposed, to be validated by the decision-maker".
 
 ---
 
@@ -156,7 +156,7 @@ Feature: [feature name]
 | Could | [ ] | [ ] |
 | Won't this time | [ ] | [ ] |
 
-**The prioritization is a proposal, to be validated by you.**
+**The prioritization is a proposal, to be validated by the decision-maker.**
 
 ---
 
@@ -217,5 +217,5 @@ Reminder: the sources must be official or recognized, with a verified link. See
 - [ ] Each story has at least one observable acceptance criterion.
 - [ ] The MoSCoW prioritization is filled in and justified.
 - [ ] The traceability matrix is complete.
-- [ ] The decisions are marked "proposed, to be validated by you".
+- [ ] The decisions are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears in the examples.

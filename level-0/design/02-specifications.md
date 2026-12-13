@@ -3,7 +3,7 @@
 > **Duration**: 3 h · **Prerequisites**: 01 (preliminary study) · **Deliverable**: a filled
 > specifications document, copied from `modeles/02-specifications.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -194,7 +194,7 @@ characteristics. For this course, we keep five useful families:
 
 **Trap.** Do not fill `[value]` with an invented number. The target is set with you,
 from the need and the first measurement. Write "to be defined" as long as the measurement has not
-been made. A proposed target must be marked "proposed, to be validated by you".
+been made. A proposed target must be marked "proposed, to be validated by the decision-maker".
 
 ---
 
@@ -237,7 +237,7 @@ The two complement each other, but do not mix.
 - They are not invented numbers. A performance requirement belongs to the
   non-functional requirements, with a target and a measurement.
 
-**These technical requirements are proposed, to be validated by you.** The detailed API
+**These technical requirements are proposed, to be validated by the decision-maker.** The detailed API
 contract is written in step 3 of `METHOD.md`.
 
 ---
@@ -488,7 +488,7 @@ Write short specifications:
 - [ ] No invented number: unmeasured targets stay `[to be defined]`.
 - [ ] Each requirement has a stable identifier.
 - [ ] Each story is testable.
-- [ ] The priority decisions are marked "proposed, to be validated by you".
+- [ ] The priority decisions are marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -569,7 +569,7 @@ identifier, each story has a test, and each rule has a planned protection.
 - [ ] Each story has at least one observable acceptance criterion.
 - [ ] The MoSCoW prioritization is filled in and justified.
 - [ ] The traceability matrix links need, requirement, story, criterion and test.
-- [ ] The decisions are marked "proposed, to be validated by you".
+- [ ] The decisions are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears in the examples.
 - [ ] The sources are cited and present in `SOURCES.md`.
 

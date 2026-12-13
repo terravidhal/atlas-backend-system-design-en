@@ -4,7 +4,7 @@
 > design dossier, copied from
 > `modeles/10-complete-design-dossier.md`, then filled in.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 >
 > **Goal of this module**: assemble everything you learned in 01 to 09 into **a
 > single coherent dossier**, from the need up to the test and operations plan.
@@ -233,7 +233,7 @@ For each line, we must be able to fill in:
 ## 6. Filled-in example from end to end — "Equipment lending between neighbors"
 
 This section is the **complete dossier**. It serves as a model for B01. All the
-decisions are **proposed, to be validated by you**. The load figures are
+decisions are **proposed, to be validated by the decision-maker**. The load figures are
 **assumptions** and will be replaced by measurements.
 
 ### 6.0 Project sheet
@@ -403,7 +403,7 @@ Feature: Loan request
 | Could | advanced search, multiple photos, export |
 | Won't this time | payment, insurance, delivery, real-time messaging |
 
-**The prioritization is a proposal, to be validated by you.**
+**The prioritization is a proposal, to be validated by the decision-maker.**
 
 #### Assumptions and open questions
 
@@ -517,7 +517,7 @@ application control and a test.
 
 The model is in 3NF: the equipment name and the member's email are not repeated in
 `emprunt`. We keep surrogate `id` keys, with uniqueness constraints on the natural
-data (`email`). *Proposal, to be validated by you.*
+data (`email`). *Proposal, to be validated by the decision-maker.*
 
 #### PostgreSQL PDM (excerpt)
 
@@ -855,7 +855,7 @@ flowchart LR
 ```
 
 **Rule.** A context does not read another context's tables. It calls its interface
-or reacts to an event. *Proposal, to be validated by you.*
+or reacts to an event. *Proposal, to be validated by the decision-maker.*
 
 ### 6.6 Database choice (06)
 
@@ -872,11 +872,11 @@ or reacts to an event. *Proposal, to be validated by you.*
 
 | Data | Family | Justification | Status |
 |---|---|---|---|
-| Membre, Matériel, Emprunt | relational (PostgreSQL) | strong constraints, transactions, joins | proposed, to be validated by you |
-| Photos | object storage | files, no relational query | proposed, to be validated by you |
-| Sessions / cache | key-value (Redis) later | only after measurement | proposed, to be validated by you |
-| Audit | relational first | low volume at the start | proposed, to be validated by you |
-| Semantic search | none at the start | the need is not proven | proposed, to be validated by you |
+| Membre, Matériel, Emprunt | relational (PostgreSQL) | strong constraints, transactions, joins | proposed, to be validated by the decision-maker |
+| Photos | object storage | files, no relational query | proposed, to be validated by the decision-maker |
+| Sessions / cache | key-value (Redis) later | only after measurement | proposed, to be validated by the decision-maker |
+| Audit | relational first | low volume at the start | proposed, to be validated by the decision-maker |
+| Semantic search | none at the start | the need is not proven | proposed, to be validated by the decision-maker |
 
 **What we refuse at the start**: document database (connected and transactional
 data), graph database (no deep traversal), column database (unmeasured volume),
@@ -924,7 +924,7 @@ vector database (no proven need). These refusals are revisable after measurement
 - security headers and TLS;
 - secrets outside the repository, in environment variables or a vault.
 
-*Proposal, to be validated by you.*
+*Proposal, to be validated by the decision-maker.*
 
 #### OWASP mapping
 
@@ -967,7 +967,7 @@ vector database (no proven need). These refusals are revisable after measurement
 
 **Rules.** Minimize, limit the duration, allow export and deletion, do not log
 sensitive data. The exact durations will be decided with the project owner and
-the competent counsel. *Proposal, to be validated by you.*
+the competent counsel. *Proposal, to be validated by the decision-maker.*
 
 ### 6.8 Architecture and hosting (08)
 
@@ -1025,7 +1025,7 @@ of operations.
 ```markdown
 # ADR-0001 — Modular monolith on one machine, external backup
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: [YYYY-MM-DD]
 
 ## Context
@@ -1049,7 +1049,7 @@ photos in object storage, daily backup off machine.
 ```markdown
 # ADR-0002 — PostgreSQL for the business data
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: [YYYY-MM-DD]
 
 ## Context
@@ -1074,7 +1074,7 @@ overlap of loans.
 ```markdown
 # ADR-0003 — Server-side session and safe cookie
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: [YYYY-MM-DD]
 
 ## Context
@@ -1099,7 +1099,7 @@ cookie, expiration and rotation after login.
 ```markdown
 # ADR-0004 — Photos in object storage
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: [YYYY-MM-DD]
 
 ## Context
@@ -1125,10 +1125,10 @@ validated, deletion when the listing is deleted.
 
 | ADR | Decision | Status |
 |---|---|---|
-| ADR-0001 | modular monolith on one machine, external backup | proposed, to be validated by you |
-| ADR-0002 | PostgreSQL for the business data | proposed, to be validated by you |
-| ADR-0003 | server-side session and safe cookie | proposed, to be validated by you |
-| ADR-0004 | photos in object storage | proposed, to be validated by you |
+| ADR-0001 | modular monolith on one machine, external backup | proposed, to be validated by the decision-maker |
+| ADR-0002 | PostgreSQL for the business data | proposed, to be validated by the decision-maker |
+| ADR-0003 | server-side session and safe cookie | proposed, to be validated by the decision-maker |
+| ADR-0004 | photos in object storage | proposed, to be validated by the decision-maker |
 
 **Rule.** A replaced ADR is never deleted: we write a new ADR that references the
 old one.
@@ -1629,7 +1629,7 @@ that explains why. It does not silently modify the dossier.
 | The dossier is a list of documents without links | no common identifiers | use `F`, `RG`, `US`, `AC` everywhere |
 | Two documents contradict each other | no consistency check | run the traceability matrix |
 | Figures appear without a source | we wanted to reassure | mark "assumption" or "to measure" |
-| A decision is presented as settled | the status was forgotten | write "proposed, to be validated by you" |
+| A decision is presented as settled | the status was forgotten | write "proposed, to be validated by the decision-maker" |
 | The data model ignores a rule | the rule was coded only in the head | add a constraint or a test |
 | The API has no error case | only the happy path was described | add `400`, `401`, `403`, `404`, `409` |
 | Security comes at the end | it was treated as an appendix | apply STRIDE and ASVS from 07 |
@@ -1667,7 +1667,7 @@ coherent:
 
 - [ ] No city or country name.
 - [ ] No invented figure: "assumption" or "to measure".
-- [ ] Each decision is "proposed, to be validated by you".
+- [ ] Each decision is "proposed, to be validated by the decision-maker".
 - [ ] Each rule has a protection (constraint or test).
 - [ ] Each route has a happy case and an error case.
 - [ ] Each need has a story and a test.

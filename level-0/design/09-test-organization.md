@@ -4,7 +4,7 @@
 > plan and a test strategy, copied from
 > `modeles/09-test-organization.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -533,7 +533,7 @@ We take up the DoD of section 8.2, adding:
 
 - Streamlined Scrum for a small team, with iterations of one to two weeks.
 - Kanban if the work is mostly maintenance and interruptions.
-- **Proposed, to be validated by you.**
+- **Proposed, to be validated by the decision-maker.**
 
 ---
 
@@ -580,7 +580,7 @@ Take up the golden thread. Produce:
 - [ ] Each story is testable.
 - [ ] The estimates are ranges, not promises.
 - [ ] The DoD is short and verifiable.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -654,7 +654,7 @@ with itself.
 - [ ] The Definition of Done is written and short.
 - [ ] The Definition of Ready is written.
 - [ ] The indicators have a defined use.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears.
 - [ ] The sources are cited and listed in `SOURCES.md`.
 

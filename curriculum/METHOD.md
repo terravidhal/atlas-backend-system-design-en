@@ -61,14 +61,14 @@ The same method applies everywhere. Only the scale changes.
 
 ```mermaid
 flowchart LR
-    P1["Project 1<br/>CRUD API<br/>1 module, 1 database"]
-    P2["Project 2<br/>Modular monolith<br/>3 to 5 modules, auth, outbox"]
-    P3["Project 3<br/>Services + events<br/>broker, sagas, traces"]
+    P1["Small project<br/>CRUD API<br/>1 module, 1 database"]
+    P2["Medium project<br/>Modular monolith<br/>3 to 5 modules, auth, outbox"]
+    P3["Large project<br/>Services + events<br/>broker, sagas, traces"]
 
     P1 --> P2 --> P3
 ```
 
-**Rule**: we do not jump from project 1 to project 3. Splitting into services is justified by a measurement, a team or a deployment cycle, not by fashion.
+**Rule**: we do not jump from the small project to the large project. Splitting into services is justified by a measurement, a team or a deployment cycle, not by fashion.
 
 ---
 
@@ -123,7 +123,9 @@ The API contract lives in `openapi.yaml`. The decisions live in `docs/adr/`. The
 
 ---
 
-## 6. The 10 steps in one table
+## 6. The 10 design steps in one table
+
+These ten steps are those of the **design method**. The level 1 golden thread has, for its part, **eleven architecture steps (0 to 10)**. Do not confuse the two families.
 
 | # | Step | Main question | Deliverable | Exit criterion |
 |---|---|---|---|---|
@@ -719,7 +721,7 @@ Keep a record of the choices and their reasons. An ADR (Architecture Decision Re
 
 ### Example decision
 
-"We stay with a **modular monolith** for load step 1: the team is small, the modules do not need to be deployed separately, and splitting into services would add network calls and distributed transactions with no measured benefit."
+"We stay with a **modular monolith** for the first load tier: the team is small, the modules do not need to be deployed separately, and splitting into services would add network calls and distributed transactions with no measured benefit."
 
 ### Passing criterion
 

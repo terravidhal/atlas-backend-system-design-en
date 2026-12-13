@@ -1,6 +1,6 @@
 # Project — Equipment lending between neighbours
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: 4 December 2026.
 > **Load step**: 1 (modular monolith, one PostgreSQL database, no cache at
 > startup).
@@ -80,5 +80,5 @@ set after the first measurement (baseline).
 ## 7. Decisions to validate
 
 All the structuring decisions of this chapter are written with the status
-**« proposed, to be validated by you »**. An unvalidated decision must not be
+**« proposed, to be validated by the decision-maker »**. An unvalidated decision must not be
 presented as settled.

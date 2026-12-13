@@ -3,7 +3,7 @@
 > **Duration**: 4 h · **Prerequisites**: 02 and 03 · **Deliverable**: a filled
 > diagram dossier, copied from `modeles/04-uml-c4.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -643,7 +643,7 @@ Take up the reading club from exercise 01/02 (members lend books). Produce:
 - [ ] Each critical flow has an error case.
 - [ ] Each state transition can be triggered.
 - [ ] Each diagram points back to a requirement or a rule.
-- [ ] The architecture choices are marked "proposed, to be validated by you".
+- [ ] The architecture choices are marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -740,7 +740,7 @@ model is not ready.
 - [ ] The deployment names the nodes, the artifacts and the protocols.
 - [ ] The C4 levels are not mixed.
 - [ ] The diagrams are versioned with the project.
-- [ ] The architecture choices are marked "proposed, to be validated by you".
+- [ ] The architecture choices are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears.
 - [ ] The sources are cited and listed in `SOURCES.md`.
 

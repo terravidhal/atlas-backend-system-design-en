@@ -974,5 +974,5 @@ forgotten, the filter does not work or lets an invalid value through.
 - [ ] The versions are exact and `package-lock.json` is committed.
 - [ ] No secrets, no real `.env` file.
 - [ ] No city or country name in the examples.
-- [ ] All decisions are "proposed, to be validated by you".
+- [ ] All decisions are "proposed, to be validated by the decision-maker".
 - [ ] The sources are cited and free.

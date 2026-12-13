@@ -4,8 +4,13 @@
 > **measure** it. At the end, you can say "at X requests per second, the
 > bottleneck is Y, with p95 = Z" — with numbers, not an impression.
 
-Level 0 is not an exhaustive NestJS course. It is the minimum foundation so that
-the following levels are not framework exercises.
+Level 0 contains five blocks, about **425,000 words** in total. The six
+golden-thread chapters are the visible part (about 2.4 % of the text); the NestJS
+course, the design method, the exercises and projet 01 are the other blocks, and
+they represent most of the work.
+
+The reading order is unique: it is described in [LEARNING-PATH.md](../LEARNING-PATH.md).
+This README does not propose another path; it only says which step each block is.
 
 ## The exit gate
 
@@ -19,7 +24,30 @@ You pass level 0 when you can show:
 - a multi-stage Docker image and a compose deployment with rollback;
 - a reproducible load test and a **named bottleneck with numbers**.
 
-## What you will learn
+## The five blocks of level 0
+
+| Block | Path | `.md` volume | Role |
+|---|---|---:|---|
+| Golden thread | [golden-thread/](golden-thread) | about 10,000 words | six chapters that build `atlas-core` |
+| NestJS course | [nestjs/](nestjs/README.md) | about 275,000 words | progressive course A01 to C02 |
+| Design | [design/](design/README.md) | about 81,000 words | ten sheets and ten templates |
+| Exercises | [exercices/](exercices/README.md) | about 47,000 words | ten design exercises |
+| Projet 01 | [projet-01/](projet-01/README.md) | about 10,000 words | first complete project |
+
+These volumes are orders of magnitude for the Markdown files, excluding
+`node_modules`. They show the real size of the level: the golden thread is not the
+whole level.
+
+## Prerequisites by block
+
+| Part | Node | Other prerequisites |
+|---|---|---|
+| `level-0/nestjs/` (A01 to C02) | 26.14.0 recommended; minimum 22.22.3 | npm |
+| `level-0/design/` and `level-0/exercices/` | none | read-only |
+| `level-0/projet-01/` | 24.22.1, aligned with `atlas-core` | npm; PGlite for the tests |
+| `level-0/golden-thread/` and `atlas-core/` | 24.22.1; minimum 24.7 | PostgreSQL 18, optional Docker, optional k6 |
+
+## The golden thread, chapter by chapter
 
 | Chapter | Content |
 |---|---|
@@ -30,62 +58,58 @@ You pass level 0 when you can show:
 | [05 — Contract, CI and deployment](golden-thread/05-contract-ci-deployment.md) | OpenAPI 3.1, contract tests, CI, compose deployment, rollback, final measurement |
 | [06 — Containerized measurement](golden-thread/06-containerized-measurement.md) | Measurement within real limits (`cpus: 2`, `mem_limit: 2g`) and what it confirmed |
 
-The chapters above live in [golden-thread/](golden-thread/). Four blocks
-accompany them:
+## The other blocks
 
 - [design/](design/README.md) — the design method in ten sheets (01 to 10) and
   their fill-in templates: preliminary study, specifications, relational model,
   UML/C4, DDD, database choice, security, hosting, tests and the complete
-  dossier;
-- [nestjs/](nestjs/README.md) — the progressive NestJS course, from A01 to C02;
-- [exercices/](exercices/README.md) — the ten system design exercises;
-- [projet-01/](projet-01/README.md) — the capstone project: a URL shortener.
+  dossier.
+- [nestjs/](nestjs/README.md) — the progressive NestJS course, in three series:
+  A01 to A05, B01 to B12, C01 and C02.
+- [exercices/](exercices/README.md) — ten timed design exercises, to do after the
+  method.
+- [projet-01/](projet-01/README.md) — the first complete project: design and API
+  of a URL shortener.
 
 ## The results in brief
 
-All the campaigns below were run on a **shared lab machine** (8 processors,
-about 24 GiB of RAM), on **December 8, 2026** with Node.js 24.22.1 and
-PostgreSQL 18.7, unless otherwise noted. The load generator ran on the same
-machine. Raw logs are not published; the chapters give the commands to redo each
-campaign.
+All the campaigns below were run on a **shared lab machine** (8 processors, about
+24 GiB of RAM), on **December 8, 2026** with Node.js 24.22.1 and PostgreSQL 18.7,
+unless otherwise noted. The load generator ran on the same machine. Raw logs are
+not published; the chapters give the commands to redo each campaign.
 
 | Campaign | Load | Main result |
 |---|---|---|
-| Baseline v0 | 500 tasks, 20 req/s plateau for 60 s | 949 requests, 0 errors, throughput 15.81 req/s, p50 11.7 ms, p95 88.5 ms, p99 253 ms, API CPU 14.7% of one core |
+| Baseline v0 | 500 tasks, 20 req/s plateau for 60 s | 949 requests, 0 errors, throughput 15.81 req/s, p50 11.7 ms, p95 88.5 ms, p99 253 ms, API CPU 14.7 % of one core |
 | Knee (host) | 40 / 80 / 160 req/s, 20 s per load step | No knee between 40 and 160 req/s; at 160 req/s, API CPU 0.51 core, DB CPU 0.24, pool at 10 connections lightly used |
 | Cost of auth | hash and login | Argon2id hash p50 35–41 ms, login p50 60–64 ms, 0 errors |
-| Final knee (authenticated) | 40 / 80 / 160 req/s | Knee between 40 and 80 req/s; at 160 req/s, 10–11% of server requests beyond 500 ms |
+| Final knee (authenticated) | 40 / 80 / 160 req/s | Knee between 40 and 80 req/s; at 160 req/s, 10–11 % of server requests beyond 500 ms |
 | Containerized knee | 40 / 80 / 160 req/s, 500 tasks | 200 everywhere, 0 errors; p50 8.1 / 10.7 / 11.5 ms; API CPU 0.24 / 0.44 / 0.54 core |
 
-The first publication of N0 did not include the containerized measurement; it
-was redone later, during step 0 of level 1, with the real limits. Chapter 06
-recounts this addition and what the follow-up confirmed at 150, 300 and 500
-virtual users.
+The first publication of N0 did not include the containerized measurement; it was
+redone later, during step 0 of level 1, with the real limits. The results at 150,
+300 and 500 virtual users belong to level 1 and are told in
+[`level-1/00-step-0-one-machine.md`](../level-1/00-step-0-one-machine.md). Chapter
+06 stops at the level 0 measurement and points to that extract for the follow-up.
 
 ## How to read this level
 
-You can read the chapters in order, then choose your entry point:
+The official order is in [LEARNING-PATH.md](../LEARNING-PATH.md). This README
+does not propose another entry point: it only says which step each block is.
 
-- you are starting with NestJS: begin with
-  [nestjs/](nestjs/README.md);
-- you want to learn design before coding: begin with
-  [design/](design/README.md);
-- you want to measure right away: read chapters 01 to 06 and run
-  [atlas-core](../atlas-core/README.md).
-
-Each chapter follows the same loop:
+Each golden-thread chapter follows the same loop:
 
 1. the **problem** observed or anticipated;
 2. the **smallest building block** that fixes it;
 3. the **proof**: a test, a measurement, an exact command;
 4. what we do **not** do yet, and why.
 
-The exercises are in the chapter, at the end. Answer with numbers.
+The design exercises are in [exercices/](exercices/README.md); each golden-thread
+chapter keeps its own measurement questions at the end.
 
 ## Run the code
 
-The full code is in [../atlas-core/](../atlas-core/README.md). The shortest
-path:
+The full code is in [../atlas-core/](../atlas-core/README.md). The shortest path:
 
 ```bash
 cd atlas-core

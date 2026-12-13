@@ -3,7 +3,7 @@
 > **Level**: easy.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
-> **Status**: exercise and proposed solution, to be reviewed by you.
+> **Status**: exercise and worked solution written.
 
 ---
 
@@ -444,11 +444,9 @@ The exercise generalizes this rate limiter:
 | Atomicity | SQL queries | Lua script |
 | Failure | the database is already required | degraded mode to decide |
 
-Another repository, `certifstudio`, shows batch sending:
-`lib/certs/send-limits.ts` sets `SEND_CHUNK = 5`, and `lib/certs/send.ts` sends
-these batches then records the status. This is not a rate limiter: it is a
-throughput control to stay under a function's time limit. We do not confuse the
-two.
+A batch email send, described as an example, sets a batch size (5) and records
+the status of each send. This is not a rate limiter: it is a throughput control
+to stay under a function's time limit. We do not confuse the two.
 
 ---
 

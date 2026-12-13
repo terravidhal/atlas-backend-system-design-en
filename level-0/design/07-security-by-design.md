@@ -4,7 +4,7 @@
 > model and a list of security requirements, copied from
 > `modeles/07-security-by-design.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -211,7 +211,7 @@ apply to the **components** and **flows** that matter.
 - sessions that expire, rotation after login, `HttpOnly`, `Secure`, `SameSite`
   cookie.
 
-**Status.** These responses are **proposed, to be validated by you**. They will be
+**Status.** These responses are **proposed, to be validated by the decision-maker**. They will be
 refined in project B.
 
 ---
@@ -589,7 +589,7 @@ proportionate threat model:
 - [ ] No city or country name.
 - [ ] No threat invented without a link to an asset or a flow.
 - [ ] Each response has a verification proof.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 - [ ] The model fits in two pages maximum for a small project.
 
 ### Hint
@@ -678,7 +678,7 @@ and reviews, not by intentions.
 - [ ] Authentication and authorization are tested, including negatively.
 - [ ] Errors do not reveal internal detail.
 - [ ] Dependencies are analyzed.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears.
 - [ ] The sources are cited and listed in `SOURCES.md`.
 

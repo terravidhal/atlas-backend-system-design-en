@@ -3,7 +3,7 @@
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
-> **Status**: exercise and proposed solution, to be reviewed by you.
+> **Status**: exercise and worked solution written.
 
 ---
 
@@ -615,17 +615,18 @@ recomputed ranking.
 
 ## 9. Link with our code
 
-The `certifstudio` repository already has a scheduled job and a batch send. It
-does not yet have a durable queue.
+No public Atlas code implements a durable queue yet. We therefore describe a
+scheduled job and a batch send, as an example, to compare what exists and what
+is missing.
 
-| Topic | File | What we find there |
-|---|---|---|
-| Schedule | `vercel.json:3` | daily cron at 6 a.m. |
-| Scheduled route | `app/api/cron/rattrapage/route.ts:9` | `GET` called by the scheduler |
-| Job secret | `app/api/cron/rattrapage/route.ts:10` | `CRON_SECRET` |
-| Catch-up | `app/api/cron/rattrapage/route.ts:17` | `reconcileRecentSales` |
-| Batch send | `lib/certs/send.ts:28` | `sendCertificates` |
-| Batch size | `lib/certs/send-limits.ts:2` | `SEND_CHUNK = 5` |
+| Topic | What we observe |
+|---|---|
+| Schedule | a daily cron at 6 a.m. |
+| Scheduled route | a `GET` called by the scheduler |
+| Job secret | a dedicated secret in the configuration |
+| Catch-up | a reconciliation function for recent sales |
+| Batch send | a dedicated send function |
+| Batch size | a batch of 5 messages |
 
 What this code does well:
 

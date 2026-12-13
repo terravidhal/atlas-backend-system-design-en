@@ -3,7 +3,7 @@
 > **Duration**: 3 h 30 · **Prerequisites**: 01 and 02 · **Deliverable**: a filled Merise
 > dossier, copied from `modeles/03-merise.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -277,7 +277,7 @@ In the golden thread:
 
 We add a technical `id` to `emprunt`. A composite key `(materiel_id, emprunteur_id,
 debut_le)` would also be possible, but a simple `id` makes the references and the tests
-easier. This choice is **proposed, to be validated by you**.
+easier. This choice is **proposed, to be validated by the decision-maker**.
 
 ### LDM of the golden thread
 
@@ -356,7 +356,7 @@ The name and the email now live in a single place. This is 3NF.
 
 We propose here a technical `id`, plus a uniqueness constraint on the email. Why?
 The email can change, and a primary key should not change. This choice is **proposed,
-to be validated by you**.
+to be validated by the decision-maker**.
 
 ### Checking an LDM
 
@@ -386,7 +386,7 @@ is specific to a given database: a PostgreSQL PDM is not a MySQL PDM.
 | timestamp | `TIMESTAMPTZ` | date and time with time zone |
 | boolean | `BOOLEAN` | clear |
 
-The choice of `BIGINT` rather than `UUID` is **proposed, to be validated by you**. A `UUID` can
+The choice of `BIGINT` rather than `UUID` is **proposed, to be validated by the decision-maker**. A `UUID` can
 be useful for public identifiers or distributed systems, but it is less
 simple to read for a beginner.
 
@@ -528,7 +528,7 @@ Take up the 01/02 exercise (the book club that lends books). Produce:
 - [ ] No real personal data in the examples.
 - [ ] Each table has a primary key.
 - [ ] Each rule has a protection or a test.
-- [ ] The choices of types and identifiers are marked "proposed, to be validated by you".
+- [ ] The choices of types and identifiers are marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -611,7 +611,7 @@ know whether the constraints are really protected.
 - [ ] Each rule is protected by a constraint or by a test.
 - [ ] The rules that cannot be protected in the database are documented as such.
 - [ ] The indexes are justified by a query or a measurement.
-- [ ] The choices of types and identifiers are marked "proposed, to be validated by you".
+- [ ] The choices of types and identifiers are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears in the examples.
 - [ ] The sources are cited and present in `SOURCES.md`.
 

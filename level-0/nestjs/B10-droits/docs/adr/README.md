@@ -2,15 +2,15 @@
 
 > An accepted decision is dated and attributed to its decider. A replaced
 > decision is never deleted: we write a new ADR that references it. The decisions
-> of B05, B08, B09, and B10 remain proposed, to be validated by you.
+> of B05, B08, B09, and B10 remain proposed, to be validated by the decision-maker.
 
 | ADR | Decision | Status |
 |---|---|---|
 | [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this curriculum) |
-| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B05 | proposed, to be validated by you |
-| [ADR-0003](0003-configuration.md) | Configuration per environment and startup validation for B08 | proposed, to be validated by you |
-| [ADR-0004](0004-relations.md) | Explicit relations, without `eager`, for B09 | proposed, to be validated by you |
-| [ADR-0005](0005-permissions.md) | Two roles and ownership checked in the service for B10 | proposed, to be validated by you |
+| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B05 | proposed, to be validated by the decision-maker |
+| [ADR-0003](0003-configuration.md) | Configuration per environment and startup validation for B08 | proposed, to be validated by the decision-maker |
+| [ADR-0004](0004-relations.md) | Explicit relations, without `eager`, for B09 | proposed, to be validated by the decision-maker |
+| [ADR-0005](0005-permissions.md) | Two roles and ownership checked in the service for B10 | proposed, to be validated by the decision-maker |
 
 B05 reuses ADR-0001: it adds two tables, two repositories, and a guard without
 changing the ORM or the way of migrating. ADR-0002 explains the choice of the

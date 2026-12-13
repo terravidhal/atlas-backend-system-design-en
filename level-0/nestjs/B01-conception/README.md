@@ -86,7 +86,7 @@ B03 to B10.
 | [`docs/adr/`](docs/adr/) | proposed architecture decisions |
 | [`openapi.yaml`](openapi.yaml) | minimal API contract (OpenAPI 3.1) |
 
-All decisions are **proposed, to be validated by you**. Load targets that are
+All decisions are **proposed, to be validated by the decision-maker**. Load targets that are
 not yet measured are marked « to be defined after baseline ».
 
 ## Local PostgreSQL (from B02)

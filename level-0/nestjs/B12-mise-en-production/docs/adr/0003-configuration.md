@@ -1,6 +1,6 @@
 # ADR-0003 — Configuration by environment and validation at startup
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: 2026-12-06
 - **Decision-makers**: you
 - **Replaced by**: none
@@ -36,7 +36,7 @@ Use **`@nestjs/config@12.1.1`** with:
   `DATABASE_LOGGING=false`, and **no** default value for `DATABASE_URL`;
 - an `.env.example` file as the only versioned environment file.
 
-This choice is **proposed, to be validated by you**. It may be replaced by a new
+This choice is **proposed, to be validated by the decision-maker**. It may be replaced by a new
 ADR if the project changes constraints.
 
 ## Alternatives considered

@@ -3,7 +3,7 @@
 > **Duration**: 2 h 30 · **Prerequisites**: have read `README.md` · **Deliverable**: a filled
 > preliminary study, copied from `modeles/01-preliminary-study.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -337,7 +337,7 @@ register is re-read at each step of the project.
 ### Goal
 
 Write a clear recommendation: **GO**, **NO GO** or **POC**. A recommendation
-is not a decision already made: it is a proposal, to be validated by you.
+is not a decision already made: it is a proposal, to be validated by the decision-maker.
 
 ### Decision sheet
 
@@ -349,7 +349,7 @@ is not a decision already made: it is a proposal, to be validated by you.
 | Justification | three to five sentences, linked to the previous steps |
 | Conditions | what must be true to continue |
 | Next step | write the specifications, or stop, or make a POC |
-| Status | proposed, to be validated by you |
+| Status | proposed, to be validated by the decision-maker |
 
 ### Example recommendation
 
@@ -358,7 +358,7 @@ is not a decision already made: it is a proposal, to be validated by you.
 > value. Before opening the service, we must name a moderator, write the personal-data
 > policy and check the liability in case of damaged tools.
 >
-> *Proposal, to be validated by you.*
+> *Proposal, to be validated by the decision-maker.*
 
 ### Why a POC rather than a full GO?
 
@@ -404,7 +404,7 @@ flowchart LR
 | The risks are vague | "it can fail" is not a risk | describe cause, effect, probability, impact, treatment |
 | The recommendation is "GO" without condition | we want to avoid the discussion | write the conditions and what would change our mind |
 | A number appears without a source | we wanted to reassure | replace it with "to be measured" or cite the source |
-| The document takes a side without saying so | we forgot the status | write "proposed, to be validated by you" |
+| The document takes a side without saying so | we forgot the status | write "proposed, to be validated by the decision-maker" |
 
 ---
 
@@ -428,7 +428,7 @@ books**. Fill in a one-page preliminary study with the seven steps:
 - [ ] No city or country name.
 - [ ] No invented number: use "to be measured" or "assumption".
 - [ ] At least one source cited in `SOURCES.md`.
-- [ ] The recommendation is marked "proposed, to be validated by you".
+- [ ] The recommendation is marked "proposed, to be validated by the decision-maker".
 
 ### Hint
 
@@ -488,7 +488,7 @@ ask yourself which problem the application would solve.
 POC limited to the catalog and the loans, then conditional GO after checking the law
 and the moderation.
 
-*Proposal, to be validated by you.*
+*Proposal, to be validated by the decision-maker.*
 ```
 
 ### What the exercise teaches
@@ -509,7 +509,7 @@ could make it change.
 - [ ] Each "yes" of feasibility has evidence or is marked "assumption".
 - [ ] The risk register contains at least three risks with a treatment.
 - [ ] The recommendation is GO, NO GO or POC, with conditions.
-- [ ] The recommendation carries the mention "proposed, to be validated by you".
+- [ ] The recommendation carries the mention "proposed, to be validated by the decision-maker".
 - [ ] No number is presented as a fact without source or measurement.
 - [ ] No city or country name appears in the examples.
 - [ ] The sources are cited and present in `SOURCES.md`.

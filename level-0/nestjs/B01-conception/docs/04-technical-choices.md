@@ -1,6 +1,6 @@
 # Technical choices — Equipment lending between neighbours
 
-> **Status**: proposals, to be validated by you.
+> **Status**: proposals, to be validated by the decision-maker.
 > **Date**: 4 December 2026.
 > **Rule**: a technical choice is justified by a project constraint, not by
 > fashion. Each rejection has a re-evaluation condition.
@@ -9,20 +9,20 @@
 
 | Topic | Proposed choice | Reason | Status |
 |---|---|---|---|
-| Runtime | Node.js 26 LTS (window 22.22.3+, 24.15+) | LTS, compatible with NestJS 12 | proposed, to be validated by you |
-| Framework | NestJS 12 | modules, dependency injection, official documentation | proposed, to be validated by you |
-| API style | REST + OpenAPI 3.1 | readable, testable contract, common tooling | proposed, to be validated by you |
-| Errors | RFC 9457 (`application/problem+json`) | stable format across all routes | proposed, to be validated by you |
-| Database | PostgreSQL 18.7 | strong constraints, transactions, joins | proposed, to be validated by you |
+| Runtime | Node.js 26 LTS (window 22.22.3+, 24.15+) | LTS, compatible with NestJS 12 | proposed, to be validated by the decision-maker |
+| Framework | NestJS 12 | modules, dependency injection, official documentation | proposed, to be validated by the decision-maker |
+| API style | REST + OpenAPI 3.1 | readable, testable contract, common tooling | proposed, to be validated by the decision-maker |
+| Errors | RFC 9457 (`application/problem+json`) | stable format across all routes | proposed, to be validated by the decision-maker |
+| Database | PostgreSQL 18.7 | strong constraints, transactions, joins | proposed, to be validated by the decision-maker |
 | ORM | TypeORM 1.1.4 + `@nestjs/typeorm` 12.0.3 | official Nest integration, explicit migrations | accepted (validated for this course, ADR-0001) |
-| Migrations | TypeORM CLI, `synchronize: false` | versioned and reproducible schema | proposed, to be validated by you |
-| Authentication | server-side session + `HttpOnly`, `Secure`, `SameSite` cookie | simple revocation, no readable token on the client | proposed, to be validated by you |
-| Passwords | Argon2id | OWASP and NIST recommendation | proposed, to be validated by you |
-| Local PostgreSQL | Docker Compose if Docker is reachable, otherwise `embedded-postgres` | same version locally and in CI, or zero system dependency | proposed, to be validated by you |
-| Architecture | modular monolith on one machine | small team, local transactions, low cost | proposed, to be validated by you (ADR-0002) |
-| Hosting | one machine + external backup | limited budget, unknown load | proposed, to be validated by you |
-| Observability | JSON logs, metrics and traces later | measure before adding building blocks | proposed, to be validated by you |
-| Tests | Vitest + supertest, real PostgreSQL in integration | prove the contract and the constraints | proposed, to be validated by you |
+| Migrations | TypeORM CLI, `synchronize: false` | versioned and reproducible schema | proposed, to be validated by the decision-maker |
+| Authentication | server-side session + `HttpOnly`, `Secure`, `SameSite` cookie | simple revocation, no readable token on the client | proposed, to be validated by the decision-maker |
+| Passwords | Argon2id | OWASP and NIST recommendation | proposed, to be validated by the decision-maker |
+| Local PostgreSQL | Docker Compose if Docker is reachable, otherwise `embedded-postgres` | same version locally and in CI, or zero system dependency | proposed, to be validated by the decision-maker |
+| Architecture | modular monolith on one machine | small team, local transactions, low cost | proposed, to be validated by the decision-maker (ADR-0002) |
+| Hosting | one machine + external backup | limited budget, unknown load | proposed, to be validated by the decision-maker |
+| Observability | JSON logs, metrics and traces later | measure before adding building blocks | proposed, to be validated by the decision-maker |
+| Tests | Vitest + supertest, real PostgreSQL in integration | prove the contract and the constraints | proposed, to be validated by the decision-maker |
 
 ## 2. Proposed architecture
 
@@ -85,7 +85,7 @@ or reacts to an event. This rule will be applied from chapter B03.
 
 ## 6. Security by design
 
-The proposed target is **ASVS level 2**, to be validated by you. Points already
+The proposed target is **ASVS level 2**, to be validated by the decision-maker. Points already
 planned:
 
 - passwords hashed with Argon2id, never stored in clear;

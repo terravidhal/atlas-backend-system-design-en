@@ -11,6 +11,8 @@
 > **Sources**: this document creates **no new external link**. It refers to the codes of `SOURCES.md`, whose links, dates, editions, stars and last commits were verified on **December 1, 2026**. The `atlas-*` repository names are **repositories to be created**: no star count or last commit applies to them.
 >
 > **Lab machine**: 8 cores, 23 GB of RAM, about 120 GB of free disk, **shared with other uses**. This document only writes: nothing is installed, no container is started, no load is generated. Any future execution goes through the security contract of `LAB.md`.
+>
+> **Reading order**: the official path is [`LEARNING-PATH.md`](../LEARNING-PATH.md). This curriculum describes the complete map of the levels, not the reading order.
 
 ---
 
@@ -46,10 +48,12 @@ The curriculum is designed for **project-based** learning, not theoretical cours
 
 This curriculum **does not bring back** the old approach:
 
-- ten isolated interview-style exercises;
+- a collection of isolated exercises, with no link to a project or a method;
 - building blocks that fall from the sky ("we put Kafka", "we shard", "we move to microservices");
 - architectures drawn before having measured;
 - invented numbers or numbers copied without context.
+
+The curriculum does not add a collection of isolated exercises. The ten level 0 design exercises live in `level-0/exercices/` and are linked to the method of `level-0/design/` and to project B.
 
 It brings back the "System design 101" approach:
 
@@ -76,19 +80,19 @@ An architecture decision must cite at least one measurement or one documented so
 
 | Code | Repository | Role |
 |---|---|---|
-| **F** | `atlas-core` | Golden thread: the same application that grows |
-| **C** | `atlas-commerce` | Mini e-commerce |
-| **R** | `atlas-ride` | Ride-hailing and real-time geolocation |
-| **S** | `atlas-stream` | Video streaming |
-| **V** | `atlas-visio` | Video conferencing |
-| **H** | `atlas-chat` | Chat |
-| **A** | `atlas-assistant` | Real-time conversational assistant |
-| **P** | `atlas-pay` | Payments and ledger |
-| **Q** | `atlas-search` | Search |
-| **T** | `atlas-tickets` | High-demand ticketing |
-| **D** | `atlas-feed` | Social network and activity feed |
-| **O** | `atlas-platform` | Operations, observability and chaos foundation |
-| **M** | `atlas-mega` | Final very large-scale synthesis |
+| **FIL** | `atlas-core` | Golden thread: the same application that grows |
+| **CAP-C** | `atlas-commerce` | Mini e-commerce |
+| **CAP-R** | `atlas-ride` | Ride-hailing and real-time geolocation |
+| **CAP-S** | `atlas-stream` | Video streaming |
+| **CAP-V** | `atlas-visio` | Video conferencing |
+| **CAP-H** | `atlas-chat` | Chat |
+| **CAP-A** | `atlas-assistant` | Real-time conversational assistant |
+| **CAP-P** | `atlas-pay` | Payments and ledger |
+| **CAP-Q** | `atlas-search` | Search |
+| **CAP-T** | `atlas-tickets` | High-demand ticketing |
+| **CAP-D** | `atlas-feed` | Social network and activity feed |
+| **CAP-O** | `atlas-platform` | Operations, observability and chaos foundation |
+| **CAP-M** | `atlas-mega` | Final very large-scale synthesis |
 
 **Pattern identifiers**: `§x.y` refers to `CATALOG.md`. Example: `§2.14` = geospatial.
 
@@ -101,7 +105,7 @@ An architecture decision must cite at least one measurement or one documented so
 | Level | You can move to the next level when… |
 |---|---|
 | **N0** | You build, test, containerize and deploy a NestJS API with PostgreSQL, auth, migrations, observability and a first reproducible load test. |
-| **N1** | Your golden thread has passed the ten steps, every building block is justified by a before/after measurement, and a game day has verified the main failures. |
+| **N1** | Your golden thread has passed the eleven steps (0 to 10), every building block is justified by a before/after measurement, and a game day has verified the main failures. |
 | **N2** | You have finished at least three capstones, including one with real-time and one with strong consistency; the others are documented or planned. |
 | **N3** | You have assembled `atlas-mega`, held an SLO, responded to a simulated incident and produced a cost and security analysis. |
 | **N4** | Your repositories are clear enough to serve as models for a junior developer without oral explanation. |
@@ -131,7 +135,7 @@ flowchart TD
 | Level | Objective | Full-time duration | Projects | Exit evidence |
 |---|---|---:|---|---|
 | **N0** | Know how to build and measure a clean API | 6 weeks | `atlas-core` v0 | k6 baseline + tests + deployment |
-| **N1** | Grow the same app up to the simulated multi-region | 12 weeks | `atlas-core` | 10 measured steps + game day |
+| **N1** | Grow the same app up to the simulated multi-region | 12 weeks | `atlas-core` | 11 measured steps (0 to 10) + game day |
 | **N2** | Practice the real domains | 36–48 weeks | 10 capstones + `atlas-platform` | 3 capstones minimum, 10 for full coverage |
 | **N3** | Assemble, operate, prove | 6–8 weeks | `atlas-mega` | SLO, incident, cost, security |
 | **N4** | Teach | 4 weeks | `atlas-academy` (to be created) | Navigable site or documentation |
@@ -140,11 +144,13 @@ flowchart TD
 
 The complete curriculum covers **all** the patterns of `CATALOG.md`. Not everyone needs to build everything in the same year.
 
-| Path | Content | Indicative duration |
+| Path | Content | Indicative duration (full time) |
 |---|---|---|
-| **Discovery** | N0 + golden thread up to step 5 (cache, replicas, object storage) | 3–4 months at 12–15 h/week |
-| **Confirmed** | N0 + complete golden thread + 3 chosen capstones | 8–12 months at 12–15 h/week |
-| **Complete senior** | The whole curriculum + `atlas-mega` + site | 18–24 months at 12–15 h/week |
+| **Discovery** | N0 + golden thread up to step 5 (cache, replicas, object storage) | 3–4 months |
+| **Confirmed** | N0 + complete golden thread + 3 chosen capstones | 8–12 months |
+| **Complete senior** | The whole curriculum + `atlas-mega` + site | 18–24 months |
+
+These durations assume one person at **full time**. At **12–15 h/week**, multiply them by about 2.5 to 3 (see §0.4).
 
 The matrix in section 6 describes the **complete path**. It serves as a coverage contract: every pattern must be practiced at least once in at least one repository.
 
@@ -178,11 +184,40 @@ At the end of level 0, you know how to:
 - containerize and deploy;
 - measure a baseline with `k6`.
 
-Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so that the following levels are not framework exercises.
+Level 0 is **not** an exhaustive NestJS course. It is the practical foundation that keeps the following levels from becoming framework exercises.
 
-### 2.2 Modules of level 0
+Level 0 does not end after the six visible chapters: the NestJS course, the design method, the exercises and projet 01 are part of the level.
 
-#### M0.1 — Runtime, TypeScript and network
+### 2.2 The five real blocks of level 0
+
+| Block | Path | `.md` volume | Role |
+|---|---|---:|---|
+| Golden thread | `level-0/golden-thread/` | about 10,000 words | six chapters that build `atlas-core` |
+| NestJS course | `level-0/nestjs/` | about 275,000 words | progressive course A01 to C02 |
+| Design | `level-0/design/` | about 81,000 words | ten sheets and ten templates |
+| Exercises | `level-0/exercices/` | about 47,000 words | ten design exercises |
+| Projet 01 | `level-0/projet-01/` | about 10,000 words | first complete project |
+
+These volumes are orders of magnitude for the Markdown files, excluding `node_modules`. Level 0 is about **425,000 words**; the golden thread accounts for about 2.4 % of the level.
+
+Level 0 is read in the single order of [`LEARNING-PATH.md`](../LEARNING-PATH.md): A01 to A05, design 01 to 10, exercises 01 to 10, B01 to B12, C01/C02, projet 01, then golden thread 01 to 06 with `atlas-core`. No block README proposes another order.
+
+**Prerequisites by part**:
+
+| Part | Node | Other prerequisites |
+|---|---|---|
+| `level-0/nestjs/` (A01 to C02) | 26.14.0 recommended; minimum 22.22.3 | npm |
+| `level-0/design/` and `level-0/exercices/` | none | read-only |
+| `level-0/projet-01/` | 24.22.1, aligned with `atlas-core` | npm; PGlite for the tests |
+| `level-0/golden-thread/` and `atlas-core/` | 24.22.1; minimum 24.7 | PostgreSQL 18, optional Docker, optional k6 |
+
+### 2.3 Level 0 objectives and where they are covered
+
+Objectives O0.1 to O0.10 are **learning objectives**, not folders and not the golden-thread chapters (01 to 06). They are cross-cutting objectives, covered by the five real blocks of level 0. Each objective says where it is covered.
+
+#### O0.1 — Runtime, TypeScript and network
+
+**Where it is covered**: `level-0/nestjs/A01` to `A05`, `level-0/golden-thread/01`, `atlas-core/docs/architecture.md`.
 
 **Content**: Node.js event loop, promises and cancellation, streams and backpressure, HTTP/1.1 and HTTP/2, TLS, DNS, timeouts, typed errors, strict TypeScript.
 
@@ -194,7 +229,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: a short `docs/runtime.md` that explains the event loop, the limits and the timeout choices.
 
-#### M0.2 — NestJS architecture
+#### O0.2 — NestJS architecture
+
+**Where it is covered**: `level-0/nestjs/A05`, `level-0/nestjs/B01`, `level-0/golden-thread/01`.
 
 **Content**: modules, providers, dependency injection, controllers, pipes, guards, interceptors, exception filters, lifecycle hooks, dynamic modules, configuration.
 
@@ -206,7 +243,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: module diagram and first ADR "modular monolith rather than microservices".
 
-#### M0.3 — Validation, contract and errors
+#### O0.3 — Validation, contract and errors
+
+**Where it is covered**: `level-0/nestjs/A03`, `B01`, `B04`, `level-0/golden-thread/01` and `05`.
 
 **Content**: DTO, `class-validator` or equivalent, `whitelist`, `forbidNonWhitelisted`, transformation, OpenAPI 3.1, RFC 9457 (Problem Details), cursor pagination, versioning, idempotency header.
 
@@ -218,7 +257,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: versioned `openapi.yaml`, contract tests, `/docs` page not exposed publicly in production.
 
-#### M0.4 — PostgreSQL persistence and ORM
+#### O0.4 — PostgreSQL persistence and ORM
+
+**Where it is covered**: `level-0/nestjs/B02`, `B09`, `B11`, `level-0/golden-thread/01`.
 
 **Content**: PostgreSQL, ORM (TypeORM as reference, Prisma as a variant to be settled by ADR), entities, migrations, transactions, constraints, indexes, `EXPLAIN (ANALYZE, BUFFERS)`, N+1, connection pool, pagination, optimistic locking.
 
@@ -230,7 +271,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: schema, migrations, `docs/data.md`, first index measurement sheet.
 
-#### M0.5 — Authentication and authorization
+#### O0.5 — Authentication and authorization
+
+**Where it is covered**: `level-0/nestjs/B03`, `B05`, `B10`, `level-0/golden-thread/04`.
 
 **Content**: password hashing (argon2 or bcrypt), short access JWT, refresh token with rotation, guards, roles and permissions, resource-level control, tenant isolation, login rate limiting, OWASP ASVS.
 
@@ -242,7 +285,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: auth module, isolation tests, `docs/security.md`, initial threat model.
 
-#### M0.6 — Tests
+#### O0.6 — Tests
+
+**Where it is covered**: `level-0/nestjs/B06`, `B07`, `level-0/golden-thread/01` and `05`.
 
 **Content**: domain unit tests without a database, integration tests with real PostgreSQL (Testcontainers or dedicated instance), HTTP e2e tests, OpenAPI contract tests, `k6` load tests, simple failure tests with `Toxiproxy` or `WireMock`.
 
@@ -254,7 +299,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: `npm test`, `npm run test:e2e`, `load/baseline.js`, a reasonable coverage report (not a percentage contest).
 
-#### M0.7 — Configuration, secrets and twelve factors
+#### O0.7 — Configuration, secrets and twelve factors
+
+**Where it is covered**: `level-0/nestjs/B08`, `level-0/golden-thread/01`.
 
 **Content**: `@nestjs/config` or equivalent, environment schema validation, `.env.example` files, secrets outside the repository, rotation, per-environment configuration, twelve-factor principles.
 
@@ -266,7 +313,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: `docs/config.md`, environment schema, secret rotation procedure.
 
-#### M0.8 — Basic observability
+#### O0.8 — Basic observability
+
+**Where it is covered**: `level-0/golden-thread/02` and `03`, `atlas-core/docs/observability.md`.
 
 **Content**: JSON logs with a correlation identifier, Prometheus metrics (latency, throughput, errors, saturation), OpenTelemetry traces, simple SLI/SLO, actionable alerts.
 
@@ -278,7 +327,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: `docs/observability.md`, JSON dashboard, first SLI/SLO definition.
 
-#### M0.9 — Containers, CI/CD and deployment
+#### O0.9 — Containers, CI/CD and deployment
+
+**Where it is covered**: `level-0/nestjs/B12`, `level-0/golden-thread/05` and `06`.
 
 **Content**: multi-stage Docker, non-privileged image, healthcheck, clean shutdown, `docker compose`, migration job, CI (lint, tests, build, image scan), image versioning, local blue/green deployment.
 
@@ -290,7 +341,9 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: `Dockerfile`, `compose.yaml`, CI pipeline, `docs/deployment.md`, rollback procedure.
 
-#### M0.10 — Measurement and performance
+#### O0.10 — Measurement and performance
+
+**Where it is covered**: `level-0/golden-thread/03` and `06`, `atlas-core/load/`, `atlas-core/mesures/`.
 
 **Content**: `k6` scenarios, scaling, load steps, p50/p95/p99, throughput, error rate, CPU/RAM/disk/network saturation, reading `docker stats`, measurement sheet.
 
@@ -302,7 +355,12 @@ Level 0 is **not** an exhaustive NestJS course. It is the minimum foundation so 
 
 **Deliverable**: versioned `load/`, `mesures/baseline.md`, before/after graph or table.
 
-### 2.3 Level 0 exit project: `atlas-core` v0
+### 2.4 Level 0 exit project: `atlas-core` v0
+
+Level 0 contains two distinct projects:
+
+- `level-0/projet-01/`: first complete project, a URL shortener with a design dossier and an API in direct SQL. It is there to live through the whole cycle once.
+- `atlas-core/`: golden thread of level 0 and level 1, a measured task management API. This is the exit project described below.
 
 **Product**: a multi-tenant task management SaaS. Workspaces, projects, tasks, comments, attachments, notifications, activity, simple search.
 
@@ -725,18 +783,18 @@ Every `atlas-*` repository must contain:
 
 | Code | Repository | Reference case | Full-time duration | Dominant patterns |
 |---|---|---:|---|
-| C | `atlas-commerce` | Amazon / Shopify type e-commerce | 6 weeks | Index, cache, stock, outbox, saga, search |
-| R | `atlas-ride` | Uber / Yango type ride-hailing | 6 weeks | Geospatial, matching, sharding, WebSocket |
-| S | `atlas-stream` | Netflix / YouTube type streaming | 5 weeks | Encoding, HLS/DASH, CDN, object storage |
-| V | `atlas-visio` | Zoom type video conferencing | 5 weeks | WebRTC, SFU, TURN, signaling |
-| H | `atlas-chat` | Discord / WhatsApp type chat | 6 weeks | Large-scale WebSocket, partitions, coalescing |
-| A | `atlas-assistant` | Real-time conversational assistant | 5 weeks | GPU queues, batching, streaming, RAG |
-| P | `atlas-pay` | Payments | 5 weeks | Idempotency, ledger, outbox, saga, webhooks |
-| Q | `atlas-search` | Search | 4 weeks | Inverted index, CDC, relevance, cache |
-| T | `atlas-tickets` | High-demand ticketing | 4 weeks | Lock, hold, queue, fair queuing |
-| D | `atlas-feed` | Social network and feed | 5 weeks | Fan-out, feed cache, CQRS, CRDT |
-| O | `atlas-platform` | Operations foundation | 3 weeks | Kubernetes, GitOps, observability, chaos |
-| M | `atlas-mega` | Very large-scale synthesis | 6–8 weeks | Composition, SLO, multi-region, cost |
+| CAP-C | `atlas-commerce` | Amazon / Shopify type e-commerce | 6 weeks | Index, cache, stock, outbox, saga, search |
+| CAP-R | `atlas-ride` | Uber / Yango type ride-hailing | 6 weeks | Geospatial, matching, sharding, WebSocket |
+| CAP-S | `atlas-stream` | Netflix / YouTube type streaming | 5 weeks | Encoding, HLS/DASH, CDN, object storage |
+| CAP-V | `atlas-visio` | Zoom type video conferencing | 5 weeks | WebRTC, SFU, TURN, signaling |
+| CAP-H | `atlas-chat` | Discord / WhatsApp type chat | 6 weeks | Large-scale WebSocket, partitions, coalescing |
+| CAP-A | `atlas-assistant` | Real-time conversational assistant | 5 weeks | GPU queues, batching, streaming, RAG |
+| CAP-P | `atlas-pay` | Payments | 5 weeks | Idempotency, ledger, outbox, saga, webhooks |
+| CAP-Q | `atlas-search` | Search | 4 weeks | Inverted index, CDC, relevance, cache |
+| CAP-T | `atlas-tickets` | High-demand ticketing | 4 weeks | Lock, hold, queue, fair queuing |
+| CAP-D | `atlas-feed` | Social network and feed | 5 weeks | Fan-out, feed cache, CQRS, CRDT |
+| CAP-O | `atlas-platform` | Operations foundation | 3 weeks | Kubernetes, GitOps, observability, chaos |
+| CAP-M | `atlas-mega` | Very large-scale synthesis | 6–8 weeks | Composition, SLO, multi-region, cost |
 
 **Minimum path**: C + R + H (or C + P + T depending on the objective). **Complete path**: all the repositories, in the order that suits you.
 
@@ -1440,19 +1498,23 @@ A pattern is considered **covered** as soon as it has at least one **●** in th
 
 | Code | Project |
 |---|---|
-| **F** | `atlas-core` |
-| **C** | `atlas-commerce` |
-| **R** | `atlas-ride` |
-| **S** | `atlas-stream` |
-| **V** | `atlas-visio` |
-| **H** | `atlas-chat` |
-| **A** | `atlas-assistant` |
-| **P** | `atlas-pay` |
-| **Q** | `atlas-search` |
-| **T** | `atlas-tickets` |
-| **D** | `atlas-feed` |
-| **O** | `atlas-platform` |
-| **M** | `atlas-mega` |
+| **FIL** | `atlas-core` |
+| **CAP-C** | `atlas-commerce` |
+| **CAP-R** | `atlas-ride` |
+| **CAP-S** | `atlas-stream` |
+| **CAP-V** | `atlas-visio` |
+| **CAP-H** | `atlas-chat` |
+| **CAP-A** | `atlas-assistant` |
+| **CAP-P** | `atlas-pay` |
+| **CAP-Q** | `atlas-search` |
+| **CAP-T** | `atlas-tickets` |
+| **CAP-D** | `atlas-feed` |
+| **CAP-O** | `atlas-platform` |
+| **CAP-M** | `atlas-mega` |
+
+To stay readable, the matrix tables use the short abbreviation
+`F`, `C`, `R`, etc. These letters designate the projects above, never the NestJS
+chapters or the design sheets.
 
 **Distribution by family** (number of sheets of `CATALOG.md`; projects concerned, main or secondary):
 
@@ -1879,7 +1941,7 @@ atlas-<project>/
     adr/
     patterns.md
     security.md
-    runbook.md
+    procedure-exploitation.md
     observability.md
   openapi/
     openapi.yaml

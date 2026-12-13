@@ -3,7 +3,7 @@
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
-> **Status**: exercise and proposed solution, to be reviewed by you.
+> **Status**: exercise and worked solution written.
 
 ---
 
@@ -575,9 +575,9 @@ this exercise.
 Today, we do not add it: the volume is low and the database is enough. A cache is
 justified by a measurement, not by a whim.
 
-The `certifstudio` repository does not use a distributed cache either. It sends
-emails in batches and records the status in the database (`lib/certs/send.ts`).
-That is another topic: a work queue, not a cache.
+A batch email sending service, described as an example, does not use a
+distributed cache either: it records the status in the database. That is another
+topic: a work queue, not a cache.
 
 ---
 

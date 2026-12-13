@@ -1,6 +1,6 @@
 # ADR-0004 — Explicit TypeORM relations and many-to-many categories
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: 2026-12-06
 - **Deciders**: you
 - **Superseded by**: none
@@ -57,7 +57,7 @@ compares a naive loading and the fixed loading:
 | 3 | 10 queries | 2 queries |
 | 6 | 19 queries | 2 queries |
 
-This choice is **proposed, to be validated by you**. It can be replaced by a new
+This choice is **proposed, to be validated by the decision-maker**. It can be replaced by a new
 ADR if the project's constraints change.
 
 ## Alternatives considered

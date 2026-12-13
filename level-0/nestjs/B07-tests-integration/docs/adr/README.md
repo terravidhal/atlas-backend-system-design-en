@@ -2,12 +2,12 @@
 
 > An accepted decision is dated and attributed to its decider. A superseded
 > decision is never deleted: we write a new ADR that references it.
-> The B05 decisions remain proposals, to be validated by you.
+> The B05 decisions remain proposals, to be validated by the decision-maker.
 
 | ADR | Decision | Status |
 |---|---|---|
 | [ADR-0001](0001-orm.md) | TypeORM for project B | accepted (validated for this track) |
-| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B05 | proposed, to be validated by you |
+| [ADR-0002](0002-server-sessions.md) | Server-side session rather than JWT for B05 | proposed, to be validated by the decision-maker |
 
 B05 reuses ADR-0001: it adds two tables, two repositories and a guard without
 changing the ORM or the way of migrating. ADR-0002 explains the choice of the

@@ -3,7 +3,7 @@
 > **Level**: difficult.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
-> **Status**: exercise and proposed solution, to be reviewed by you.
+> **Status**: exercise and worked solution written.
 
 ---
 

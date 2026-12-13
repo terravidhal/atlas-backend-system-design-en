@@ -1,6 +1,6 @@
 # Data model — Equipment lending between neighbours
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: 4 December 2026.
 > **Scope**: the three entities of the core business — user, equipment, loan.
 > Photos, reports and audit logs will come later, once their need is clarified.

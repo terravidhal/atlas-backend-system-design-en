@@ -57,41 +57,12 @@ the host but not within the announced limits.
 This campaign covers **500 tasks**. It proves that the containerized measurement
 works; it does not yet prove the behavior on a real dataset.
 
-## 4. What the follow-up confirmed
+## 4. What belongs to level 1
 
-The same step 0 of level 1 then loaded a real dataset: **10,000 users, 2,000
-workspaces, 5,919 memberships and 100,000 tasks**, with a 70% read / 20% write /
-10% login mix.
-
-| Campaign | Load | Main result |
-|---|---|---|
-| Step 0 | 10 → 150 virtual users, 90 s | 7,416 requests, **0 errors**, p50 7.08 ms, p90 34.36 ms, p95 40.53 ms, max 190.24 ms, average throughput 75.8 req/s |
-| Knee 150 VU | plateau at 150 VU | p95 42.2 ms, p99 82.7 ms, API CPU 1.125 core out of 2, pool at 7 active, 0 waiting |
-| Knee 300 VU | plateau at 300 VU | p95 40.62 ms, p99 120.67 ms, pool 10/10 active with up to 33 waiting, API CPU 1.695 core out of 2 |
-| 500 VU, pool 10 | plateau at 500 VU | throughput ≈ 467 req/s, p95 291 ms, p99 501 ms, up to 298 clients waiting on the pool |
-| 500 VU, pool 20 | same load, pool 20 | throughput ≈ 492 req/s, p95 47 ms, p99 261 ms, reduced pool queue |
-
-The "pool 20" comparison is a level 1 measurement experiment: it changed only
-the pool size for the campaign. The level 0 code published here keeps the
-default setting.
-
-**What this says.**
-
-- at 150 VU, nothing is saturated: the API stays at 56% of its cgroup, the pool
-  has free slots;
-- at 300 VU, the **PostgreSQL pool** is the first saturated ceiling: 10/10 active
-  connections and up to 33 clients waiting;
-- at 500 VU, the pool queue carries the p95; going from 10 to 20 connections
-  drops the p95 from 291 to 47 ms, without saturating the CPU;
-- on the plateau seconds covered by a full access log, the server-side p95 stays
-  around **74 ms** and the p99 is carried by a one-to-two-second burst at the
-  plateau entry, made of reads and writes waiting on the pool, not logins.
-
-**Variance.** Two runs of the same configuration give different percentiles: p95
-47 then 84 ms, p99 261 then 138 ms. The **throughput** (about 488–492 req/s at
-the plateau) and the **queue size** are, however, stable. The method lesson: you
-decide on the saturated resource and the throughput, not on an isolated
-percentile.
+The campaign with 100,000 tasks and 10,000 users, pushed up to 500 virtual users,
+belongs to level 1. It is detailed in
+[`level-1/00-step-0-one-machine.md`](../../level-1/00-step-0-one-machine.md).
+This chapter does not repeat its numbers: they do not prove the level 0 gate.
 
 ## 5. What this addendum changes for level 0
 
@@ -99,8 +70,8 @@ percentile.
   migrations, healthcheck, authenticated journey, rollback, auth and 40/80/160
   load steps.
 - The level 0 bottleneck remains that of chapter 05: **the authorization cost per
-  call and the connection pool**. The containerized measurement confirms it and
-  shows that the pool size becomes decisive when the load rises.
+  call and the connection pool**. The containerized measurement confirms it on
+  the 40/80/160 load steps.
 - The follow-up — SQL instrumentation, reducing the authorization cost, then load
   balancer — belongs to **level 1**, which is in progress. None of this is
   presented here as published.
@@ -132,8 +103,8 @@ removes containers and volume in a `trap`.
 
 1. Why is a measurement on the host without cgroup not enough to prove the
    behavior of a container limited to 2 cores?
-2. At 500 VU, the 10-connection pool carries the p95. Why not simply set the pool
-   to 100?
+2. At 160 req/s, the API CPU stays below 0.6 core out of 2. Why is that not
+   enough to conclude that the connection pool is not a bottleneck?
 3. Two identical runs give p95 47 and 84 ms. Which indicators do you decide on,
    and why?
 4. Which level 1 measurement would tell whether the pool queue comes from SQL

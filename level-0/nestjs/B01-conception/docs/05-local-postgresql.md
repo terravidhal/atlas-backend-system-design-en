@@ -1,6 +1,6 @@
 # Local PostgreSQL — two options
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: 4 December 2026.
 > **When to use it**: from chapter B02, when the project needs a real database.
 > The B01 skeleton opens no PostgreSQL connection.

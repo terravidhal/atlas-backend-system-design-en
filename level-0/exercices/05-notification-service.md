@@ -3,7 +3,7 @@
 > **Level**: medium.
 > **Time**: 45 minutes alone, then read the solution.
 > **Method**: 01 to 10 from the [`../design/`](../design/) folder.
-> **Status**: exercise and proposed solution, to be reviewed by you.
+> **Status**: exercise and worked solution written.
 
 ---
 
@@ -627,23 +627,24 @@ eliminate it.
 
 ## 9. Link with our code
 
-The `certifstudio` repository already contains a batch email send. It is not yet
-a durable queue, but it is a good starting point to compare.
+No public Atlas code implements a notification queue yet. We therefore describe
+a batch email sending service, as an example, to compare what exists and what is
+missing.
 
-| Topic | File | What we find there |
-|---|---|---|
-| Batch size | `lib/certs/send-limits.ts:2` | `SEND_CHUNK = 5` |
-| Sending a batch | `lib/certs/send.ts:28` | `sendCertificates` |
-| Failure status | `lib/certs/send.ts:40` | `emailError` recorded |
-| Success status | `lib/certs/send.ts:73` | `emailedAt` recorded |
-| Certificate table | `lib/db/schema.ts:82` | `certificates` table |
-| Send column | `lib/db/schema.ts:94` | `emailedAt` |
-| Error column | `lib/db/schema.ts:95` | `emailError` |
-| Send action | `app/editeur/actions.ts:68` | `sendCertificatesAction` |
-| "Resend" button | `app/compte/account-client.tsx:63` | manual resend |
-| Actual send | `lib/email.ts:57` | `sendCertificateEmail` |
-| Daily job | `app/api/cron/rattrapage/route.ts:9` | `GET` protected by `CRON_SECRET` |
-| Schedule | `vercel.json:3` | daily cron at 6 a.m. |
+| Topic | What we observe |
+|---|---|
+| Batch size | a batch of 5 messages |
+| Sending a batch | a dedicated send function |
+| Failure status | the error is recorded |
+| Success status | the sending date is recorded |
+| Message table | the messages to send are persisted |
+| Send column | `emailedAt` |
+| Error column | `emailError` |
+| Send action | a manual trigger |
+| "Resend" button | a manual resend |
+| Actual send | an email adapter |
+| Daily job | a `GET` protected by a secret |
+| Schedule | a daily cron at 6 a.m. |
 
 What this code does well:
 

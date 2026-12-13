@@ -1,7 +1,7 @@
 # ADR-0006 — QueryBuilder, measured indexes and SQL statistics
 
 > **Date**: December 6, 2026.
-> **Status**: proposed, to be validated by you.
+> **Status**: proposed, to be validated by the decision-maker.
 > **Context**: chapter B11, after B10 (permissions) and B09 (relations).
 
 ## 1. Context

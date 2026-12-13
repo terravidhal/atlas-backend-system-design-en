@@ -32,7 +32,7 @@ and want to become senior in backend architecture.
 | Level | Content | Status |
 |---|---|---|
 | **N0** | NestJS foundations, PostgreSQL, auth, tests, observability, deployment, first measurement | **published** |
-| **N1** | The `atlas-core` golden thread: the same application, ten measured steps | **in progress** |
+| **N1** | The next leg of the `atlas-core` golden thread: the same application, eleven measured steps (0 to 10) | **in preparation** |
 | **N2** | Capstones inspired by real systems (e-commerce, ride-hailing, streaming, chat, payments, search…) | **coming soon** |
 | **N3** | Very large-scale synthesis: SLO, cost, security, game day | **coming soon** |
 | **N4** | Teaching: a learning site built on the repositories | **coming soon** |
@@ -40,13 +40,41 @@ and want to become senior in backend architecture.
 Each level is published when its evidence holds up: the code compiles, the tests
 pass, and every numerical claim is dated and reproducible.
 
-## How to read
+## Level 0 in five blocks
 
-1. Start with [level-0/README.md](level-0/README.md).
-2. Read the full curriculum in [curriculum/CURRICULUM.md](curriculum/CURRICULUM.md).
-3. For the code and how to get started, go to [atlas-core/README.md](atlas-core/README.md).
-4. To understand how future levels will be added, read
-   [docs/STRUCTURE.md](docs/STRUCTURE.md).
+| Block | Path | `.md` volume | Role |
+|---|---|---:|---|
+| Golden thread | [level-0/golden-thread/](level-0/golden-thread) | about 10,000 words | six chapters that build and measure `atlas-core` |
+| NestJS course | [level-0/nestjs/](level-0/nestjs/README.md) | about 275,000 words | progressive course A01 to C02 |
+| Design | [level-0/design/](level-0/design/README.md) | about 81,000 words | ten sheets and ten templates |
+| Exercises | [level-0/exercices/](level-0/exercices/README.md) | about 47,000 words | ten timed design exercises |
+| Projet 01 | [level-0/projet-01/](level-0/projet-01/README.md) | about 10,000 words | first complete project |
+
+Level 0 is about **425,000 words**: the six golden-thread chapters account for
+about 2.4 % of the total. The NestJS course, the design method, the exercises and
+projet 01 make up most of the work.
+
+The same "Equipment lending" case serves first as a design model
+([design/10](level-0/design/10-complete-design-dossier.md)) and then as an
+implementation project (B01 to B12). The URL shortener comes back three times,
+with three goals: [exercise 01](level-0/exercices/01-url-shortener.md) (timed
+design), [projet-01](level-0/projet-01/README.md) (simple delivery in direct SQL)
+and [C02](level-0/nestjs/C02-revision-raccourcisseur/README.md) (advanced review
+with TypeORM, auth and Docker).
+
+## Where to start
+
+The official path is [LEARNING-PATH.md](LEARNING-PATH.md). It is **the single
+reading order**; the block READMEs only say which step they belong to.
+
+It gives a linear path for a NestJS beginner — A01 to A05, then design 01 to 10,
+exercises 01 to 10, B01 to B12, C01/C02, `projet-01`, and finally golden-thread
+chapters 01 to 06 with `atlas-core` — and explicit shortcuts for more advanced
+profiles. Each shortcut says what is skipped and what remains mandatory.
+
+The complete curriculum describes the map of the levels and capstones:
+[curriculum/CURRICULUM.md](curriculum/CURRICULUM.md). It does not replace the
+reading order.
 
 The curriculum also relies on:
 
@@ -56,16 +84,24 @@ The curriculum also relies on:
 - [curriculum/SOURCES.md](curriculum/SOURCES.md) — verified sources;
 - [curriculum/METHOD.md](curriculum/METHOD.md) — the learning method.
 
+To understand how the following levels will be added, read
+[docs/STRUCTURE.md](docs/STRUCTURE.md). For the publication procedure, with the
+control commands, read [docs/PUBLISHING-A-LEVEL.md](docs/PUBLISHING-A-LEVEL.md).
+
 ## Prerequisites
 
-- **Node.js 24.7 or newer** (the project uses `node:crypto` for Argon2id).
-- **npm** (the repository provides a `package-lock.json`).
-- **PostgreSQL 18**: either through the local package, through the bundled
-  disposable server (`npm run db:start`), or through Docker.
-- **Docker**: optional, for the containerized demo and local deployment.
-- **k6**: optional. The `load/*.mjs` scripts provide a Node runner that follows
-  the same scenario when `k6` is not installed.
-- **Git** and a terminal.
+Two Node versions coexist, one per part. Do not mix them.
+
+| Part | Node | Other prerequisites |
+|---|---|---|
+| `level-0/nestjs/` (A01 to C02) | 26.14.0 recommended; minimum 22.22.3 | npm |
+| `level-0/design/` and `level-0/exercices/` | none | read-only |
+| `level-0/projet-01/` | 24.22.1, aligned with `atlas-core` | npm; PGlite for the tests |
+| `level-0/golden-thread/` and `atlas-core/` | 24.22.1; minimum 24.7 | PostgreSQL 18, optional Docker, optional k6 |
+
+The NestJS course and the golden thread do not share the same base: the A/B/C
+chapters are tested with Node 26, while `atlas-core` and `projet-01` use Node 24.
+The complete table is also in [LEARNING-PATH.md](LEARNING-PATH.md).
 
 ## Run the project
 
@@ -110,23 +146,31 @@ enter the repository.
 ## What the repository contains
 
 ```text
-README.md            this page
-CHANGELOG.md         the history of published versions
-CONTRIBUTING.md      how to propose a fix
-LICENSE              MIT license for the code
-LICENSE-docs         CC BY 4.0 license for the text
-docs/STRUCTURE.md    how future levels will be added
-curriculum/          the curriculum, patterns, real-world cases, lab, sources
-level-0/             the level 0 course, chapter by chapter
-  golden-thread/     the six chapters that follow atlas-core
-  design/            the design method (01 to 10) and its templates
-  nestjs/            the NestJS course, chapters A01 to C02
-  exercices/         the ten system design exercises
-  projet-01/         the capstone project (URL shortener)
-atlas-core/          the golden thread code (NestJS + PostgreSQL)
-scripts/             verification tools (Markdown links)
-.github/workflows/   CI (lint, typecheck, tests, build, image, compose, links)
+README.md              this page
+LEARNING-PATH.md       the single reading order, beginner and advanced profiles
+CHANGELOG.md           the history of published versions
+CONTRIBUTING.md        how to propose a fix
+LICENSE                MIT license for the code
+LICENSE-docs           CC BY 4.0 license for the text
+docs/STRUCTURE.md      how the following levels will be added
+docs/PUBLISHING-A-LEVEL.md  the publication checklist for a level, FR then EN
+curriculum/            the curriculum, patterns, real-world cases, lab, sources
+level-0/               level 0, in five blocks
+  golden-thread/       six chapters that build and measure atlas-core
+  nestjs/              the progressive NestJS course A01 to C02
+  design/              ten design sheets (01 to 10) and their templates
+  exercices/           ten timed design exercises
+  projet-01/           the first complete project, a URL shortener
+level-1/               level 1, in preparation
+atlas-core/            the golden-thread code (NestJS + PostgreSQL)
+scripts/               verification tools (Markdown links, chapter discovery)
+.github/workflows/     CI (atlas-core, chapters, projet-01 and links)
 ```
+
+Level 0 is the largest block of text in the repository: about 425,000 words. The
+six visible golden-thread chapters account for about 2.4 % of those words; the
+NestJS course, the design method, the exercises and the project complete the
+level.
 
 ## Support Atlas
 

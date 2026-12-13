@@ -1,8 +1,8 @@
 # ADR-0002 — Modular monolith on one machine
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: 2026-12-04
-- **Deciders**: initial proposal, to be validated by you
+- **Deciders**: initial proposal, to be validated by the decision-maker
 - **Superseded by**: none
 
 ## Context

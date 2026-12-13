@@ -407,7 +407,7 @@ B02, without wiring it now.
 `docs/05-local-postgresql.md`, `docker-compose.yml`, `.env.example`, and update
 of `.gitignore` to ignore `.pgdata/`.
 
-The choices are written with the status **« proposed, to be validated by you »**:
+The choices are written with the status **« proposed, to be validated by the decision-maker »**:
 NestJS 12, PostgreSQL 18.7, TypeORM 1.1.4 (ADR-0001), modular monolith
 (ADR-0002), server-side session and Argon2id later.
 
@@ -858,7 +858,7 @@ development value. A real secret never goes into the repository.
 **Role.** Keep the record of the structuring decisions.
 
 Each ADR is short: context, decision, alternatives, consequences. The status is
-**proposed, to be validated by you**.
+**proposed, to be validated by the decision-maker**.
 
 **Remember.** A superseded ADR is never deleted. We write a new ADR that
 references the old one.
@@ -1008,7 +1008,7 @@ Then propagate the rule throughout the dossier:
 
 - [ ] no city or country name;
 - [ ] no invented number: the maximum duration is « to be decided »;
-- [ ] the rule is **proposed, to be validated by you**;
+- [ ] the rule is **proposed, to be validated by the decision-maker**;
 - [ ] the rule has a protection: application check + test;
 - [ ] the OpenAPI contract remains valid;
 - [ ] `npm run lint`, `npm test` and `npm run build` pass.
@@ -1115,5 +1115,5 @@ The traceability matrix is what makes these impacts visible before the code.
 - [ ] The versions are exact and `package-lock.json` is committed.
 - [ ] No secret, no real `.env` file.
 - [ ] No city or country name in the examples.
-- [ ] All decisions are « proposed, to be validated by you ».
+- [ ] All decisions are « proposed, to be validated by the decision-maker ».
 - [ ] The sources are cited and free.

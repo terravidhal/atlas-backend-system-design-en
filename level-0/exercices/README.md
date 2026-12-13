@@ -1,6 +1,6 @@
 # Design exercises — backend
 
-> **Status**: proposed track, to be reviewed by you.
+> **Status**: this block is step 3 of the official path; see [`LEARNING-PATH.md`](../../LEARNING-PATH.md).
 > **Audience**: a beginner who has finished project A "Notebook" and modules 01 to 10.
 > **Goal**: practice designing a complete backend in 45 minutes, then compare
 > your answer with a solution.
@@ -203,10 +203,10 @@ not claim that a component exists if it does not.
 | 02 | `nestjs` B05 | login attempt rate limiter | distributed atomic counter |
 | 03 | `nestjs` B05 | session read on each request | no distributed cache |
 | 04 | `nestjs` B05 | server sessions, cookie, Argon2id, rate limiter | reset, MFA, session cache |
-| 05 | `certifstudio` | batch email send with status | durable queue and automatic recovery |
-| 06 | `certifstudio` | cron protected by a secret, bounded batches | durable queue, lease, dead-letter queue |
+| 05 | no public code | batch email send with status, described in English | durable queue and automatic recovery |
+| 06 | no public code | cron protected by a secret, bounded batches, described in English | durable queue, lease, dead-letter queue |
 | 07 | no payment code | — | the whole payment system |
-| 08 | `certifstudio` + `nestjs` B04 | `%word%` search, `skip`/`take` pagination | search index, outbox, suggestion cache |
+| 08 | `nestjs` B04 | `%word%` search, `skip`/`take` pagination | search index, outbox, suggestion cache |
 | 09 | `nestjs` B02, B04, B05 | chronological index, pagination, identity | follows, fan-out outbox, Redis feed |
 | 10 | `nestjs` B02, B04, B05 | `EXCLUDE` constraint, pagination, identity | atomic inventory, waiting room, orders |
 
@@ -243,42 +243,34 @@ Useful paths for exercise 04:
 - `../nestjs/B05-authentification/src/auth/infrastructure/generateur-jeton.ts:6`
   — 32-byte token.
 
-For exercise 05, the code exists in another repository (`certifstudio`):
-`lib/certs/send.ts:28` sends the certificates in small batches and records
-`emailedAt` (`:73`) or `emailError` (`:40`); `lib/certs/send-limits.ts:2` sets
-the batch size to 5. It is a beginning of a queue, not yet a durable queue.
+For exercise 05, we describe a batch email sending service, without referencing
+an external repository: it sends messages in small batches, records the sending
+date and any error, and sets the batch size to 5. It is the beginning of a queue,
+not yet a durable queue.
 
-For exercise 06, the same repository shows a cron protected by `CRON_SECRET`:
-`app/api/cron/rattrapage/route.ts:9` and `vercel.json:3`. There is not yet a
-queue of dated jobs.
+For exercise 06, the same example shows a cron protected by a secret. There is
+not yet a queue of dated jobs. The exercise therefore describes the need: durable
+scheduling, a lease, retries and a dead-letter queue.
 
 Exercise 07 has no corresponding code in our repositories. We link only the
 authentication of B05 and, for reconciliation, the scheduled job of exercise 06.
 
 Useful paths for exercise 08:
 
-- `certifstudio/lib/certs/registry-export.ts:15` — `PAGE_SIZE = 50`;
-- `certifstudio/lib/certs/registry-export.ts:29` — query truncated to 100
-  characters;
-- `certifstudio/lib/certs/registry-export.ts:48` to `:52` — `ilike '%q%'` search
-  on four columns;
-- `certifstudio/lib/certs/registry-export.ts:82` to `:84` — sort and pagination
-  by `offset`;
 - `../nestjs/B04-reponses-serialisation/src/catalogue/infrastructure/depot-materiel.typeorm.ts:24`
   to `:28` — `findAndCount` with `skip` and `take`.
 
-The path of `certifstudio` can vary depending on the machine: the repository is
-elsewhere than `system-design`. The paths above are therefore relative to the
-`certifstudio` repository, not to this folder.
+A typical paginated registry sets a page size (50), truncates the query to 100
+characters, searches with `ILIKE '%q%'` on four columns, sorts and paginates by
+`offset`. These choices explain why the exercise asks for a search index, stable
+pagination and a suggestion cache.
 
 Useful paths for exercise 09:
 
 - `../nestjs/B04-reponses-serialisation/src/catalogue/infrastructure/depot-materiel.typeorm.ts:24`
   to `:28` — offset pagination, to be replaced by a cursor;
 - `../nestjs/B02-base-de-donnees-orm/migrations/1764850100000-AjouterContraintesEtIndex.ts:29`
-  — `materiel_cree_le_idx` index, useful for a chronological sort;
-- `certifstudio/lib/certs/registry-export.ts:82` to `:84` — `orderBy` and
-  `offset` on a stable registry.
+  — `materiel_cree_le_idx` index, useful for a chronological sort.
 
 Useful paths for exercise 10:
 

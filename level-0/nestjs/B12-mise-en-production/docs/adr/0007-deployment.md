@@ -1,7 +1,7 @@
 # ADR-0007 — Deployment: multi-stage image, Compose and migrations at startup
 
 > **Date**: December 6, 2026.
-> **Status**: proposed, to be validated by you.
+> **Status**: proposed, to be validated by the decision-maker.
 > **Context**: chapter B12, from the final code of B11. No push to GitHub, no
 > real deployment in this environment.
 

@@ -1,6 +1,6 @@
 # Requirements — Equipment lending between neighbours
 
-> **Status**: proposal, to be validated by you.
+> **Status**: proposal, to be validated by the decision-maker.
 > **Date**: 4 December 2026.
 > **Rule**: a requirement without a measurable target is a wish. Targets that
 > are not yet measured are marked « to be defined after baseline ».

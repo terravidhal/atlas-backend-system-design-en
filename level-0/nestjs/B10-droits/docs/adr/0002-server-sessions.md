@@ -1,6 +1,6 @@
 # ADR-0002 — Authentication: server-side session or JWT token
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: 2026-12-05
 - **Deciders**: you
 - **Superseded by**: none
@@ -32,7 +32,7 @@ Use a **server-side session** with a **256-bit opaque token**.
 - Logout deletes the session row.
 - The rate limiting of attempts is also stored in the database.
 
-This choice is **proposed, to be validated by you**. It can be replaced by a new
+This choice is **proposed, to be validated by the decision-maker**. It can be replaced by a new
 ADR if the project's constraints change.
 
 ## Alternatives considered

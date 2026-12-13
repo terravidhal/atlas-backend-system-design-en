@@ -4,7 +4,7 @@
 > architecture decision and a hosting budget, copied from
 > `modeles/08-hosting-architecture.md`.
 >
-> **Status**: this module is a proposal, to be validated by you.
+> **Status**: this module is a proposal, to be validated by the decision-maker.
 
 ---
 
@@ -417,7 +417,7 @@ flowchart LR
     API -->|"backup"| BKP[("Backup<br/>off machine")]
 ```
 
-**Proposal, to be validated by you.**
+**Proposal, to be validated by the decision-maker.**
 
 - a **modular monolith** in NestJS, split into business modules;
 - PostgreSQL on the same machine at the start, or a managed database if the budget
@@ -460,7 +460,7 @@ option B. To be validated by you.
 ```markdown
 # ADR-0001 — Modular monolith on one machine, with external backup
 
-- **Status**: proposed, to be validated by you
+- **Status**: proposed, to be validated by the decision-maker
 - **Date**: [YYYY-MM-DD]
 - **Deciders**: [roles]
 
@@ -525,7 +525,7 @@ Take up the golden thread. Produce:
 - [ ] No invented price: each price is dated and linked to a source.
 - [ ] Prices are compared over 36 months, taxes and options included.
 - [ ] The load assumptions are written.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 - [ ] The budget distinguishes fixed, variable and human time.
 
 ### Hint
@@ -548,7 +548,7 @@ outbound traffic and the operating time.
 ## Architecture
 
 Modular monolith in NestJS, PostgreSQL, object storage, external backup.
-Proposed, to be validated by you.
+Proposed, to be validated by the decision-maker.
 
 ## 36-month budget
 
@@ -600,7 +600,7 @@ options. The renewal price and the commitment are part of the cost, not decorati
 - [ ] Backup and restore are planned.
 - [ ] The exit and the export are planned.
 - [ ] An architecture ADR and a hosting ADR exist.
-- [ ] The choices are marked "proposed, to be validated by you".
+- [ ] The choices are marked "proposed, to be validated by the decision-maker".
 - [ ] No city or country name appears.
 - [ ] The sources are cited and listed in `SOURCES.md`.
 
