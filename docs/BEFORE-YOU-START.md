@@ -22,6 +22,9 @@ These versions come from the repository files: `package.json`, `.node-version`,
 `docker-compose.yml`, `compose.yaml` and the READMEs. The detail per part is
 also in [LEARNING-PATH.md](../LEARNING-PATH.md).
 
+Levels 1 to 4 are not published yet. Nothing more has to be installed for now;
+this page will be updated when a level is published.
+
 ### Node.js
 
 Check what you already have:

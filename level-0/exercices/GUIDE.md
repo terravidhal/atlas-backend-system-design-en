@@ -1,7 +1,7 @@
 # Exercises block guide
 
 <!-- parcours-nav:start -->
-> **You are here: entry to the Exercises block — steps 16 to 25 of 47 in the path.**
+> **You are here: step 16 of 47 in the path.** Entry to the Exercises block (steps 16 to 25).
 > **Difficulty: light** — read-only, with a timer.
 <!-- parcours-nav:end -->
 

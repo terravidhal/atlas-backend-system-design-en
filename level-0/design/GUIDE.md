@@ -1,7 +1,7 @@
 # Design block guide
 
 <!-- parcours-nav:start -->
-> **You are here: entry to the Design block — steps 6 to 15 of 47 in the path.**
+> **You are here: step 6 of 47 in the path.** Entry to the Design block (steps 6 to 15).
 > **Difficulty: light** — read-only.
 <!-- parcours-nav:end -->
 
