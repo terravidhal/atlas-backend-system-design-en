@@ -1,8 +1,9 @@
 # Level 1 — The `atlas-core` golden thread
 
-> **Status**: in preparation. This level is not published yet. Only step 0 has a
-> proven document; the following steps will be added one by one, when they are
-> measured.
+> **Status**: in preparation. This level is not published yet. Step 0 is
+> measured; step 1 has a first published result (health check too strict) and
+> the rest of its failures is in progress. The following steps will be added one
+> by one, when they are measured.
 
 Level 1 takes the same application as level 0 and makes it grow. The project does
 not change: `atlas-core/` remains the golden thread. We only add the smallest
@@ -23,9 +24,13 @@ At the end of level 1, you know how to:
 
 ## What is already proven
 
-Only step 0 is measured. Level 0 does not keep its results; the detail is in
-[00-step-0-one-machine.md](00-step-0-one-machine.md). We can already claim, with
-the published numbers:
+Step 0 is measured. Level 0 does not keep its results; the detail is in
+[00-step-0-one-machine.md](00-step-0-one-machine.md). Step 1 is **in progress**:
+its first published result is the **health check that is too strict** (E1),
+detailed in
+[01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md)
+and summarized in [measurements.md](measurements.md).
+We can already claim, with the published numbers:
 
 - the campaign loaded **100,000 tasks** and **10,000 users** and pushed the load
   up to **500 virtual users**;
@@ -34,8 +39,13 @@ the published numbers:
 - at **500 VU**, raising the pool from 10 to 20 connections drops the p95 from
   **291 ms to 47 ms**, without saturating the CPU.
 
-These numbers are dated measurements, not targets. They do not yet prove steps 1
-to 10.
+- in E1, an API instance that answers `200` in 416 ms and that Docker sees
+  healthy is removed from the pool by a check that is too strict (100 ms):
+  **0 sessions** served by that instance, **52,886** requests on the other one
+  (100 %), p95 **386.57 ms** and **30 `429`** at login (0.057 %).
+
+These numbers are dated measurements, not targets. They do not yet prove the
+rest of step 1 or steps 2 to 10.
 
 ## The eleven steps (0 to 10)
 
@@ -45,7 +55,7 @@ The complete curriculum describes each step in its section 3:
 | Step | Topic | State |
 |---:|---|---|
 | 0 | A single machine | documented in [00-step-0-one-machine.md](00-step-0-one-machine.md) |
-| 1 | Load balancer and stateless service | coming |
+| 1 | Load balancer and stateless service | in progress — health check too strict in [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md); other failures coming |
 | 2 | Cache | coming |
 | 3 | Read replicas | coming |
 | 4 | Object storage and CDN | coming |

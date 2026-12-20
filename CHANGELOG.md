@@ -11,6 +11,9 @@ published tag remains `v0`.
 
 ### Added
 
+- `level-1/01-load-balancer-and-stateless-service.md`: first measured result of step 1 (health check too strict, E1) — an instance that answers `200` in 416 ms and that Docker sees healthy is removed from the pool by a 100 ms check; 52,886 requests, 100 % on the other instance, p95 386.57 ms, 30 `429` at login (0.057 %).
+- `level-1/measurements.md`: public summary of the E1 campaign (machine, load, date, versions, results, decision), without raw logs.
+- `LEARNING-PATH.md` points to level 1 in preparation and its first measured result.
 - `docs/STRUCTURE.md` now states the rules for integrating a level or a step:
   folder, numbering and display order, level `README`, place in
   `LEARNING-PATH.md`, links to the curriculum and `atlas-core`, and what never

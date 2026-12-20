@@ -60,6 +60,17 @@ If you can program but are new to NestJS, follow this path in order.
 | 6 | First complete project | [Project 01 guide](level-0/projet-01/GUIDE.md) | medium | C02, or at least B01 to B12 |
 | 7 | Golden thread and measurement | [Golden thread block guide](level-0/golden-thread/GUIDE.md) | heavy | Node 24.22.1, PostgreSQL 18 |
 
+## Level 1, in preparation
+
+Level 1 continues the `atlas-core/` golden thread. Until it is published, its
+steps do not change the linear path of 47 steps below. The measured results are
+in:
+
+- [level-1/README.md](level-1/README.md) — goal, exit gate and table of steps;
+- [01 — Load balancer and stateless service](level-1/01-load-balancer-and-stateless-service.md)
+  — measured result of the health check that is too strict (E1);
+- [Level 1 measurements](level-1/measurements.md) — summary of the campaigns.
+
 ## All files, in order
 
 This table gives **every file to open**, in the official order. It is the
