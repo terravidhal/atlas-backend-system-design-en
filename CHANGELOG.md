@@ -13,6 +13,7 @@ published tag remains `v0`.
 
 - `level-1/01-load-balancer-and-stateless-service.md`: first measured result of step 1 (health check too strict, E1) — an instance that answers `200` in 416 ms and that Docker sees healthy is removed from the pool by a 100 ms check; 52,886 requests, 100 % on the other instance, p95 386.57 ms, 30 `429` at login (0.057 %).
 - `level-1/measurements.md`: public summary of the E1 campaign (machine, load, date, versions, results, decision), without raw logs.
+- `level-1/01-load-balancer-and-stateless-service.md` and `level-1/measurements.md`: measured attempt with a health check too lenient (E2), not proven and to be redone — the instance killed with `SIGKILL` is removed in about 12 s by Docker's DNS resolver (`MAINT (resolution)`, 0 health-check failures), after 428 failures (0.946 %) and 805 `503` + 1 `502`; the bottleneck is DNS and the fix (DNS holds at 300 s in the lenient profile only) prepares a new measurement.
 - `LEARNING-PATH.md` points to level 1 in preparation and its first measured result.
 - `docs/STRUCTURE.md` now states the rules for integrating a level or a step:
   folder, numbering and display order, level `README`, place in
