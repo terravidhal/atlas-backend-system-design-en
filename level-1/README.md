@@ -1,10 +1,10 @@
 # Level 1 — The `atlas-core` golden thread
 
 > **Status**: in preparation. This level is not published yet. Step 0 is
-> measured; step 1 has a first published result (health check too strict, E1)
-> and a measured but unproven attempt at a health check too lenient (E2), to be
-> redone. The rest of its failures is in progress. The following steps will be
-> added one by one, when they are measured.
+> measured; step 1 has two published results (health check too strict, E1, and
+> health check too lenient, E2, proven on 23 December 2026). The rest of its
+> failures is in progress. The following steps will be added one by one, when
+> they are measured.
 
 Level 1 takes the same application as level 0 and makes it grow. The project does
 not change: `atlas-core/` remains the golden thread. We only add the smallest
@@ -27,9 +27,9 @@ At the end of level 1, you know how to:
 
 Step 0 is measured. Level 0 does not keep its results; the detail is in
 [00-step-0-one-machine.md](00-step-0-one-machine.md). Step 1 is **in progress**:
-its first published result is the **health check that is too strict** (E1), and
-it also contains the **attempt with a health check that is too lenient** (E2),
-measured but not proven and to be re-measured, detailed in
+two results are published, the **health check that is too strict** (E1) and the
+**health check that is too lenient** (E2, proven on 23 December 2026), detailed
+in
 [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md)
 and summarized in [measurements.md](measurements.md).
 We can already claim, with the published numbers:
@@ -45,11 +45,13 @@ We can already claim, with the published numbers:
   healthy is removed from the pool by a check that is too strict (100 ms):
   **0 sessions** served by that instance, **52,886** requests on the other one
   (100 %), p95 **386.57 ms** and **30 `429`** at login (0.057 %).
-- in E2, an attempt with a too-lenient probe and a `SIGKILL` showed that a
-  killed instance can receive traffic for about **12 s** (**428 failures,
-  0.946 %**, **805 `503` + 1 `502`**) before being removed by Docker's DNS
-  resolver and not by the probe. This is **not** a proof of the too-lenient
-  probe: E2 remains to be measured.
+- in E2, a too-lenient health check keeps a dead instance in the pool: `api-2`
+  killed with `SIGKILL` stays **`UP 9/10`** until the end of the run (about
+  45 s), with **22,507 sessions**, **840 failures over 40,082 requests
+  (2.096 %)** and **1,868 visible `5xx`** (1,867 `503` + 1 `502`). A first
+  attempt on 22 December had shown that Docker's DNS resolver could remove the
+  instance in about 12 s; the fix raises DNS holds to 300 s in the lenient
+  profile only.
 
 These numbers are dated measurements, not targets. They do not yet prove the
 rest of step 1 or steps 2 to 10.
@@ -62,7 +64,7 @@ The complete curriculum describes each step in its section 3:
 | Step | Topic | State |
 |---:|---|---|
 | 0 | A single machine | documented in [00-step-0-one-machine.md](00-step-0-one-machine.md) |
-| 1 | Load balancer and stateless service | in progress — health check too strict (E1) and E2 attempt (too-lenient probe) not proven, to be redone, in [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md); other failures coming |
+| 1 | Load balancer and stateless service | in progress — health check too strict (E1) and health check too lenient (E2) proven, in [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md); other failures coming |
 | 2 | Cache | coming |
 | 3 | Read replicas | coming |
 | 4 | Object storage and CDN | coming |

@@ -45,46 +45,62 @@ remains the reference. The campaign is valid and this result is published in
 [01 — Load balancer and stateless service](01-load-balancer-and-stateless-service.md).
 The other failures of step 1 are still in progress.
 
-## Step 1 — health check too lenient (E2, attempt not proven)
+## Step 1 — health check too lenient (E2, proven)
 
 | Item | Value |
 |---|---|
-| Date | 22 December 2026 |
+| Date | 23 December 2026 |
 | Machine | 8 processors, about 23 GiB, shared |
 | Versions | Node 24.22.1, PostgreSQL 18.7, HAProxy 3.0 |
 | Load | k6, 500 VU, think time 450–650 ms, 60 s plateau (100 s total) |
 | Instances | 2 identical APIs, 20 pool connections each, HAProxy round-robin |
-| Security | Argon2id `19 456 / 2 / 1` unchanged; no cache, no retry |
+| Security | Argon2id `19 456 / 2 / 1` unchanged; no cache, no third instance, no retry |
 
-**Injection**: `api-2` uses a lenient profile (check every 30 s, removal after
-10 failures, that is 300 s) and receives a `SIGKILL` in the middle of the
-plateau; `api-1` keeps the normal check (500 ms, `fall 2`). The CPU window was
-checked calm before and during (idle cores: 7.06 out of 8 before, minimum 0.72
-out of 8 during; `iowait` max 4.42 %; `steal` 0 %; no abort). The host
-1-minute load average rose to about 10.9 at the end of the run: it includes the
-run and other work on the shared machine. A `load1 < 4` gate before starting is
-added for the next measurement.
+**Injection**: `api-1` keeps the normal check (500 ms, `fall 2`) and serves as
+the witness. `api-2` uses a lenient profile (`inter 30s`, `fall 10`, `rise 1`,
+`timeout check 2s`: removal after 10 failures spaced 30 s apart, that is
+300 s), with the lenient profile's DNS error holds raised to 300 s so Docker
+does not remove the killed instance's name during the run. `api-2` receives a
+`SIGKILL` in the middle of the plateau, at **01:33:07 UTC**, 80 s after k6
+starts (**1 request in flight**). The CPU window was checked calm **before and
+during**: before, `load1 = 1.93 < 4` and **7.57 / 8** idle cores; during,
+minimum **1.00 / 8** after the start-up grace, `iowait` max **0.45 %**,
+`steal` 0 %, **0 abort** (101 unique samples). The run exits with code **99**
+(k6 thresholds), not 97, and the `== restants:` probe is empty: the run is
+**valid**.
 
 **Results**:
 
-- the `SIGKILL` happens at **01:34:09 UTC** with **33 requests in flight**;
-- `api-2` does **not stay `UP`**: HAProxy moves it to **`MAINT (resolution)`**
-  about **12 s** later, with the message `unspecified DNS error`, and **0
-  health-check failures** counted. It is **Docker's DNS resolver**
-  (`resolvers docker`, `hold other 10s`) that removed it, not the probe;
-- during those ~12 s: **45,243 requests**, **428 k6 failures (0.946 %)**, **702
-  failed checks**, **805 `503` + 1 `502`** visible, all on `api-2`; HAProxy
-  counter **835 `5xx`**; p95 **409.68 ms**, p99 **10,013.23 ms**;
-- sessions: `api-1` **31,896**, `api-2` **14,640**; max CPU: `api-1`
-  **1.588 / 2**, `api-2` **1.458 / 2**, database **1.343 / 2**, HAProxy
-  **0.438 / 1**; max pool waiting **217** / **70**.
+- the injection happened and `api-2` stayed **`UP 9/10`** in the pool until the
+  end of the run, about **45 s** after the `SIGKILL` (final sample at
+  01:33:52.438); `chkfail = 1`, `check_status = L4TOUT`,
+  `check_duration = 5000`: the lenient probe counted only one failure out of
+  the 10 needed;
+- `api-2` served **22,507 sessions**; `api-1` (witness) stayed `UP`, with
+  **20,608 sessions** and **0 `5xx`**;
+- **840 k6 failures over 40,082 requests (2.096 %)**, **1,414 checks** failed;
+  **1,867 `503` + 1 `502`** visible, that is **1,868 `5xx` lines**, all on
+  `api-2`, from **01:33:07.395** to **01:33:44.281** (about 37 s); HAProxy
+  counter **1,870 `5xx`** (`econ = 1,869`, `wretr = 1,900`, `eresp = 21`,
+  `srv_abrt = 19` on `api-2`);
+- k6 latencies: p95 **79.48 ms**, p99 **20,005.35 ms** (max 20,035.59 ms);
+  `read_duration` p99 **20,006.61 ms**, `write_duration` p99
+  **10,003.93 ms**, `login_duration` p99 **10,004.04 ms**;
+- max CPU: `api-1` **1.161 / 2**, `api-2` **1.203 / 2**, database
+  **1.203 / 2**, HAProxy **0.303 / 1**; max pool waiting **11** / **0**
+  clients.
 
-**Decision**: **E2 is not proven**, because the dead instance did not stay `UP`
-in the pool. The named bottleneck is **removal by DNS**. Smallest fix: in the
-lenient profile only, move DNS error holds to **300 s** (`hold other`, `hold nx`,
-`hold refused`, `hold timeout`, `hold obsolete` at 300 s; `hold valid 10s`
-unchanged) and measure again. The normal profile, the pool of 20, Argon2id and
-the two instances do not change. The detail is in
+**Decision**: **E2 is proven**. Killed in the middle of the plateau, `api-2`
+stayed **`UP 9/10`** in the pool, received traffic and produced **840 failures
+(2.096 %)** and **1,868 visible `5xx`**, above the reference floor (`c2`: 100
+failures, 0.284 %). The `exit 99` is k6's expected result (latency and failure
+rate thresholds crossed), not an invalid run. A first attempt on **22 December**
+had been removed in about 12 s by Docker's DNS resolver (`MAINT (resolution)`),
+not by the probe: the fix raised DNS error holds to 300 s in the lenient
+profile only. The normal profile, `api-1`, the pool of 20, Argon2id and the two
+instances did not change. The other failures of step 1 (saturated proxy,
+saturated pool), the forgotten local session, the runbook and the rollback
+remain in progress. The detail is in
 [01 — Load balancer and stateless service](01-load-balancer-and-stateless-service.md).
 
 ## Step 0
