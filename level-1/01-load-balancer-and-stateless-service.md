@@ -1,9 +1,10 @@
 # Step 1 — Load balancer and stateless service
 
-> **Status**: in progress. This page publishes two **measured results** of
-> step 1: the **health check that is too strict** (E1) and the **health check
-> that is too lenient** (E2, proven on 23 December 2026). The other failures,
-> the runbook and the rollback will be added when they are measured.
+> **Status**: in progress. This page publishes three **measured campaigns** of
+> step 1: the **health check that is too strict** (E1), the **health check that
+> is too lenient** (E2, proven on 23 December 2026) and the **saturated proxy**
+> (E3, measured on 24 December 2026, not proven). The other failures, the
+> runbook and the rollback will be added when they are measured.
 >
 > **You are here: step 1 of level 1** (level in preparation). The official
 > reading order remains [LEARNING-PATH.md](../LEARNING-PATH.md).
@@ -234,7 +235,109 @@ retry did not change. The run of **23 December** above validates that fix:
   saturated pool), the forgotten local session, the runbook or the tested
   rollback.
 
-## Where to read next
+## Third campaign — saturated proxy (E3, measured on 24 December 2026, not proven)
+
+> **Status of this campaign**: **measured but not proven** by the run of
+> **24 December 2026**. The run is valid and the 0.20 core quota does saturate
+> HAProxy: **17 of 28 samples** at 0.18 core or more, max **0.277**, p95
+> **436.92 ms** and **0 failure** over **55,084 requests**. But plateau
+> throughput stays at **≈ 725 req/s**, that is **−14.4 %** against **847 req/s**,
+> above the pre-written threshold **< 678 req/s** (−20 %). The pool also waited
+> (p95 **21 / 19** clients, max **77 / 86**).
+
+### Hypothesis and injection
+
+If HAProxy is the bottleneck, limiting its CPU must raise latency, cut
+throughput by at least 20 % and leave both APIs and the database under 90 % of
+their cgroup.
+
+For the E3 campaign:
+
+- the two instances, the **normal** health profile, the pool of 20, Argon2id
+  `19 456 / 2 / 1`, 500 VU, think time 450–650 ms and the 60 s plateau do not
+  change;
+- only HAProxy's CPU quota changes from 1 core to **0.20 core**
+  (`HAPROXY_CPUS=0.20`); no cache, no third instance, no retry;
+- the throughput threshold is written before the run: **< 678 req/s** on the
+  plateau, at least 20 % below the **847 req/s** `b-calm` reference (2 instances
+  without a quota).
+
+### Protocol
+
+| Item | Value |
+|---|---|
+| Date | 24 December 2026 |
+| Machine | 8 processors, about 23 GiB, shared |
+| Node / database / proxy | Node 24.22.1, PostgreSQL 18.7, HAProxy 3.0 |
+| Instances | 2 identical APIs, 20 pool connections each |
+| Load | k6, 500 VU, think time 450–650 ms, 60 s plateau (100 s total) |
+| HAProxy quota | 0.20 core (1 core by default) |
+| Security | Argon2id `19 456 / 2 / 1` unchanged; no cache, no third instance, no retry |
+
+The CPU window was checked **before and during** the run. Before starting:
+`load1 = 2.94 < 4` and **7.01 / 8** idle cores, `iowait` 0.01 %, `steal` 0 %.
+During the run: minimum **1.25 / 8** idle cores after the start-up grace,
+`iowait` max **9.69 %** during the grace then **5.61 %** after, `steal` 0 %,
+**0 abort** (130 unique samples). The run exits with **code 99** (k6 p95
+threshold), not 97, and the `== restants:` probe is empty: the run is **valid**.
+
+### Results
+
+| Indicator | Observed value |
+|---|---|
+| k6 requests | **55,084** |
+| k6 failures | **0** |
+| HAProxy `4xx` / `5xx` | **0 / 0** |
+| HAProxy split | **50 / 50** (27,542 sessions per instance) |
+| `http_req_duration` p95 / p99 | **436.92 ms** / **825.33 ms** |
+| `http_req_duration` median / average | **97.18 ms** / **143.72 ms** |
+| `read` / `write` / `login` p99 | **838.77 ms** / **802.10 ms** / **832.44 ms** |
+| HAProxy CPU ≥ 0.18 / 0.20 | **17 / 28** samples (max **0.277**, mean **0.155**) |
+| Max CPU `api-1` / `api-2` / database (out of 2 cores) | **1.380** / **1.292** / **1.449** |
+| Pool waiting p95 (`api-1` / `api-2`) | **21 / 19** clients (max **77 / 86**) |
+| Plateau throughput (API logs) | **≈ 725 req/s** (724.0 over 33 full seconds) |
+| Plateau throughput (incomplete HAProxy log) | 598.6 req/s on the present lines (**13.2 %** missing) |
+
+**The detail that matters for throughput.** The HAProxy access log contains
+only **47,810** request lines for **55,084** requests: **13.2 %** of the lines
+are missing. Reading it alone would give **598.6 req/s**, under the threshold,
+but that is only a biased minimum. The API logs, complete over the end of the
+plateau, give **24,769 business requests** in **34.159 s**, that is
+**725.1 req/s** (and **724.0 req/s** over 33 full seconds). That is the number
+compared with the pre-written threshold.
+
+**The pool is not innocent.** Unlike `b-calm` (waiting p95 0, max 19 / 18), the
+pool waited during E3: p95 **21 / 19** clients, max **77 / 86**, open to 20
+connections on 82 / 132 samples and fully occupied on **17 / 132** per
+instance. API and database CPU nevertheless stay under their cgroup (max
+1.380 / 1.292 / 1.449 out of 2), and server-side median duration is **32.47
+ms** (p95 **138.51 ms**) while the k6 client sees p95 **436.92 ms**: most of the
+added latency is before the API, in the limited proxy traversal. The run does
+not separate the exact share of the proxy from that of the pool; we retain that
+the proxy is the dominant factor but the pool may have contributed.
+
+### What the measurement proves, and what it does not prove
+
+- It **proves** that the 0.20 core quota is applied and that HAProxy saturates:
+  proxy CPU stays pinned at the ceiling (17 / 28 samples ≥ 0.18, max 0.277),
+  client latency rises (p95 **436.92 ms** against **75.58 ms**) with no failure
+  and without saturating the APIs or the database.
+- It **does not prove** that the proxy is the only bottleneck: the pool waited,
+  and the run does not measure the exact causality.
+- It **does not prove E3**: plateau throughput (**≈ 725 req/s**) has not dropped
+  by at least 20 % below **847 req/s**; the pre-written threshold **< 678 req/s**
+  is not reached.
+
+### Decision
+
+**E3 is not proven.** The missing piece is named: the **0.20 core** quota is
+still too high to make throughput fall below **678 req/s**. The next smallest
+building block is the same run with **`HAPROXY_CPUS=0.10`** (half the quota) and
+logs raised to **50 MiB** to measure the plateau without truncation. The rules
+of that second attempt are written **before** the run; the normal profile, the
+two instances, the pool of 20, Argon2id and the absence of cache and retry do
+not change. The numeric detail is summarized in [measurements.md](measurements.md).
+
 ## Where to read next
 
 - The summary of this campaign: [measurements.md](measurements.md).

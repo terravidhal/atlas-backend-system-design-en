@@ -69,7 +69,8 @@ in:
 - [level-1/README.md](level-1/README.md) — goal, exit gate and table of steps;
 - [01 — Load balancer and stateless service](level-1/01-load-balancer-and-stateless-service.md)
   — measured results of the health checks that are too strict (E1) and too
-  lenient (E2, proven on 23 December 2026);
+  lenient (E2, proven on 23 December 2026), and a saturated proxy attempt
+  (E3, measured on 24 December 2026, not proven);
 - [Level 1 measurements](level-1/measurements.md) — summary of the campaigns.
 
 ## All files, in order

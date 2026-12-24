@@ -14,7 +14,8 @@ published tag remains `v0`.
 - `level-1/01-load-balancer-and-stateless-service.md`: first measured result of step 1 (health check too strict, E1) — an instance that answers `200` in 416 ms and that Docker sees healthy is removed from the pool by a 100 ms check; 52,886 requests, 100 % on the other instance, p95 386.57 ms, 30 `429` at login (0.057 %).
 - `level-1/measurements.md`: public summary of the E1 campaign (machine, load, date, versions, results, decision), without raw logs.
 - `level-1/01-load-balancer-and-stateless-service.md` and `level-1/measurements.md`: measured result of the health check that is too lenient (E2), proven on 23 December 2026 — `api-2` killed with `SIGKILL` stays `UP 9/10` in the pool until the end of the run (about 45 s, 22,507 sessions), with 840 k6 failures over 40,082 requests (2.096 %) and 1,868 visible `5xx` (1,867 `503` + 1 `502`); the first attempt on 22 December had shown that Docker's DNS resolver removed the instance in about 12 s, fixed by DNS holds at 300 s in the lenient profile only.
-- `LEARNING-PATH.md` points to level 1 in preparation and its first measured result.
+- `level-1/01-load-balancer-and-stateless-service.md` and `level-1/measurements.md`: measured saturated proxy attempt (E3, 24 December 2026) — HAProxy limited to 0.20 core, 55,084 requests, 0 failure, p95 436.92 ms, HAProxy CPU saturated (17/28 samples ≥ 0.18, max 0.277), API/database under 1.8/2, but plateau throughput ≈ 725 req/s (−14.4 % against 847 req/s), above the pre-written threshold < 678 req/s; the pool waited (p95 21/19); E3 not proven, second attempt at 0.10 core prepared.
+- `LEARNING-PATH.md` points to level 1 in preparation and its measured results.
 - `docs/STRUCTURE.md` now states the rules for integrating a level or a step:
   folder, numbering and display order, level `README`, place in
   `LEARNING-PATH.md`, links to the curriculum and `atlas-core`, and what never
