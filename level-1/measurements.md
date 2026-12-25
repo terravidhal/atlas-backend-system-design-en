@@ -103,7 +103,7 @@ saturated pool), the forgotten local session, the runbook and the rollback
 remain in progress. The detail is in
 [01 — Load balancer and stateless service](01-load-balancer-and-stateless-service.md).
 
-## Step 1 — saturated proxy (E3, measured but not proven)
+## Step 1 — saturated proxy, first attempt (E3, not proven)
 
 | Item | Value |
 |---|---|
@@ -144,7 +144,7 @@ empty: the run is **valid**.
   86**, open to 20 connections on 82 / 132 samples and fully occupied on
   **17 / 132** per instance.
 
-**Decision**: **E3 is not proven**. HAProxy saturates and adds latency (p95
+**Decision**: **E3 is not proven by this first attempt**. HAProxy saturates and adds latency (p95
 ×5.8 against **75.58 ms** for `b-calm`), but plateau throughput stays at
 **≈ 725 req/s**, that is **−14.4 %** against the **847 req/s** reference, above
 the pre-written threshold **< 678 req/s** (−20 %). The pool may have
@@ -152,6 +152,34 @@ contributed a little to latency: the run does not allow claiming the proxy is
 the only bottleneck. A second attempt is prepared with **0.10 core** (rules
 written before the run) and logs raised to 50 MiB to measure the plateau
 without truncation. The detail is in
+[01 — Load balancer and stateless service](01-load-balancer-and-stateless-service.md).
+
+## Step 1 — saturated proxy, second attempt (E3, proven)
+
+| Item | Value |
+|---|---|
+| Date | 25 December 2026 |
+| Machine | 8 processors, about 23 GiB, shared |
+| Versions | Node 24.22.1, PostgreSQL 18.7, HAProxy 3.0 |
+| Load | k6, 500 VU, think time 450–650 ms, 60 s plateau (100 s total) |
+| Instances | 2 identical APIs, 20 pool connections each, HAProxy round-robin |
+| Injected fault | HAProxy CPU quota at **0.10 core** (`HAPROXY_CPUS=0.10`) |
+| Security | Argon2id `19 456 / 2 / 1` unchanged; no cache, no third instance, no retry |
+
+**Results**:
+
+- **40,765 requests**, **0 failures**, 0 `4xx`, 0 `5xx`, 50 / 50 split;
+- p95 **1,077.77 ms**, p99 **1,648.49 ms**, mean 391.39 ms, median 289.94 ms;
+- HAProxy CPU: **20 of 31** samples ≥ 0.09 / 0.10, max **0.109**;
+- max CPU `api-1` **1.017**, `api-2` **1.161**, database **1.165**, on 2 cores each;
+- plateau throughput: **29,687 requests in 60 s = 494.8 req/s**, read from the
+  complete API logs (100 %); the HAProxy log, only 83.2 % complete, is set aside;
+- pool wait: p95 **8 / 5** clients, max **37 / 25**.
+
+**Decision**: **E3 is proven**. The four conditions written before the run are
+met: throughput drops **41.6 %** below the 847 req/s reference and p95 is
+multiplied by 14, while the APIs and the database keep headroom. The detail and
+the lesson are in
 [01 — Load balancer and stateless service](01-load-balancer-and-stateless-service.md).
 
 ## Step 0

@@ -1,10 +1,10 @@
 # Step 1 — Load balancer and stateless service
 
-> **Status**: in progress. This page publishes three **measured campaigns** of
+> **Status**: in progress. This page publishes four **measured campaigns** of
 > step 1: the **health check that is too strict** (E1), the **health check that
 > is too lenient** (E2, proven on 23 December 2026) and the **saturated proxy**
-> (E3, measured on 24 December 2026, not proven). The other failures, the
-> runbook and the rollback will be added when they are measured.
+> (E3, not proven by the first attempt on 24 December, **proven on
+> 25 December 2026**). The other failures, the runbook and the rollback will be added when they are measured.
 >
 > **You are here: step 1 of level 1** (level in preparation). The official
 > reading order remains [LEARNING-PATH.md](../LEARNING-PATH.md).
@@ -235,7 +235,7 @@ retry did not change. The run of **23 December** above validates that fix:
   saturated pool), the forgotten local session, the runbook or the tested
   rollback.
 
-## Third campaign — saturated proxy (E3, measured on 24 December 2026, not proven)
+## Third campaign — saturated proxy, first attempt (E3, 24 December 2026, not proven)
 
 > **Status of this campaign**: **measured but not proven** by the run of
 > **24 December 2026**. The run is valid and the 0.20 core quota does saturate
@@ -330,7 +330,7 @@ the proxy is the dominant factor but the pool may have contributed.
 
 ### Decision
 
-**E3 is not proven.** The missing piece is named: the **0.20 core** quota is
+**E3 is not proven by this first attempt.** The missing piece is named: the **0.20 core** quota is
 still too high to make throughput fall below **678 req/s**. The next smallest
 building block is the same run with **`HAPROXY_CPUS=0.10`** (half the quota) and
 logs raised to **50 MiB** to measure the plateau without truncation. The rules
@@ -338,9 +338,83 @@ of that second attempt are written **before** the run; the normal profile, the
 two instances, the pool of 20, Argon2id and the absence of cache and retry do
 not change. The numeric detail is summarized in [measurements.md](measurements.md).
 
+## Fourth campaign — saturated proxy, second attempt (E3, proven on 25 December 2026)
+
+> **In short, for beginners.** The proxy is the front door: every request goes
+> through it. If the door is too narrow, the counters behind it wait for work
+> while the queue grows outside. Here we narrow the door on purpose and check
+> that the door is really what blocks.
+
+### What changes from the first attempt
+
+A single fault setting: HAProxy's CPU quota goes from 0.20 to **0.10 core**
+(`HAPROXY_CPUS=0.10`). The maximum log size is also raised, to read the plateau
+better. Machine, versions, load, instances, pool and security are those of the
+first attempt. The thresholds were written the day before the run and did not
+move.
+
+The run is **valid**: calm machine before the start (`load1` 3.48 and 7.27 / 8
+idle cores), at least 1.29 / 8 idle cores after the start-up grace, no abort, no
+container left. During the grace, before the load, the machine went down to
+0.20 / 8 idle cores: this is noted, and allowed by the rule. The run exits with
+code 99 because the k6 p95 threshold is crossed.
+
+### Results against the thresholds
+
+| Condition written before the run | Measurement | Verdict |
+|---|---|---|
+| Proxy CPU ≥ 0.09 on at least 10 samples | **20 of 31**, max **0.109** | met |
+| p95 > 200 ms | **1,077.77 ms** (p99 1,648.49 ms) | met |
+| Plateau throughput < 678 req/s | **494.8 req/s** (−41.6 %) | met |
+| API and database CPU < 1.8 / 2 | **1.017** / **1.161** / **1.165** | met |
+
+Over **40,765 requests**: **0 failures**, 0 `4xx`, 0 `5xx`, 50 / 50 split.
+
+| Proxy quota | Plateau throughput | p95 | Failures |
+|---|---:|---:|---:|
+| 1 core (`b-calm`) | 847 req/s | 75.58 ms | 0 |
+| 0.20 core | ≈ 725 req/s | 436.92 ms | 0 |
+| 0.10 core | **≈ 495 req/s** | **1,077.77 ms** | 0 |
+
+**How throughput is counted.** The proxy log is still incomplete (83.2 % of the
+lines), so we do not use it. The API logs contain 100 % of the requests and
+cover the 60 seconds of the plateau: they are the source, as the rule planned.
+The missing lines are scattered during the load: the CPU-starved proxy seems to
+lose part of its own traces. The exact cause is not proven.
+
+**What about the pool?** It still waited in bursts (p95 **8 / 5** clients, max
+**37 / 25**), but less than in the first attempt (p95 21 / 19), while latency
+more than doubled. So it does not explain the rise. Its exact share is not
+measured.
+
+### The lesson
+
+1. **A proxy has a ceiling, like an API or a database.** Adding instances behind
+   a saturated proxy does not help.
+2. **Zero errors does not mean all is well.** Every answer is a success, but one
+   request in twenty takes more than a second. Watch latency and proxy CPU, not
+   only errors.
+3. **Measure on both sides.** On the plateau, the API answers in 34 ms on average
+   (p95 68 ms). The client sees a p95 of 1,078 ms over the run. The wait is
+   therefore outside the API.
+4. **A failure can damage its own evidence.** Check that a log is complete before
+   counting anything in it.
+
+### What the measurement does not prove
+
+One run per quota, on a shared machine and on different days: this is neither a
+law between CPU and throughput nor the capacity of a production system. The run
+does not say that the proxy is the only latency factor either.
+
+### Decision
+
+**E3 is proven.** In normal service the proxy keeps 1 core: at this load it used
+0.447 at most. The next failure is the **saturated pool** (E4): 2 connections per
+instance instead of 20. Its rules are already written; it is not measured yet.
+
 ## Where to read next
 
-- The summary of this campaign: [measurements.md](measurements.md).
+- The summary of the campaigns: [measurements.md](measurements.md).
 - The curriculum and the method: [curriculum/CURRICULUM.md](../curriculum/CURRICULUM.md).
 - The code and proofs in the repository: [atlas-core/README.md](../atlas-core/README.md).
 

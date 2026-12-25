@@ -2,8 +2,8 @@
 
 > **Status**: in preparation. This level is not published yet. Step 0 is
 > measured; step 1 has three published results: health check too strict (E1),
-> health check too lenient (E2, proven on 23 December 2026), and a saturated
-> proxy attempt (E3, measured on 24 December 2026, not proven). The rest of its
+> health check too lenient (E2, proven on 23 December 2026), and saturated
+> proxy (E3, proven on 25 December 2026 on the second attempt). The rest of its
 > failures is in progress. The following steps will be added one by one, when
 > they are measured.
 
@@ -28,9 +28,10 @@ At the end of level 1, you know how to:
 
 Step 0 is measured. Level 0 does not keep its results; the detail is in
 [00-step-0-one-machine.md](00-step-0-one-machine.md). Step 1 is **in progress**:
-three campaigns are published, the **health check that is too strict** (E1),
+three failures are published, the **health check that is too strict** (E1),
 the **health check that is too lenient** (E2, proven on 23 December 2026) and
-the **saturated proxy** (E3, measured on 24 December 2026 but **not proven**),
+the **saturated proxy** (E3, proven on 25 December 2026 on the second
+attempt),
 detailed in
 [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md)
 and summarized in [measurements.md](measurements.md).
@@ -54,14 +55,12 @@ We can already claim, with the published numbers:
   attempt on 22 December had shown that Docker's DNS resolver could remove the
   instance in about 12 s; the fix raises DNS holds to 300 s in the lenient
   profile only.
-- in E3 (24 December attempt, **not proven**), HAProxy is limited to **0.20
-  core**: the proxy saturates (17 of 28 samples at 0.18 core or more, max
-  0.277) and p95 rises to **436.92 ms**, with no failure; but plateau
-  throughput stays at **≈ 725 req/s**, that is **−14.4 %** against **847 req/s**
-  without the limit, above the pre-written threshold **< 678 req/s** (−20 %).
-  The pool also waited (p95 **21 / 19** clients, max **77 / 86**). The proxy is
-  therefore not yet proven as the only bottleneck and the required throughput
-  drop is not reached.
+- in E3 (second attempt on 25 December, **proven**), HAProxy is limited to
+  **0.10 core**: plateau throughput drops to **≈ 495 req/s** (**−41.6 %** against
+  847) and p95 rises to **1,077.77 ms**, with no failure over **40,765**
+  requests, while the APIs and the database stay under 1.2 cores out of 2. A
+  first attempt at 0.20 core, on 24 December, was not enough: ≈ 725 req/s, above
+  the written threshold of 678 req/s.
 
 These numbers are dated measurements, not targets. They do not yet prove the
 rest of step 1 or steps 2 to 10.
@@ -74,7 +73,7 @@ The complete curriculum describes each step in its section 3:
 | Step | Topic | State |
 |---:|---|---|
 | 0 | A single machine | documented in [00-step-0-one-machine.md](00-step-0-one-machine.md) |
-| 1 | Load balancer and stateless service | in progress — health check too strict (E1) and health check too lenient (E2) proven, saturated proxy attempt (E3) measured but not proven, in [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md); other failures coming |
+| 1 | Load balancer and stateless service | in progress — health check too strict (E1), health check too lenient (E2) and saturated proxy (E3) proven, in [01-load-balancer-and-stateless-service.md](01-load-balancer-and-stateless-service.md); other failures coming |
 | 2 | Cache | coming |
 | 3 | Read replicas | coming |
 | 4 | Object storage and CDN | coming |
